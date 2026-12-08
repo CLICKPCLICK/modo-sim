@@ -1,5 +1,7 @@
 # Modo (`modo-sim`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992)
+
 **Modo** is an open-source hybrid neuro-physical simulator for reinforcement learning and embodied-AI research. You bring the model; Modo provides the world through a standard Gymnasium API.
 
 Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)).
@@ -174,7 +176,7 @@ modo-sim/
 
 ## Citation
 
-If you use Modo in research, please cite it. GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; v0.3.0 itself is [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993). GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
 
 ```bibtex
 @software{yadav2026modo,
@@ -182,7 +184,8 @@ If you use Modo in research, please cite it. GitHub's "Cite this repository" but
   title   = {Modo: an open-source hybrid neuro-physical simulator for embodied AI},
   year    = {2026},
   version = {0.3.0},
-  url     = {https://github.com/CLICKPCLICK/modo-sim}
+  url     = {https://github.com/CLICKPCLICK/modo-sim},
+  doi     = {10.5281/zenodo.24980992}
 }
 ```
 
