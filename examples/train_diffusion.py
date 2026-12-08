@@ -23,7 +23,7 @@ be compared with the literature.
 Usage:
     pip install -e ".[train]"
     hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
-    python examples/train_diffusion.py --data data/pusht_expert --steps 40000
+    python examples/train_diffusion.py --data data/pusht_expert --steps 100000
 """
 
 from __future__ import annotations
@@ -345,7 +345,7 @@ def load_policy(path: Path, device: str = "cpu") -> DiffusionPolicy:
 def main() -> None:
     p = argparse.ArgumentParser(description="Diffusion Policy (state) on Modo Push-T expert demos.")
     p.add_argument("--data", type=Path, default=Path("data/pusht_expert"))
-    p.add_argument("--steps", type=int, default=40_000, help="Gradient steps.")
+    p.add_argument("--steps", type=int, default=100_000, help="Gradient steps.")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--obs-horizon", type=int, default=2)
     p.add_argument("--pred-horizon", type=int, default=16)

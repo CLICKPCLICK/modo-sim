@@ -83,10 +83,10 @@ python examples/train_bc.py --data data/pusht_expert --epochs 120
 
 `examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`. Evaluation reports Modo's success rule (coverage at least 0.95) and the paper-style score (maximum coverage during the episode).
 
-Diffusion models need long training on a GPU. Run `notebooks/kaggle_diffusion_policy.ipynb` on a free Kaggle T4; it trains for 50k steps, saves a checkpoint every 5k steps and evaluates each one on 100 unseen seeds. Results will be added here.
+Diffusion models need long training on a GPU. Run `notebooks/kaggle_diffusion_policy.ipynb` on a free Kaggle T4; it trains for 100k steps, saves a checkpoint every 10k steps and evaluates each one on 100 unseen seeds. Results will be added here.
 
 ```bash
-python examples/train_diffusion.py --data data/pusht_expert --steps 50000 --ckpt-every 5000
+python examples/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000
 python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
 ```
 
