@@ -39,9 +39,9 @@
 
     <!-- Movable rigid T-block with planar slides + z-hinge (body origin at world XY=0) -->
     <body name="t_block" pos="0 0 0.022">
-      <joint name="t_x" type="slide" axis="1 0 0" limited="false" damping="1.8"/>
-      <joint name="t_y" type="slide" axis="0 1 0" limited="false" damping="1.8"/>
-      <joint name="t_yaw" type="hinge" axis="0 0 1" limited="false" damping="0.04"/>
+      <joint name="t_x" type="slide" axis="1 0 0" limited="false" damping="4.0" frictionloss="2.5"/>
+      <joint name="t_y" type="slide" axis="0 1 0" limited="false" damping="4.0" frictionloss="2.5"/>
+      <joint name="t_yaw" type="hinge" axis="0 0 1" limited="false" damping="0.04" frictionloss="0.08"/>
       <geom name="t_block_bar" type="box" pos="0 0.044 0" size="0.09 0.022 0.020" density="800" friction="0.3 0.005 0.0001" material="t_block_mat" contype="1" conaffinity="1"/>
       <geom name="t_block_stem" type="box" pos="0 -0.044 0" size="0.022 0.066 0.020" density="800" friction="0.3 0.005 0.0001" material="t_block_mat" contype="1" conaffinity="1"/>
     </body>

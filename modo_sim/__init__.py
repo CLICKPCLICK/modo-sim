@@ -6,8 +6,9 @@ from modo_sim.env import ModoEnv, ModoPushTEnv
 from modo_sim.neural import BaseWorldModel, ConsistencyWorldModel, WorldModelConfig
 from modo_sim.physics import MujocoBackend
 from modo_sim.render import BaseRenderer, GaussianSplatRenderer, MuJoCoRenderer
+from modo_sim.vector import make_vec
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",
@@ -20,4 +21,5 @@ __all__ = [
     "MuJoCoRenderer",
     "MujocoBackend",
     "WorldModelConfig",
+    "make_vec",
 ]

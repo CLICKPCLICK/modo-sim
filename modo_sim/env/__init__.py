@@ -11,7 +11,7 @@ if "ModoPushT-v0" not in registry:
     register(
         id="ModoPushT-v0",
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
-        max_episode_steps=700,
+        max_episode_steps=300,
     )
 
 __all__ = [

@@ -8,14 +8,15 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto a target pose with a planar pusher, in MuJoCo. It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
-## Status (v0.2.0)
+## Status (v0.3.0)
 
 | What | Result |
 | --- | --- |
-| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes; 11 tests pass |
-| Speed (one CPU core, Linux) | about 8,000 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB |
-| Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 700 steps; median about 330 steps |
-| PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.141 m vs 0.176 m for random actions (not solved at this budget) |
+| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes; 14 tests pass |
+| Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
+| Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
+| Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
+| PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
 
@@ -54,13 +55,49 @@ pip install -e ".[train]"
 python examples/train_ppo.py --timesteps 100000
 ```
 
+## Vectorized environments
+
+Run many copies at once for faster training and data collection:
+
+```python
+import modo_sim
+
+if __name__ == "__main__":  # needed for "async" on Windows and macOS
+    envs = modo_sim.make_vec(num_envs=8, vectorization_mode="async", obs_mode="rgb_state")
+    obs, info = envs.reset(seed=0)            # obs["rgb"] has shape (8, 128, 128, 3)
+    obs, reward, terminated, truncated, info = envs.step(envs.action_space.sample())
+    envs.close()
+```
+
+`"async"` puts each copy in its own process and pays off for image observations; for cheap state-only runs, `"sync"` is often as fast.
+
+## Datasets
+
+`scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
+
+```bash
+# World-model training data: 10,000 random-interaction episodes of 200 steps
+python scripts/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
+
+# Imitation-learning data: solved expert demonstrations
+python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
+```
+
+| Policy | What it does | Pilot run (2 CPU cores) |
+| --- | --- | --- |
+| `random` | scripted pushes that move the block around the table while keeping it in view | 40 episodes in 1.4 min; block moving in 31% of steps; 1.4 MB per episode |
+| `expert` | `PushTExpert` solving the task | 10 episodes in 1.1 min; 100% success |
+
+At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and about 14 GB of disk. Every episode is reproducible from its seed, and an interrupted run resumes where it stopped. Load one with `modo_sim.data.load_episode(path)`.
+
 ## Task definition: ModoPushT-v0
 
 | Item | Value |
 | --- | --- |
 | Action | `Box(-1, 1, (2,))`: planar pusher move; 1.0 = 0.02 m per step |
 | Control rate | 50 Hz (10 physics substeps of 2 ms) |
-| Episode length | 700 steps (14 s simulated) |
+| Episode length | 300 steps (6 s simulated) |
+| Table friction | the block has Coulomb friction, so it stops within a few millimetres after a gentle push ends |
 | Observation, `state` | 11 values: pusher x, y, vx, vy; T x, y, cos yaw, sin yaw, vx, vy, yaw rate |
 | Observation, `rgb_state` | the state plus a 128 x 128 RGB image from an overhead camera |
 | Reward | minus T-to-target distance, plus an orientation bonus in [0, 0.5], plus 10 on success |
@@ -84,10 +121,14 @@ modo-sim/
 │   │   └── gs_renderer.py       # BaseRenderer, MuJoCoRenderer, GaussianSplatRenderer stub
 │   ├── neural/
 │   │   └── __init__.py          # ConsistencyWorldModel stub (Phase 2)
-│   └── experts.py               # PushTExpert: privileged push-primitive planner
+│   ├── experts.py               # PushTExpert: privileged push-primitive planner
+│   ├── data.py                  # RandomInteractionPolicy, collect_episode, load_episode
+│   └── vector.py                # make_vec: batched environments
 ├── examples/
 │   ├── demo_rollout.py          # FPS benchmark, solved-episode GIF, expert success rate
 │   └── train_ppo.py             # Stable-Baselines3 PPO, no Modo-specific glue
+├── scripts/
+│   └── generate_dataset.py      # Parallel dataset generation
 └── tests/
     └── test_env.py
 ```
@@ -103,7 +144,7 @@ modo-sim/
 | Phase | When | What | Gate |
 | --- | --- | --- | --- |
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
-| 1 | Dec 2026 to Jan 2027 | Public repo, expert, PPO example, vectorised envs, 10k-episode dataset on Hugging Face | Anyone can install, train and download data |
+| 1 | Dec 2026 to Jan 2027 | Public repo, expert, PPO example, vectorised envs and dataset generator (done); 10k-episode dataset on Hugging Face (to do) | Anyone can install, train and download data |
 | 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
 | 2 | Feb to Apr 2027 | Consistency world model trained on Modo data | A policy trained inside it works in MuJoCo |
 | 3 | Apr to May 2027 | Modo Benchmark v1 and technical report | Simulator scores predict real scores |
@@ -114,6 +155,12 @@ modo-sim/
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.
 
 ## Changelog
+
+**0.3.0**
+- Realistic table friction: the T-block now has Coulomb friction and more damping. Before, it slid 7 to 17 cm after the pusher stopped, like on ice; now it stops within a few millimetres after a gentle push.
+- Episode length lowered from 700 to 300 steps; the expert needs a median of 151 steps (was 330).
+- Added `modo_sim.make_vec` for vectorized environments.
+- Added `modo_sim.data` (random-interaction policy, episode recording) and `scripts/generate_dataset.py`.
 
 **0.2.0**
 - Package renamed from `modo` to `modo_sim` (a different PyPI package is already called `modo`). Use `import modo_sim`.
@@ -132,7 +179,7 @@ If you use Modo in research, please cite it. GitHub's "Cite this repository" but
   author  = {Yadav, Priyanshu},
   title   = {Modo: an open-source hybrid neuro-physical simulator for embodied AI},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.3.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim}
 }
 ```

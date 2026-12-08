@@ -15,3 +15,6 @@ venv/
 # Training outputs
 *.zip
 runs/
+
+# Generated datasets
+data/

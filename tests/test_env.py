@@ -197,10 +197,10 @@ def test_coverage_and_iou_metrics() -> None:
 
 
 def test_episode_limit_and_actuator_tracking() -> None:
-    """Verify the 700-step episode limit and that a full action moves the pusher ~action_scale."""
+    """Verify the 300-step episode limit and that a full action moves the pusher ~action_scale."""
     env = gym.make("ModoPushT-v0", obs_mode="state")
     try:
-        assert env.spec.max_episode_steps == 700
+        assert env.spec.max_episode_steps == 300
         obs, _ = env.reset(seed=0)
         direction = 1.0 if obs["state"][0] < 0 else -1.0
         for _ in range(3):
@@ -241,7 +241,7 @@ def test_scripted_expert_solves_seed() -> None:
     try:
         obs, info = env.reset(seed=0)
         expert = PushTExpert(env.unwrapped.backend)
-        for _ in range(700):
+        for _ in range(300):
             obs, _, terminated, truncated, info = env.step(expert(obs))
             if terminated or truncated:
                 break
@@ -249,3 +249,54 @@ def test_scripted_expert_solves_seed() -> None:
         assert info["coverage"] >= 0.95
     finally:
         env.close()
+
+
+def test_block_friction_stops_sliding() -> None:
+    """Verify the block stops within a few mm once a gentle push ends (table friction)."""
+    import mujoco
+
+    env = ModoPushTEnv(obs_mode="state")
+    try:
+        b = env.backend
+        q = b._qpos_idx
+        mujoco.mj_resetData(b.model, b.data)
+        b.data.qpos[q["pusher_y"]] = -0.16
+        b.data.ctrl[:] = [0.0, -0.16]
+        mujoco.mj_forward(b.model, b.data)
+        for _ in range(8):
+            b.step(np.array([0.0, 0.35]))
+        y_stop = float(b.data.qpos[q["t_y"]])
+        for _ in range(30):
+            b.step(np.zeros(2))
+        assert abs(float(b.data.qpos[q["t_y"]]) - y_stop) < 0.005
+    finally:
+        env.close()
+
+
+def test_make_vec_sync_batches_observations() -> None:
+    """Verify modo_sim.make_vec returns batched observations and rewards."""
+    import modo_sim
+
+    envs = modo_sim.make_vec(num_envs=3, vectorization_mode="sync", obs_mode="state")
+    try:
+        obs, _ = envs.reset(seed=0)
+        assert obs["state"].shape == (3, 11)
+        obs, reward, terminated, truncated, _ = envs.step(envs.action_space.sample())
+        assert obs["state"].shape == (3, 11) and reward.shape == (3,)
+    finally:
+        envs.close()
+    with pytest.raises(ValueError):
+        modo_sim.make_vec(num_envs=0)
+
+
+def test_collect_episode_saves_and_reloads(tmp_path) -> None:
+    """Verify a random-interaction episode is saved with consistent shapes and is reproducible."""
+    from modo_sim.data import collect_episode, load_episode
+
+    ep, stats = collect_episode(seed=5, policy="random", max_steps=20, out_dir=tmp_path)
+    loaded = load_episode(stats.path)
+    assert loaded["rgb"].shape == (21, 128, 128, 3) and loaded["rgb"].dtype == np.uint8
+    assert loaded["state"].shape == (21, 11) and loaded["action"].shape == (20, 2)
+    assert loaded["coverage"].shape == (20,) and int(loaded["seed"]) == 5
+    again, _ = collect_episode(seed=5, policy="random", max_steps=20)
+    assert np.array_equal(again["action"], ep["action"])

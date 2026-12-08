@@ -1,0 +1,101 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Generate a ModoPushT-v0 dataset of episodes in parallel.
+
+Examples:
+    # 10,000 random-interaction episodes of 200 steps (world-model training data)
+    python scripts/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
+
+    # 1,000 solved expert demonstrations (imitation-learning data)
+    python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
+
+Each episode is one compressed .npz file (see modo_sim/data.py for the arrays).
+The run also writes metadata.json (settings, versions, per-episode stats).
+Re-running with the same --out skips episodes that already exist, so an
+interrupted run can simply be started again.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import asdict
+import json
+import multiprocessing as mp
+from pathlib import Path
+import platform
+import time
+
+import mujoco
+import numpy as np
+
+import modo_sim
+from modo_sim.data import EpisodeStats, collect_episode
+
+
+def _work(args: tuple[int, str, int, str]) -> EpisodeStats:
+    seed, policy, max_steps, out_dir = args
+    _, stats = collect_episode(seed, policy=policy, max_steps=max_steps, out_dir=out_dir)
+    return stats
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate a ModoPushT-v0 episode dataset.")
+    parser.add_argument("--policy", choices=["random", "expert"], default="random")
+    parser.add_argument("--episodes", type=int, default=100, help="Number of episodes.")
+    parser.add_argument("--max-steps", type=int, default=None, help="Steps per episode (random: 200, expert: 300).")
+    parser.add_argument("--first-seed", type=int, default=0, help="Seed of the first episode.")
+    parser.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1), help="Parallel processes.")
+    parser.add_argument("--out", type=Path, default=Path("data/pusht_random"), help="Output folder.")
+    args = parser.parse_args()
+
+    max_steps = args.max_steps or (200 if args.policy == "random" else 300)
+    args.out.mkdir(parents=True, exist_ok=True)
+    seeds = [s for s in range(args.first_seed, args.first_seed + args.episodes)
+             if not (args.out / f"episode_{s:06d}.npz").exists()]
+    print(f"{args.policy} policy, {max_steps} steps/episode, {len(seeds)} episodes to go "
+          f"({args.episodes - len(seeds)} already done), {args.workers} workers -> {args.out}")
+
+    stats: list[EpisodeStats] = []
+    start = time.perf_counter()
+    jobs = [(s, args.policy, max_steps, str(args.out)) for s in seeds]
+    ctx = mp.get_context("spawn")  # fresh processes: safe with OpenGL rendering on every OS
+    with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as pool:
+        futures = [pool.submit(_work, job) for job in jobs]
+        for i, fut in enumerate(as_completed(futures), 1):
+            stats.append(fut.result())
+            if i % max(1, len(jobs) // 20) == 0 or i == len(jobs):
+                rate = i / (time.perf_counter() - start)
+                eta = (len(jobs) - i) / max(rate, 1e-9)
+                print(f"  {i}/{len(jobs)} episodes  ({rate:.2f}/s, about {eta / 60:.0f} min left)")
+
+    stats.sort(key=lambda s: s.seed)
+    files = sorted(args.out.glob("episode_*.npz"))
+    total_mb = sum(f.stat().st_size for f in files) / 1e6
+    meta_path = args.out / "metadata.json"
+    previous = json.loads(meta_path.read_text())["episodes"] if meta_path.exists() else []
+    done = {e["seed"]: e for e in previous}
+    done.update({s.seed: {k: v for k, v in asdict(s).items() if k != "path"} for s in stats})
+    meta = {
+        "dataset": f"ModoPushT-v0 {args.policy} episodes",
+        "creator": "Priyanshu Yadav",
+        "modo_sim_version": modo_sim.__version__,
+        "mujoco_version": mujoco.__version__,
+        "python": platform.python_version(),
+        "policy": args.policy,
+        "max_steps": max_steps,
+        "image_shape": [128, 128, 3],
+        "num_episodes": len(files),
+        "size_mb": round(total_mb, 1),
+        "success_rate": float(np.mean([e["success"] for e in done.values()])) if done else 0.0,
+        "mean_contact_fraction": float(np.mean([e["contact_fraction"] for e in done.values()])) if done else 0.0,
+        "episodes": [done[k] for k in sorted(done)],
+    }
+    meta_path.write_text(json.dumps(meta, indent=1))
+    elapsed = time.perf_counter() - start
+    print(f"Done in {elapsed / 60:.1f} min: {len(files)} episodes, {total_mb:,.0f} MB, "
+          f"success {100 * meta['success_rate']:.0f}%, contact {100 * meta['mean_contact_fraction']:.0f}% of steps")
+
+
+if __name__ == "__main__":
+    main()
