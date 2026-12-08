@@ -1,0 +1,76 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Phase-2 neural world model and consistency model interfaces for Modo."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from modo_sim.physics.mujoco_backend import PoseDict
+
+
+@dataclass
+class WorldModelConfig:
+    """Configuration for latent consistency world models paired with MuJoCo physics."""
+
+    latent_dim: int = 256
+    obs_shape: tuple[int, int, int] = (128, 128, 3)
+    action_dim: int = 2
+    num_denoising_steps: int = 2
+    dt: float = 0.02
+    device: str = "cpu"
+
+
+class BaseWorldModel(ABC):
+    """Abstract interface for learned world models coupled to Modo environments."""
+
+    def __init__(self, config: WorldModelConfig | None = None) -> None:
+        self.config = config or WorldModelConfig()
+
+    @abstractmethod
+    def encode(self, obs: dict[str, np.ndarray]) -> np.ndarray:
+        """Encode an environment observation dict into a latent state vector."""
+
+    @abstractmethod
+    def predict_next(
+        self,
+        latent: np.ndarray,
+        action: np.ndarray,
+        poses: PoseDict | None = None,
+    ) -> dict[str, Any]:
+        """Predict next latent state and optional auxiliary pose/reward estimates."""
+
+    def sync_from_physics(self, poses: PoseDict, proprio: np.ndarray) -> None:
+        """Optional hybrid-correction hook anchoring latent rollouts to MuJoCo state."""
+
+
+class ConsistencyWorldModel(BaseWorldModel):
+    """Phase-2 Consistency World Model stub for fast few-step imagined rollouts."""
+
+    def encode(self, obs: dict[str, np.ndarray]) -> np.ndarray:
+        raise NotImplementedError(
+            "ConsistencyWorldModel is a Phase-2 neural stub. "
+            "Load a trained checkpoint to encode RGB/state observations into latents."
+        )
+
+    def predict_next(
+        self,
+        latent: np.ndarray,
+        action: np.ndarray,
+        poses: PoseDict | None = None,
+    ) -> dict[str, Any]:
+        raise NotImplementedError(
+            "ConsistencyWorldModel is a Phase-2 neural stub. "
+            "Run Phase-1 MuJoCo rollouts to collect training trajectories."
+        )
+
+
+__all__ = [
+    "BaseWorldModel",
+    "ConsistencyWorldModel",
+    "WorldModelConfig",
+]

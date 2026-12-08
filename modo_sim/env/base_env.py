@@ -1,0 +1,218 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Gymnasium-compliant Push-T environment with swappable visual backends."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+import gymnasium as gym
+from gymnasium import spaces
+import numpy as np
+
+from modo_sim.physics.mujoco_backend import MujocoBackend, PoseDict
+from modo_sim.render.gs_renderer import BaseRenderer, create_renderer
+
+
+class ModoEnv(gym.Env):
+    """Base Gymnasium interface for Modo neuro-physical simulation tasks."""
+
+    metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
+
+
+class ModoPushTEnv(ModoEnv):
+    """CPU-runnable MuJoCo tabletop Push-T manipulation environment.
+
+    Observation space:
+      - ``obs_mode="rgb_state"`` (default):
+          ``Dict({"rgb": Box(0, 255, (128, 128, 3), uint8), "state": Box(-inf, inf, (11,), float32)})``
+      - ``obs_mode="state"`` (headless state-only benchmarking):
+          ``Dict({"state": Box(-inf, inf, (11,), float32)})``
+
+    Action space:
+      - ``Box(-1.0, 1.0, (2,), float32)`` controlling planar pusher delta/target velocity.
+    """
+
+    metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
+
+    def __init__(
+        self,
+        render_mode: str | None = None,
+        render_backend: Literal["mujoco", "3dgs"] = "mujoco",
+        obs_mode: Literal["rgb_state", "state"] = "rgb_state",
+        width: int = 128,
+        height: int = 128,
+        camera_name: str = "top_cam",
+        n_substeps: int = 10,
+        success_coverage: float = 0.95,
+        goal_bonus: float = 10.0,
+        xml_path: str | Path | None = None,
+        renderer: BaseRenderer | None = None,
+        renderer_kwargs: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__()
+
+        if render_mode is not None and render_mode not in self.metadata["render_modes"]:
+            raise ValueError(
+                f"Unsupported render_mode={render_mode!r}. Supported modes: {self.metadata['render_modes']}."
+            )
+        if obs_mode not in ("rgb_state", "state"):
+            raise ValueError(f"Unsupported obs_mode={obs_mode!r}. Expected 'rgb_state' or 'state'.")
+
+        self.render_mode = render_mode
+        self.render_backend = render_backend
+        self.obs_mode = obs_mode
+        self.width = int(width)
+        self.height = int(height)
+        self.camera_name = camera_name
+        self.n_substeps = int(n_substeps)
+        if not 0.0 < success_coverage <= 1.0:
+            raise ValueError(f"success_coverage must be in (0, 1], got {success_coverage}.")
+        self.success_coverage = float(success_coverage)
+        self.goal_bonus = float(goal_bonus)
+
+        self.backend = MujocoBackend(
+            xml_path=xml_path,
+            default_width=self.width,
+            default_height=self.height,
+        )
+        self.renderer: BaseRenderer = renderer or create_renderer(
+            render_backend=self.render_backend,
+            backend=self.backend,
+            **(renderer_kwargs or {}),
+        )
+
+        # State layout (11D):
+        # [pusher_x, pusher_y, pusher_vx, pusher_vy, t_x, t_y, cos(t_yaw), sin(t_yaw), t_vx, t_vy, t_wz]
+        # Generous finite physical bounds keep check_env(env.unwrapped) completely warning-free.
+        state_space = spaces.Box(low=-100.0, high=100.0, shape=(11,), dtype=np.float32)
+        if self.obs_mode == "rgb_state":
+            self.observation_space = spaces.Dict(
+                {
+                    "rgb": spaces.Box(
+                        low=0,
+                        high=255,
+                        shape=(self.height, self.width, 3),
+                        dtype=np.uint8,
+                    ),
+                    "state": state_space,
+                }
+            )
+        else:
+            self.observation_space = spaces.Dict({"state": state_space})
+
+        self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32)
+
+        self._step_count = 0
+        self._last_rgb: np.ndarray | None = None
+
+    def get_object_poses(self) -> PoseDict:
+        """Return world-frame SE(3) poses for ``pusher`` and ``t_block``."""
+        return self.backend.get_object_poses()
+
+    def _build_state_vector(self) -> np.ndarray:
+        proprio = self.backend.get_proprio_state()
+        t_xy, t_yaw, t_vel = self.backend.get_t_block_state()
+        return np.concatenate(
+            [
+                proprio,
+                t_xy,
+                np.array([np.cos(t_yaw), np.sin(t_yaw)], dtype=np.float32),
+                t_vel,
+            ]
+        ).astype(np.float32, copy=False)
+
+    def _get_obs(self) -> dict[str, np.ndarray]:
+        state = self._build_state_vector()
+        if self.obs_mode == "state":
+            return {"state": state}
+
+        poses = self.backend.get_object_poses()
+        rgb = self.renderer.render(
+            poses=poses,
+            width=self.width,
+            height=self.height,
+            camera=self.camera_name,
+        )
+        self._last_rgb = rgb
+        return {"rgb": rgb, "state": state}
+
+    def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
+        t_xy, t_yaw, _ = self.backend.get_t_block_state()
+        target_xy, target_yaw = self.backend.get_target_pose()
+
+        pos_distance = float(np.linalg.norm(t_xy - target_xy))
+        angle_error = float(np.arctan2(np.sin(t_yaw - target_yaw), np.cos(t_yaw - target_yaw)))
+
+        # Negative Euclidean distance + smooth orientation alignment bonus in [0, 0.5]
+        orientation_bonus = 0.25 * (1.0 + float(np.cos(angle_error)))
+        # Success follows the usual Push-T rule: the block covers enough of the target area.
+        coverage, iou = self.backend.coverage_metrics()
+        is_success = bool(coverage >= self.success_coverage)
+        completion_bonus = self.goal_bonus if is_success else 0.0
+
+        reward = float(-pos_distance + orientation_bonus + completion_bonus)
+        info: dict[str, Any] = {
+            "pos_distance": pos_distance,
+            "angle_error": angle_error,
+            "orientation_bonus": orientation_bonus,
+            "coverage": coverage,
+            "iou": iou,
+            "is_success": is_success,
+            "object_poses": self.backend.get_object_poses(),
+        }
+        return reward, is_success, info
+
+    def reset(
+        self,
+        *,
+        seed: int | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        super().reset(seed=seed)
+        self._step_count = 0
+        self._last_rgb = None
+
+        # Derive backend seed via Gymnasium's seeded RNG for reproducible episodes.
+        backend_seed = int(self.np_random.integers(0, 2**31 - 1))
+        self.backend.reset(seed=backend_seed)
+
+        obs = self._get_obs()
+        _, _, info = self._compute_metrics_and_reward()
+        return obs, info
+
+    def step(
+        self, action: np.ndarray
+    ) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        act = np.asarray(action, dtype=np.float32)
+        if act.shape != self.action_space.shape:
+            raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
+        act = np.clip(act, self.action_space.low, self.action_space.high)
+
+        self.backend.step(act, n_substeps=self.n_substeps)
+        self._step_count += 1
+
+        obs = self._get_obs()
+        reward, terminated, info = self._compute_metrics_and_reward()
+        truncated = False
+        return obs, reward, terminated, truncated, info
+
+    def render(self) -> np.ndarray | None:
+        if self.render_mode is None:
+            return None
+        if self.render_mode == "rgb_array":
+            if self._last_rgb is not None:
+                return self._last_rgb.copy()
+            poses = self.backend.get_object_poses()
+            return self.renderer.render(
+                poses=poses,
+                width=self.width,
+                height=self.height,
+                camera=self.camera_name,
+            )
+        return None
+
+    def close(self) -> None:
+        self.renderer.close()
+        self.backend.close()

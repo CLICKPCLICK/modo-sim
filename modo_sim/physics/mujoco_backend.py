@@ -1,0 +1,281 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Deterministic MuJoCo physics backend and rigid-body pose extractor."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Dict
+
+import mujoco
+import numpy as np
+
+DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
+TRACKED_BODIES = ("pusher", "t_block")
+T_BLOCK_GEOMS = ("t_block_bar", "t_block_stem")
+
+PoseDict = Dict[str, Dict[str, np.ndarray]]
+
+
+class MujocoBackend:
+    """Deterministic MuJoCo simulation wrapper for tabletop Push-T manipulation.
+
+    Exposes a clean physics + pose contract (`get_object_poses`) so downstream
+    neural world models and 3D Gaussian Splatting (3DGS) renderers can bind
+    directly to rigid-body world poses without touching MuJoCo internals.
+    """
+
+    def __init__(
+        self,
+        xml_path: str | Path | None = None,
+        action_scale: float = 0.02,
+        workspace_limit: float = 0.315,
+        default_width: int = 128,
+        default_height: int = 128,
+    ) -> None:
+        self.xml_path = Path(xml_path) if xml_path is not None else DEFAULT_SCENE_PATH
+        if not self.xml_path.exists():
+            raise FileNotFoundError(f"MJCF scene not found: {self.xml_path}")
+
+        self.model = mujoco.MjModel.from_xml_path(str(self.xml_path))
+        self.data = mujoco.MjData(self.model)
+
+        self.action_scale = float(action_scale)
+        self.workspace_limit = float(workspace_limit)
+        self._default_width = int(default_width)
+        self._default_height = int(default_height)
+
+        # Cache body/joint IDs and qpos/dof addresses for zero-overhead state reads.
+        self._body_ids = {
+            name: mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, name)
+            for name in (*TRACKED_BODIES, "target_t")
+        }
+        for name, bid in self._body_ids.items():
+            if bid < 0:
+                raise ValueError(f"Required body '{name}' missing in MJCF scene.")
+
+        self._qpos_idx = {
+            jname: self.model.jnt_qposadr[
+                mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+            ]
+            for jname in ("t_x", "t_y", "t_yaw", "pusher_x", "pusher_y")
+        }
+        self._dof_idx = {
+            jname: self.model.jnt_dofadr[
+                mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+            ]
+            for jname in ("t_x", "t_y", "t_yaw", "pusher_x", "pusher_y")
+        }
+        self._target_mocap_id = int(self.model.body_mocapid[self._body_ids["target_t"]])
+
+        # T-block footprint as axis-aligned boxes (center_xy, half_extent_xy) in the block frame.
+        self.t_boxes: list[tuple[np.ndarray, np.ndarray]] = []
+        for gname in T_BLOCK_GEOMS:
+            gid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, gname)
+            if gid < 0:
+                raise ValueError(f"Required geom '{gname}' missing in MJCF scene.")
+            self.t_boxes.append(
+                (self.model.geom_pos[gid][:2].copy(), self.model.geom_size[gid][:2].copy())
+            )
+        self.t_area = float(sum(4.0 * h[0] * h[1] for _, h in self.t_boxes))
+        self._coverage_grid = self._build_coverage_grid(resolution=0.005)
+
+        self._renderer: mujoco.Renderer | None = None
+        self._renderer_size: tuple[int, int] | None = None
+        self._rng = np.random.default_rng(0)
+
+        self.reset(seed=0)
+
+    def reset(self, seed: int | None = None) -> PoseDict:
+        """Reset simulation state deterministically from ``seed``."""
+        if seed is not None:
+            self._rng = np.random.default_rng(seed)
+
+        mujoco.mj_resetData(self.model, self.data)
+
+        # Sample T-block pose away from boundaries and not trivially solved.
+        while True:
+            t_x = float(self._rng.uniform(-0.16, 0.16))
+            t_y = float(self._rng.uniform(-0.16, 0.16))
+            t_yaw = float(self._rng.uniform(-np.pi, np.pi))
+            if np.hypot(t_x, t_y) > 0.05 or abs(t_yaw) > 0.35:
+                break
+
+        # Sample pusher position outside T-block clearance radius to avoid overlap.
+        while True:
+            p_x = float(self._rng.uniform(-0.25, 0.25))
+            p_y = float(self._rng.uniform(-0.25, 0.25))
+            if np.hypot(p_x - t_x, p_y - t_y) >= 0.145:
+                break
+
+        self.data.qpos[self._qpos_idx["t_x"]] = t_x
+        self.data.qpos[self._qpos_idx["t_y"]] = t_y
+        self.data.qpos[self._qpos_idx["t_yaw"]] = t_yaw
+        self.data.qpos[self._qpos_idx["pusher_x"]] = p_x
+        self.data.qpos[self._qpos_idx["pusher_y"]] = p_y
+
+        # Match position actuator targets to initial pusher coordinates.
+        self.data.ctrl[0] = p_x
+        self.data.ctrl[1] = p_y
+
+        mujoco.mj_forward(self.model, self.data)
+        return self.get_object_poses()
+
+    def apply_action(self, action: np.ndarray, data: mujoco.MjData | None = None) -> None:
+        """Set pusher position targets from a normalized planar delta action.
+
+        ``data`` defaults to the live simulation; planners pass a scratch ``MjData``
+        copy so imagined rollouts use exactly the same action semantics.
+        """
+        d = self.data if data is None else data
+        act = np.clip(np.asarray(action, dtype=np.float64).reshape(2), -1.0, 1.0)
+        curr_px = float(d.qpos[self._qpos_idx["pusher_x"]])
+        curr_py = float(d.qpos[self._qpos_idx["pusher_y"]])
+        d.ctrl[0] = float(np.clip(curr_px + act[0] * self.action_scale, -self.workspace_limit, self.workspace_limit))
+        d.ctrl[1] = float(np.clip(curr_py + act[1] * self.action_scale, -self.workspace_limit, self.workspace_limit))
+
+    def step(self, action: np.ndarray, n_substeps: int = 10, data: mujoco.MjData | None = None) -> None:
+        """Advance physics by ``n_substeps`` using normalized planar delta action."""
+        d = self.data if data is None else data
+        self.apply_action(action, data=d)
+        mujoco.mj_step(self.model, d, nstep=int(n_substeps))
+
+    def _build_coverage_grid(self, resolution: float) -> np.ndarray:
+        """Sample cell centres covering the T footprint (block frame) for overlap metrics."""
+        pts = []
+        for center, half in self.t_boxes:
+            xs = np.arange(center[0] - half[0] + resolution / 2, center[0] + half[0], resolution)
+            ys = np.arange(center[1] - half[1] + resolution / 2, center[1] + half[1], resolution)
+            gx, gy = np.meshgrid(xs, ys)
+            pts.append(np.stack([gx.ravel(), gy.ravel()], axis=1))
+        # The bar and stem boxes only touch along an edge, so their samples never overlap.
+        return np.concatenate(pts, axis=0)
+
+    def t_contains(self, points_block: np.ndarray, margin: float = 0.0) -> np.ndarray:
+        """Boolean mask of block-frame points inside the T footprint (grown by ``margin``)."""
+        inside = np.zeros(len(points_block), dtype=bool)
+        for center, half in self.t_boxes:
+            rel = np.abs(points_block - center)
+            inside |= np.all(rel <= half + margin, axis=1)
+        return inside
+
+    def coverage_metrics(self) -> tuple[float, float]:
+        """Return ``(coverage, iou)`` of the T-block footprint against the target T-zone.
+
+        ``coverage`` is the fraction of the target area covered by the block (the
+        usual Push-T score); ``iou`` is intersection over union.
+        """
+        t_xy, t_yaw, _ = self.get_t_block_state()
+        return self.coverage_from_pose(t_xy, t_yaw)
+
+    def coverage_from_pose(self, t_xy: np.ndarray, t_yaw: float) -> tuple[float, float]:
+        """``(coverage, iou)`` for a hypothetical T-block pose (used by planners)."""
+        g_xy, g_yaw = self.get_target_pose()
+        grid = self._coverage_grid
+        cg, sg = np.cos(g_yaw), np.sin(g_yaw)
+        world = grid @ np.array([[cg, sg], [-sg, cg]]) + g_xy
+        ct, st = np.cos(t_yaw), np.sin(t_yaw)
+        local = (world - t_xy) @ np.array([[ct, -st], [st, ct]])
+        frac = float(np.mean(self.t_contains(local)))
+        inter = frac * self.t_area
+        iou = inter / max(2.0 * self.t_area - inter, 1e-12)
+        return frac, float(iou)
+
+    def get_proprio_state(self) -> np.ndarray:
+        """Return robot proprioceptive state ``[pusher_x, pusher_y, pusher_vx, pusher_vy]``."""
+        return np.array(
+            [
+                self.data.qpos[self._qpos_idx["pusher_x"]],
+                self.data.qpos[self._qpos_idx["pusher_y"]],
+                self.data.qvel[self._dof_idx["pusher_x"]],
+                self.data.qvel[self._dof_idx["pusher_y"]],
+            ],
+            dtype=np.float32,
+        )
+
+    def get_t_block_state(self) -> tuple[np.ndarray, float, np.ndarray]:
+        """Return ``(xy_pos (2,), yaw, vel_xy_wz (3,))`` for the movable T-block."""
+        xy = np.array(
+            [
+                self.data.qpos[self._qpos_idx["t_x"]],
+                self.data.qpos[self._qpos_idx["t_y"]],
+            ],
+            dtype=np.float32,
+        )
+        yaw = float(self.data.qpos[self._qpos_idx["t_yaw"]])
+        vel = np.array(
+            [
+                self.data.qvel[self._dof_idx["t_x"]],
+                self.data.qvel[self._dof_idx["t_y"]],
+                self.data.qvel[self._dof_idx["t_yaw"]],
+            ],
+            dtype=np.float32,
+        )
+        return xy, yaw, vel
+
+    def get_target_pose(self) -> tuple[np.ndarray, float]:
+        """Return target T-zone ``(xy_pos (2,), yaw)``."""
+        mocap_pos = self.data.mocap_pos[self._target_mocap_id][:2].astype(np.float32)
+        quat = self.data.mocap_quat[self._target_mocap_id]
+        # Extract yaw around +Z from [w, x, y, z] quaternion.
+        yaw = float(np.arctan2(2.0 * (quat[0] * quat[3] + quat[1] * quat[2]), 1.0 - 2.0 * (quat[2] ** 2 + quat[3] ** 2)))
+        return mocap_pos.copy(), yaw
+
+    def get_object_poses(self) -> PoseDict:
+        """Return world-frame SE(3) poses for tracked dynamic bodies.
+
+        Returns:
+            Mapping from body name (``"pusher"``, ``"t_block"``) to:
+              - ``"position"``: ``np.ndarray`` of shape ``(3,)`` (XYZ in meters)
+              - ``"quaternion"``: ``np.ndarray`` of shape ``(4,)`` (``[w, x, y, z]``)
+        """
+        poses: PoseDict = {}
+        for name in TRACKED_BODIES:
+            bid = self._body_ids[name]
+            poses[name] = {
+                "position": self.data.xpos[bid].copy(),
+                "quaternion": self.data.xquat[bid].copy(),
+            }
+        return poses
+
+    def _ensure_renderer(self, width: int, height: int) -> mujoco.Renderer:
+        """Lazily initialize or resize the MuJoCo offscreen RGB renderer."""
+        if self._renderer is not None and self._renderer_size == (width, height):
+            return self._renderer
+
+        if self._renderer is not None:
+            self._renderer.close()
+            self._renderer = None
+
+        try:
+            self._renderer = mujoco.Renderer(self.model, height=height, width=width)
+        except Exception as exc:
+            gl_backend = os.environ.get("MUJOCO_GL", "<unset>")
+            raise RuntimeError(
+                f"Failed to initialize MuJoCo offscreen renderer (MUJOCO_GL={gl_backend}). "
+                "On headless Linux try MUJOCO_GL=egl or MUJOCO_GL=osmesa; on Windows ensure "
+                "a desktop OpenGL/WGL context or MUJOCO_GL=osmesa is available."
+            ) from exc
+
+        self._renderer_size = (width, height)
+        return self._renderer
+
+    def render_rgb(self, width: int = 128, height: int = 128, camera: str = "top_cam") -> np.ndarray:
+        """Render an ``(height, width, 3)`` uint8 RGB image from ``camera``."""
+        renderer = self._ensure_renderer(width=width, height=height)
+        renderer.update_scene(self.data, camera=camera)
+        frame = renderer.render()
+        return np.array(frame, dtype=np.uint8, copy=True)
+
+    @property
+    def dt(self) -> float:
+        """Single MuJoCo integrator timestep in seconds."""
+        return float(self.model.opt.timestep)
+
+    def close(self) -> None:
+        """Release offscreen OpenGL resources if allocated."""
+        if self._renderer is not None:
+            self._renderer.close()
+            self._renderer = None
+            self._renderer_size = None

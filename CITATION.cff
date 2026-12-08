@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use Modo in your research, please cite it as below."
+title: "Modo: an open-source hybrid neuro-physical simulator for embodied AI"
+type: software
+authors:
+  - family-names: "Yadav"
+    given-names: "Priyanshu"
+version: 0.2.0
+date-released: 2026-12-08
+license: Apache-2.0
+repository-code: "https://github.com/CLICKPCLICK/modo-sim"
+url: "https://github.com/CLICKPCLICK/modo-sim"
+keywords:
+  - robotics
+  - reinforcement learning
+  - simulation
+  - mujoco
+  - world models

@@ -1,0 +1,251 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Verification suite for ModoPushT-v0, pose contracts, determinism, and phase-2 hooks."""
+
+from __future__ import annotations
+
+import warnings
+
+import gymnasium as gym
+from gymnasium.utils.env_checker import check_env
+import numpy as np
+import pytest
+
+import modo_sim  # noqa: F401
+from modo_sim.env import ModoPushTEnv, ModoRPCServer
+from modo_sim.neural import ConsistencyWorldModel, WorldModelConfig
+from modo_sim.render import GaussianSplatRenderer
+
+
+def test_gymnasium_check_env_rgb_state() -> None:
+    """Verify full Gymnasium API compliance with zero warnings for default rgb_state mode."""
+    env = gym.make("ModoPushT-v0", render_mode="rgb_array")
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            check_env(env.unwrapped, skip_render_check=False)
+        relevant = [
+            w for w in caught
+            if "check_env" in str(w.filename).lower() or "gymnasium" in str(w.filename).lower()
+        ]
+        assert not relevant, f"Gymnasium check_env emitted warnings: {[str(w.message) for w in relevant]}"
+    finally:
+        env.close()
+
+
+def test_gymnasium_check_env_state_only() -> None:
+    """Verify Gymnasium API compliance in headless state-only mode."""
+    env = gym.make("ModoPushT-v0", obs_mode="state")
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            check_env(env.unwrapped)
+        relevant = [
+            w for w in caught
+            if "check_env" in str(w.filename).lower() or "gymnasium" in str(w.filename).lower()
+        ]
+        assert not relevant, f"Gymnasium check_env emitted warnings: {[str(w.message) for w in relevant]}"
+    finally:
+        env.close()
+
+
+def test_spaces_and_observation_contract() -> None:
+    """Verify RGB and state observation shapes, dtypes, and action space bounds."""
+    env = gym.make("ModoPushT-v0")
+    try:
+        obs, info = env.reset(seed=7)
+        assert set(obs.keys()) == {"rgb", "state"}
+        assert obs["rgb"].shape == (128, 128, 3)
+        assert obs["rgb"].dtype == np.uint8
+        assert obs["state"].shape == (11,)
+        assert obs["state"].dtype == np.float32
+        assert np.all(np.isfinite(obs["state"]))
+        assert env.action_space.shape == (2,)
+        assert env.action_space.dtype == np.float32
+        assert "pos_distance" in info
+        assert "object_poses" in info
+    finally:
+        env.close()
+
+
+def test_object_poses_contract_and_unit_quaternions() -> None:
+    """Verify get_object_poses() returns exact (3,) position and (4,) quaternion per body."""
+    env = ModoPushTEnv(obs_mode="state")
+    try:
+        obs, _ = env.reset(seed=11)
+        poses = env.get_object_poses()
+        assert set(poses.keys()) == {"pusher", "t_block"}
+        for body_name, pose in poses.items():
+            pos = pose["position"]
+            quat = pose["quaternion"]
+            assert isinstance(pos, np.ndarray), f"{body_name} position must be ndarray"
+            assert isinstance(quat, np.ndarray), f"{body_name} quaternion must be ndarray"
+            assert pos.shape == (3,), f"{body_name} position shape mismatch"
+            assert quat.shape == (4,), f"{body_name} quaternion shape mismatch"
+            assert np.all(np.isfinite(pos))
+            assert np.all(np.isfinite(quat))
+            assert np.isclose(np.linalg.norm(quat), 1.0, atol=1e-6)
+        assert np.allclose(poses["pusher"]["position"][:2], obs["state"][:2], atol=1e-6)
+        assert np.allclose(poses["t_block"]["position"][:2], obs["state"][4:6], atol=1e-6)
+    finally:
+        env.close()
+
+
+def test_determinism_under_fixed_seed() -> None:
+    """Verify reset(seed) and identical action sequences yield bit-exact trajectories."""
+    actions = [np.array([0.4, -0.3], dtype=np.float32) for _ in range(15)]
+    actions += [np.array([-0.6, 0.7], dtype=np.float32) for _ in range(15)]
+
+    env_a = gym.make("ModoPushT-v0")
+    env_b = gym.make("ModoPushT-v0")
+    try:
+        obs_a, _ = env_a.reset(seed=1234)
+        obs_b, _ = env_b.reset(seed=1234)
+        assert np.array_equal(obs_a["state"], obs_b["state"])
+        assert np.array_equal(obs_a["rgb"], obs_b["rgb"])
+
+        poses_a = env_a.unwrapped.get_object_poses()
+        poses_b = env_b.unwrapped.get_object_poses()
+        for body in ("pusher", "t_block"):
+            assert np.array_equal(poses_a[body]["position"], poses_b[body]["position"])
+            assert np.array_equal(poses_a[body]["quaternion"], poses_b[body]["quaternion"])
+
+        for act in actions:
+            step_obs_a, rew_a, term_a, trunc_a, _ = env_a.step(act)
+            step_obs_b, rew_b, term_b, trunc_b, _ = env_b.step(act)
+            assert np.array_equal(step_obs_a["state"], step_obs_b["state"])
+            assert np.array_equal(step_obs_a["rgb"], step_obs_b["rgb"])
+            assert rew_a == rew_b
+            assert term_a == term_b
+            assert trunc_a == trunc_b
+    finally:
+        env_a.close()
+        env_b.close()
+
+
+def test_pusher_moves_and_reward_is_well_formed() -> None:
+    """Verify planar actuator moves the pusher cleanly and reward matches metrics."""
+    env = ModoPushTEnv(obs_mode="state")
+    try:
+        obs0, _ = env.reset(seed=5)
+        start_pos = obs0["state"][:2].copy()
+        obs1, reward, terminated, truncated, info = env.step(np.array([1.0, 0.0], dtype=np.float32))
+        end_pos = obs1["state"][:2]
+        assert end_pos[0] > start_pos[0]
+        assert isinstance(reward, float)
+        assert isinstance(terminated, bool)
+        assert isinstance(truncated, bool)
+        expected_reward = -info["pos_distance"] + info["orientation_bonus"] + (
+            env.goal_bonus if info["is_success"] else 0.0
+        )
+        assert np.isclose(reward, expected_reward, atol=1e-6)
+    finally:
+        env.close()
+
+
+def test_3dgs_neural_and_rpc_hooks() -> None:
+    """Verify Phase-2 3DGS renderer, ConsistencyWorldModel, and RPC server contracts."""
+    renderer = GaussianSplatRenderer(device="cpu")
+    env_3dgs = ModoPushTEnv(render_backend="3dgs", renderer=renderer)
+    try:
+        poses = env_3dgs.get_object_poses()
+        renderer.update_scene(poses)
+        with pytest.raises(NotImplementedError):
+            renderer.render(poses)
+
+        with pytest.raises(ValueError):
+            renderer.update_scene({"pusher": {"position": np.zeros(2), "quaternion": np.zeros(4)}})
+    finally:
+        env_3dgs.close()
+
+    wm = ConsistencyWorldModel(WorldModelConfig(latent_dim=128))
+    with pytest.raises(NotImplementedError):
+        wm.encode({"state": np.zeros(11, dtype=np.float32)})
+
+    rpc = ModoRPCServer(lambda: ModoPushTEnv(obs_mode="state"))
+    try:
+        assert rpc.handle_request({"method": "ping"})["status"] == "ready"
+        reset_resp = rpc.handle_request({"method": "reset", "params": {"seed": 9}})
+        assert reset_resp["ok"] is True
+        assert len(reset_resp["obs"]["state"]) == 11
+        step_resp = rpc.handle_request({"method": "step", "params": {"action": [0.2, -0.1]}})
+        assert step_resp["ok"] is True
+        poses_resp = rpc.handle_request({"method": "get_object_poses"})
+        assert set(poses_resp["poses"].keys()) == {"pusher", "t_block"}
+    finally:
+        rpc.handle_request({"method": "close"})
+
+
+def test_coverage_and_iou_metrics() -> None:
+    """Verify coverage/IoU are reported, bounded, and exact at the goal pose."""
+    env = ModoPushTEnv(obs_mode="state")
+    try:
+        _, info = env.reset(seed=3)
+        assert 0.0 <= info["coverage"] <= 1.0
+        assert 0.0 <= info["iou"] <= info["coverage"] + 1e-9
+
+        b = env.backend
+        q = b._qpos_idx
+        b.data.qpos[q["t_x"]], b.data.qpos[q["t_y"]], b.data.qpos[q["t_yaw"]] = 0.0, 0.0, 0.0
+        coverage, iou = b.coverage_metrics()
+        assert np.isclose(coverage, 1.0) and np.isclose(iou, 1.0)
+
+        b.data.qpos[q["t_x"]] = 0.5  # far away: no overlap
+        assert b.coverage_metrics() == (0.0, 0.0)
+    finally:
+        env.close()
+
+
+def test_episode_limit_and_actuator_tracking() -> None:
+    """Verify the 700-step episode limit and that a full action moves the pusher ~action_scale."""
+    env = gym.make("ModoPushT-v0", obs_mode="state")
+    try:
+        assert env.spec.max_episode_steps == 700
+        obs, _ = env.reset(seed=0)
+        direction = 1.0 if obs["state"][0] < 0 else -1.0
+        for _ in range(3):
+            prev = obs["state"][0]
+            obs, *_ = env.step(np.array([direction, 0.0], dtype=np.float32))
+        per_step = abs(obs["state"][0] - prev)
+        scale = env.unwrapped.backend.action_scale
+        assert 0.8 * scale <= per_step <= 1.2 * scale
+    finally:
+        env.close()
+
+
+def test_success_follows_coverage_threshold() -> None:
+    """Verify is_success is exactly coverage >= success_coverage."""
+    env = ModoPushTEnv(obs_mode="state", success_coverage=0.95)
+    try:
+        env.reset(seed=1)
+        b = env.backend
+        q = b._qpos_idx
+        b.data.qpos[q["t_x"]], b.data.qpos[q["t_y"]], b.data.qpos[q["t_yaw"]] = 0.0, 0.0, 0.0
+        b.data.qpos[q["pusher_x"]], b.data.qpos[q["pusher_y"]] = 0.25, 0.25
+        _, terminated, info = env._compute_metrics_and_reward()
+        assert info["is_success"] and terminated
+        b.data.qpos[q["t_x"]] = 0.01  # 1 cm off: coverage about 0.88, below 0.95
+        _, terminated, info = env._compute_metrics_and_reward()
+        assert not info["is_success"] and not terminated
+        with pytest.raises(ValueError):
+            ModoPushTEnv(obs_mode="state", success_coverage=1.5)
+    finally:
+        env.close()
+
+
+def test_scripted_expert_solves_seed() -> None:
+    """Verify the privileged PushTExpert solves a fixed seed within the episode limit."""
+    from modo_sim.experts import PushTExpert
+
+    env = gym.make("ModoPushT-v0", obs_mode="state")
+    try:
+        obs, info = env.reset(seed=0)
+        expert = PushTExpert(env.unwrapped.backend)
+        for _ in range(700):
+            obs, _, terminated, truncated, info = env.step(expert(obs))
+            if terminated or truncated:
+                break
+        assert info["is_success"]
+        assert info["coverage"] >= 0.95
+    finally:
+        env.close()

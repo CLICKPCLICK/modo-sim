@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modo-sim"
+version = "0.2.0"
+description = "Hybrid neuro-physical robotics simulation platform with MuJoCo physics and 3DGS/world-model hooks."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Priyanshu Yadav" },
+]
+keywords = ["robotics", "reinforcement-learning", "mujoco", "gymnasium", "3dgs", "world-models"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "gymnasium>=0.29.0",
+    "mujoco>=3.1.0",
+    "numpy>=1.24.0",
+    "pillow>=10.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/CLICKPCLICK/modo-sim"
+Repository = "https://github.com/CLICKPCLICK/modo-sim"
+Issues = "https://github.com/CLICKPCLICK/modo-sim/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+train = [
+    "stable-baselines3>=2.3.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["modo_sim*"]
+
+[tool.setuptools.package-data]
+"modo_sim.physics" = ["assets/*.xml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
