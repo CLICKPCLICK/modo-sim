@@ -73,6 +73,8 @@ if __name__ == "__main__":  # needed for "async" on Windows and macOS
 
 ## Datasets
 
+Recorded datasets are published at [huggingface.co/datasets/clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht).
+
 `scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
 
 ```bash
