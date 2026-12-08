@@ -41,6 +41,8 @@ dev = [
 ]
 train = [
     "stable-baselines3>=2.3.0",
+    "torch>=2.1",
+    "huggingface_hub>=0.34",
 ]
 
 [tool.setuptools.packages.find]

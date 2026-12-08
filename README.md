@@ -79,6 +79,17 @@ hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*
 python examples/train_bc.py --data data/pusht_expert --epochs 120
 ```
 
+### Diffusion Policy (in progress)
+
+`examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`. Evaluation reports Modo's success rule (coverage at least 0.95) and the paper-style score (maximum coverage during the episode).
+
+Diffusion models need long training on a GPU. Run `notebooks/kaggle_diffusion_policy.ipynb` on a free Kaggle T4; it trains for 50k steps, saves a checkpoint every 5k steps and evaluates each one on 100 unseen seeds. Results will be added here.
+
+```bash
+python examples/train_diffusion.py --data data/pusht_expert --steps 50000 --ckpt-every 5000
+python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
+```
+
 ## Vectorized environments
 
 Run many copies at once for faster training and data collection:
@@ -116,11 +127,20 @@ python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 -
 
 At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and about 14 GB of disk. Every episode is reproducible from its seed, and an interrupted run resumes where it stopped. Load one with `modo_sim.data.load_episode(path)`.
 
+### LeRobot format
+
+`scripts/export_lerobot.py` converts the episodes into a [LeRobot](https://github.com/huggingface/lerobot) v3 dataset (128x128 video, pusher position, full 11-D state, position and delta actions, reward, coverage, success), so LeRobot's own policies can train on Modo data directly:
+
+```bash
+pip install "lerobot[dataset]"
+python scripts/export_lerobot.py --src data/pusht_expert --repo-id <user>/modo-pusht-expert-lerobot [--push]
+```
+
 ## Task definition: ModoPushT-v0
 
 | Item | Value |
 | --- | --- |
-| Action | `Box(-1, 1, (2,))`: planar pusher move; 1.0 = 0.02 m per step |
+| Action | `Box(-1, 1, (2,))`. `action_mode="delta"` (default): pusher move, 1.0 = 0.02 m per step. `action_mode="position"`: absolute pusher target, [-1, 1] spans the workspace (&plusmn;0.315 m) |
 | Control rate | 50 Hz (10 physics substeps of 2 ms) |
 | Episode length | 300 steps (6 s simulated) |
 | Table friction | the block has Coulomb friction, so it stops within a few millimetres after a gentle push ends |

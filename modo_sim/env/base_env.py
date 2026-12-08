@@ -31,7 +31,11 @@ class ModoPushTEnv(ModoEnv):
           ``Dict({"state": Box(-inf, inf, (11,), float32)})``
 
     Action space:
-      - ``Box(-1.0, 1.0, (2,), float32)`` controlling planar pusher delta/target velocity.
+      - ``Box(-1.0, 1.0, (2,), float32)``.
+        ``action_mode="delta"`` (default): pusher target = current position + action * 0.02 m.
+        ``action_mode="position"``: absolute pusher target, ``[-1, 1]`` spans the workspace.
+
+    ``info`` always contains ``is_success``, ``coverage`` and ``iou`` (LeRobot-compatible).
     """
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
@@ -46,6 +50,7 @@ class ModoPushTEnv(ModoEnv):
         camera_name: str = "top_cam",
         n_substeps: int = 10,
         success_coverage: float = 0.95,
+        action_mode: Literal["delta", "position"] = "delta",
         goal_bonus: float = 10.0,
         xml_path: str | Path | None = None,
         renderer: BaseRenderer | None = None,
@@ -71,6 +76,9 @@ class ModoPushTEnv(ModoEnv):
             raise ValueError(f"success_coverage must be in (0, 1], got {success_coverage}.")
         self.success_coverage = float(success_coverage)
         self.goal_bonus = float(goal_bonus)
+        if action_mode not in ("delta", "position"):
+            raise ValueError(f"Unsupported action_mode={action_mode!r}. Expected 'delta' or 'position'.")
+        self.action_mode = action_mode
 
         self.backend = MujocoBackend(
             xml_path=xml_path,
@@ -190,7 +198,7 @@ class ModoPushTEnv(ModoEnv):
             raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
         act = np.clip(act, self.action_space.low, self.action_space.high)
 
-        self.backend.step(act, n_substeps=self.n_substeps)
+        self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
         self._step_count += 1
 
         obs = self._get_obs()

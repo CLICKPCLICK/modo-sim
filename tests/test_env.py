@@ -301,3 +301,20 @@ def test_collect_episode_saves_and_reloads(tmp_path) -> None:
     assert loaded["coverage"].shape == (20,) and int(loaded["seed"]) == 5
     again, _ = collect_episode(seed=5, policy="random", max_steps=20)
     assert np.array_equal(again["action"], ep["action"])
+
+
+def test_position_mode_matches_delta_mode() -> None:
+    """A delta action and its converted position action drive identical physics."""
+    env_d = gym.make("ModoPushT-v0", obs_mode="state").unwrapped
+    env_p = gym.make("ModoPushT-v0", obs_mode="state", action_mode="position").unwrapped
+    obs_d, _ = env_d.reset(seed=3)
+    obs_p, _ = env_p.reset(seed=3)
+    rng = np.random.default_rng(0)
+    for _ in range(40):
+        a = rng.uniform(-1, 1, size=2).astype(np.float32)
+        a_pos = env_d.backend.delta_to_position(obs_d["state"][:2], a)
+        obs_d, *_ = env_d.step(a)
+        obs_p, *_ = env_p.step(a_pos)
+    np.testing.assert_allclose(obs_d["state"], obs_p["state"], atol=1e-5)
+    env_d.close()
+    env_p.close()

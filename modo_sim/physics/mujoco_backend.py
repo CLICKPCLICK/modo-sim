@@ -122,23 +122,41 @@ class MujocoBackend:
         mujoco.mj_forward(self.model, self.data)
         return self.get_object_poses()
 
-    def apply_action(self, action: np.ndarray, data: mujoco.MjData | None = None) -> None:
-        """Set pusher position targets from a normalized planar delta action.
+    def apply_action(
+        self, action: np.ndarray, data: mujoco.MjData | None = None, mode: str = "delta"
+    ) -> None:
+        """Set pusher position targets from a normalized planar action.
+
+        ``mode="delta"``: target = current pusher position + ``action * action_scale``.
+        ``mode="position"``: ``action`` is the absolute target, normalized so that
+        ``[-1, 1]`` spans ``[-workspace_limit, workspace_limit]`` (Diffusion-Policy style).
 
         ``data`` defaults to the live simulation; planners pass a scratch ``MjData``
         copy so imagined rollouts use exactly the same action semantics.
         """
         d = self.data if data is None else data
         act = np.clip(np.asarray(action, dtype=np.float64).reshape(2), -1.0, 1.0)
+        if mode == "position":
+            d.ctrl[0] = float(act[0] * self.workspace_limit)
+            d.ctrl[1] = float(act[1] * self.workspace_limit)
+            return
+        if mode != "delta":
+            raise ValueError(f"Unknown action mode {mode!r}; expected 'delta' or 'position'.")
         curr_px = float(d.qpos[self._qpos_idx["pusher_x"]])
         curr_py = float(d.qpos[self._qpos_idx["pusher_y"]])
         d.ctrl[0] = float(np.clip(curr_px + act[0] * self.action_scale, -self.workspace_limit, self.workspace_limit))
         d.ctrl[1] = float(np.clip(curr_py + act[1] * self.action_scale, -self.workspace_limit, self.workspace_limit))
 
-    def step(self, action: np.ndarray, n_substeps: int = 10, data: mujoco.MjData | None = None) -> None:
-        """Advance physics by ``n_substeps`` using normalized planar delta action."""
+    def step(
+        self,
+        action: np.ndarray,
+        n_substeps: int = 10,
+        data: mujoco.MjData | None = None,
+        mode: str = "delta",
+    ) -> None:
+        """Advance physics by ``n_substeps`` using a normalized planar action."""
         d = self.data if data is None else data
-        self.apply_action(action, data=d)
+        self.apply_action(action, data=d, mode=mode)
         mujoco.mj_step(self.model, d, nstep=int(n_substeps))
 
     def _build_coverage_grid(self, resolution: float) -> np.ndarray:
@@ -267,6 +285,18 @@ class MujocoBackend:
         renderer.update_scene(self.data, camera=camera)
         frame = renderer.render()
         return np.array(frame, dtype=np.uint8, copy=True)
+
+    def delta_to_position(self, pusher_xy: np.ndarray, delta_action: np.ndarray) -> np.ndarray:
+        """Convert delta actions (at pusher positions ``pusher_xy``) to normalized position actions.
+
+        Works on single actions ``(2,)`` or batches ``(N, 2)``; the result commands
+        exactly the same actuator target as the delta action did.
+        """
+        xy = np.asarray(pusher_xy, dtype=np.float64)
+        a = np.clip(np.asarray(delta_action, dtype=np.float64), -1.0, 1.0)
+        lim = self.workspace_limit
+        target = np.clip(xy + a * self.action_scale, -lim, lim)
+        return (target / lim).astype(np.float32)
 
     @property
     def dt(self) -> float:
