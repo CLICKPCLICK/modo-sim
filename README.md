@@ -18,6 +18,7 @@ The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto
 | Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
+| Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
@@ -55,6 +56,27 @@ Train PPO with an off-the-shelf library:
 ```bash
 pip install -e ".[train]"
 python examples/train_ppo.py --timesteps 100000
+```
+
+## Baselines
+
+Behaviour cloning (`examples/train_bc.py`): a 3-layer MLP (512 units) learns state to action from the 1,000 expert demonstrations on Hugging Face (`pusht_expert`, 958 successful episodes, 90/10 train/validation split), then is tested on 50 seeds that are not in the dataset (100000 to 100049).
+
+| Policy | Success (95% coverage) | Mean final coverage |
+| --- | --- | --- |
+| `PushTExpert` (privileged planner) | 98% | n/a |
+| BC, 250 epochs | 34% | 0.81 |
+| BC, 120 epochs | 30% | 0.82 |
+| BC, 40 epochs | 14% | 0.68 |
+| BC with action chunking (predict 4, execute 1), 60 epochs | 16% | 0.67 |
+| BC with action chunking (predict 8, execute 4), 40 epochs | 6% | 0.66 |
+
+The simple MLP gets the block close to the target but rarely finishes the last precise adjustments. Longer training helps until the model starts to overfit (validation loss rises after about 120 epochs). Action chunking hurts here: the expert takes different actions in the same state depending on its plan, and a mean-squared-error model averages them. Policies that model several possible actions, such as Diffusion Policy, are the natural next baseline. With 50 test seeds, each result has an uncertainty of roughly plus or minus 6 points.
+
+```bash
+pip install -e ".[train]"
+hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
+python examples/train_bc.py --data data/pusht_expert --epochs 120
 ```
 
 ## Vectorized environments
@@ -130,7 +152,8 @@ modo-sim/
 │   └── vector.py                # make_vec: batched environments
 ├── examples/
 │   ├── demo_rollout.py          # FPS benchmark, solved-episode GIF, expert success rate
-│   └── train_ppo.py             # Stable-Baselines3 PPO, no Modo-specific glue
+│   ├── train_ppo.py             # Stable-Baselines3 PPO, no Modo-specific glue
+│   └── train_bc.py              # Behaviour cloning baseline on the expert demos
 ├── scripts/
 │   └── generate_dataset.py      # Parallel dataset generation
 └── tests/
@@ -148,7 +171,7 @@ modo-sim/
 | Phase | When | What | Gate |
 | --- | --- | --- | --- |
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
-| 1 | Dec 2026 to Jan 2027 | Public repo, expert, PPO example, vectorised envs and dataset generator (done); 10k-episode dataset on Hugging Face (to do) | Anyone can install, train and download data |
+| 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
 | 2 | Feb to Apr 2027 | Consistency world model trained on Modo data | A policy trained inside it works in MuJoCo |
 | 3 | Apr to May 2027 | Modo Benchmark v1 and technical report | Simulator scores predict real scores |
