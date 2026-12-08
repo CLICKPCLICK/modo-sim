@@ -75,7 +75,7 @@ if __name__ == "__main__":  # needed for "async" on Windows and macOS
 
 Recorded datasets are published at [huggingface.co/datasets/clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht).
 
-`scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
+`scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (1,000 per `chunk_XXX` folder) (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
 
 ```bash
 # World-model training data: 10,000 random-interaction episodes of 200 steps

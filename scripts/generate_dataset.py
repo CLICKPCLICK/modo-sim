@@ -9,7 +9,8 @@ Examples:
     # 1,000 solved expert demonstrations (imitation-learning data)
     python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
 
-Each episode is one compressed .npz file (see modo_sim/data.py for the arrays).
+Each episode is one compressed .npz file, 1,000 per chunk_XXX sub-folder (see
+modo_sim/data.py for the arrays).
 The run also writes metadata.json (settings, versions, per-episode stats).
 Re-running with the same --out skips episodes that already exist, so an
 interrupted run can simply be started again.
@@ -30,7 +31,7 @@ import mujoco
 import numpy as np
 
 import modo_sim
-from modo_sim.data import EpisodeStats, collect_episode
+from modo_sim.data import EpisodeStats, collect_episode, episode_path
 
 
 def _work(args: tuple[int, str, int, str]) -> EpisodeStats:
@@ -52,7 +53,7 @@ def main() -> None:
     max_steps = args.max_steps or (200 if args.policy == "random" else 300)
     args.out.mkdir(parents=True, exist_ok=True)
     seeds = [s for s in range(args.first_seed, args.first_seed + args.episodes)
-             if not (args.out / f"episode_{s:06d}.npz").exists()]
+             if not episode_path(args.out, s).exists()]
     print(f"{args.policy} policy, {max_steps} steps/episode, {len(seeds)} episodes to go "
           f"({args.episodes - len(seeds)} already done), {args.workers} workers -> {args.out}")
 
@@ -70,7 +71,7 @@ def main() -> None:
                 print(f"  {i}/{len(jobs)} episodes  ({rate:.2f}/s, about {eta / 60:.0f} min left)")
 
     stats.sort(key=lambda s: s.seed)
-    files = sorted(args.out.glob("episode_*.npz"))
+    files = sorted(args.out.glob("chunk_*/episode_*.npz"))
     total_mb = sum(f.stat().st_size for f in files) / 1e6
     meta_path = args.out / "metadata.json"
     previous = json.loads(meta_path.read_text())["episodes"] if meta_path.exists() else []

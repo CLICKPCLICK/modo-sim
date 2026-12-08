@@ -9,7 +9,8 @@ Two data sources:
 * ``PushTExpert`` (see ``modo_sim.experts``): solved demonstrations, for imitation
   learning.
 
-Each episode is saved as one compressed ``.npz`` file with these arrays:
+Each episode is saved as one compressed ``.npz`` file, 1,000 per ``chunk_XXX``
+sub-folder (see ``episode_path``), with these arrays:
 
 ======================  ===============  =========================================
 key                     shape            meaning
@@ -185,9 +186,8 @@ def collect_episode(
     }
     path = ""
     if out_dir is not None:
-        out = Path(out_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        path = str(out / f"episode_{seed:06d}.npz")
+        path = str(episode_path(out_dir, seed))
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, **episode)
     stats = EpisodeStats(
         seed=seed,
@@ -200,10 +200,22 @@ def collect_episode(
     return episode, stats
 
 
+EPISODES_PER_CHUNK = 1000
+
+
+def episode_path(out_dir: str | Path, seed: int) -> Path:
+    """Where episode ``seed`` is stored: ``out_dir/chunk_XXX/episode_XXXXXX.npz``.
+
+    Episodes are grouped 1,000 per sub-folder because the Hugging Face Hub allows
+    at most 10,000 files per folder.
+    """
+    return Path(out_dir) / f"chunk_{seed // EPISODES_PER_CHUNK:03d}" / f"episode_{seed:06d}.npz"
+
+
 def load_episode(path: str | Path) -> dict[str, np.ndarray]:
     """Load one saved episode as a dict of arrays."""
     with np.load(path) as data:
         return {k: data[k] for k in data.files}
 
 
-__all__ = ["RandomInteractionPolicy", "EpisodeStats", "collect_episode", "load_episode"]
+__all__ = ["RandomInteractionPolicy", "EpisodeStats", "collect_episode", "load_episode", "episode_path"]

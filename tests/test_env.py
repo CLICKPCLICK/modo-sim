@@ -294,6 +294,7 @@ def test_collect_episode_saves_and_reloads(tmp_path) -> None:
     from modo_sim.data import collect_episode, load_episode
 
     ep, stats = collect_episode(seed=5, policy="random", max_steps=20, out_dir=tmp_path)
+    assert stats.path.endswith("chunk_000/episode_000005.npz".replace("/", __import__("os").sep))
     loaded = load_episode(stats.path)
     assert loaded["rgb"].shape == (21, 128, 128, 3) and loaded["rgb"].dtype == np.uint8
     assert loaded["state"].shape == (21, 11) and loaded["action"].shape == (20, 2)
