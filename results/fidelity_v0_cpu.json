@@ -1,0 +1,157 @@
+{
+  "summary": {
+    "n_policies": 12,
+    "seeds": 20,
+    "horizon": 150,
+    "spearman": 0.9160839160839163,
+    "pearson": 0.9883221378360904,
+    "mean_abs_gap": 0.11829450418160094,
+    "mmrv": 0.028815710872162476
+  },
+  "policies": [
+    {
+      "policy": "dp_small_step3000",
+      "gt_final_coverage": 0.02831541218637993,
+      "wm_final_coverage": 0.09336917562724015,
+      "gt_max_coverage": 0.21093189964157708,
+      "wm_max_coverage": 0.27517921146953406,
+      "replay_t_err_cm@10/50/100": [
+        0.6129800081253052,
+        5.997771739959717,
+        14.616909980773926
+      ]
+    },
+    {
+      "policy": "dp_small_step6000",
+      "gt_final_coverage": 0.45439068100358415,
+      "wm_final_coverage": 0.3950716845878136,
+      "gt_max_coverage": 0.6060035842293907,
+      "wm_max_coverage": 0.5674731182795699,
+      "replay_t_err_cm@10/50/100": [
+        0.5597460269927979,
+        4.879227638244629,
+        8.218526840209961
+      ]
+    },
+    {
+      "policy": "dp_small_step9000",
+      "gt_final_coverage": 0.5387992831541218,
+      "wm_final_coverage": 0.4206989247311827,
+      "gt_max_coverage": 0.7186379928315411,
+      "wm_max_coverage": 0.6229390681003586,
+      "replay_t_err_cm@10/50/100": [
+        0.6316924691200256,
+        4.323005676269531,
+        8.186768531799316
+      ]
+    },
+    {
+      "policy": "dp_small_step12000",
+      "gt_final_coverage": 0.5349462365591398,
+      "wm_final_coverage": 0.40385304659498206,
+      "gt_max_coverage": 0.6516129032258065,
+      "wm_max_coverage": 0.6391577060931899,
+      "replay_t_err_cm@10/50/100": [
+        0.5299338102340698,
+        6.216982841491699,
+        12.244375228881836
+      ]
+    },
+    {
+      "policy": "dp_small_step15000",
+      "gt_final_coverage": 0.6297491039426524,
+      "wm_final_coverage": 0.5147849462365591,
+      "gt_max_coverage": 0.7132616487455199,
+      "wm_max_coverage": 0.6848566308243729,
+      "replay_t_err_cm@10/50/100": [
+        0.5393083691596985,
+        6.660363674163818,
+        10.841094970703125
+      ]
+    },
+    {
+      "policy": "dp_small_step18000",
+      "gt_final_coverage": 0.6665770609318996,
+      "wm_final_coverage": 0.5508960573476703,
+      "gt_max_coverage": 0.7840501792114696,
+      "wm_max_coverage": 0.7341397849462366,
+      "replay_t_err_cm@10/50/100": [
+        0.5463960766792297,
+        6.685132026672363,
+        9.826864242553711
+      ]
+    },
+    {
+      "policy": "dp_small_step21000",
+      "gt_final_coverage": 0.7754480286738351,
+      "wm_final_coverage": 0.5837813620071685,
+      "gt_max_coverage": 0.846236559139785,
+      "wm_max_coverage": 0.7320788530465951,
+      "replay_t_err_cm@10/50/100": [
+        0.5222067832946777,
+        5.454294681549072,
+        8.380109786987305
+      ]
+    },
+    {
+      "policy": "dp_small_step24000",
+      "gt_final_coverage": 0.7182795698924732,
+      "wm_final_coverage": 0.5701612903225808,
+      "gt_max_coverage": 0.810931899641577,
+      "wm_max_coverage": 0.7271505376344086,
+      "replay_t_err_cm@10/50/100": [
+        0.5089930295944214,
+        6.406008243560791,
+        10.979762077331543
+      ]
+    },
+    {
+      "policy": "dp_small_step27000",
+      "gt_final_coverage": 0.7367383512544803,
+      "wm_final_coverage": 0.496415770609319,
+      "gt_max_coverage": 0.8061827956989248,
+      "wm_max_coverage": 0.6801075268817206,
+      "replay_t_err_cm@10/50/100": [
+        0.509398341178894,
+        4.747971534729004,
+        7.721946716308594
+      ]
+    },
+    {
+      "policy": "dp_small_step30000",
+      "gt_final_coverage": 0.7081541218637993,
+      "wm_final_coverage": 0.5508960573476702,
+      "gt_max_coverage": 0.8218637992831541,
+      "wm_max_coverage": 0.7041218637992832,
+      "replay_t_err_cm@10/50/100": [
+        0.4949257969856262,
+        5.4178032875061035,
+        6.9731035232543945
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.12311827956989248,
+      "wm_final_coverage": 0.17123655913978494,
+      "gt_max_coverage": 0.12688172043010754,
+      "wm_max_coverage": 0.21729390681003585,
+      "replay_t_err_cm@10/50/100": [
+        0.5037159323692322,
+        1.6187982559204102,
+        3.5558152198791504
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.1239247311827957,
+      "wm_final_coverage": 0.15376344086021504,
+      "gt_max_coverage": 0.1239247311827957,
+      "wm_max_coverage": 0.1914874551971326,
+      "replay_t_err_cm@10/50/100": [
+        0.461994469165802,
+        1.6407438516616821,
+        2.7664706707000732
+      ]
+    }
+  ]
+}

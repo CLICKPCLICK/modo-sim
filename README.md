@@ -14,11 +14,13 @@ The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto
 
 | What | Result |
 | --- | --- |
-| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes; 14 tests pass |
+| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes; 16 tests pass |
 | Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
+| Diffusion Policy baseline | 48% success, 0.93 final coverage on unseen seeds (CPU-trained, see Baselines) |
+| World Model v0 | 2.6 cm T-block error 1 s ahead; ranks 12 policies like MuJoCo (Spearman 0.92) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
@@ -79,15 +81,55 @@ hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*
 python examples/train_bc.py --data data/pusht_expert --epochs 120
 ```
 
-### Diffusion Policy (in progress)
+### Diffusion Policy
 
-`examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`. Evaluation reports Modo's success rule (coverage at least 0.95) and the paper-style score (maximum coverage during the episode).
+`examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`, and the network predicts targets relative to the current pusher position.
 
-Diffusion models need long training on a GPU. Run `notebooks/kaggle_diffusion_policy.ipynb` on a free Kaggle T4; it trains for 100k steps, saves a checkpoint every 10k steps and evaluates each one on 100 unseen seeds. Results will be added here.
+| Policy (50 unseen seeds) | Success (coverage at least 0.95) | Final coverage | Max coverage |
+| --- | --- | --- | --- |
+| Expert (scripted planner) | 98% | | |
+| **Diffusion Policy**, 4.5M params, 30k steps | **48%** | **0.93** | **0.95** |
+| Behaviour cloning MLP, 250 epochs | 34% | 0.81 | |
+
+This Diffusion Policy was trained on a 2-core CPU only (2.5 hours, U-Net widths 64/128/256, batch 128). The paper reports 0.95 maximum coverage for state-based Diffusion Policy on its own 2-D Push-T with 200 human demos; the tasks differ, so treat the comparison as a sanity check, not a benchmark result. A larger model trained longer on a GPU should do better: `notebooks/kaggle_full_pipeline.ipynb` trains the paper-size network for 100k steps on a free Kaggle T4.
 
 ```bash
 python examples/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000
 python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
+```
+
+## World Model v0 (Phase 2, first version)
+
+`modo_sim/neural/world_model.py` is a small action-conditioned latent world model: a 64x64 convolutional autoencoder (16x8x8 latents), a **state probe** that reads the pusher and T-block pose out of a latent, and a FiLM-conditioned latent dynamics network trained with context noise and 4-step unrolling (the stabilising recipe of the 2026 Interactive World Simulator paper). Because MuJoCo knows the exact state behind every frame, Modo scores imagined rollouts in physical units, not only pixels. `examples/train_world_model.py` trains and evaluates it.
+
+First version, trained on a 2-core CPU only (300 `pusht_random` episodes, 0.6M + 1.4M parameters, about 1.7 hours), open-loop on 128 windows from 20 held-out episodes:
+
+| Steps ahead (50 steps = 1 s) | 1 | 5 | 10 | 25 | 50 |
+| --- | --- | --- | --- | --- | --- |
+| T-block position error, cm | 0.35 | 0.52 | 0.78 | 1.51 | 2.65 |
+| "nothing moves" baseline, cm | 0.17 | 0.76 | 1.51 | 3.52 | 6.15 |
+| T-block yaw error, degrees | 1.2 | 2.1 | 3.7 | 8.6 | 17.1 |
+| Pusher position error, cm | 0.68 | 0.71 | 1.01 | 1.68 | 2.92 |
+| PSNR, dB | 32.2 | 30.2 | 28.6 | 25.8 | 24.2 |
+
+The model beats the "nothing moves" baseline from 5 steps on; at 1 step it is worse because the probe itself has about 0.5 cm error. The **action-shuffle test** (Hansen and Wang, 2026; error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5, so the model clearly uses the actions. Imagined frames blur after about 25 steps, as expected from a deterministic model; a diffusion or consistency decoder is the next step. `results/world_model_v0_rollouts.gif` shows ground truth (top) against imagination (bottom).
+
+## Fidelity Benchmark v0 (Phase 3, first version)
+
+`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps. With the 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, 20 seeds each:
+
+| Metric | World Model v0 (CPU) |
+| --- | --- |
+| Spearman rank correlation | 0.92 |
+| Pearson correlation | 0.99 |
+| Mean absolute gap in coverage | 0.12 |
+| MMRV (lower is better) | 0.029 |
+
+The world model orders the policies almost exactly as MuJoCo does but under-rates the good ones (about 0.55 imagined vs 0.71 true coverage for the final checkpoints). Replaying each policy's true actions open-loop gives larger T-block errors for the Diffusion Policy checkpoints (7 to 15 cm after 100 steps) than for the random-like references (3 to 4 cm), which is consistent with Hansen and Wang (2026): a world model trained only on random interaction is least reliable in the states that good policies visit. Full numbers: `results/fidelity_v0_cpu.json`.
+
+```bash
+python examples/train_world_model.py --data data/pusht_random --episodes 3000
+python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
 
 ## Vectorized environments
@@ -193,8 +235,8 @@ modo-sim/
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
-| 2 | Feb to Apr 2027 | Consistency world model trained on Modo data | A policy trained inside it works in MuJoCo |
-| 3 | Apr to May 2027 | Modo Benchmark v1 and technical report | Simulator scores predict real scores |
+| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Next: diffusion or consistency decoder, more data, GPU-scale training | A policy trained inside it works in MuJoCo |
+| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Next: more tasks, public leaderboard, technical report | World-model scores predict MuJoCo scores |
 
 ## Headless rendering (`MUJOCO_GL`)
 

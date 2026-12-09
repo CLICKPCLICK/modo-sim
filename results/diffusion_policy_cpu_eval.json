@@ -1,0 +1,6 @@
+{
+  "success_rate": 0.48,
+  "mean_final_coverage": 0.9295340501792114,
+  "mean_max_coverage": 0.9499641577060933,
+  "n_episodes": 50
+}

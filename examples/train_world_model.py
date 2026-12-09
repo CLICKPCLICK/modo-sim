@@ -30,14 +30,23 @@ from modo_sim.data import load_episode
 from modo_sim.neural.world_model import ModoWorldModel, WorldModelConfig, preprocess_frames, to_tensor, to_uint8
 
 
-def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path) -> dict:
+def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path,
+                extra_dir: Path | None = None, n_extra: int = 0) -> dict:
+    """Downsample episodes into one array file.
+
+    ``extra_dir`` episodes (e.g. expert demos) are placed *first*, so the held-out
+    episodes, taken from the end, always come from ``data_dir``.
+    """
     if cache.exists():
         d = dict(np.load(cache))
-        if int(d["n_episodes"]) >= n_episodes:
+        if int(d["n_episodes"]) >= n_episodes + n_extra:
             return d
     frames, states, actions, starts = [], [], [], []
     n = 0
-    for path in sorted(data_dir.glob("chunk_*/episode_*.npz"))[:n_episodes]:
+    paths = sorted(data_dir.glob("chunk_*/episode_*.npz"))[:n_episodes]
+    if extra_dir is not None and n_extra:
+        paths = sorted(extra_dir.glob("chunk_*/episode_*.npz"))[:n_extra] + paths
+    for path in paths:
         ep = load_episode(path)
         starts.append(sum(len(f) for f in frames))
         frames.append(preprocess_frames(ep["rgb"], size))
@@ -143,72 +152,75 @@ def train_dynamics(model, d, latents, train_eps, args):
 
 @torch.no_grad()
 def evaluate(model, d, latents, val_eps, args) -> dict:
-    """Open-loop rollouts on held-out episodes, scored with MuJoCo ground truth."""
+    """Open-loop rollouts on held-out episodes, scored with MuJoCo ground truth.
+
+    Processed in small batches so it fits in a few GB of RAM.
+    """
     model.eval()
     K, H = model.cfg.context, args.horizon
     starts = windows(d, val_eps, K + H)
     rng = np.random.default_rng(123)
-    b = torch.from_numpy(rng.choice(starts, min(args.eval_windows, len(starts)), replace=False))
-    idx = b[:, None] + torch.arange(K + H)[None]
-    z = latents[idx].to(args.device)
-    a = torch.from_numpy(d["actions"])[idx].to(args.device)
-    s = torch.from_numpy(d["states"])[idx]
-    gt_frames = to_tensor(torch.from_numpy(d["frames"])[idx[:, K:]].flatten(0, 1))
-
-    def run(actions):
-        zr = model.rollout(z[:, :K], actions[:, :K - 1], actions[:, K - 1:K - 1 + H])
-        return zr, model.read_pose(zr).cpu()
-
-    zr, pose = run(a)
-    true = s[:, K:, :][..., [0, 1, 4, 5, 6, 7]]
-    t_err_cm = (pose[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100           # (B, H)
-    yaw_p = torch.atan2(pose[..., 5], pose[..., 4])
-    yaw_t = torch.atan2(true[..., 5], true[..., 4])
-    yaw_err = torch.rad2deg((yaw_p - yaw_t + np.pi) % (2 * np.pi) - np.pi).abs()
-    pusher_err_cm = (pose[..., 0:2] - true[..., 0:2]).norm(dim=-1) * 100
-    rec = model.decoder(zr.flatten(0, 1)).cpu()
-    mse = ((rec - gt_frames) ** 2).flatten(1).mean(1).view(len(b), H)
-    psnr = 10 * torch.log10(4.0 / mse.clamp_min(1e-10))  # images in [-1, 1]
-
-    # Tokenizer round trip (no dynamics): how well the probe reads true frames
-    pose_rt = model.read_pose(z[:, K:]).cpu()
-    rt_err_cm = (pose_rt[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100
-
-    # Action-shuffle test: permute the action sequences across the batch
-    perm = torch.randperm(len(b), generator=torch.Generator().manual_seed(0))
-    zr_s, _ = run(a[perm])
-    err_true = ((zr - z[:, K:]) ** 2).flatten(2).mean(-1)
-    err_shuf = ((zr_s - z[:, K:]) ** 2).flatten(2).mean(-1)
+    chosen = torch.from_numpy(rng.choice(starts, min(args.eval_windows, len(starts)), replace=False))
+    perm = torch.randperm(len(chosen), generator=torch.Generator().manual_seed(0))
+    frames_all = torch.from_numpy(d["frames"])
+    actions_all = torch.from_numpy(d["actions"])
+    states_all = torch.from_numpy(d["states"])
+    t_err, yaw_err, p_err, psnr, rt_err, e_true, e_shuf = [], [], [], [], [], [], []
+    gif_gt, gif_im = None, None
+    for i in range(0, len(chosen), 32):
+        b = chosen[i:i + 32]
+        idx = b[:, None] + torch.arange(K + H)[None]
+        z = latents[idx].to(args.device)
+        a = actions_all[idx].to(args.device)
+        a_shuf = actions_all[chosen[perm[i:i + 32]][:, None] + torch.arange(K + H)[None]].to(args.device)
+        true = states_all[idx][:, K:][..., [0, 1, 4, 5, 6, 7]]
+        zr = model.rollout(z[:, :K], a[:, :K - 1], a[:, K - 1:K - 1 + H])
+        pose = model.read_pose(zr).cpu()
+        t_err.append((pose[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100)
+        yp, yt = torch.atan2(pose[..., 5], pose[..., 4]), torch.atan2(true[..., 5], true[..., 4])
+        yaw_err.append(torch.rad2deg((yp - yt + np.pi) % (2 * np.pi) - np.pi).abs())
+        p_err.append((pose[..., 0:2] - true[..., 0:2]).norm(dim=-1) * 100)
+        gt = to_tensor(frames_all[idx[:, K:]].flatten(0, 1))
+        rec = model.decoder(zr.flatten(0, 1)).cpu()
+        mse = ((rec - gt) ** 2).flatten(1).mean(1).view(len(b), H)
+        psnr.append(10 * torch.log10(4.0 / mse.clamp_min(1e-10)))
+        rt = model.read_pose(z[:, K:]).cpu()
+        rt_err.append((rt[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100)
+        # Action-shuffle test: same start, another window's actions
+        zs = model.rollout(z[:, :K], a[:, :K - 1], a_shuf[:, K - 1:K - 1 + H])
+        e_true.append(((zr - z[:, K:]) ** 2).flatten(2).mean(-1).cpu())
+        e_shuf.append(((zs - z[:, K:]) ** 2).flatten(2).mean(-1).cpu())
+        if gif_gt is None:
+            n = min(4, len(b))
+            gif_gt = to_uint8(gt.view(len(b), H, 3, 64, 64)[:n].flatten(0, 1)).reshape(n, H, 64, 64, 3)
+            gif_im = to_uint8(rec.view(len(b), H, 3, 64, 64)[:n].flatten(0, 1)).reshape(n, H, 64, 64, 3)
+    t_err, yaw_err, p_err, psnr = map(torch.cat, (t_err, yaw_err, p_err, psnr))
+    rt_err, e_true, e_shuf = map(torch.cat, (rt_err, e_true, e_shuf))
     h10 = min(10, H)
-    shuffle_ratio = (err_shuf[:, :h10].mean() / err_true[:, :h10].mean().clamp_min(1e-12)).item()
+    hs = [h for h in (1, 5, 10, 25, 50, 100) if h <= H]
 
     def at(x, h):
         return float(x[:, h - 1].mean())
 
-    hs = [h for h in (1, 5, 10, 25, 50, 100) if h <= H]
     res = {
         "horizons": hs,
-        "t_block_pos_err_cm": [at(t_err_cm, h) for h in hs],
+        "t_block_pos_err_cm": [at(t_err, h) for h in hs],
         "t_block_yaw_err_deg": [at(yaw_err, h) for h in hs],
-        "pusher_pos_err_cm": [at(pusher_err_cm, h) for h in hs],
+        "pusher_pos_err_cm": [at(p_err, h) for h in hs],
         "psnr_db": [at(psnr, h) for h in hs],
-        "probe_roundtrip_t_err_cm": float(rt_err_cm.mean()),
-        "action_shuffle_ratio_h10": shuffle_ratio,
-        "n_windows": int(len(b)),
+        "probe_roundtrip_t_err_cm": float(rt_err.mean()),
+        "action_shuffle_ratio_h10": float(e_shuf[:, :h10].mean() / e_true[:, :h10].mean().clamp_min(1e-12)),
+        "n_windows": int(len(chosen)),
     }
-    # Side-by-side GIF of the first rollouts: ground truth (top) vs imagination (bottom)
-    try:
+    try:  # side-by-side GIF: ground truth (top) vs imagination (bottom)
         from PIL import Image
-        n_show = min(4, len(b))
-        gt = to_uint8(gt_frames.view(len(b), H, 3, 64, 64)[:n_show].flatten(0, 1)).reshape(n_show, H, 64, 64, 3)
-        im = to_uint8(rec.view(len(b), H, 3, 64, 64)[:n_show].flatten(0, 1)).reshape(n_show, H, 64, 64, 3)
         frames = []
         for t in range(H):
-            top = np.concatenate(list(gt[:, t]), axis=1)
-            bot = np.concatenate(list(im[:, t]), axis=1)
-            frames.append(Image.fromarray(np.concatenate([top, bot], 0)).resize((n_show * 128, 256), Image.NEAREST))
+            top = np.concatenate(list(gif_gt[:, t]), axis=1)
+            bot = np.concatenate(list(gif_im[:, t]), axis=1)
+            frames.append(Image.fromarray(np.concatenate([top, bot], 0)).resize((gif_gt.shape[0] * 128, 256), Image.NEAREST))
         frames[0].save(args.out / "rollouts.gif", save_all=True, append_images=frames[1:], duration=60, loop=0)
-    except Exception as exc:  # GIF is a nice-to-have
+    except Exception as exc:
         print("GIF skipped:", exc)
     model.train()
     return res
@@ -219,6 +231,9 @@ def main() -> None:
     p.add_argument("--data", type=Path, default=Path("data/pusht_random"))
     p.add_argument("--episodes", type=int, default=3000)
     p.add_argument("--val-episodes", type=int, default=50)
+    p.add_argument("--extra-data", type=Path, default=None,
+                   help="Optional second source mixed into training (e.g. data/pusht_expert).")
+    p.add_argument("--extra-episodes", type=int, default=0)
     p.add_argument("--ae-steps", type=int, default=20000)
     p.add_argument("--dyn-steps", type=int, default=30000)
     p.add_argument("--batch", type=int, default=64)
@@ -234,12 +249,13 @@ def main() -> None:
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--out", type=Path, default=Path("runs/world_model"))
     p.add_argument("--resume-ae", type=Path, default=None, help="Skip stage 1 and load this checkpoint.")
+    p.add_argument("--eval-only", type=Path, default=None, help="Only evaluate this trained world model.")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
 
     t0 = time.perf_counter()
-    d = build_cache(args.data, args.episodes, 64, args.out / "cache_64.npz")
+    d = build_cache(args.data, args.episodes, 64, args.out / "cache_64.npz", args.extra_data, args.extra_episodes)
     train_eps, val_eps = split(d, args.val_episodes)
     print(f"Frames {len(d['frames']):,} from {len(d['starts']) - 1} episodes "
           f"({len(train_eps)} train / {len(val_eps)} held-out); cache {(time.perf_counter() - t0) / 60:.1f} min")
@@ -248,6 +264,13 @@ def main() -> None:
     model = ModoWorldModel(cfg).to(args.device)
     print(f"Params: AE {sum(p.numel() for p in [*model.encoder.parameters(), *model.decoder.parameters()]) / 1e6:.2f}M, "
           f"dynamics {sum(p.numel() for p in model.dynamics.parameters()) / 1e6:.2f}M")
+    if args.eval_only:
+        model = ModoWorldModel.load(args.eval_only, args.device)
+        latents = encode_all(model, d, args)
+        res = evaluate(model, d, latents, val_eps, args)
+        (args.out / "wm_eval.json").write_text(json.dumps(res, indent=2))
+        print(json.dumps(res, indent=2))
+        return
     if args.resume_ae:
         model.load_state_dict(ModoWorldModel.load(args.resume_ae, args.device).state_dict())
     else:
