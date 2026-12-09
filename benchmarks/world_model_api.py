@@ -1,0 +1,156 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""The interface a world model implements to be scored by the Modo Fidelity Benchmark.
+
+A world model only has to do two things:
+
+* ``reset(frames, actions, states=None)``: receive the first ``context`` real frames of
+  an episode (uint8, ``(K, 128, 128, 3)``) and the ``K - 1`` actions taken between them,
+  and return the pose it reads from each frame, ``(K, 6)``;
+* ``step(action)``: imagine one 20 ms control step for a delta action and return the
+  new pose, ``(6,)``.
+
+A pose is ``[pusher_x, pusher_y, t_x, t_y, cos(t_yaw), sin(t_yaw)]`` in metres, i.e.
+entries ``[0, 1, 4, 5, 6, 7]`` of the ModoPushT-v0 state. Actions are ModoPushT-v0
+*delta* actions in ``[-1, 1]^2`` (1.0 = 2 cm). The benchmark converts every policy's
+position actions to delta actions using the pusher position the world model reports,
+so a world model never sees the true state unless it declares ``privileged = True``
+(only the physics oracle does, as an upper bound).
+
+How the model produces poses is up to it: a pixel model can decode frames and run a
+pose estimator, a latent model can use a probe (as Modo's own World Model v0 does).
+
+Use your own model from the command line with ``--world-model my_package.my_module:MyModel``
+(the class is constructed with no arguments) or ``--world-model path/to/wm.pt`` for a
+Modo World Model v0 checkpoint. ``oracle`` and ``frozen`` select the two reference models.
+"""
+
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import torch
+
+POSE_IDX = [0, 1, 4, 5, 6, 7]
+
+
+class WorldModelAPI:
+    """Base class. Subclass it, set ``name`` and ``context``, implement ``reset`` and ``step``."""
+
+    name = "world_model"
+    context = 2          # number of real frames given to reset()
+    privileged = False   # True: reset() also receives the true 11-D states (oracles only)
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        raise NotImplementedError
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        raise NotImplementedError
+
+
+class ModoWorldModelV0(WorldModelAPI):
+    """Adapter for checkpoints of ``modo_sim.neural.world_model.ModoWorldModel``."""
+
+    def __init__(self, path: str | Path, device: str = "cpu") -> None:
+        from modo_sim.neural.world_model import ModoWorldModel
+
+        self.name = Path(path).stem
+        self.wm = ModoWorldModel.load(path, device)
+        self.context = self.wm.cfg.context
+        self.device = device
+
+    @torch.no_grad()
+    def reset(self, frames, actions, states=None):
+        from modo_sim.neural.world_model import preprocess_frames, to_tensor
+
+        K = self.context
+        self.z = self.wm.encoder(to_tensor(preprocess_frames(frames[:K], 64)).to(self.device))[None]
+        self.acts = [np.asarray(a, np.float32) for a in actions[: K - 1]]
+        return self.wm.read_pose(self.z[0]).cpu().numpy()
+
+    @torch.no_grad()
+    def step(self, action):
+        K = self.context
+        a = torch.from_numpy(np.stack(self.acts[-(K - 1):] + [np.asarray(action, np.float32)]))[None].to(self.device)
+        z_next = self.wm.dynamics(self.z[:, -K:], a)
+        self.z = torch.cat([self.z, z_next[:, None]], 1)[:, -K:]
+        self.acts.append(np.asarray(action, np.float32))
+        return self.wm.read_pose(z_next[0]).cpu().numpy()
+
+
+class PhysicsOracle(WorldModelAPI):
+    """Upper bound: MuJoCo itself, started from the true state of the last context frame.
+
+    It should agree with ground truth almost perfectly; any residual disagreement measures
+    the benchmark's own noise (actuator state not carried over, delta-action clipping).
+    """
+
+    name = "oracle_physics"
+    privileged = True
+
+    def __init__(self) -> None:
+        from modo_sim.physics.mujoco_backend import MujocoBackend
+
+        self.b = MujocoBackend()
+
+    def _pose(self):
+        d, q = self.b.data, self.b._qpos_idx
+        yaw = d.qpos[q["t_yaw"]]
+        return np.array([d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]], d.qpos[q["t_x"]], d.qpos[q["t_y"]],
+                         np.cos(yaw), np.sin(yaw)], np.float32)
+
+    def reset(self, frames, actions, states=None):
+        if states is None:
+            raise ValueError("PhysicsOracle needs the true states (privileged=True).")
+        b, d, q, v = self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
+        mujoco.mj_resetData(b.model, d)
+        s = np.asarray(states[self.context - 1], np.float64)
+        d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]] = s[0], s[1]
+        d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]] = s[2], s[3]
+        d.qpos[q["t_x"]], d.qpos[q["t_y"]], d.qpos[q["t_yaw"]] = s[4], s[5], np.arctan2(s[7], s[6])
+        d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]] = s[8], s[9], s[10]
+        d.ctrl[0], d.ctrl[1] = s[0], s[1]
+        mujoco.mj_forward(b.model, d)
+        return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
+
+    def step(self, action):
+        self.b.step(action, mode="delta")
+        return self._pose()
+
+
+class FrozenWorld(WorldModelAPI):
+    """Lower bound: the pusher follows its commands but the T-block never moves."""
+
+    name = "frozen_world"
+    privileged = True  # reads the true poses of the context frames only, nothing afterwards
+
+    def reset(self, frames, actions, states=None):
+        if states is None:
+            raise ValueError("FrozenWorld needs the context states (privileged=True).")
+        self.pose = np.asarray(states[self.context - 1], np.float32)[POSE_IDX].copy()
+        return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
+
+    def step(self, action):
+        self.pose[:2] = np.clip(self.pose[:2] + np.asarray(action, np.float32) * 0.02, -0.315, 0.315)
+        return self.pose.copy()
+
+
+def load_world_model(spec: str, device: str = "cpu") -> WorldModelAPI:
+    """``oracle`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``."""
+    if spec == "oracle":
+        return PhysicsOracle()
+    if spec == "frozen":
+        return FrozenWorld()
+    if ":" in spec and not Path(spec).exists():
+        mod, cls = spec.split(":", 1)
+        model = getattr(importlib.import_module(mod), cls)()
+        # Duck-typed: this file can be imported as `world_model_api` or `benchmarks.world_model_api`.
+        for attr in ("reset", "step", "context", "name"):
+            if not hasattr(model, attr):
+                raise TypeError(f"{spec} must implement {attr!r} (see benchmarks/world_model_api.py)")
+        model.privileged = getattr(model, "privileged", False)
+        return model
+    return ModoWorldModelV0(spec, device)

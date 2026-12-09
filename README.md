@@ -144,6 +144,25 @@ python examples/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
 
+### Score your own world model
+
+Any world model can be scored, whatever its architecture. Subclass `WorldModelAPI` in `benchmarks/world_model_api.py` and implement two methods: `reset(frames, actions)` receives the first real frames of an episode and the actions between them, and `step(action)` imagines one 20 ms step. Both return the pose the model sees, `[pusher_x, pusher_y, t_x, t_y, cos(yaw), sin(yaw)]` in metres; how the model gets it (a probe on latents, a pose estimator on decoded frames) is up to you.
+
+```python
+from benchmarks.world_model_api import WorldModelAPI
+
+class MyWorldModel(WorldModelAPI):
+    name, context = "my_wm", 2
+    def reset(self, frames, actions, states=None): ...   # frames: (2, 128, 128, 3) uint8 -> poses (2, 6)
+    def step(self, action): ...                          # delta action (2,) -> pose (6,)
+```
+
+```bash
+python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
+```
+
+Two reference models bracket every result: `--world-model oracle` runs MuJoCo itself from the true state (upper bound, it should match ground truth almost perfectly) and `--world-model frozen` moves the pusher but never the block (lower bound).
+
 ## Vectorized environments
 
 Run many copies at once for faster training and data collection:

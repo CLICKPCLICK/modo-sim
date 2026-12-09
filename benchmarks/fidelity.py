@@ -39,10 +39,12 @@ import numpy as np
 import torch
 
 import modo_sim  # noqa: F401
-from modo_sim.neural.world_model import ModoWorldModel, pose_to_state, preprocess_frames, to_tensor
+from modo_sim.neural.world_model import pose_to_state
 from modo_sim.physics.mujoco_backend import MujocoBackend
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from world_model_api import WorldModelAPI, load_world_model  # noqa: E402
 
 
 # ----------------------------------------------------------------------------- policies
@@ -128,15 +130,14 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int):
 
 
 @torch.no_grad()
-def run_imagined(policy: Policy, wm: ModoWorldModel, gt_states, gt_frames, gt_pos_actions, seed: int,
+def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
                  horizon: int, backend: MujocoBackend, replay: bool = False):
-    """Closed-loop (or replayed) rollout inside the world model, scored via the probe."""
-    K = wm.cfg.context
-    frames64 = preprocess_frames(gt_frames[:K], 64)
-    z_ctx = wm.encoder(to_tensor(frames64))[None]                     # (1, K, C, H, W)
+    """Closed-loop (or replayed) rollout inside a world model, scored from its poses."""
+    K = wm.context
     # The first K-1 steps happen in reality (the context); their actions are known.
-    a_ctx = [to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(K - 1)]
-    poses = list(wm.read_pose(z_ctx[0]).numpy())
+    a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(K - 1)],
+                     np.float32).reshape(K - 1, 2)
+    poses = list(wm.reset(gt_frames[:K], a_ctx, gt_states[:K] if wm.privileged else None))
     policy.reset(seed)
     hist_states = list(gt_states[:K])
     covs = []
@@ -148,11 +149,7 @@ def run_imagined(policy: Policy, wm: ModoWorldModel, gt_states, gt_frames, gt_po
                 policy.reset(seed)
             pos_a = policy(hist_states)
         a = to_delta(pos_a, poses[-1][:2], backend)
-        acts = torch.from_numpy(np.stack(a_ctx[-(K - 1):] + [a]))[None]
-        z_next = wm.dynamics(z_ctx[:, -K:], acts)
-        z_ctx = torch.cat([z_ctx, z_next[:, None]], 1)[:, -K:]
-        a_ctx.append(a)
-        p = wm.read_pose(z_next[0]).numpy()
+        p = np.asarray(wm.step(a), np.float32)
         poses.append(p)
         hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
         yaw = float(np.arctan2(p[5], p[4]))
@@ -180,7 +177,8 @@ def mmrv(true, pred) -> float:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--world-model", type=Path, required=True)
+    p.add_argument("--world-model", required=True,
+                   help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
     p.add_argument("--seeds", type=int, default=30)
@@ -190,7 +188,7 @@ def main() -> None:
     args = p.parse_args()
 
     torch.set_grad_enabled(False)
-    wm = ModoWorldModel.load(args.world_model)
+    wm = load_world_model(args.world_model)
     backend = MujocoBackend()
     policies: list[Policy] = [DiffusionPolicyWrapper(ck) for ck in args.policies]
     if not args.no_references:
@@ -202,7 +200,7 @@ def main() -> None:
         gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
         for k in range(args.seeds):
             seed = args.first_seed + k
-            s, f, a, c = run_ground_truth(pol, seed, args.horizon, wm.cfg.context)
+            s, f, a, c = run_ground_truth(pol, seed, args.horizon, wm.context)
             _, ci = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend)
             poses_r, _ = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, replay=True)
             gt_cov.append(c[-1])
@@ -222,7 +220,7 @@ def main() -> None:
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
+        "world_model": wm.name, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }

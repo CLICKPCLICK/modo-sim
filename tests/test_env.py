@@ -336,3 +336,37 @@ def test_world_model_shapes() -> None:
         assert wm.decoder(z_next).shape == (1, 3, 64, 64)
     poses = np.tile(np.array([0.0, 0.1, 0.05, -0.02, 1.0, 0.0], np.float32), (3, 1))
     assert pose_to_state(poses, 0.02).shape == (3, 11)
+
+
+def test_fidelity_oracle_tracks_physics() -> None:
+    """The physics-oracle world model reproduces MuJoCo; the frozen world does not move the block."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
+    from world_model_api import load_world_model
+
+    from modo_sim.physics.mujoco_backend import MujocoBackend
+
+    env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="delta").unwrapped
+    obs = env.reset(seed=3)[0]["state"]
+    states, actions = [obs], []
+    rng = np.random.default_rng(0)
+    for _ in range(40):  # push towards the block so it actually moves
+        a = np.clip((obs[4:6] - obs[0:2]) / 0.02 + rng.normal(0, 0.3, 2), -1, 1).astype(np.float32)
+        obs = env.step(a)[0]["state"]
+        states.append(obs)
+        actions.append(a)
+    states, actions = np.array(states), np.array(actions)
+    frames = np.zeros((2, 128, 128, 3), np.uint8)
+    for spec in ("oracle", "frozen"):
+        wm = load_world_model(spec)
+        wm.reset(frames, actions[:1], states[:2])
+        poses = np.array([wm.step(a) for a in actions[1:]])
+        err = np.linalg.norm(poses[-1, 2:4] - states[-1, 4:6])
+        moved = np.linalg.norm(states[-1, 4:6] - states[1, 4:6])
+        if spec == "oracle":
+            assert err < 0.01
+        else:
+            assert moved > 0.01 and np.allclose(poses[-1, 2:4], states[1, 4:6])
+    MujocoBackend().close()
