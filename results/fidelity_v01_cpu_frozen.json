@@ -1,0 +1,159 @@
+{
+  "summary": {
+    "world_model": "frozen_world",
+    "protocol": "matched",
+    "n_policies": 12,
+    "seeds": 20,
+    "horizon": 150,
+    "spearman": -0.3846153846153847,
+    "pearson": 4.843008759185349e-16,
+    "mean_abs_gap": 0.3974686379928316,
+    "mmrv": 0.3039650537634409
+  },
+  "policies": [
+    {
+      "policy": "dp_small_step12000",
+      "gt_final_coverage": 0.5158602150537633,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.6732078853046595,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.4820854663848877,
+        9.7799072265625,
+        12.700801849365234
+      ]
+    },
+    {
+      "policy": "dp_small_step15000",
+      "gt_final_coverage": 0.6119175627240143,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.7265232974910395,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.4110845625400543,
+        10.310830116271973,
+        12.559475898742676
+      ]
+    },
+    {
+      "policy": "dp_small_step18000",
+      "gt_final_coverage": 0.6685483870967742,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.774731182795699,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.27780646085739136,
+        10.556621551513672,
+        12.70677375793457
+      ]
+    },
+    {
+      "policy": "dp_small_step21000",
+      "gt_final_coverage": 0.6930107526881721,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.8030465949820786,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.1376342624425888,
+        10.570418357849121,
+        11.843741416931152
+      ]
+    },
+    {
+      "policy": "dp_small_step24000",
+      "gt_final_coverage": 0.7353942652329749,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.8196236559139785,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.11588247120380402,
+        10.649024963378906,
+        12.420868873596191
+      ]
+    },
+    {
+      "policy": "dp_small_step27000",
+      "gt_final_coverage": 0.7596774193548387,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.8425627240143369,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.10672692954540253,
+        9.969855308532715,
+        11.589971542358398
+      ]
+    },
+    {
+      "policy": "dp_small_step3000",
+      "gt_final_coverage": 0.03978494623655914,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.2136200716845878,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.45749393105506897,
+        11.50397777557373,
+        17.602705001831055
+      ]
+    },
+    {
+      "policy": "dp_small_step30000",
+      "gt_final_coverage": 0.8112007168458781,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.8602150537634408,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.11799977719783783,
+        9.767597198486328,
+        12.329361915588379
+      ]
+    },
+    {
+      "policy": "dp_small_step6000",
+      "gt_final_coverage": 0.45044802867383504,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.6262544802867384,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.4187626838684082,
+        8.190723419189453,
+        10.848295211791992
+      ]
+    },
+    {
+      "policy": "dp_small_step9000",
+      "gt_final_coverage": 0.5539426523297492,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.6956989247311828,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.5157766342163086,
+        9.641263961791992,
+        12.453481674194336
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.12311827956989248,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.12688172043010754,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.0,
+        0.0030521717853844166,
+        0.21335098147392273
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.1239247311827957,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.1239247311827957,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

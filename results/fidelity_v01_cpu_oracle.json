@@ -1,0 +1,159 @@
+{
+  "summary": {
+    "world_model": "oracle_physics",
+    "protocol": "matched",
+    "n_policies": 12,
+    "seeds": 20,
+    "horizon": 150,
+    "spearman": 0.9440559440559443,
+    "pearson": 0.9890611727846524,
+    "mean_abs_gap": 0.03337813620071683,
+    "mmrv": 0.036208183990442074
+  },
+  "policies": [
+    {
+      "policy": "dp_small_step12000",
+      "gt_final_coverage": 0.5158602150537633,
+      "wm_final_coverage": 0.513978494623656,
+      "gt_max_coverage": 0.6732078853046595,
+      "wm_max_coverage": 0.6768817204301076,
+      "replay_t_err_cm@10/50/100": [
+        1.862645149230957e-08,
+        0.0010764910839498043,
+        0.0026803116779774427
+      ]
+    },
+    {
+      "policy": "dp_small_step15000",
+      "gt_final_coverage": 0.6119175627240143,
+      "wm_final_coverage": 0.6162186379928316,
+      "gt_max_coverage": 0.7265232974910395,
+      "wm_max_coverage": 0.7165770609318998,
+      "replay_t_err_cm@10/50/100": [
+        0.0,
+        0.0003968481905758381,
+        0.001535442192107439
+      ]
+    },
+    {
+      "policy": "dp_small_step18000",
+      "gt_final_coverage": 0.6685483870967742,
+      "wm_final_coverage": 0.7051075268817204,
+      "gt_max_coverage": 0.774731182795699,
+      "wm_max_coverage": 0.7773297491039427,
+      "replay_t_err_cm@10/50/100": [
+        3.084474883507937e-06,
+        0.006083137355744839,
+        0.004302978049963713
+      ]
+    },
+    {
+      "policy": "dp_small_step21000",
+      "gt_final_coverage": 0.6930107526881721,
+      "wm_final_coverage": 0.6292114695340503,
+      "gt_max_coverage": 0.8030465949820786,
+      "wm_max_coverage": 0.7516129032258064,
+      "replay_t_err_cm@10/50/100": [
+        3.725290298461914e-08,
+        0.00010867356468224898,
+        6.363487045746297e-05
+      ]
+    },
+    {
+      "policy": "dp_small_step24000",
+      "gt_final_coverage": 0.7353942652329749,
+      "wm_final_coverage": 0.73163082437276,
+      "gt_max_coverage": 0.8196236559139785,
+      "wm_max_coverage": 0.8146057347670252,
+      "replay_t_err_cm@10/50/100": [
+        1.651391926316137e-06,
+        3.202138395863585e-05,
+        0.0005846844287589192
+      ]
+    },
+    {
+      "policy": "dp_small_step27000",
+      "gt_final_coverage": 0.7596774193548387,
+      "wm_final_coverage": 0.6691756272401435,
+      "gt_max_coverage": 0.8425627240143369,
+      "wm_max_coverage": 0.7971326164874551,
+      "replay_t_err_cm@10/50/100": [
+        9.313225746154785e-09,
+        6.166040839161724e-05,
+        0.00015704728139098734
+      ]
+    },
+    {
+      "policy": "dp_small_step3000",
+      "gt_final_coverage": 0.03978494623655914,
+      "wm_final_coverage": 0.016487455197132617,
+      "gt_max_coverage": 0.2136200716845878,
+      "wm_max_coverage": 0.2271505376344086,
+      "replay_t_err_cm@10/50/100": [
+        5.820766091346741e-08,
+        0.0005760685307905078,
+        0.001654073828831315
+      ]
+    },
+    {
+      "policy": "dp_small_step30000",
+      "gt_final_coverage": 0.8112007168458781,
+      "wm_final_coverage": 0.7207885304659497,
+      "gt_max_coverage": 0.8602150537634408,
+      "wm_max_coverage": 0.8268817204301075,
+      "replay_t_err_cm@10/50/100": [
+        9.313225746154785e-09,
+        2.6657700800569728e-05,
+        5.163538662600331e-05
+      ]
+    },
+    {
+      "policy": "dp_small_step6000",
+      "gt_final_coverage": 0.45044802867383504,
+      "wm_final_coverage": 0.4329749103942652,
+      "gt_max_coverage": 0.6262544802867384,
+      "wm_max_coverage": 0.6199820788530466,
+      "replay_t_err_cm@10/50/100": [
+        3.725290298461914e-08,
+        8.197220267902594e-06,
+        9.928933650371619e-06
+      ]
+    },
+    {
+      "policy": "dp_small_step9000",
+      "gt_final_coverage": 0.5539426523297492,
+      "wm_final_coverage": 0.4886200716845878,
+      "gt_max_coverage": 0.6956989247311828,
+      "wm_max_coverage": 0.6694444444444444,
+      "replay_t_err_cm@10/50/100": [
+        1.5292782791220816e-06,
+        6.290939199971035e-05,
+        0.0003533426788635552
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.12311827956989248,
+      "wm_final_coverage": 0.11989247311827955,
+      "gt_max_coverage": 0.12688172043010754,
+      "wm_max_coverage": 0.12750896057347666,
+      "replay_t_err_cm@10/50/100": [
+        0.0,
+        5.587935447692871e-08,
+        1.0964180319206207e-07
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.1239247311827957,
+      "wm_final_coverage": 0.1239247311827957,
+      "gt_max_coverage": 0.1239247311827957,
+      "wm_max_coverage": 0.1239247311827957,
+      "replay_t_err_cm@10/50/100": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

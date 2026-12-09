@@ -20,7 +20,7 @@ The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
-| World Model v0 | 2.6 cm T-block error 1 s ahead; ranks 12 policies like MuJoCo (Spearman 0.92) |
+| World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 policies with Spearman 0.87 to 0.88, against 0.94 for exact physics (Fidelity Benchmark v0.1) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
@@ -103,21 +103,22 @@ python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-e
 
 `modo_sim/neural/world_model.py` is a small action-conditioned latent world model: a 64x64 convolutional autoencoder (16x8x8 latents), a **state probe** that reads the pusher and T-block pose out of a latent, and a FiLM-conditioned latent dynamics network trained with context noise and 4-step unrolling (the stabilising recipe of the 2026 Interactive World Simulator paper). Because MuJoCo knows the exact state behind every frame, Modo scores imagined rollouts in physical units, not only pixels. `examples/train_world_model.py` trains and evaluates it.
 
-First version, trained on a 2-core CPU only (300 `pusht_random` episodes, 0.6M + 1.4M parameters, about 1.7 hours), open-loop on 128 windows from 20 held-out episodes:
+Open-loop prediction on held-out episodes. The GPU model was trained on a free Kaggle T4 (2,000 `pusht_random` episodes, autoencoder width 64, 2.4M + 1.4M parameters, about 80 minutes, 50 held-out episodes); the CPU model on a 2-core CPU (300 episodes, width 32, 0.6M + 1.4M parameters, about 1.7 hours, 20 held-out episodes, 128 windows):
 
 | Steps ahead (50 steps = 1 s) | 1 | 5 | 10 | 25 | 50 |
 | --- | --- | --- | --- | --- | --- |
-| T-block position error, cm | 0.35 | 0.52 | 0.78 | 1.51 | 2.65 |
-| "nothing moves" baseline, cm | 0.17 | 0.76 | 1.51 | 3.52 | 6.15 |
-| T-block yaw error, degrees | 1.2 | 2.1 | 3.7 | 8.6 | 17.1 |
-| Pusher position error, cm | 0.68 | 0.71 | 1.01 | 1.68 | 2.92 |
-| PSNR, dB | 32.2 | 30.2 | 28.6 | 25.8 | 24.2 |
+| T-block position error, cm, **GPU model** | **0.13** | **0.24** | **0.38** | **0.82** | **1.88** |
+| T-block position error, cm, CPU model | 0.35 | 0.52 | 0.78 | 1.51 | 2.65 |
+| "nothing moves" baseline, cm (CPU held-out set) | 0.17 | 0.76 | 1.51 | 3.52 | 6.15 |
+| T-block yaw error, degrees, **GPU** / CPU | **0.4** / 1.2 | **0.8** / 2.1 | **1.6** / 3.7 | **4.1** / 8.6 | **8.5** / 17.1 |
+| Pusher position error, cm, **GPU** / CPU | **0.18** / 0.68 | **0.27** / 0.71 | **0.44** / 1.01 | **0.93** / 1.68 | **1.85** / 2.92 |
+| PSNR, dB, **GPU** / CPU | **41.9** / 32.2 | **37.5** / 30.2 | **34.5** / 28.6 | **30.5** / 25.8 | **26.9** / 24.2 |
 
-The model beats the "nothing moves" baseline from 5 steps on; at 1 step it is worse because the probe itself has about 0.5 cm error. The **action-shuffle test** (Hansen and Wang, 2026; error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5, so the model clearly uses the actions. Imagined frames blur after about 25 steps, as expected from a deterministic model; a diffusion or consistency decoder is the next step. `results/world_model_v0_rollouts.gif` shows ground truth (top) against imagination (bottom).
+More data and a wider autoencoder roughly halve every error; the GPU model also beats the "nothing moves" baseline at a single step, which the CPU model did not. Its probe reads the T-block from a real frame's latent with 0.16 cm error, and its action-shuffle ratio (below) is 10.2. CPU-model notes: it beats the "nothing moves" baseline from 5 steps on; at 1 step it is worse because the probe itself has about 0.5 cm error. The **action-shuffle test** (Hansen and Wang, 2026; error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5, so the model clearly uses the actions. Imagined frames blur after about 25 steps, as expected from a deterministic model; a diffusion or consistency decoder is the next step. `results/world_model_v0_rollouts.gif` shows ground truth (top) against imagination (bottom).
 
-## Fidelity Benchmark v0 (Phase 3, first version)
+## Fidelity Benchmark (Phase 3)
 
-`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps. With the 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, 20 seeds each:
+`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps. With the 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, 20 seeds each. **The tables in this paragraph use the v0 protocol, which v0.1 below corrects:**
 
 | Metric | World Model v0 (CPU) |
 | --- | --- |
@@ -144,6 +145,23 @@ Covering the states good policies visit cut the world model's error there by abo
 python examples/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+### Benchmark v0.1: matched actions, bounds and repeat runs
+
+Checking the benchmark against a **physics oracle** (MuJoCo itself started from the true state, `--world-model oracle`) exposed a flaw in v0: MuJoCo executed the Diffusion Policy's raw position targets, but about a fifth of those targets are more than 2 cm away and cannot be expressed as one world-model action (1.0 = 2 cm per 20 ms step). Physics and imagination therefore executed different commands, which inflated every world model's error, the oracle's included. In **v0.1** (now the default, `--protocol matched`) MuJoCo executes exactly the delta commands the world model receives, and the oracle replays every policy with zero error. The v0 numbers above are kept for the record.
+
+Same 12 policies and 20 seeds; world models retrained with three dynamics seeds (same autoencoder), mean ± standard deviation:
+
+| Metric | Random data (n=3) | Random + 20% expert (n=3) | Physics oracle (upper bound) | Frozen world (lower bound) |
+| --- | --- | --- | --- | --- |
+| Spearman | 0.87 ± 0.01 | 0.88 ± 0.02 | 0.94 | -0.38 |
+| Pearson | 0.97 ± 0.00 | 0.96 ± 0.01 | 0.99 | n/a (constant) |
+| Mean absolute coverage gap | 0.125 ± 0.032 | **0.080 ± 0.012** | 0.033 | 0.397 |
+| MMRV (lower is better) | 0.064 ± 0.009 | 0.071 ± 0.007 | 0.036 | 0.304 |
+| Diffusion Policy replay error, 50 steps, cm | 4.5 ± 0.2 | **3.5 ± 0.3** | 0.0 | 10.1 |
+| Diffusion Policy replay error, 100 steps, cm | 8.1 ± 0.1 | **6.4 ± 0.7** | 0.0 | 12.7 |
+
+Three findings. (1) **The benchmark has a ceiling below 1.** Even exact physics reaches only Spearman 0.94 and MMRV 0.036 closed-loop: policies inside a world model observe velocities estimated from consecutive poses, and Push-T contact amplifies those small differences. Scores should be read against the oracle, and close policies need more than 20 seeds to separate. (2) **The data-coverage effect holds across seeds**: adding 20% expert data cuts replay error on policy-visited states by about a fifth to a quarter and the scoring bias by about a third, well outside the seed-to-seed spread. (3) It does **not** improve ranking; MMRV is slightly worse with expert data, though within about one standard deviation. Files: `results/fidelity_v01_cpu_*.json`, `results/fidelity_v01_cpu_summary.json`; table generated by `scripts/summarize_fidelity.py`.
 
 ### Score your own world model
 
@@ -276,6 +294,13 @@ modo-sim/
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.
 
 ## Changelog
+
+**Unreleased (0.4.0)**
+- `action_mode="position"` (absolute pusher targets) next to the default `"delta"`.
+- Diffusion Policy baseline: 92% success on 100 unseen seeds (100k steps on a free Kaggle T4).
+- World Model v0 (autoencoder, state probe, latent dynamics) and a diffusion decoder for its latents.
+- Fidelity Benchmark v0.1: matched actions, physics-oracle and frozen-world references, pluggable `WorldModelAPI`, cached ground truth.
+- LeRobot v3 export (`scripts/export_lerobot.py`) and a technical report draft (`paper/`).
 
 **0.3.0**
 - Realistic table friction: the T-block now has Coulomb friction and more damping. Before, it slid 7 to 17 cm after the pusher stopped, like on ice; now it stops within a few millimetres after a gentle push.

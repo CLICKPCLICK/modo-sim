@@ -18,7 +18,7 @@
 \maketitle
 
 \begin{abstract}
-Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. A Diffusion Policy baseline trained for 4.3 hours on one free Kaggle GPU reaches 92\% success on unseen start states, close to a privileged scripted expert (98\%). A 2M-parameter world model trained on a two-core CPU predicts the block position 1~s ahead with 2.6~cm error and ranks twelve policies almost exactly as MuJoCo does (Spearman 0.92), yet systematically under-rates the good ones. A controlled experiment shows that adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a quarter and halves its scoring bias. Code, datasets and results are public under Apache~2.0.
+Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. A Diffusion Policy baseline trained for 4.3 hours on one free Kaggle GPU reaches 92\% success on unseen start states, close to a privileged scripted expert (98\%). A 2M-parameter world model trained on a two-core CPU predicts the block position 1~s ahead with 2.6~cm error and ranks twelve policies with Spearman 0.87, close to the 0.94 that exact physics itself reaches in closed loop, yet under-rates the good ones. A physics oracle also revealed, and let us fix, a mismatch between the commands executed in physics and in imagination. Across three seeds, adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a fifth and its scoring bias by about a third, without improving its ranking. Code, datasets and results are public under Apache~2.0.
 \end{abstract}
 
 \section{Introduction}
@@ -64,7 +64,7 @@ Diffusion Policy, 100k steps & 92\% & 0.95 & Kaggle T4, 4.3 h \\
 \end{table}
 
 \section{World Model v0}\label{sec:wm}
-The world model has three parts. A convolutional autoencoder maps $64\times64$ frames to a $16\times8\times8$ latent. A \emph{state probe} regresses the pusher position and the block pose from a latent; it is trained jointly and gives Modo a way to read physical quantities out of imagination. A FiLM-conditioned residual network predicts the next latent from the last two latents and the action. Following recent stabilisation recipes, dynamics training adds noise to the context latents and unrolls four steps. The model has 0.6M autoencoder and 1.4M dynamics parameters and was trained on 300 random-interaction episodes in about 1.7~hours on a CPU.
+The world model has three parts. A convolutional autoencoder maps $64\times64$ frames to a $16\times8\times8$ latent. A \emph{state probe} regresses the pusher position and the block pose from a latent; it is trained jointly and gives Modo a way to read physical quantities out of imagination. A FiLM-conditioned residual network predicts the next latent from the last two latents and the action. Following recent stabilisation recipes, dynamics training adds noise to the context latents and unrolls four steps. We train two versions: a CPU model (0.6M autoencoder and 1.4M dynamics parameters, 300 random-interaction episodes, 1.7~hours on a two-core CPU) and a GPU model (2.4M + 1.4M parameters, 2{,}000 episodes, about 80 minutes on one free Kaggle T4).
 
 \begin{table}[h]
 \centering
@@ -72,46 +72,52 @@ The world model has three parts. A convolutional autoencoder maps $64\times64$ f
 \toprule
 Steps ahead (50 = 1 s) & 1 & 5 & 10 & 25 & 50 \\
 \midrule
-T-block position error (cm) & 0.35 & 0.52 & 0.78 & 1.51 & 2.65 \\
+T-block position error (cm), GPU model & 0.13 & 0.24 & 0.38 & 0.82 & 1.88 \\
+T-block position error (cm), CPU model & 0.35 & 0.52 & 0.78 & 1.51 & 2.65 \\
 ``Nothing moves'' baseline (cm) & 0.17 & 0.76 & 1.51 & 3.52 & 6.15 \\
-T-block yaw error (deg) & 1.2 & 2.1 & 3.7 & 8.6 & 17.1 \\
-Pusher position error (cm) & 0.68 & 0.71 & 1.01 & 1.68 & 2.92 \\
-PSNR (dB) & 32.2 & 30.2 & 28.6 & 25.8 & 24.2 \\
+T-block yaw error (deg), GPU / CPU & 0.4 / 1.2 & 0.8 / 2.1 & 1.6 / 3.7 & 4.1 / 8.6 & 8.5 / 17.1 \\
+Pusher position error (cm), GPU / CPU & 0.18 / 0.68 & 0.27 / 0.71 & 0.44 / 1.01 & 0.93 / 1.68 & 1.85 / 2.92 \\
+PSNR (dB), GPU / CPU & 41.9 / 32.2 & 37.5 / 30.2 & 34.5 / 28.6 & 30.5 / 25.8 & 26.9 / 24.2 \\
 \bottomrule
 \end{tabular}
-\caption{Open-loop prediction on 128 windows from 20 held-out episodes.}
+\caption{Open-loop prediction on held-out episodes. GPU model: 2{,}000 training episodes, autoencoder width 64, one free Kaggle T4, about 80 minutes, 50 held-out episodes. CPU model: 300 episodes, width 32, two-core CPU, 1.7 hours, 128 windows from 20 held-out episodes.}
 \label{tab:wm}
 \end{table}
 
-The model beats the copy-last-frame baseline from five steps on. At one step it is worse because the probe alone has about 0.5~cm error. The action-shuffle ratio (error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5, so the model clearly uses its actions. Being deterministic, the decoder produces blurred frames after about 25 steps.
+More data and a wider autoencoder roughly halve every error. The GPU model beats the copy-last-frame baseline at every horizon; the CPU model only from five steps on, because its probe alone has about 0.5~cm error. The action-shuffle ratio (error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5 for the CPU model and 10.2 for the GPU model, so both clearly use their actions. Being deterministic, the decoder produces blurred frames after about 25 steps.
 
 \section{Fidelity benchmark}\label{sec:fidelity}
 For each policy we run 20 start states in MuJoCo and the same 20 closed-loop inside the world model, where state-based policies observe the probed state. Both are scored by block coverage after 150 steps. The policy set contains ten Diffusion Policy checkpoints (3k to 30k training steps) and two references, uniform random actions and holding still. We report Spearman and Pearson correlation of mean scores, the mean absolute gap between imagined and true coverage, and MMRV, the mean maximum rank violation~\citep{li2024simpler}, for which lower is better. We also replay each policy's true actions open-loop in the world model and measure block error.
 
+\paragraph{Matched actions.} Any world model is accessed through a two-method interface: \texttt{reset} receives the first real frames and \texttt{step} imagines one 20~ms step for a delta action, both returning the pose the model sees. Two reference models bracket every result: a \emph{physics oracle} that runs MuJoCo itself from the true state, and a \emph{frozen world} that moves the pusher but never the block. The oracle exposed a flaw in our first protocol: MuJoCo executed the policies' raw position targets, but 22\% of a Diffusion Policy's targets lie more than 2~cm away and cannot be expressed as one world-model action, so physics and imagination executed different commands. In the corrected protocol (v0.1) MuJoCo executes exactly the delta commands the world model receives, and the oracle replays every policy with zero error.
+
 \begin{table}[h]
 \centering
-\begin{tabular}{lccc}
+\small
+\begin{tabular}{lcccc}
 \toprule
-& Random data & Random + 20\% expert & GPU model \\
+& Random data & + 20\% expert & Oracle & Frozen \\
 \midrule
-Spearman & 0.92 & 0.91 & \gpu{--} \\
-Pearson & 0.99 & 0.97 & \gpu{--} \\
-Mean absolute coverage gap & 0.118 & 0.065 & \gpu{--} \\
-MMRV & 0.029 & 0.045 & \gpu{--} \\
-DP replay error, 50 / 100 steps (cm) & 5.7 / 9.8 & 4.3 / 7.5 & \gpu{--} \\
-Held-out random data, 50-step error (cm) & 2.65 & 2.94 & \gpu{--} \\
+Spearman & $0.87 \pm 0.01$ & $0.88 \pm 0.02$ & 0.94 & $-0.38$ \\
+Pearson & $0.97 \pm 0.00$ & $0.96 \pm 0.01$ & 0.99 & n/a \\
+Mean absolute coverage gap & $0.125 \pm 0.032$ & $0.080 \pm 0.012$ & 0.033 & 0.397 \\
+MMRV & $0.064 \pm 0.009$ & $0.071 \pm 0.007$ & 0.036 & 0.304 \\
+DP replay error, 50 steps (cm) & $4.5 \pm 0.2$ & $3.5 \pm 0.3$ & 0.0 & 10.1 \\
+DP replay error, 100 steps (cm) & $8.1 \pm 0.1$ & $6.4 \pm 0.7$ & 0.0 & 12.7 \\
 \bottomrule
 \end{tabular}
-\caption{Fidelity of world models as evaluators of 12 policies, 20 seeds each.}
+\caption{Fidelity Benchmark v0.1 for CPU world models, 12 policies $\times$ 20 seeds. World models: mean $\pm$ standard deviation over three dynamics-training seeds with a shared autoencoder.}
 \label{tab:fidelity}
 \end{table}
 
-\paragraph{Ranking is good, scores are biased.} The random-data world model orders policies almost exactly like MuJoCo but under-rates good policies: the final checkpoints reach about 0.71 true coverage and 0.55 imagined coverage. Replaying the policies' own actions shows why. Errors for Diffusion Policy checkpoints reach 7 to 15~cm after 100 steps, against 3 to 4~cm for random-like references.
+\paragraph{The benchmark has a ceiling below one.} Even exact physics reaches only Spearman 0.94 and MMRV 0.036 closed-loop (Table~\ref{tab:fidelity}). Inside a world model, a policy observes velocities estimated from consecutive poses rather than true velocities, and Push-T's contacts amplify those small differences. World-model scores should therefore be read against the oracle, and policies of similar quality need more than 20 seeds to separate. The CPU world models reach Spearman 0.87--0.88, close to this ceiling, but under-rate good policies.
 
-\paragraph{Data-coverage experiment.} If the bias comes from never having seen the states good policies reach, adding such states to training should reduce it. We retrained the dynamics model with the same autoencoder and budget, adding 100 expert episodes (about 20\% of frames). Replay error on Diffusion Policy states fell by about a quarter and the coverage gap roughly halved (Table~\ref{tab:fidelity}), at a small cost on random-interaction states, while ranking stayed about the same. \gpu{Repeat runs with two more dynamics seeds are in progress; their mean and spread will replace the single-run numbers.}
+\paragraph{Data-coverage experiment.} If the bias comes from never having seen the states good policies reach, adding such states to training should reduce it. We retrained the dynamics model with the same autoencoder and budget, adding 100 expert episodes (about 20\% of frames), with three seeds per condition. Replay error on Diffusion Policy states fell by about a fifth at both horizons and the coverage gap by about a third, both well outside the seed-to-seed spread. Ranking did not improve: MMRV was slightly worse with expert data, within about one standard deviation. Covering the right states makes a world model more accurate there, but on its own does not make it a better judge of which policy is better.
+
+\paragraph{GPU-scale model.} \gpu{The GPU world model's fidelity results (v0 protocol, 50 seeds, policies from the 100k-step GPU run) will be added here, followed by a v0.1 run.}
 
 \section{Limitations}
-This is a first version and its limits are real. All results come from single CPU-scale training runs and 20 seeds per policy, so small differences, such as the MMRV change, are within noise. The task is a single planar scene. The world model is small and deterministic, so its images blur, and its one-step error is worse than copying the last frame. The policy set is a single family at different training stages; rankings across genuinely different algorithms are a harder test. Finally, Modo's ground truth is a simulator, not the real world; Modo measures how faithful a world model is to a known physics engine, which is a necessary but not sufficient condition for faithfulness to reality.
+This is a first version and its limits are real. Most results come from CPU-scale training with three seeds and 20 start states per policy, so small differences, such as the MMRV change, are within noise. The task is a single planar scene. The world model is small and deterministic, so its images blur, and its one-step error is worse than copying the last frame. The policy set is a single family at different training stages; rankings across genuinely different algorithms are a harder test. Finally, Modo's ground truth is a simulator, not the real world; Modo measures how faithful a world model is to a known physics engine, which is a necessary but not sufficient condition for faithfulness to reality.
 
 \section{Next steps}
 GPU-scale training of the policy and world model (in progress); a diffusion or consistency decoder for sharp long-horizon frames; a 3D Gaussian Splatting renderer so the same physics can be shown photorealistically; more tasks and policy families; and a public leaderboard where anyone can submit a world model and have its fidelity measured.
