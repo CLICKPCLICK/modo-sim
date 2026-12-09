@@ -127,6 +127,18 @@ The model beats the "nothing moves" baseline from 5 steps on; at 1 step it is wo
 
 The world model orders the policies almost exactly as MuJoCo does but under-rates the good ones (about 0.55 imagined vs 0.71 true coverage for the final checkpoints). Replaying each policy's true actions open-loop gives larger T-block errors for the Diffusion Policy checkpoints (7 to 15 cm after 100 steps) than for the random-like references (3 to 4 cm), which is consistent with Hansen and Wang (2026): a world model trained only on random interaction is least reliable in the states that good policies visit. Full numbers: `results/fidelity_v0_cpu.json`.
 
+**Data-coverage experiment.** To test that explanation, the same world model was retrained (same autoencoder, same dynamics budget) with 100 expert episodes (about 20% of frames) added to the 300 random ones. Evaluated on the same policies and seeds:
+
+| | Random data only | Random + 20% expert |
+| --- | --- | --- |
+| Diffusion Policy replay error after 50 / 100 steps, cm | 5.7 / 9.8 | **4.3 / 7.5** |
+| Mean absolute coverage gap | 0.118 | **0.065** |
+| Spearman / Pearson | 0.92 / 0.99 | 0.91 / 0.97 |
+| MMRV | 0.029 | 0.045 |
+| Held-out random episodes, T-block error 50 steps ahead | 2.65 cm | 2.94 cm |
+
+Covering the states good policies visit cut the world model's error there by about a quarter and halved its scoring bias, at a small cost on random-interaction states; the ranking stayed about the same. This is a single training run with 20 seeds per policy, so small differences (for example in MMRV) are within noise. Files: `results/fidelity_v0_cpu_mixed_data.json`, `results/world_model_v0_cpu_mixed_data_eval.json`.
+
 ```bash
 python examples/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
