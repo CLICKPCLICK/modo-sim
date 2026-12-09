@@ -19,7 +19,7 @@ The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
-| Diffusion Policy baseline | 48% success, 0.93 final coverage on unseen seeds (CPU-trained, see Baselines) |
+| Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 2.6 cm T-block error 1 s ahead; ranks 12 policies like MuJoCo (Spearman 0.92) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
@@ -85,13 +85,14 @@ python examples/train_bc.py --data data/pusht_expert --epochs 120
 
 `examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`, and the network predicts targets relative to the current pusher position.
 
-| Policy (50 unseen seeds) | Success (coverage at least 0.95) | Final coverage | Max coverage |
+| Policy (unseen seeds) | Success (coverage at least 0.95) | Final coverage | Max coverage |
 | --- | --- | --- | --- |
-| Expert (scripted planner) | 98% | | |
-| **Diffusion Policy**, 4.5M params, 30k steps | **48%** | **0.93** | **0.95** |
+| Expert (scripted planner), 50 seeds | 98% | | |
+| **Diffusion Policy**, U-Net 128/256/512, 100k steps, Kaggle T4 (4.3 h), 100 seeds | **92%** | **0.95** | **0.96** |
+| Diffusion Policy, 4.5M params, 30k steps, 2-core CPU (2.5 h), 50 seeds | 48% | 0.93 | 0.95 |
 | Behaviour cloning MLP, 250 epochs | 34% | 0.81 | |
 
-This Diffusion Policy was trained on a 2-core CPU only (2.5 hours, U-Net widths 64/128/256, batch 128). The paper reports 0.95 maximum coverage for state-based Diffusion Policy on its own 2-D Push-T with 200 human demos; the tasks differ, so treat the comparison as a sanity check, not a benchmark result. A larger model trained longer on a GPU should do better: `notebooks/kaggle_full_pipeline.ipynb` trains the paper-size network for 100k steps on a free Kaggle T4.
+The GPU model is the paper-size network (U-Net widths 128/256/512, batch 256) trained for 100k steps with `notebooks/kaggle_full_pipeline.ipynb` on one free Kaggle T4; it nearly closes the gap to the privileged scripted expert. The CPU model (widths 64/128/256, batch 128, 30k steps) shows what a laptop-class machine reaches. The paper reports 0.95 maximum coverage for state-based Diffusion Policy on its own 2-D Push-T with 200 human demos; the tasks differ, so treat that as a sanity check, not a benchmark comparison.
 
 ```bash
 python examples/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000

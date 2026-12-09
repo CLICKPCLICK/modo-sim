@@ -112,31 +112,72 @@ def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBacke
     return np.clip((target - pusher_xy) / backend.action_scale, -1, 1).astype(np.float32)
 
 
-def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int):
+def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matched: bool = True,
+                     backend: MujocoBackend | None = None):
+    """Run a policy in MuJoCo from ``seed`` for ``horizon`` steps.
+
+    ``matched=True`` (Fidelity v0.1, default): every position action is executed as the
+    delta action a world model receives (a move of at most 2 cm per 20 ms step towards
+    the target), so physics and imagination execute exactly the same commands.
+    ``matched=False`` (v0): position actions are executed directly; about a fifth of a
+    Diffusion Policy's targets are more than 2 cm away and cannot be expressed as one
+    delta action, which inflates every world model's error.
+
+    Returns states (T+1, 11), frames (T+1, H, W, 3), position actions (T, 2),
+    executed delta actions (T, 2) and coverage (T+1,).
+    """
+    backend = backend or MujocoBackend()
+    mode = "delta" if matched else "position"
     # Unwrapped: keep stepping after success so every policy is scored at the same horizon.
-    env = gym.make("ModoPushT-v0", obs_mode="rgb_state", action_mode="position").unwrapped
+    env = gym.make("ModoPushT-v0", obs_mode="rgb_state", action_mode=mode).unwrapped
     obs, info = env.reset(seed=seed)
     policy.reset(seed)
-    states, frames, actions, covs = [obs["state"]], [obs["rgb"]], [], [info["coverage"]]
+    states, frames, pos_actions, deltas, covs = [obs["state"]], [obs["rgb"]], [], [], [info["coverage"]]
     for t in range(horizon):
         a = policy(states)
-        obs, _, terminated, _, info = env.step(a)
-        actions.append(a)
+        d = to_delta(a, states[-1][:2], backend)
+        obs, _, terminated, _, info = env.step(d if matched else a)
+        pos_actions.append(a)
+        deltas.append(d)
         states.append(obs["state"])
         frames.append(obs["rgb"])
         covs.append(info["coverage"])
     env.close()
-    return np.array(states), np.array(frames), np.array(actions), np.array(covs)
+    return np.array(states), np.array(frames), np.array(pos_actions), np.array(deltas), np.array(covs)
+
+
+def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
+                        matched: bool, backend: MujocoBackend, keep_frames: int = 8):
+    """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
+    path = None
+    if cache_dir is not None:
+        path = cache_dir / f"{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}.npz"
+        if path.exists():
+            z = np.load(path)
+            return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
+    s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend)
+    f = f[:max(keep_frames, context)]  # world models only see the context frames
+    if path is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(path, states=s, frames=f, pos_actions=a, deltas=d, covs=c)
+    return s, f, a, d, c
 
 
 @torch.no_grad()
 def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
-                 horizon: int, backend: MujocoBackend, replay: bool = False):
-    """Closed-loop (or replayed) rollout inside a world model, scored from its poses."""
+                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None):
+    """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
+
+    With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
+    delta actions MuJoCo executed.
+    """
     K = wm.context
     # The first K-1 steps happen in reality (the context); their actions are known.
-    a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(K - 1)],
-                     np.float32).reshape(K - 1, 2)
+    if gt_deltas is not None:
+        a_ctx = np.asarray(gt_deltas[:K - 1], np.float32).reshape(K - 1, 2)
+    else:
+        a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(K - 1)],
+                         np.float32).reshape(K - 1, 2)
     poses = list(wm.reset(gt_frames[:K], a_ctx, gt_states[:K] if wm.privileged else None))
     policy.reset(seed)
     hist_states = list(gt_states[:K])
@@ -148,7 +189,10 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
             if t == K - 1:  # warm the policy queue on the real context
                 policy.reset(seed)
             pos_a = policy(hist_states)
-        a = to_delta(pos_a, poses[-1][:2], backend)
+        if replay and gt_deltas is not None:
+            a = gt_deltas[t]
+        else:
+            a = to_delta(pos_a, poses[-1][:2], backend)
         p = np.asarray(wm.step(a), np.float32)
         poses.append(p)
         hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
@@ -185,7 +229,13 @@ def main() -> None:
     p.add_argument("--first-seed", type=int, default=200_000)
     p.add_argument("--horizon", type=int, default=150)
     p.add_argument("--out", type=Path, default=Path("fidelity_results.json"))
+    p.add_argument("--protocol", choices=["matched", "v0"], default="matched",
+                   help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
+                        "receives; v0: physics executes raw position targets (results in results/*_v0_* files)")
+    p.add_argument("--gt-cache", type=Path, default=None,
+                   help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
+    matched = args.protocol == "matched"
 
     torch.set_grad_enabled(False)
     wm = load_world_model(args.world_model)
@@ -200,9 +250,10 @@ def main() -> None:
         gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
         for k in range(args.seeds):
             seed = args.first_seed + k
-            s, f, a, c = run_ground_truth(pol, seed, args.horizon, wm.context)
-            _, ci = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend)
-            poses_r, _ = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, replay=True)
+            s, f, a, d, c = cached_ground_truth(args.gt_cache, pol, seed, args.horizon, wm.context, matched, backend)
+            dl = d if matched else None
+            _, ci = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, gt_deltas=dl)
+            poses_r, _ = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, replay=True, gt_deltas=dl)
             gt_cov.append(c[-1])
             wm_cov.append(ci[-1])
             gt_max.append(c.max())
@@ -220,7 +271,7 @@ def main() -> None:
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm.name, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
+        "world_model": wm.name, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }

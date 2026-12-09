@@ -18,7 +18,7 @@
 \maketitle
 
 \begin{abstract}
-Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. Everything in this first version was trained on a two-core CPU. A Diffusion Policy baseline reaches 48\% success on unseen start states. A 2M-parameter world model predicts the block position 1~s ahead with 2.6~cm error and ranks twelve policies almost exactly as MuJoCo does (Spearman 0.92), yet systematically under-rates the good ones. A controlled experiment shows that adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a quarter and halves its scoring bias. Code, datasets and results are public under Apache~2.0.
+Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. A Diffusion Policy baseline trained for 4.3 hours on one free Kaggle GPU reaches 92\% success on unseen start states, close to a privileged scripted expert (98\%). A 2M-parameter world model trained on a two-core CPU predicts the block position 1~s ahead with 2.6~cm error and ranks twelve policies almost exactly as MuJoCo does (Spearman 0.92), yet systematically under-rates the good ones. A controlled experiment shows that adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a quarter and halves its scoring bias. Code, datasets and results are public under Apache~2.0.
 \end{abstract}
 
 \section{Introduction}
@@ -31,7 +31,7 @@ Modo takes a complementary approach: put the world model next to a physics simul
   \item \textbf{World Model v0}, a latent action-conditioned model with a state probe that reads object poses out of the latent (Section~\ref{sec:wm}).
   \item \textbf{Fidelity Benchmark v0}, which ranks twelve policies in physics and in imagination, and a data-coverage experiment that tests why the world model fails where it does (Section~\ref{sec:fidelity}).
 \end{itemize}
-All numbers in this draft come from runs on a two-core CPU. Numbers in \gpu{orange} are placeholders for a larger run on a free Kaggle GPU that is in progress.
+The Diffusion Policy result comes from a free Kaggle T4 GPU; all other numbers in this draft come from runs on a two-core CPU. Numbers in \gpu{orange} are placeholders for the GPU-scale world model and benchmark, which are in progress.
 
 \section{Related work}
 \paragraph{Push-T and imitation learning.} Push-T was popularised by Diffusion Policy~\citep{chi2023diffusion}, which showed that modelling the full action distribution with a denoising diffusion process outperforms regression-based behaviour cloning on multi-modal demonstrations. The original task is a 2-D Pymunk simulation; LeRobot~\citep{lerobot} distributes it and its datasets. Modo re-implements the task in MuJoCo so that the same scene can later be rendered photorealistically and so that rigid-body contact is simulated with a widely used engine.
@@ -56,10 +56,10 @@ Policy & Success & Final coverage & Training \\
 Scripted expert (privileged) & 98\% & -- & -- \\
 Behaviour cloning, MLP & 34\% & 0.81 & CPU \\
 Diffusion Policy, 4.5M params, 30k steps & 48\% & 0.93 & CPU, 2.5 h \\
-Diffusion Policy, 100k steps & \gpu{--} & \gpu{--} & Kaggle T4 \\
+Diffusion Policy, 100k steps & 92\% & 0.95 & Kaggle T4, 4.3 h \\
 \bottomrule
 \end{tabular}
-\caption{Policies on ModoPushT-v0, 50 unseen seeds. With 50 seeds each success rate has an uncertainty of about $\pm7$ points.}
+\caption{Policies on ModoPushT-v0, on unseen seeds (100 for the GPU-trained policy, 50 otherwise). With 50 seeds a success rate has an uncertainty of about $\pm7$ points, with 100 about $\pm3$ at 92\%.}
 \label{tab:policies}
 \end{table}
 

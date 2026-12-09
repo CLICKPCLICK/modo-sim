@@ -370,3 +370,21 @@ def test_fidelity_oracle_tracks_physics() -> None:
         else:
             assert moved > 0.01 and np.allclose(poses[-1, 2:4], states[1, 4:6])
     MujocoBackend().close()
+
+
+def test_fidelity_matched_protocol_oracle_replay_is_exact() -> None:
+    """Fidelity v0.1: physics and imagination execute identical commands, so the oracle replays exactly."""
+    import sys
+    from pathlib import Path
+
+    pytest.importorskip("torch")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
+    import fidelity
+    from world_model_api import load_world_model
+
+    backend = fidelity.MujocoBackend()
+    pol = fidelity.RandomPolicy()
+    s, f, a, d, c = fidelity.run_ground_truth(pol, 7, 40, 2, matched=True, backend=backend)
+    assert np.abs(d).max() <= 1.0 and len(d) == 40
+    poses, _ = fidelity.run_imagined(pol, load_world_model("oracle"), s, f, a, 7, 40, backend, replay=True, gt_deltas=d)
+    assert np.abs(poses[:, 2:4] - s[: len(poses), 4:6]).max() < 1e-6
