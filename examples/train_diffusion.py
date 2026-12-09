@@ -376,6 +376,7 @@ def main() -> None:
         return
 
     start = time.perf_counter()
+    args.save.parent.mkdir(parents=True, exist_ok=True)
     episodes = load_episodes(args.data)
     _, ema = train(episodes, args)
     save(ema, args, args.save, args.steps)
