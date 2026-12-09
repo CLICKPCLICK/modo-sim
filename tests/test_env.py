@@ -318,3 +318,21 @@ def test_position_mode_matches_delta_mode() -> None:
     np.testing.assert_allclose(obs_d["state"], obs_p["state"], atol=1e-5)
     env_d.close()
     env_p.close()
+
+
+def test_world_model_shapes() -> None:
+    """World model v0: encode -> probe -> one dynamics step -> decode keeps shapes."""
+    torch = pytest.importorskip("torch")
+    from modo_sim.neural.world_model import ModoWorldModel, pose_to_state, to_tensor
+
+    wm = ModoWorldModel().eval()
+    frames = np.random.default_rng(0).integers(0, 255, (4, 64, 64, 3), dtype=np.uint8)
+    with torch.no_grad():
+        z = wm.encoder(to_tensor(frames))
+        assert z.shape == (4, 16, 8, 8)
+        assert wm.read_pose(z).shape == (4, 6)
+        z_next = wm.dynamics(z[None], torch.zeros(1, 4, 2))
+        assert z_next.shape == (1, 16, 8, 8)
+        assert wm.decoder(z_next).shape == (1, 3, 64, 64)
+    poses = np.tile(np.array([0.0, 0.1, 0.05, -0.02, 1.0, 0.0], np.float32), (3, 1))
+    assert pose_to_state(poses, 0.02).shape == (3, 11)
