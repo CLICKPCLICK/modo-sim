@@ -19,43 +19,57 @@ Per frame the dataset stores:
 The last observation of each episode (after the final action) is dropped, as LeRobot
 pairs every observation with the action taken from it.
 
+LeRobot policies take every ``observation.*`` key as an input, so a policy trained on
+this dataset also reads the privileged ``observation.environment_state``. Evaluate it
+with ``obs_type="pixels_environment_state_agent_pos"`` (see ``modo_sim.integrations.lerobot``),
+or pass ``--no-env-state`` for an image + pusher-position dataset, like LeRobot's PushT,
+that matches the env's default ``obs_type="pixels_agent_pos"``.
+
 Usage:
     pip install "lerobot[dataset]"
     python scripts/export_lerobot.py --src data/pusht_expert --repo-id clickpclick/modo-pusht-expert-lerobot
     # add --push to upload to the Hugging Face Hub (requires `hf auth login`)
+    # add --no-env-state to leave out observation.environment_state
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 from pathlib import Path
 
 import numpy as np
 
 from modo_sim.data import load_episode
+from modo_sim.integrations.lerobot import (  # shared with the LeRobot env, so data and env agree
+    ACTION_NAMES,
+    ENV_STATE_NAMES,
+    FPS,  # ModoPushT-v0 control rate (10 substeps x 2 ms)
+    ROBOT_TYPE,
+    STATE_NAMES,
+)
+from modo_sim.integrations.lerobot import TASK_DESCRIPTION as TASK
 from modo_sim.physics.mujoco_backend import MujocoBackend
 
-FPS = 50  # ModoPushT-v0 control rate (10 substeps x 2 ms)
-TASK = "Push the T-shaped block into the target zone."
 
-
-def features(height: int, width: int) -> dict:
+def features(height: int, width: int, env_state: bool = True) -> dict:
     f32 = "float32"
-    return {
+    feats = {
         "observation.image": {"dtype": "video", "shape": (height, width, 3), "names": ["height", "width", "channels"]},
-        "observation.state": {"dtype": f32, "shape": (2,), "names": ["pusher_x", "pusher_y"]},
+        "observation.state": {"dtype": f32, "shape": (len(STATE_NAMES),), "names": list(STATE_NAMES)},
         "observation.environment_state": {
-            "dtype": f32, "shape": (11,),
-            "names": ["pusher_x", "pusher_y", "pusher_vx", "pusher_vy", "t_x", "t_y",
-                      "t_cos_yaw", "t_sin_yaw", "t_vx", "t_vy", "t_wz"],
+            "dtype": f32, "shape": (len(ENV_STATE_NAMES),), "names": list(ENV_STATE_NAMES),
         },
-        "action": {"dtype": f32, "shape": (2,), "names": ["target_x", "target_y"]},
-        "action_delta": {"dtype": f32, "shape": (2,), "names": ["dx", "dy"]},
+        "action": {"dtype": f32, "shape": (2,), "names": list(ACTION_NAMES["position"])},
+        "action_delta": {"dtype": f32, "shape": (2,), "names": list(ACTION_NAMES["delta"])},
         "next.reward": {"dtype": f32, "shape": (1,), "names": None},
         "next.coverage": {"dtype": f32, "shape": (1,), "names": None},
         "next.success": {"dtype": "bool", "shape": (1,), "names": None},
         "next.done": {"dtype": "bool", "shape": (1,), "names": None},
     }
+    if not env_state:
+        del feats["observation.environment_state"]
+    return feats
 
 
 def main() -> None:
@@ -64,6 +78,8 @@ def main() -> None:
     p.add_argument("--repo-id", required=True, help="e.g. clickpclick/modo-pusht-expert-lerobot")
     p.add_argument("--root", type=Path, default=None, help="Local output folder (default: LeRobot cache)")
     p.add_argument("--max-episodes", type=int, default=None)
+    p.add_argument("--no-env-state", action="store_true",
+                   help="Leave out observation.environment_state (image + pusher position only).")
     p.add_argument("--push", action="store_true", help="Upload to the Hugging Face Hub when done.")
     args = p.parse_args()
 
@@ -75,8 +91,8 @@ def main() -> None:
     first = load_episode(paths[0])
     h, w = first["rgb"].shape[1:3]
 
-    ds = LeRobotDataset.create(repo_id=args.repo_id, fps=FPS, features=features(h, w), root=args.root,
-                               robot_type="modo_pusher", use_videos=True)
+    ds = LeRobotDataset.create(repo_id=args.repo_id, fps=FPS, features=features(h, w, not args.no_env_state), root=args.root,
+                               robot_type=ROBOT_TYPE, use_videos=True)
     backend = MujocoBackend()
     for i, path in enumerate(paths):
         ep = load_episode(path)
@@ -85,10 +101,9 @@ def main() -> None:
         success = bool(ep["success"])
         for t in range(T):
             last = t == T - 1
-            ds.add_frame({
+            frame = {
                 "observation.image": ep["rgb"][t],
                 "observation.state": ep["state"][t, :2].astype(np.float32),
-                "observation.environment_state": ep["state"][t].astype(np.float32),
                 "action": pos_actions[t],
                 "action_delta": ep["action"][t].astype(np.float32),
                 "next.reward": np.array([ep["reward"][t]], dtype=np.float32),
@@ -96,12 +111,19 @@ def main() -> None:
                 "next.success": np.array([success and last], dtype=bool),
                 "next.done": np.array([last], dtype=bool),
                 "task": TASK,
-            })
+            }
+            if not args.no_env_state:
+                frame["observation.environment_state"] = ep["state"][t].astype(np.float32)
+            ds.add_frame(frame)
         ds.save_episode()
         if (i + 1) % 50 == 0 or i + 1 == len(paths):
             print(f"  {i + 1}/{len(paths)} episodes", flush=True)
     ds.finalize()
     backend.close()
+    # The writer leaves its (now empty) temporary image folders behind; drop them so the dataset is clean.
+    images = Path(ds.root) / "images"
+    if images.is_dir() and not any(p.is_file() for p in images.rglob("*")):
+        shutil.rmtree(images)
     print(f"Wrote {len(paths)} episodes to {ds.root}")
     if args.push:
         ds.push_to_hub(license="apache-2.0", tags=["modo", "push-t", "mujoco", "LeRobot"])
