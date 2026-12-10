@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modo Push-T for LeRobot EnvHub</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.55; }
+  h1 { font-size: 1.7rem; margin-bottom: .2rem; }
+  .sub { color: #59636e; margin-top: 0; }
+  img { width: 256px; height: 256px; image-rendering: pixelated; border-radius: 8px; border: 1px solid #d1d9e0; }
+  pre { background: #f6f8fa; padding: .9rem; border-radius: 8px; overflow-x: auto; font-size: .85rem; }
+  table { border-collapse: collapse; font-size: .92rem; }
+  td { border-top: 1px solid #d1d9e0; padding: .35rem .6rem; vertical-align: top; }
+  a { color: #0969da; }
+</style>
+</head>
+<body>
+<h1>Modo Push-T (<code>ModoPushT-v0</code>)</h1>
+<p class="sub">MuJoCo Push-T for LeRobot EnvHub, from <a href="https://github.com/CLICKPCLICK/modo-sim">Modo</a> by Priyanshu Yadav, Apache-2.0</p>
+<img src="assets/expert_rollout.gif" alt="A round pusher moves a T-shaped block onto its target, scripted expert">
+<p>A round pusher moves a T-shaped block across a table with friction until the block covers a fixed target (success: at least 95% coverage). 50 Hz control, 300 steps per episode.</p>
+<table>
+  <tr><td><code>observation.image</code></td><td>128x128 overhead camera</td></tr>
+  <tr><td><code>observation.state</code></td><td>pusher x, y in metres</td></tr>
+  <tr><td><code>observation.environment_state</code></td><td>optional 11-D state (pusher and block pose and velocities)</td></tr>
+  <tr><td><code>action</code></td><td>pusher target in [-1, 1] (workspace ±0.315 m), or a delta of up to 0.02 m per step</td></tr>
+</table>
+<h2>Use it with LeRobot</h2>
+<p>Read <a href="https://huggingface.co/spaces/clickpclick/modo-pusht-env/blob/main/env.py">env.py</a> and <a href="https://huggingface.co/spaces/clickpclick/modo-pusht-env/blob/main/requirements.txt">requirements.txt</a> first: loading an EnvHub environment runs its code. Pin a commit for experiments.</p>
+<pre>pip install -r https://huggingface.co/spaces/clickpclick/modo-pusht-env/resolve/main/requirements.txt
+
+MUJOCO_GL=egl lerobot-eval --policy.path=&lt;checkpoint&gt; \
+  --env.type=envhub --env.hub_path=clickpclick/modo-pusht-env@&lt;commit&gt; \
+  --env.trust_remote_code=true --eval.n_episodes=50</pre>
+<p>Datasets: <a href="https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels">modo-pusht-expert-lerobot-pixels</a> and <a href="https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot">modo-pusht-expert-lerobot</a> (1,000 expert episodes, LeRobot v3).</p>
+</body>
+</html>
