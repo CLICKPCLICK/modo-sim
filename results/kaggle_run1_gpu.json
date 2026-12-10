@@ -1,0 +1,182 @@
+{
+  "source": "Kaggle T4 run 1 (notebook kaggle_full_pipeline.ipynb), protocol v0, values transcribed from the run log (3 decimals)",
+  "world_model": "GPU World Model v0 (2000 episodes, width 64)",
+  "protocol": "v0",
+  "summary": {
+    "n_policies": 12,
+    "seeds": 50,
+    "horizon": 150,
+    "spearman": 0.8461538461538463,
+    "pearson": 0.9927950458106254,
+    "mean_abs_gap": 0.04939068100358429,
+    "mmrv": 0.021400836320191102
+  },
+  "policies": [
+    {
+      "policy": "dp_pusht_state_step10000",
+      "gt_coverage": 0.66,
+      "wm_coverage": 0.637,
+      "replay_t_err_cm@10/50/100": [
+        0.3,
+        2.6,
+        4.8
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step20000",
+      "gt_coverage": 0.745,
+      "wm_coverage": 0.753,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        4.9
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step30000",
+      "gt_coverage": 0.781,
+      "wm_coverage": 0.768,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.4,
+        5.5
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step40000",
+      "gt_coverage": 0.85,
+      "wm_coverage": 0.763,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.2,
+        5.0
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step50000",
+      "gt_coverage": 0.847,
+      "wm_coverage": 0.775,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        3.8
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step60000",
+      "gt_coverage": 0.883,
+      "wm_coverage": 0.785,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.4,
+        4.4
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step70000",
+      "gt_coverage": 0.871,
+      "wm_coverage": 0.803,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.3,
+        3.9
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step80000",
+      "gt_coverage": 0.889,
+      "wm_coverage": 0.788,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.3,
+        3.5
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step90000",
+      "gt_coverage": 0.86,
+      "wm_coverage": 0.822,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        3.0
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step100000",
+      "gt_coverage": 0.874,
+      "wm_coverage": 0.809,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        3.9
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_coverage": 0.15,
+      "wm_coverage": 0.166,
+      "replay_t_err_cm@10/50/100": [
+        0.1,
+        0.7,
+        1.6
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_coverage": 0.15,
+      "wm_coverage": 0.155,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        0.8,
+        1.9
+      ]
+    }
+  ],
+  "world_model_eval": {
+    "horizons": [
+      1,
+      5,
+      10,
+      25,
+      50
+    ],
+    "t_block_pos_err_cm": [
+      0.1324,
+      0.2378,
+      0.3784,
+      0.8198,
+      1.8818
+    ],
+    "t_block_yaw_err_deg": [
+      0.4029,
+      0.7933,
+      1.5545,
+      4.0778,
+      8.4822
+    ],
+    "pusher_pos_err_cm": [
+      0.1772,
+      0.2658,
+      0.4354,
+      0.9333,
+      1.8488
+    ],
+    "psnr_db": [
+      41.9,
+      37.49,
+      34.51,
+      30.5,
+      26.95
+    ],
+    "probe_roundtrip_t_err_cm": 0.162,
+    "action_shuffle_ratio_h10": 10.21
+  },
+  "diffusion_policy": {
+    "steps": 100000,
+    "seeds": 100,
+    "success_rate": 0.92,
+    "mean_final_coverage": 0.95,
+    "mean_max_coverage": 0.96
+  }
+}
