@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modo-sim"
-version = "0.3.0"
+version = "0.4.0"
 description = "Hybrid neuro-physical robotics simulation platform with MuJoCo physics and 3DGS/world-model hooks."
 readme = "README.md"
 license = "Apache-2.0"

@@ -10,7 +10,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto a target pose with a planar pusher, in MuJoCo. It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
-## Status (v0.3.0)
+## Status (v0.4.0)
 
 | What | Result |
 | --- | --- |
@@ -323,7 +323,7 @@ modo-sim/
 
 ## Changelog
 
-**Unreleased (0.4.0)**
+**0.4.0** (10 December 2026)
 - `action_mode="position"` (absolute pusher targets) next to the default `"delta"`.
 - Diffusion Policy baseline: 92% success on 100 unseen seeds (100k steps on a free Kaggle T4).
 - World Model v0 (autoencoder, state probe, latent dynamics), trained on CPU and on a free Kaggle T4; a diffusion decoder for its latents (a negative result at this scale).
@@ -347,14 +347,14 @@ modo-sim/
 
 ## Citation
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; v0.3.0 itself is [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993). GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.3.0 alone: [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993)). GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
 
 ```bibtex
 @software{yadav2026modo,
   author  = {Yadav, Priyanshu},
   title   = {Modo: an open-source hybrid neuro-physical simulator for embodied AI},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }
