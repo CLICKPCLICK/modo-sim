@@ -13,6 +13,9 @@ identifiers:
     value: 10.5281/zenodo.24980992
     description: "Concept DOI: all versions of Modo"
   - type: doi
+    value: 10.5281/zenodo.25065102
+    description: "Modo v0.4.0"
+  - type: doi
     value: 10.5281/zenodo.24980993
     description: "Modo v0.3.0"
 license: Apache-2.0

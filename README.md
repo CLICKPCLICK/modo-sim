@@ -347,7 +347,7 @@ modo-sim/
 
 ## Citation
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.3.0 alone: [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993)). GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; v0.4.0 itself is [10.5281/zenodo.25065102](https://doi.org/10.5281/zenodo.25065102) (v0.3.0: [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993)). GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff); in BibTeX:
 
 ```bibtex
 @software{yadav2026modo,
