@@ -225,7 +225,7 @@ At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and ab
 
 ### LeRobot EnvHub
 
-Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: `envhub_space/`). With LeRobot from GitHub main:
+Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: `envhub_space/`), listed in LeRobot's [EnvHub environments](https://huggingface.co/collections/lerobot/envhub-environments-6ad0f5bf3fac8dbe626c17dc) collection. With LeRobot from GitHub main:
 
 ```bash
 pip install -r https://huggingface.co/spaces/clickpclick/modo-pusht-env/resolve/main/requirements.txt
