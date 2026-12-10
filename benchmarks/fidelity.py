@@ -35,6 +35,7 @@ import sys
 import time
 
 import gymnasium as gym
+import mujoco
 import numpy as np
 import torch
 
@@ -101,6 +102,48 @@ class HoldPolicy(Policy):
 
     def __call__(self, history):
         return np.clip(history[-1][:2] / 0.315, -1, 1).astype(np.float32)
+
+
+class ExpertPolicy(Policy):
+    """The scripted ModoPushT expert as a second policy family, made worse by epsilon noise.
+
+    It observes only the state history it is given (inside a world model: the probed
+    state) and plans on its own MuJoCo copy synced to that state. With probability
+    ``eps`` each step's action is replaced by a uniform random delta action, which gives
+    a family of policies of graded quality that does not come from imitation learning.
+    """
+
+    def __init__(self, eps: float) -> None:
+        from modo_sim.experts import PushTExpert
+
+        self.eps = float(eps)
+        self.name = f"expert_eps{self.eps:g}"
+        self.b = MujocoBackend()
+        self.expert = PushTExpert(self.b)
+
+    def reset(self, seed):
+        self.b.reset(seed=seed)  # same target pose as the episode; the state is synced below
+        self.expert.reset()
+        self.rng = np.random.default_rng(10_000 + seed)
+
+    def _sync(self, s: np.ndarray) -> None:
+        b, d, q, v = self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
+        d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]] = s[0], s[1]
+        d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]] = s[2], s[3]
+        d.qpos[q["t_x"]], d.qpos[q["t_y"]], d.qpos[q["t_yaw"]] = s[4], s[5], np.arctan2(s[7], s[6])
+        d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]] = s[8], s[9], s[10]
+        d.ctrl[0], d.ctrl[1] = s[0], s[1]
+        mujoco.mj_forward(b.model, d)
+
+    def __call__(self, history):
+        s = np.asarray(history[-1], np.float64)
+        self._sync(s)
+        delta = self.expert()
+        if self.rng.random() < self.eps:
+            delta = self.rng.uniform(-1, 1, 2)
+            self.expert.reset()  # the plan no longer matches the state: replan next step
+        target = s[:2] + np.asarray(delta, np.float64) * self.b.action_scale
+        return np.clip(target / self.b.workspace_limit, -1, 1).astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- rollouts
@@ -219,11 +262,56 @@ def mmrv(true, pred) -> float:
     return float(np.mean(worst))
 
 
+def make_policy(spec: tuple) -> Policy:
+    kind = spec[0]
+    if kind == "dp":
+        return DiffusionPolicyWrapper(Path(spec[1]))
+    if kind == "expert":
+        return ExpertPolicy(spec[1])
+    return RandomPolicy() if kind == "random" else HoldPolicy()
+
+
+def evaluate_policy(spec: tuple, cfg: dict) -> dict:
+    """Score one policy over all seeds, in physics and inside the world model."""
+    torch.set_grad_enabled(False)
+    if cfg.get("single_thread"):
+        torch.set_num_threads(1)
+    wm = load_world_model(cfg["world_model"])
+    pol = make_policy(spec)
+    backend = MujocoBackend()
+    matched, horizon = cfg["matched"], cfg["horizon"]
+    cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
+    gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
+    for k in range(cfg["seeds"]):
+        seed = cfg["first_seed"] + k
+        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend)
+        dl = d if matched else None
+        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl)
+        poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl)
+        gt_cov.append(c[-1])
+        wm_cov.append(ci[-1])
+        gt_max.append(c.max())
+        wm_max.append(ci.max())
+        err = np.linalg.norm(poses_r[:, 2:4] - s[: len(poses_r), 4:6], axis=1) * 100
+        replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+    return {"policy": pol.name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
+            "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
+            "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)]}
+
+
+def _print_row(row: dict, t0: float) -> None:
+    print(f"{row['policy']:28s} GT cov {row['gt_final_coverage']:.3f}  WM cov {row['wm_final_coverage']:.3f}  "
+          f"replay err cm {np.round(row['replay_t_err_cm@10/50/100'], 1)}  ({(time.perf_counter() - t0) / 60:.1f} min)",
+          flush=True)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
                    help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
+    p.add_argument("--expert-eps", type=float, nargs="*", default=[],
+                   help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
     p.add_argument("--seeds", type=int, default=30)
     p.add_argument("--first-seed", type=int, default=200_000)
@@ -232,46 +320,41 @@ def main() -> None:
     p.add_argument("--protocol", choices=["matched", "v0"], default="matched",
                    help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
                         "receives; v0: physics executes raw position targets (results in results/*_v0_* files)")
+    p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
     matched = args.protocol == "matched"
 
-    torch.set_grad_enabled(False)
-    wm = load_world_model(args.world_model)
-    backend = MujocoBackend()
-    policies: list[Policy] = [DiffusionPolicyWrapper(ck) for ck in args.policies]
+    specs: list[tuple] = [("dp", str(ck)) for ck in args.policies]
+    specs += [("expert", e) for e in args.expert_eps]
     if not args.no_references:
-        policies += [RandomPolicy(), HoldPolicy()]
+        specs += [("random",), ("hold",)]
+    cfg = {"world_model": args.world_model, "seeds": args.seeds, "first_seed": args.first_seed,
+           "horizon": args.horizon, "matched": matched, "gt_cache": str(args.gt_cache) if args.gt_cache else None,
+           "single_thread": args.workers > 1}
 
-    rows = []
     t0 = time.perf_counter()
-    for pol in policies:
-        gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
-        for k in range(args.seeds):
-            seed = args.first_seed + k
-            s, f, a, d, c = cached_ground_truth(args.gt_cache, pol, seed, args.horizon, wm.context, matched, backend)
-            dl = d if matched else None
-            _, ci = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, gt_deltas=dl)
-            poses_r, _ = run_imagined(pol, wm, s, f, a, seed, args.horizon, backend, replay=True, gt_deltas=dl)
-            gt_cov.append(c[-1])
-            wm_cov.append(ci[-1])
-            gt_max.append(c.max())
-            wm_max.append(ci.max())
-            err = np.linalg.norm(poses_r[:, 2:4] - s[: len(poses_r), 4:6], axis=1) * 100
-            replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
-        row = {"policy": pol.name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
-               "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
-               "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)]}
-        rows.append(row)
-        print(f"{pol.name:28s} GT cov {row['gt_final_coverage']:.3f}  WM cov {row['wm_final_coverage']:.3f}  "
-              f"replay err cm {np.round(row['replay_t_err_cm@10/50/100'], 1)}  ({(time.perf_counter() - t0) / 60:.1f} min)",
-              flush=True)
+    if args.workers > 1:
+        import multiprocessing as mp
+
+        with mp.get_context("spawn").Pool(args.workers) as pool:
+            jobs = [pool.apply_async(evaluate_policy, (spec, cfg)) for spec in specs]
+            rows = []
+            for job in jobs:
+                rows.append(job.get())
+                _print_row(rows[-1], t0)
+    else:
+        rows = []
+        for spec in specs:
+            rows.append(evaluate_policy(spec, cfg))
+            _print_row(rows[-1], t0)
+    wm_name = load_world_model(args.world_model).name
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm.name, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
+        "world_model": wm_name, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }
