@@ -7,12 +7,10 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{natbib}
 
-% Marks numbers that will be replaced by the GPU-scale (Kaggle) run.
-\newcommand{\gpu}[1]{\textcolor{orange}{#1}}
 
 \title{Modo: An Open Simulator for Checking Whether\\Robot World Models Rank Policies Like Physics}
 \author{Priyanshu Yadav\\\texttt{github.com/CLICKPCLICK/modo-sim}}
-\date{Technical report, draft of 9 December 2026}
+\date{Technical report, 10 December 2026}
 
 \begin{document}
 \maketitle
@@ -144,7 +142,7 @@ This is a first version and its limits are real. Most results come from CPU-scal
 More seeds per policy and more diverse policy families, so that ranking can be tested above the noise floor; tasks with richer contact; a 3D Gaussian Splatting renderer so the same physics can be shown photorealistically; more tasks and policy families; and a public leaderboard where anyone can submit a world model and have its fidelity measured.
 
 \section*{Availability}
-Code: \url{https://github.com/CLICKPCLICK/modo-sim} (Apache~2.0). Data: \url{https://huggingface.co/datasets/clickpclick/modo-pusht}, and in LeRobot v3 format \url{https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot}. LeRobot EnvHub environment: \url{https://huggingface.co/spaces/clickpclick/modo-pusht-env}. Archive: \url{https://doi.org/10.5281/zenodo.24980992}.
+Code: \url{https://github.com/CLICKPCLICK/modo-sim} (Apache~2.0). Data: \url{https://huggingface.co/datasets/clickpclick/modo-pusht}, and in LeRobot v3 format \url{https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot}. LeRobot EnvHub environment: \url{https://huggingface.co/spaces/clickpclick/modo-pusht-env}. Archive of the version described here (v0.4.0): \url{https://doi.org/10.5281/zenodo.25065102}.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
