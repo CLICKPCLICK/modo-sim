@@ -223,6 +223,16 @@ python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 -
 
 At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and about 14 GB of disk. Every episode is reproducible from its seed, and an interrupted run resumes where it stopped. Load one with `modo_sim.data.load_episode(path)`.
 
+### LeRobot EnvHub
+
+Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: `envhub_space/`). With LeRobot from GitHub main:
+
+```bash
+pip install -r https://huggingface.co/spaces/clickpclick/modo-pusht-env/resolve/main/requirements.txt
+MUJOCO_GL=egl lerobot-eval --policy.path=<checkpoint> --env.type=envhub \
+  --env.hub_path=clickpclick/modo-pusht-env@<commit> --env.trust_remote_code=true
+```
+
 ### LeRobot format
 
 `scripts/export_lerobot.py` converts the episodes into a [LeRobot](https://github.com/huggingface/lerobot) v3 dataset (128x128 video, pusher position, full 11-D state, position and delta actions, reward, coverage, success), so LeRobot's own policies can train on Modo data directly:
