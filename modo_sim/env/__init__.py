@@ -6,6 +6,7 @@ from gymnasium.envs.registration import register, registry
 
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
+from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH
 
 if "ModoPushT-v0" not in registry:
     register(
@@ -14,7 +15,25 @@ if "ModoPushT-v0" not in registry:
         max_episode_steps=300,
     )
 
+if "ModoPushL-v0" not in registry:
+    register(
+        id="ModoPushL-v0",
+        entry_point="modo_sim.env.base_env:ModoPushTEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(PUSH_L_SCENE_PATH)},
+    )
+
+
+
+def scene_path(env_id: str):
+    """MJCF scene of a registered Modo task (``None`` means the default Push-T scene)."""
+    import gymnasium as gym
+
+    return gym.spec(env_id).kwargs.get("xml_path")
+
+
 __all__ = [
+    "scene_path",
     "ModoEnv",
     "ModoPushTEnv",
     "ModoRPCServer",

@@ -12,6 +12,7 @@ import mujoco
 import numpy as np
 
 DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
+PUSH_L_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_l.xml"
 TRACKED_BODIES = ("pusher", "t_block")
 T_BLOCK_GEOMS = ("t_block_bar", "t_block_stem")
 
@@ -79,6 +80,10 @@ class MujocoBackend:
                 (self.model.geom_pos[gid][:2].copy(), self.model.geom_size[gid][:2].copy())
             )
         self.t_area = float(sum(4.0 * h[0] * h[1] for _, h in self.t_boxes))
+        # Spawn clearance between pusher and block centre: 0.145 m for the T (unchanged, so
+        # ModoPushT-v0 seeds give the same episodes), larger for shapes that reach further.
+        reach = max(float(np.hypot(abs(c[0]) + h[0], abs(c[1]) + h[1])) for c, h in self.t_boxes)
+        self.spawn_clearance = max(0.145, reach + 0.03)
         self._coverage_grid = self._build_coverage_grid(resolution=0.005)
 
         self._renderer: mujoco.Renderer | None = None
@@ -106,7 +111,7 @@ class MujocoBackend:
         while True:
             p_x = float(self._rng.uniform(-0.25, 0.25))
             p_y = float(self._rng.uniform(-0.25, 0.25))
-            if np.hypot(p_x - t_x, p_y - t_y) >= 0.145:
+            if np.hypot(p_x - t_x, p_y - t_y) >= self.spawn_clearance:
                 break
 
         self.data.qpos[self._qpos_idx["t_x"]] = t_x

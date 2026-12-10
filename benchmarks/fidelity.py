@@ -41,6 +41,7 @@ import torch
 
 import modo_sim  # noqa: F401
 from modo_sim.neural.world_model import pose_to_state
+from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import MujocoBackend
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
@@ -113,12 +114,12 @@ class ExpertPolicy(Policy):
     a family of policies of graded quality that does not come from imitation learning.
     """
 
-    def __init__(self, eps: float) -> None:
+    def __init__(self, eps: float, xml_path=None) -> None:
         from modo_sim.experts import PushTExpert
 
         self.eps = float(eps)
         self.name = f"expert_eps{self.eps:g}"
-        self.b = MujocoBackend()
+        self.b = MujocoBackend(xml_path=xml_path)
         self.expert = PushTExpert(self.b)
 
     def reset(self, seed):
@@ -156,7 +157,7 @@ def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBacke
 
 
 def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matched: bool = True,
-                     backend: MujocoBackend | None = None):
+                     backend: MujocoBackend | None = None, env_id: str = "ModoPushT-v0"):
     """Run a policy in MuJoCo from ``seed`` for ``horizon`` steps.
 
     ``matched=True`` (Fidelity v0.1, default): every position action is executed as the
@@ -172,7 +173,7 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
     backend = backend or MujocoBackend()
     mode = "delta" if matched else "position"
     # Unwrapped: keep stepping after success so every policy is scored at the same horizon.
-    env = gym.make("ModoPushT-v0", obs_mode="rgb_state", action_mode=mode).unwrapped
+    env = gym.make(env_id, obs_mode="rgb_state", action_mode=mode).unwrapped
     obs, info = env.reset(seed=seed)
     policy.reset(seed)
     states, frames, pos_actions, deltas, covs = [obs["state"]], [obs["rgb"]], [], [], [info["coverage"]]
@@ -190,15 +191,16 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
 
 
 def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
-                        matched: bool, backend: MujocoBackend, keep_frames: int = 8):
+                        matched: bool, backend: MujocoBackend, keep_frames: int = 8, env_id: str = "ModoPushT-v0"):
     """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
     path = None
     if cache_dir is not None:
-        path = cache_dir / f"{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}.npz"
+        task = "" if env_id == "ModoPushT-v0" else f"{env_id}__"
+        path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}.npz"
         if path.exists():
             z = np.load(path)
             return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
-    s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend)
+    s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id)
     f = f[:max(keep_frames, context)]  # world models only see the context frames
     if path is not None:
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -262,12 +264,12 @@ def mmrv(true, pred) -> float:
     return float(np.mean(worst))
 
 
-def make_policy(spec: tuple) -> Policy:
+def make_policy(spec: tuple, xml_path=None) -> Policy:
     kind = spec[0]
     if kind == "dp":
         return DiffusionPolicyWrapper(Path(spec[1]))
     if kind == "expert":
-        return ExpertPolicy(spec[1])
+        return ExpertPolicy(spec[1], xml_path)
     return RandomPolicy() if kind == "random" else HoldPolicy()
 
 
@@ -276,15 +278,17 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     torch.set_grad_enabled(False)
     if cfg.get("single_thread"):
         torch.set_num_threads(1)
-    wm = load_world_model(cfg["world_model"])
-    pol = make_policy(spec)
-    backend = MujocoBackend()
+    env_id = cfg.get("env_id", "ModoPushT-v0")
+    xml = scene_path(env_id)
+    wm = load_world_model(cfg["world_model"], env_id=env_id)
+    pol = make_policy(spec, xml)
+    backend = MujocoBackend(xml_path=xml)
     matched, horizon = cfg["matched"], cfg["horizon"]
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
     for k in range(cfg["seeds"]):
         seed = cfg["first_seed"] + k
-        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend)
+        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
         dl = d if matched else None
         _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl)
         poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl)
@@ -309,6 +313,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
                    help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
+    p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0 or ModoPushL-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
@@ -332,7 +337,7 @@ def main() -> None:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": args.world_model, "seeds": args.seeds, "first_seed": args.first_seed,
            "horizon": args.horizon, "matched": matched, "gt_cache": str(args.gt_cache) if args.gt_cache else None,
-           "single_thread": args.workers > 1}
+           "single_thread": args.workers > 1, "env_id": args.env_id}
 
     t0 = time.perf_counter()
     if args.workers > 1:
@@ -349,12 +354,12 @@ def main() -> None:
         for spec in specs:
             rows.append(evaluate_policy(spec, cfg))
             _print_row(rows[-1], t0)
-    wm_name = load_world_model(args.world_model).name
+    wm_name = load_world_model(args.world_model, env_id=args.env_id).name
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm_name, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
+        "world_model": wm_name, "env_id": args.env_id, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }

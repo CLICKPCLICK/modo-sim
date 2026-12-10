@@ -388,3 +388,60 @@ def test_fidelity_matched_protocol_oracle_replay_is_exact() -> None:
     assert np.abs(d).max() <= 1.0 and len(d) == 40
     poses, _ = fidelity.run_imagined(pol, load_world_model("oracle"), s, f, a, 7, 40, backend, replay=True, gt_deltas=d)
     assert np.abs(poses[:, 2:4] - s[: len(poses), 4:6]).max() < 1e-6
+
+
+def test_push_l_task_registered_and_solvable() -> None:
+    """ModoPushL-v0: same API and state layout as Push-T, an L-shaped block, solved by the same expert."""
+    from modo_sim.env import scene_path
+    from modo_sim.experts import PushTExpert
+
+    env = gym.make("ModoPushL-v0", obs_mode="state")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            check_env(env.unwrapped, skip_render_check=True)
+        backend = env.unwrapped.backend
+        boxes = {tuple(np.round(c, 3)) for c, _ in backend.t_boxes}
+        assert boxes == {(0.0, 0.066), (-0.068, -0.022)}
+        assert backend.spawn_clearance > 0.145
+        obs, info = env.reset(seed=0)
+        assert obs["state"].shape == (11,)
+        expert = PushTExpert(backend)
+        for _ in range(300):
+            obs, _, terminated, truncated, info = env.step(expert(obs))
+            if terminated or truncated:
+                break
+        assert info["is_success"]
+    finally:
+        env.close()
+    assert scene_path("ModoPushT-v0") is None
+    assert str(scene_path("ModoPushL-v0")).endswith("push_l.xml")
+
+
+def test_push_t_spawn_unchanged() -> None:
+    """Adding the L task must not change Push-T episodes (spawn clearance stays 0.145 m)."""
+    env = gym.make("ModoPushT-v0", obs_mode="state")
+    try:
+        assert env.unwrapped.backend.spawn_clearance == pytest.approx(0.145)
+    finally:
+        env.close()
+
+
+def test_fidelity_oracle_exact_on_push_l() -> None:
+    """The fidelity benchmark runs on the L task, and its physics oracle replays exactly."""
+    import sys
+    from pathlib import Path
+
+    pytest.importorskip("torch")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
+    import fidelity
+    from world_model_api import load_world_model
+
+    from modo_sim.env import scene_path
+
+    backend = fidelity.MujocoBackend(xml_path=scene_path("ModoPushL-v0"))
+    pol = fidelity.RandomPolicy()
+    s, f, a, d, c = fidelity.run_ground_truth(pol, 7, 40, 2, matched=True, backend=backend, env_id="ModoPushL-v0")
+    oracle = load_world_model("oracle", env_id="ModoPushL-v0")
+    poses, _ = fidelity.run_imagined(pol, oracle, s, f, a, 7, 40, backend, replay=True, gt_deltas=d)
+    assert np.abs(poses[:, 2:4] - s[: len(poses), 4:6]).max() < 1e-6

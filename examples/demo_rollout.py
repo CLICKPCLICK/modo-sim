@@ -17,13 +17,15 @@ import gymnasium as gym
 import numpy as np
 from PIL import Image
 
-import modo_sim  # noqa: F401  # Registers "ModoPushT-v0"
+import modo_sim  # noqa: F401  # Registers "ModoPushT-v0" and "ModoPushL-v0"
+
+ENV_ID = "ModoPushT-v0"
 from modo_sim.experts import PushTExpert
 
 
 def benchmark_fps(obs_mode: str, n_steps: int = 200, seed: int = 0) -> float:
     """Raw environment throughput with random actions (no policy cost)."""
-    env = gym.make("ModoPushT-v0", obs_mode=obs_mode)
+    env = gym.make(ENV_ID, obs_mode=obs_mode)
     try:
         env.reset(seed=seed)
         env.action_space.seed(seed)
@@ -40,7 +42,7 @@ def benchmark_fps(obs_mode: str, n_steps: int = 200, seed: int = 0) -> float:
 
 def expert_episode(seed: int, record: bool = False) -> tuple[dict, list[Image.Image]]:
     """Run the scripted expert for one episode; optionally record RGB frames."""
-    env = gym.make("ModoPushT-v0", obs_mode="rgb_state" if record else "state")
+    env = gym.make(ENV_ID, obs_mode="rgb_state" if record else "state")
     frames: list[Image.Image] = []
     try:
         obs, info = env.reset(seed=seed)
@@ -68,10 +70,13 @@ def expert_episode(seed: int, record: bool = False) -> tuple[dict, list[Image.Im
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="ModoPushT-v0 benchmark, expert GIF and success rate.")
+    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0 or ModoPushL-v0.")
     parser.add_argument("--seed", type=int, default=0, help="Seed of the recorded episode.")
     parser.add_argument("--eval", type=int, default=0, help="Also evaluate the expert on this many seeds.")
     parser.add_argument("--output", type=Path, default=Path("demo_rollout.gif"), help="GIF output path.")
     args = parser.parse_args()
+    global ENV_ID
+    ENV_ID = args.env_id
 
     print(f"Headless state-only : {benchmark_fps('state'):,.0f} steps/s")
     print(f"RGB 128x128 render  : {benchmark_fps('rgb_state'):,.0f} steps/s")

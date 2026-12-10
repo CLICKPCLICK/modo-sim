@@ -91,10 +91,10 @@ class PhysicsOracle(WorldModelAPI):
     name = "oracle_physics"
     privileged = True
 
-    def __init__(self) -> None:
+    def __init__(self, xml_path=None) -> None:
         from modo_sim.physics.mujoco_backend import MujocoBackend
 
-        self.b = MujocoBackend()
+        self.b = MujocoBackend(xml_path=xml_path)
 
     def _pose(self):
         d, q = self.b.data, self.b._qpos_idx
@@ -138,10 +138,15 @@ class FrozenWorld(WorldModelAPI):
         return self.pose.copy()
 
 
-def load_world_model(spec: str, device: str = "cpu") -> WorldModelAPI:
-    """``oracle`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``."""
+def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
+    """``oracle`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``.
+
+    ``env_id`` only matters for the physics oracle, which simulates that task's scene.
+    """
     if spec == "oracle":
-        return PhysicsOracle()
+        from modo_sim.env import scene_path
+
+        return PhysicsOracle(scene_path(env_id))
     if spec == "frozen":
         return FrozenWorld()
     if ":" in spec and not Path(spec).exists():

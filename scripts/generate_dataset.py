@@ -34,14 +34,15 @@ import modo_sim
 from modo_sim.data import EpisodeStats, collect_episode, episode_path
 
 
-def _work(args: tuple[int, str, int, str]) -> EpisodeStats:
-    seed, policy, max_steps, out_dir = args
-    _, stats = collect_episode(seed, policy=policy, max_steps=max_steps, out_dir=out_dir)
+def _work(args: tuple[int, str, int, str, str]) -> EpisodeStats:
+    seed, policy, max_steps, out_dir, env_id = args
+    _, stats = collect_episode(seed, policy=policy, max_steps=max_steps, out_dir=out_dir, env_id=env_id)
     return stats
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a ModoPushT-v0 episode dataset.")
+    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0 or ModoPushL-v0.")
     parser.add_argument("--policy", choices=["random", "expert"], default="random")
     parser.add_argument("--episodes", type=int, default=100, help="Number of episodes.")
     parser.add_argument("--max-steps", type=int, default=None, help="Steps per episode (random: 200, expert: 300).")
@@ -59,7 +60,7 @@ def main() -> None:
 
     stats: list[EpisodeStats] = []
     start = time.perf_counter()
-    jobs = [(s, args.policy, max_steps, str(args.out)) for s in seeds]
+    jobs = [(s, args.policy, max_steps, str(args.out), args.env_id) for s in seeds]
     ctx = mp.get_context("spawn")  # fresh processes: safe with OpenGL rendering on every OS
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as pool:
         futures = [pool.submit(_work, job) for job in jobs]
@@ -78,7 +79,8 @@ def main() -> None:
     done = {e["seed"]: e for e in previous}
     done.update({s.seed: {k: v for k, v in asdict(s).items() if k != "path"} for s in stats})
     meta = {
-        "dataset": f"ModoPushT-v0 {args.policy} episodes",
+        "dataset": f"{args.env_id} {args.policy} episodes",
+        "env_id": args.env_id,
         "creator": "Priyanshu Yadav",
         "modo_sim_version": modo_sim.__version__,
         "mujoco_version": mujoco.__version__,

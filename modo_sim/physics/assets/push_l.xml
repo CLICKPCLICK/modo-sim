@@ -1,0 +1,62 @@
+<mujoco model="modo_push_l">
+  <compiler angle="radian" coordinate="local" inertiafromgeom="true"/>
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81"/>
+
+  <visual>
+    <global offwidth="512" offheight="512"/>
+    <headlight diffuse="0.50 0.50 0.50" ambient="0.30 0.30 0.30" specular="0.10 0.10 0.10"/>
+    <quality shadowsize="2048"/>
+  </visual>
+
+  <asset>
+    <texture name="table_grid" type="2d" builtin="checker" rgb1="0.87 0.89 0.92" rgb2="0.80 0.83 0.87" width="512" height="512" mark="edge" markrgb="0.72 0.75 0.80"/>
+    <material name="table_mat" texture="table_grid" texrepeat="6 6" specular="0.05" shininess="0.1" reflectance="0.02"/>
+    <material name="rail_mat" rgba="0.20 0.23 0.28 1.0" specular="0.1" shininess="0.2"/>
+    <material name="target_mat" rgba="0.12 0.72 0.42 0.55" specular="0.0" shininess="0.0"/>
+    <material name="t_block_mat" rgba="0.55 0.33 0.85 1.0" specular="0.2" shininess="0.3"/>
+    <material name="pusher_mat" rgba="0.92 0.28 0.22 1.0" specular="0.25" shininess="0.35"/>
+    <material name="pusher_cap_mat" rgba="0.98 0.72 0.28 1.0" specular="0.3" shininess="0.4"/>
+  </asset>
+
+  <worldbody>
+    <light name="overhead_key" pos="0.18 -0.18 1.25" dir="-0.14 0.14 -1.0" diffuse="0.55 0.55 0.55" specular="0.12 0.12 0.12" castshadow="true"/>
+    <camera name="top_cam" pos="0 0 0.92" fovy="45"/>
+
+    <!-- Tabletop surface (top plane at z = 0.0) -->
+    <geom name="table_top" type="box" pos="0 0 -0.025" size="0.45 0.45 0.025" material="table_mat" contype="1" conaffinity="1"/>
+
+    <!-- Perimeter containment rails keeping arena strictly within [-0.34, 0.34] m -->
+    <geom name="rail_north" type="box" pos="0 0.355 0.022" size="0.37 0.015 0.022" material="rail_mat" contype="1" conaffinity="1"/>
+    <geom name="rail_south" type="box" pos="0 -0.355 0.022" size="0.37 0.015 0.022" material="rail_mat" contype="1" conaffinity="1"/>
+    <geom name="rail_east" type="box" pos="0.355 0 0.022" size="0.015 0.34 0.022" material="rail_mat" contype="1" conaffinity="1"/>
+    <geom name="rail_west" type="box" pos="-0.355 0 0.022" size="0.015 0.34 0.022" material="rail_mat" contype="1" conaffinity="1"/>
+
+    <!-- Non-colliding visual target L-zone on the tabletop (body and geom names kept from Push-T) -->
+    <body name="target_t" mocap="true" pos="0 0 0">
+      <geom name="target_bar" type="box" pos="0 0.066 0.001" size="0.09 0.022 0.001" material="target_mat" contype="0" conaffinity="0"/>
+      <geom name="target_stem" type="box" pos="-0.068 -0.022 0.001" size="0.022 0.066 0.001" material="target_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Movable rigid L-block (same two boxes and area as the T, stem moved to one end) -->
+    <body name="t_block" pos="0 0 0.022">
+      <joint name="t_x" type="slide" axis="1 0 0" limited="false" damping="4.0" frictionloss="2.5"/>
+      <joint name="t_y" type="slide" axis="0 1 0" limited="false" damping="4.0" frictionloss="2.5"/>
+      <joint name="t_yaw" type="hinge" axis="0 0 1" limited="false" damping="0.04" frictionloss="0.08"/>
+      <geom name="t_block_bar" type="box" pos="0 0.066 0" size="0.09 0.022 0.020" density="800" friction="0.3 0.005 0.0001" material="t_block_mat" contype="1" conaffinity="1"/>
+      <geom name="t_block_stem" type="box" pos="-0.068 -0.022 0" size="0.022 0.066 0.020" density="800" friction="0.3 0.005 0.0001" material="t_block_mat" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- Controllable planar robotic end-effector / pusher cylinder (body origin at world XY=0) -->
+    <body name="pusher" pos="0 0 0.022">
+      <joint name="pusher_x" type="slide" axis="1 0 0" range="-0.315 0.315" limited="true" damping="8.0"/>
+      <joint name="pusher_y" type="slide" axis="0 1 0" range="-0.315 0.315" limited="true" damping="8.0"/>
+      <geom name="pusher_geom" type="cylinder" size="0.022 0.022" density="1200" friction="0.2 0.005 0.0001" material="pusher_mat" contype="1" conaffinity="1"/>
+      <geom name="pusher_cap" type="cylinder" pos="0 0 0.026" size="0.011 0.006" material="pusher_cap_mat" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="act_pusher_x" joint="pusher_x" kp="800" ctrlrange="-0.315 0.315" ctrllimited="true"/>
+    <position name="act_pusher_y" joint="pusher_y" kp="800" ctrlrange="-0.315 0.315" ctrllimited="true"/>
+  </actuator>
+</mujoco>

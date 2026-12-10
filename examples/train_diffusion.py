@@ -295,9 +295,9 @@ def save(model: DiffusionPolicy, args, path: Path, step: int) -> None:
 
 
 def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer: int = 16,
-             device: str = "cpu", seed: int = 0) -> dict[str, float]:
+             device: str = "cpu", seed: int = 0, env_id: str = "ModoPushT-v0") -> dict[str, float]:
     """Closed-loop rollouts on unseen seeds with ``action_mode="position"``."""
-    env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="position")
+    env = gym.make(env_id, obs_mode="state", action_mode="position")
     ddpm = DDPM(100)
     gen = torch.Generator(device=device).manual_seed(seed)
     wins, final_cov, max_cov = [], [], []
@@ -345,6 +345,7 @@ def load_policy(path: Path, device: str = "cpu") -> DiffusionPolicy:
 def main() -> None:
     p = argparse.ArgumentParser(description="Diffusion Policy (state) on Modo Push-T expert demos.")
     p.add_argument("--data", type=Path, default=Path("data/pusht_expert"))
+    p.add_argument("--env-id", default="ModoPushT-v0", help="Task used for evaluation: ModoPushT-v0 or ModoPushL-v0.")
     p.add_argument("--steps", type=int, default=100_000, help="Gradient steps.")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--obs-horizon", type=int, default=2)
@@ -368,7 +369,7 @@ def main() -> None:
         results = {}
         for ck in args.eval_ckpts:
             stats = evaluate(load_policy(ck, args.device), args.eval_episodes, args.eval_first_seed,
-                             args.n_infer, args.device, args.seed)
+                             args.n_infer, args.device, args.seed, args.env_id)
             results[ck.name] = stats
             print(f"{ck.name}: success {100 * stats['success_rate']:.0f}%, "
                   f"final cov {stats['mean_final_coverage']:.2f}, max cov {stats['mean_max_coverage']:.2f}", flush=True)
@@ -382,7 +383,7 @@ def main() -> None:
     save(ema, args, args.save, args.steps)
     print(f"Saved {args.save.resolve()}  ({(time.perf_counter() - start) / 60:.1f} min)")
 
-    stats = evaluate(ema, args.eval_episodes, args.eval_first_seed, args.n_infer, args.device, args.seed)
+    stats = evaluate(ema, args.eval_episodes, args.eval_first_seed, args.n_infer, args.device, args.seed, args.env_id)
     print(f"\nDiffusion Policy (state) on {args.eval_episodes} unseen seeds: "
           f"success {100 * stats['success_rate']:.0f}%, mean final coverage {stats['mean_final_coverage']:.2f}, "
           f"mean max coverage {stats['mean_max_coverage']:.2f}")

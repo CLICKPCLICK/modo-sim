@@ -139,6 +139,7 @@ def collect_episode(
     max_steps: int = 200,
     out_dir: str | Path | None = None,
     env_kwargs: dict[str, Any] | None = None,
+    env_id: str = "ModoPushT-v0",
 ) -> tuple[dict[str, np.ndarray], EpisodeStats]:
     """Run one episode with ``policy`` ("random" or "expert") and optionally save it.
 
@@ -147,7 +148,7 @@ def collect_episode(
     """
     from modo_sim.experts import PushTExpert
 
-    env = gym.make("ModoPushT-v0", obs_mode="rgb_state", max_episode_steps=max_steps, **(env_kwargs or {}))
+    env = gym.make(env_id, obs_mode="rgb_state", max_episode_steps=max_steps, **(env_kwargs or {}))
     try:
         obs, info = env.reset(seed=seed)
         backend = env.unwrapped.backend
