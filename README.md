@@ -198,6 +198,8 @@ class MyWorldModel(WorldModelAPI):
 python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
 ```
 
+**Leaderboard:** the public policy set is on Hugging Face as [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit); results and the submission steps are in [`benchmarks/LEADERBOARD.md`](benchmarks/LEADERBOARD.md).
+
 Two reference models bracket every result: `--world-model oracle` runs MuJoCo itself from the true state (upper bound, it should match ground truth almost perfectly) and `--world-model frozen` moves the pusher but never the block (lower bound).
 
 ## Vectorized environments
@@ -314,7 +316,7 @@ modo-sim/
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
 | 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
-| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Next: more tasks, public leaderboard, technical report | World-model scores predict MuJoCo scores |
+| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit. Next: more tasks | World-model scores predict MuJoCo scores |
 
 ## Headless rendering (`MUJOCO_GL`)
 

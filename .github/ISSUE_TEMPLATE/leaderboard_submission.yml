@@ -1,0 +1,44 @@
+name: Leaderboard submission
+description: Submit a world model result to the Modo Fidelity Benchmark (GPU track)
+title: "[Leaderboard] <world model name>"
+labels: ["leaderboard"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: World model name
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Code or checkpoint link
+      description: Where others can get the model to reproduce the result.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Training data
+      description: What the world model was trained on (episodes, policies that collected them, size).
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command used
+      render: bash
+      value: |
+        python benchmarks/fidelity.py --world-model ... \
+            --policies fidelity_kit/policies/dp_pusht_state_step*.pt \
+            --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Summary
+      description: Paste the "summary" block of my_results.json, and attach the full file.
+      render: json
+    validations:
+      required: true

@@ -1,0 +1,46 @@
+# Modo Fidelity Benchmark: leaderboard
+
+**Question:** does a learned world model rank robot policies the way physics does?
+
+Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default): MuJoCo executes exactly the delta commands the world model receives.
+
+## GPU track (v0.1, 50 seeds)
+
+Policies: the 10 Diffusion Policy checkpoints in [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), plus the built-in `random` and `hold` references. Seeds 200000 to 200049, horizon 150.
+
+| # | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | DP replay error 50 / 100 steps (cm) ↓ | Submitted |
+| --- | --- | --- | --- | --- | --- | --- |
+| ref | Physics oracle (privileged upper reference) | 0.80 | 0.023 | 0.025 | 0.0 / 0.0 | Modo |
+| 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit) | 0.88 | 0.018 | 0.061 | 2.1 / 4.9 | Modo, 2026-12 |
+| ref | Frozen world (lower reference) | 0.05 | 0.180 | 0.577 | 8.0 / 11.7 | Modo |
+
+The kit's 10 checkpoints are close in quality (true coverage 0.70 to 0.91), so this track tests fine-grained ranking. Even exact physics reorders some of them, because a policy inside any world model observes velocities estimated from consecutive poses and Push-T contact amplifies small differences. Read Spearman and MMRV against the oracle row, and use the coverage gap and replay error to see bias.
+
+## CPU track (v0.1, 20 seeds)
+
+Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a laptop CPU, wider quality spread) plus `random` and `hold`. Modo's own CPU world models, three dynamics seeds each, mean ± std:
+
+| World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | DP replay error 50 / 100 steps (cm) ↓ |
+| --- | --- | --- | --- | --- |
+| Physics oracle (upper reference) | 0.94 | 0.036 | 0.033 | 0.0 / 0.0 |
+| World Model v0, random + 20% expert data | 0.88 ± 0.02 | 0.071 ± 0.007 | 0.080 ± 0.012 | 3.5 / 6.4 |
+| World Model v0, random data | 0.87 ± 0.01 | 0.064 ± 0.009 | 0.125 ± 0.032 | 4.5 / 8.1 |
+| Frozen world (lower reference) | -0.38 | 0.304 | 0.397 | 10.1 / 12.7 |
+
+New entries go on the GPU track, whose policy set is public.
+
+## How to submit
+
+1. Implement the two-method interface in [`world_model_api.py`](world_model_api.py): `reset(frames, actions)` takes the first real frames (uint8, 128×128) and returns poses; `step(action)` imagines one 20 ms step for a delta action and returns a pose. Do not set `privileged = True`: only the oracle may read the true state.
+2. Download the kit and run the benchmark:
+
+   ```bash
+   hf download clickpclick/modo-fidelity-kit --local-dir fidelity_kit
+   python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel \
+       --policies fidelity_kit/policies/dp_pusht_state_step*.pt \
+       --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
+   ```
+
+3. Open a GitHub issue with the **Leaderboard submission** template. Attach `my_results.json` and link your code or checkpoint so the result can be reproduced.
+
+Rules: keep the default seeds, horizon and protocol. Train on any data you like except rollouts of the kit's policies from the evaluation seeds, and say what you trained on. Entries are ranked by Spearman, with MMRV breaking ties.
