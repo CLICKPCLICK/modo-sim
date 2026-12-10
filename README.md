@@ -101,7 +101,7 @@ python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-e
 
 ## World Model v0 (Phase 2, first version)
 
-`modo_sim/neural/world_model.py` is a small action-conditioned latent world model: a 64x64 convolutional autoencoder (16x8x8 latents), a **state probe** that reads the pusher and T-block pose out of a latent, and a FiLM-conditioned latent dynamics network trained with context noise and 4-step unrolling (the stabilising recipe of the 2026 Interactive World Simulator paper). Because MuJoCo knows the exact state behind every frame, Modo scores imagined rollouts in physical units, not only pixels. `examples/train_world_model.py` trains and evaluates it.
+`modo_sim/neural/world_model.py` is a small action-conditioned latent world model: a 64x64 convolutional autoencoder (16x8x8 latents), a **state probe** that reads the pusher and T-block pose out of a latent, and a FiLM-conditioned latent dynamics network trained with noise on the context latents (as in the 2026 Interactive World Simulator paper) and 4-step unrolling. Because MuJoCo knows the exact state behind every frame, Modo scores imagined rollouts in physical units, not only pixels. `examples/train_world_model.py` trains and evaluates it.
 
 Open-loop prediction on held-out episodes. The GPU model was trained on a free Kaggle T4 (2,000 `pusht_random` episodes, autoencoder width 64, 2.4M + 1.4M parameters, about 80 minutes, 50 held-out episodes); the CPU model on a 2-core CPU (300 episodes, width 32, 0.6M + 1.4M parameters, about 1.7 hours, 20 held-out episodes, 128 windows):
 
