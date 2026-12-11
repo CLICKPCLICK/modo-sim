@@ -318,7 +318,9 @@ Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k ste
 | Mean absolute coverage gap | **0.102 ± 0.010** | 0.115 | 0.013 | 0.197 |
 | Diffusion Policy replay error, 50 / 100 steps, cm | 5.0 ± 0.2 / 10.2 ± 0.3 | 4.5 / 10.5 | 0.0 / 0.1 | 10.0 / 14.3 |
 
-The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. **Mixed families on Push-L.** Adding the scripted expert at eps = 0, 0.25 and 0.5 to the 9 policies above (12 policies, 20 seeds, random-data model seed 0) breaks the world model's ranking: Spearman 0.71 and MMRV 0.27, against 0.99 and 0.006 for the oracle. It scores the clean expert at 0.34 coverage against 0.95 in physics, while it under-rates the Diffusion Policies by about 0.1. The family-dependent bias seen at GPU scale on Push-T is much larger for this small CPU model on the L. Files: `results/fidelity_pushl_mixed_families_*.json`.
+
+Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
 
 ## Architecture
 
