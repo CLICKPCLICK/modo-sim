@@ -1,0 +1,117 @@
+{
+  "summary": {
+    "env_id": "ModoPushT-v0",
+    "protocol": "matched",
+    "n_policies": 10,
+    "seeds": 30,
+    "horizon": 150,
+    "world_model": "wm",
+    "spearman": 0.9151515151515152,
+    "pearson": 0.9937683165295047,
+    "mean_abs_gap": 0.02670250896057355,
+    "mmrv": 0.02783751493428922
+  },
+  "policies": [
+    {
+      "policy": "dp_pusht_state_step10000",
+      "gt_final_coverage": 0.663,
+      "wm_final_coverage": 0.616,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.6,
+        4.5
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step30000",
+      "gt_final_coverage": 0.786,
+      "wm_final_coverage": 0.817,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.4,
+        5.9
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step50000",
+      "gt_final_coverage": 0.894,
+      "wm_final_coverage": 0.818,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.9,
+        3.8
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step70000",
+      "gt_final_coverage": 0.886,
+      "wm_final_coverage": 0.864,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.6,
+        3.3
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step90000",
+      "gt_final_coverage": 0.898,
+      "wm_final_coverage": 0.894,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.8,
+        3.4
+      ]
+    },
+    {
+      "policy": "expert_eps0",
+      "gt_final_coverage": 0.944,
+      "wm_final_coverage": 0.863,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.9,
+        4.8
+      ]
+    },
+    {
+      "policy": "expert_eps0.25",
+      "gt_final_coverage": 0.835,
+      "wm_final_coverage": 0.832,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.8,
+        3.7
+      ]
+    },
+    {
+      "policy": "expert_eps0.5",
+      "gt_final_coverage": 0.547,
+      "wm_final_coverage": 0.547,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.3,
+        3.4
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.124,
+      "wm_final_coverage": 0.123,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        0.7,
+        1.9
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.127,
+      "wm_final_coverage": 0.131,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        0.9,
+        1.8
+      ]
+    }
+  ],
+  "source": "Kaggle run 7: same, seed 1; per-policy coverages transcribed from the Kaggle log (3 decimals), summary values exact"
+}

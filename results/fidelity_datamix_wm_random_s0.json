@@ -1,0 +1,117 @@
+{
+  "summary": {
+    "env_id": "ModoPushT-v0",
+    "protocol": "matched",
+    "n_policies": 10,
+    "seeds": 30,
+    "horizon": 150,
+    "world_model": "wm",
+    "spearman": 0.9151515151515152,
+    "pearson": 0.9921686447650775,
+    "mean_abs_gap": 0.056804062126642754,
+    "mmrv": 0.04027479091995219
+  },
+  "policies": [
+    {
+      "policy": "dp_pusht_state_step10000",
+      "gt_final_coverage": 0.667,
+      "wm_final_coverage": 0.647,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        3.9
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step30000",
+      "gt_final_coverage": 0.785,
+      "wm_final_coverage": 0.794,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        5.2
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step50000",
+      "gt_final_coverage": 0.89,
+      "wm_final_coverage": 0.824,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        4.6
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step70000",
+      "gt_final_coverage": 0.882,
+      "wm_final_coverage": 0.79,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.1,
+        4.6
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step90000",
+      "gt_final_coverage": 0.899,
+      "wm_final_coverage": 0.829,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.3,
+        4.6
+      ]
+    },
+    {
+      "policy": "expert_eps0",
+      "gt_final_coverage": 0.944,
+      "wm_final_coverage": 0.809,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.3,
+        6.4
+      ]
+    },
+    {
+      "policy": "expert_eps0.25",
+      "gt_final_coverage": 0.835,
+      "wm_final_coverage": 0.749,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        2.4,
+        4.8
+      ]
+    },
+    {
+      "policy": "expert_eps0.5",
+      "gt_final_coverage": 0.547,
+      "wm_final_coverage": 0.484,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        1.1,
+        2.9
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.124,
+      "wm_final_coverage": 0.146,
+      "replay_t_err_cm@10/50/100": [
+        0.1,
+        0.7,
+        1.7
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.127,
+      "wm_final_coverage": 0.121,
+      "replay_t_err_cm@10/50/100": [
+        0.2,
+        0.8,
+        1.8
+      ]
+    }
+  ],
+  "source": "Kaggle run 8: GPU World Model v0 trained on random-interaction data only (kit model), seed 0; per-policy coverages transcribed from the Kaggle log (3 decimals), summary values exact"
+}

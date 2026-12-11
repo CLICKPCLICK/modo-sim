@@ -190,6 +190,18 @@ Every policy above is a Diffusion Policy checkpoint. `--expert-eps` adds a diffe
 
 Within the expert family, whose members are far apart in quality, the world model orders everything correctly. **Across families it makes a systematic mistake**: it under-rates the clean expert much more than the Diffusion Policies (0.80 imagined vs 0.95 true, against about 0.07 too low for the Diffusion Policies), so the best policy in physics lands in the middle of the Diffusion Policy pack in imagination. The world model's bias depends on *how* a policy moves, not only on how good it is, which is exactly the failure a world-model evaluator must not have when comparing different algorithms. Files: `results/fidelity_expert_family_*.json`, `results/fidelity_mixed_families_*.json`.
 
+### Does more varied training data fix the family bias? (Kaggle runs 7 and 8)
+
+The same test on a 10-policy mixed pool (5 Diffusion Policy checkpoints, the planner at eps = 0, 0.25, 0.5, `random`, `hold`; 30 start states each), comparing GPU world models whose dynamics saw only random interaction (3 seeds) with ones that also saw 20% scripted-expert episodes (500 of 2,500; 2 seeds):
+
+| World model | Spearman | MMRV | Mean abs. gap | Clean planner, imagined (true 0.944) | Planner-family bias |
+| --- | --- | --- | --- | --- | --- |
+| Physics oracle | 1.00 | 0.000 | 0.021 | 0.937 | −0.012 |
+| Random + 20% expert data | 0.92 ± 0.01 | 0.032 ± 0.004 | 0.032 ± 0.005 | 0.891, 0.863 | −0.025 |
+| Random data only | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.809, 0.796, 0.827 | −0.072 |
+
+**Yes, at GPU scale it does.** Adding expert episodes roughly halves the under-rating of the clean planner (from about −0.13 to −0.07), cuts the scoring gap and MMRV by about 40%, and raises Spearman from 0.84 to 0.92, close to the oracle on this pool. The small CPU models did not show this (above), so the data-coverage effect appears once the model has the capacity to use the extra data. Together with the ensemble result below, this points to the same conclusion: the family bias comes from what the training data covers, not from which random seed was drawn, so the remedy is data and the check is ground truth. The two runs scored the same policies on different machines and their ground-truth coverages differ by up to 0.004; each model's gap is measured against its own run's ground truth. Files: `results/fidelity_datamix_*.json`, summary `results/datamix_family_bias_summary.json` (`benchmarks/compare_family_bias.py`).
+
 ### LeRobot's own Diffusion Policy on Modo (Kaggle run 3)
 
 LeRobot's Diffusion Policy (`--policy.type=diffusion`, 128×128 pixels plus pusher position, 2-frame history, 40k steps at batch 64 on one T4) trained on [`clickpclick/modo-pusht-expert-lerobot-pixels`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels) and evaluated through the EnvHub Space with `lerobot-eval` reaches **68% success (34 of 50 episodes, 95% CI 54 to 79%)**. Our own state-based Diffusion Policy reaches 92%; LeRobot's learns from images and sees the block only through the camera. Checkpoint: [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion).

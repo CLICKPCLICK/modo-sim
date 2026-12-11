@@ -38,6 +38,16 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 | World Model v0, random + 25% expert data | 0.90 | 0.086 | 0.115 | 4.5 / 10.5 |
 | Frozen world (lower reference) | -0.57 | 0.230 | 0.197 | 10.0 / 14.3 |
 
+## Mixed-family track (GPU, v0.1, 30 seeds)
+
+Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold` (10 policies, two families). Run with `--policies ... --expert-eps 0 0.25 0.5 --seeds 30`. Mean ± std over dynamics seeds (Kaggle runs 7 and 8):
+
+| World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.944) |
+| --- | --- | --- | --- | --- |
+| Physics oracle (upper reference) | 1.00 | 0.000 | 0.021 | 0.937 |
+| World Model v0, GPU, random + 20% expert data (2 seeds) | 0.92 ± 0.01 | 0.032 ± 0.004 | 0.032 ± 0.005 | 0.877 |
+| World Model v0, GPU, random data (3 seeds) | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
+
 New entries go on the GPU track, whose policy set is public.
 
 ## How to submit
