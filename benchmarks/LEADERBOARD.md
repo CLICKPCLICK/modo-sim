@@ -29,12 +29,12 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 
 ## Push-L track (second task, v0.1, 20 seeds)
 
-`--env-id ModoPushL-v0`. Policies: 7 Diffusion Policy checkpoints trained on Push-L demos (3k to 21k steps) plus `random` and `hold`. One training run per world model:
+`--env-id ModoPushL-v0`. Policies: 7 Diffusion Policy checkpoints trained on Push-L demos (3k to 21k steps) plus `random` and `hold`. Random-data model: three dynamics seeds, mean ± std; mixed-data model: one run.
 
 | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | DP replay error 50 / 100 steps (cm) ↓ |
 | --- | --- | --- | --- | --- |
 | Physics oracle (upper reference) | 0.98 | 0.007 | 0.013 | 0.0 / 0.1 |
-| World Model v0, random data | 0.88 | 0.047 | 0.089 | 5.1 / 10.5 |
+| World Model v0, random data | 0.88 ± 0.01 | 0.064 ± 0.013 | 0.102 ± 0.010 | 5.0 / 10.2 |
 | World Model v0, random + 25% expert data | 0.90 | 0.086 | 0.115 | 4.5 / 10.5 |
 | Frozen world (lower reference) | -0.57 | 0.230 | 0.197 | 10.0 / 14.3 |
 

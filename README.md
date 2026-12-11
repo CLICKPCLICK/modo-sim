@@ -294,16 +294,16 @@ First results, all on a laptop-class CPU (2 cores):
 | Diffusion Policy (small, 21k steps, 593 demos) | 22% success, 0.69 final coverage on 50 unseen seeds (the same recipe reaches 48% on Push-T with 958 demos and 30k steps) |
 | World Model v0 (400 random episodes) | T-block error 0.35 / 0.82 / 4.0 cm at 1 / 10 / 50 steps (Push-T: 0.35 / 0.78 / 2.65) |
 
-Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k steps) plus `random` and `hold`, 20 seeds. One training run per world model, so differences of a few hundredths are within noise:
+Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k steps) plus `random` and `hold`, 20 seeds. The random-data world model was trained with three dynamics seeds (same autoencoder), mean ± std; the mixed-data model is one run:
 
-| Metric | Random data | Random + 25% expert | Physics oracle | Frozen world |
+| Metric | Random data (n=3) | Random + 25% expert (n=1) | Physics oracle | Frozen world |
 | --- | --- | --- | --- | --- |
-| Spearman | 0.88 | 0.90 | 0.98 | -0.57 |
-| MMRV (lower is better) | **0.047** | 0.086 | 0.007 | 0.230 |
-| Mean absolute coverage gap | **0.089** | 0.115 | 0.013 | 0.197 |
-| Diffusion Policy replay error, 50 / 100 steps, cm | 5.1 / 10.5 | 4.5 / 10.5 | 0.0 / 0.1 | 10.0 / 14.3 |
+| Spearman | 0.88 ± 0.01 | 0.90 | 0.98 | -0.57 |
+| MMRV (lower is better) | **0.064 ± 0.013** | 0.086 | 0.007 | 0.230 |
+| Mean absolute coverage gap | **0.102 ± 0.010** | 0.115 | 0.013 | 0.197 |
+| Diffusion Policy replay error, 50 / 100 steps, cm | 5.0 ± 0.2 / 10.2 ± 0.3 | 4.5 / 10.5 | 0.0 / 0.1 | 10.0 / 14.3 |
 
-The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 to 0.90 against 0.87 to 0.88 there), but its bias is larger and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. Files: `results/fidelity_pushl_cpu_*.json`, `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
 
 ## Architecture
 
