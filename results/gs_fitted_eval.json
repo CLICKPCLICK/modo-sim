@@ -1,0 +1,91 @@
+{
+  "env_id": "ModoPushT-v0",
+  "capture_size": 96,
+  "objects": {
+    "static": {
+      "final_loss": 0.026568614039570095,
+      "n_kept": 5861,
+      "seconds": 597.616916766,
+      "psnr_train_views": 25.635515738553334,
+      "psnr_heldout_views": 25.63688693536
+    },
+    "t_block": {
+      "final_loss": 0.006793705420568586,
+      "n_kept": 1972,
+      "seconds": 76.74767321000002,
+      "psnr_train_views": 30.96423737858221,
+      "psnr_heldout_views": 30.99754498050376
+    },
+    "pusher": {
+      "final_loss": 0.004037678893655539,
+      "n_kept": 597,
+      "seconds": 27.09416476299998,
+      "psnr_train_views": 33.830516722379194,
+      "psnr_heldout_views": 34.12513375830287
+    }
+  },
+  "n_gaussians": 8430,
+  "fit_minutes": 11.854154211233332,
+  "vs_mujoco_camera": {
+    "fitted": {
+      "episodes": [
+        {
+          "seed": 0,
+          "steps": 121,
+          "psnr_db": 18.1516965363004,
+          "t_mask_iou": 0.9096281602912776,
+          "t_mask_iou_first20": 0.9200628928249852,
+          "t_mask_iou_last20": 0.9175065634235237
+        },
+        {
+          "seed": 1,
+          "steps": 299,
+          "psnr_db": 18.12253135480743,
+          "t_mask_iou": 0.9102367742949772,
+          "t_mask_iou_first20": 0.9081196581196582,
+          "t_mask_iou_last20": 0.9271316466120103
+        },
+        {
+          "seed": 2,
+          "steps": 106,
+          "psnr_db": 18.10974855108012,
+          "t_mask_iou": 0.9233964157635705,
+          "t_mask_iou_first20": 0.8911427259755085,
+          "t_mask_iou_last20": 0.9524653834111995
+        }
+      ],
+      "psnr_db": 18.127992147395982,
+      "t_mask_iou": 0.9144204501166083
+    },
+    "procedural": {
+      "episodes": [
+        {
+          "seed": 0,
+          "steps": 121,
+          "psnr_db": 13.562020204901058,
+          "t_mask_iou": 0.8237707051419811,
+          "t_mask_iou_first20": 0.8407108714065741,
+          "t_mask_iou_last20": 0.8141830945915352
+        },
+        {
+          "seed": 1,
+          "steps": 299,
+          "psnr_db": 13.55763748048191,
+          "t_mask_iou": 0.8338864763729018,
+          "t_mask_iou_first20": 0.8382642998027613,
+          "t_mask_iou_last20": 0.8402728381066857
+        },
+        {
+          "seed": 2,
+          "steps": 106,
+          "psnr_db": 13.546621407683551,
+          "t_mask_iou": 0.8285442256168258,
+          "t_mask_iou_first20": 0.8119536024519816,
+          "t_mask_iou_last20": 0.8268944316106198
+        }
+      ],
+      "psnr_db": 13.555426364355506,
+      "t_mask_iou": 0.8287338023772364
+    }
+  }
+}

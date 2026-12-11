@@ -555,3 +555,36 @@ def test_dynamics_shift_variants() -> None:
         assert {"slippery": 0.25 < ratio < 0.35, "sticky": 2.9 < ratio < 3.1, "heavy": ratio > 1.2}[v], (v, ratio)
     assert mod.variant_xml(base, "nominal") == base
     assert mod.variant_xml(base, "dim_light") != base
+
+
+def test_gs_fit_from_images_and_body_frame() -> None:
+    """Gaussians fitted to a few 2D views reproduce held-out views, and move with the body."""
+    import mujoco
+
+    from modo_sim.physics.mujoco_backend import MujocoBackend
+    from modo_sim.render.gs_fit import (FittedGaussians, capture_views, compose_scene, fit_gaussians,
+                                         to_body_frame, view_psnr)
+
+    backend = MujocoBackend()
+    backend.reset(seed=0)
+    m, d = backend.model, backend.data
+    bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "t_block")
+    c = d.xpos[bid].copy()
+    views = capture_views(m, d, ["t_block"], ["pusher"], c, 0.45, n_azimuth=4, elevations=(-70,), size=32)
+    held = capture_views(m, d, ["t_block"], ["pusher"], c, 0.45, n_azimuth=3, elevations=(-50,), size=32)
+    blank = FittedGaussians(np.zeros((1, 3)), np.full((1, 3), 1e-3), np.array([[1.0, 0, 0, 0]]), np.ones((1, 3)),
+                            np.array([0.01]))
+    fg, info = fit_gaussians(views, c - 0.11, c + 0.11, n=300, iters=150, log_every=0)
+    assert info["n_kept"] > 50
+    assert view_psnr(fg, held) > view_psnr(blank, held) + 3
+
+    # Body frame: placing the body back at its capture pose restores the fitted world Gaussians.
+    from modo_sim.render.gs_renderer import GaussianSplatRenderer
+
+    fb = to_body_frame(fg, d.xpos[bid], d.xquat[bid])
+    scene = compose_scene({"t_block": fb}, {"t_block": (d.xpos[bid].copy(), d.xquat[bid].copy())},
+                          np.ones(3))
+    r = GaussianSplatRenderer(backend=backend)
+    r.scene = scene
+    means, _ = r.world_gaussians({"t_block": {"position": d.xpos[bid].copy(), "quaternion": d.xquat[bid].copy()}})
+    np.testing.assert_allclose(means, fg.means, atol=1e-9)

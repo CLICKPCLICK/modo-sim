@@ -390,7 +390,7 @@ modo-sim/
 **Key contracts**
 
 - **Pose contract:** `env.unwrapped.get_object_poses()` returns `{"pusher": {...}, "t_block": {...}}`, each with `position` (3,) and `quaternion` (4,) as `[w, x, y, z]`. A 3DGS renderer binds Gaussian clouds to these poses.
-- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="3dgs")` renders the same scene with 3D Gaussian Splatting instead of MuJoCo, with no API change. The Gaussians are built from the MuJoCo geoms (or loaded from a standard 3DGS `.ply`, see `scripts/make_gs_scene.py`) and move with the pose contract; about 0.045 s per 128×128 frame on one CPU thread. Over three 106 to 299-step expert episodes the T-block in the 3DGS frame overlaps the MuJoCo one at IoU 0.82 to 0.83 with no drift (first vs last 20 steps: 0.81 to 0.84 both) and its centre stays within 1.1 px (`results/gs_vs_mujoco_drift.json`). Photoreal splats from real captures are the next step.
+- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="3dgs")` renders the same scene with 3D Gaussian Splatting instead of MuJoCo, with no API change. The Gaussians are built from the MuJoCo geoms (or loaded from a standard 3DGS `.ply`, see `scripts/make_gs_scene.py`) and move with the pose contract; about 0.045 s per 128×128 frame on one CPU thread. Over three 106 to 299-step expert episodes the T-block in the 3DGS frame overlaps the MuJoCo one at IoU 0.82 to 0.83 with no drift (first vs last 20 steps: 0.81 to 0.84 both) and its centre stays within 1.1 px (`results/gs_vs_mujoco_drift.json`). **Splats learned from 2D images:** `scripts/fit_gs_scene.py` does the actual 3DGS training step. It photographs the static table scene, the T-block and the pusher each from 36 viewpoints (96×96, other movable objects hidden, segmentation masks as mattes), fits Gaussians to the photos from random points with a differentiable rasterizer (`modo_sim/render/gs_fit.py`, CPU, no geometry read from the simulator), moves each object's Gaussians into its body frame and writes one `.ply` (`scenes/push_t_fitted.ply`, 8,430 Gaussians, 12 minutes on two CPU cores). Held-out views: 25.6 dB (table scene), 31.0 dB (T-block), 34.1 dB (pusher). Against MuJoCo's own camera over three expert episodes the learned scene scores 18.1 dB PSNR and 0.914 T-block mask IoU, against 13.6 dB and 0.829 for the procedural scene, with no drift (IoU 0.89 to 0.92 in the first 20 steps, 0.92 to 0.95 in the last 20). It misses the table's checker texture at this resolution and the moving shadows, since splats are unlit (`results/gs_fitted_eval.json`, `results/gs_fitted_vs_mujoco.png`: MuJoCo, procedural, learned). The same fitter takes real photos once camera poses (COLMAP) and masks are added; that is the next step.
 - **Scripted expert:** `PushTExpert(env.unwrapped.backend)` reads true simulator state and plans pushes in a scratch copy of the simulation. Use it for demos and demonstration datasets, not as a learned baseline.
 
 ## Roadmap
@@ -399,7 +399,7 @@ modo-sim/
 | --- | --- | --- | --- |
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
-| 1.5 | Dec 2026 to Feb 2027 | Done: 3DGS render backend bound to the pose contract (procedural splats, `.ply` I/O). Next: photoreal splats from real captures | 3DGS replays a MuJoCo rollout without drift (passed for procedural splats) |
+| 1.5 | Dec 2026 to Feb 2027 | Done: 3DGS render backend bound to the pose contract, `.ply` I/O, splats learned from multi-view 2D images (`scripts/fit_gs_scene.py`). Next: real photos of a printed T-block (COLMAP poses), view-dependent colour | 3DGS replays a MuJoCo rollout without drift (passed, procedural and learned splats) |
 | 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
 | 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family. Next: more tasks | World-model scores predict MuJoCo scores |
 
@@ -411,7 +411,7 @@ modo-sim/
 ## Changelog
 
 **Unreleased**
-- `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`.
+- `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`; `scripts/fit_gs_scene.py` learns the splats from multi-view 2D images.
 - `benchmarks/eval_hallucination.py`: tests whether ensemble disagreement, round-trip and inverse-action signals predict a world model's true error.
 - `benchmarks/plot_paper_figures.py`: regenerates the paper figures from `results/`.
 - `benchmarks/policy_uncertainty.py` and `benchmarks/dynamics_shift.py`: test whether ensemble disagreement flags wrong policy scores and physics changes (it does not), and `benchmarks/compare_family_bias.py` for per-family scoring bias.
