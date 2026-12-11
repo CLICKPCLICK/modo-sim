@@ -521,3 +521,37 @@ def test_hallucination_metrics() -> None:
     assert mod.auroc(x, label) == pytest.approx(1.0)
     assert mod.auroc(-x, label) == pytest.approx(0.0)
     assert np.isnan(mod.auroc(x, np.zeros(10, bool)))
+
+
+def test_dynamics_shift_variants() -> None:
+    """Each shifted scene changes only its parameter, and every variant loads in MuJoCo."""
+    import importlib.util
+    from pathlib import Path
+
+    import mujoco
+
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    path = Path(__file__).resolve().parents[1] / "benchmarks" / "dynamics_shift.py"
+    spec = importlib.util.spec_from_file_location("dynamics_shift", path)
+    mod = importlib.util.module_from_spec(spec)
+    import sys
+
+    sys.path.insert(0, str(path.parent))
+    spec.loader.exec_module(mod)
+    base = DEFAULT_SCENE_PATH.read_text()
+    m0 = mujoco.MjModel.from_xml_path(str(DEFAULT_SCENE_PATH))
+    jid = mujoco.mj_name2id(m0, mujoco.mjtObj.mjOBJ_JOINT, "t_x")
+    for v, check in [("slippery", lambda m: m.dof_frictionloss[m.jnt_dofadr[jid]] / m0.dof_frictionloss[m0.jnt_dofadr[jid]]),
+                     ("sticky", lambda m: m.dof_damping[m.jnt_dofadr[jid]] / m0.dof_damping[m0.jnt_dofadr[jid]]),
+                     ("heavy", lambda m: m.body_mass.sum() / m0.body_mass.sum())]:
+        xml = DEFAULT_SCENE_PATH.parent / f".test_{v}.xml"
+        xml.write_text(mod.variant_xml(base, v))
+        try:
+            m = mujoco.MjModel.from_xml_path(str(xml))
+        finally:
+            xml.unlink()
+        ratio = check(m)
+        assert {"slippery": 0.25 < ratio < 0.35, "sticky": 2.9 < ratio < 3.1, "heavy": ratio > 1.2}[v], (v, ratio)
+    assert mod.variant_xml(base, "nominal") == base
+    assert mod.variant_xml(base, "dim_light") != base

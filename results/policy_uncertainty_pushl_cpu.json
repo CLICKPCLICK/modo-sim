@@ -1,0 +1,134 @@
+{
+  "env_id": "ModoPushL-v0",
+  "models": [
+    "runs/pushl_wm/wm.pt",
+    "runs/pushl_wm_s1/wm.pt",
+    "runs/pushl_wm_s2/wm.pt"
+  ],
+  "fidelity_files": [
+    "runs/pushl_mixed_wm.json"
+  ],
+  "n_episodes": 240,
+  "episode_level": {
+    "spearman_disagreement_vs_replay_err": 0.29924738276706186,
+    "one_sigma_coverage": 0.14937641723356007,
+    "error_to_std_ratio_median": 1.976272113092266
+  },
+  "policies": [
+    {
+      "policy": "dp_pushl_step12000",
+      "n": 20,
+      "disagreement_cm": 3.8029440134763717,
+      "replay_err_cm": 8.154113936424256,
+      "cov_spread": 0.09862065504075831,
+      "one_sigma_coverage": 0.19489795918367347,
+      "score_gap": -0.06388888888888888
+    },
+    {
+      "policy": "dp_pushl_step15000",
+      "n": 20,
+      "disagreement_cm": 2.833051788806915,
+      "replay_err_cm": 7.00431604385376,
+      "cov_spread": 0.08459468013735606,
+      "one_sigma_coverage": 0.08979591836734693,
+      "score_gap": -0.14471326164874543
+    },
+    {
+      "policy": "dp_pushl_step18000",
+      "n": 20,
+      "disagreement_cm": 3.2331299602985384,
+      "replay_err_cm": 7.1974134087562565,
+      "cov_spread": 0.1253670105550197,
+      "one_sigma_coverage": 0.09421768707482994,
+      "score_gap": -0.15654121863799286
+    },
+    {
+      "policy": "dp_pushl_step21000",
+      "n": 20,
+      "disagreement_cm": 3.3323284924030303,
+      "replay_err_cm": 6.90710688829422,
+      "cov_spread": 0.10659486597631199,
+      "one_sigma_coverage": 0.13435374149659862,
+      "score_gap": -0.15779569892473122
+    },
+    {
+      "policy": "dp_pushl_step3000",
+      "n": 20,
+      "disagreement_cm": 4.047788608074188,
+      "replay_err_cm": 8.237535125017166,
+      "cov_spread": 0.10159085818356424,
+      "one_sigma_coverage": 0.22448979591836732,
+      "score_gap": 0.036559139784946224
+    },
+    {
+      "policy": "dp_pushl_step6000",
+      "n": 20,
+      "disagreement_cm": 3.953228998184204,
+      "replay_err_cm": 8.575219082832337,
+      "cov_spread": 0.10288938879969192,
+      "one_sigma_coverage": 0.19081632653061226,
+      "score_gap": 0.0017025089605735566
+    },
+    {
+      "policy": "dp_pushl_step9000",
+      "n": 20,
+      "disagreement_cm": 3.4647305995225905,
+      "replay_err_cm": 7.948361098766327,
+      "cov_spread": 0.10419700653778316,
+      "one_sigma_coverage": 0.11734693877551021,
+      "score_gap": -0.034318996415770575
+    },
+    {
+      "policy": "expert_eps0",
+      "n": 20,
+      "disagreement_cm": 3.313816007971764,
+      "replay_err_cm": 6.550947380065918,
+      "cov_spread": 0.10716992955075984,
+      "one_sigma_coverage": 0.19625850340136056,
+      "score_gap": -0.6079749103942652
+    },
+    {
+      "policy": "expert_eps0.25",
+      "n": 20,
+      "disagreement_cm": 3.4535701900720595,
+      "replay_err_cm": 6.350801050662994,
+      "cov_spread": 0.12033426020169938,
+      "one_sigma_coverage": 0.20782312925170063,
+      "score_gap": -0.35206093189964144
+    },
+    {
+      "policy": "expert_eps0.5",
+      "n": 20,
+      "disagreement_cm": 2.413866001367569,
+      "replay_err_cm": 5.055695992708206,
+      "cov_spread": 0.092447885103686,
+      "one_sigma_coverage": 0.14285714285714285,
+      "score_gap": -0.3137992831541218
+    },
+    {
+      "policy": "hold",
+      "n": 20,
+      "disagreement_cm": 2.214595729112625,
+      "replay_err_cm": 5.249636769294739,
+      "cov_spread": 0.05021222226422249,
+      "one_sigma_coverage": 0.07210884353741497,
+      "score_gap": -0.08736559139784944
+    },
+    {
+      "policy": "random",
+      "n": 20,
+      "disagreement_cm": 2.314579573273659,
+      "replay_err_cm": 5.392021244764328,
+      "cov_spread": 0.053748103777572,
+      "one_sigma_coverage": 0.1275510204081633,
+      "score_gap": -0.11917562724014334
+    }
+  ],
+  "policy_level": {
+    "n_policies": 12,
+    "spearman_disagreement_vs_abs_gap": -0.44755244755244755,
+    "spearman_disagreement_vs_replay_err": 0.8461538461538463,
+    "spearman_cov_spread_vs_abs_gap": 0.34965034965034975
+  },
+  "minutes": 12.492683601379394
+}

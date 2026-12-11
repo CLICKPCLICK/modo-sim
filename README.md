@@ -215,6 +215,24 @@ python benchmarks/eval_hallucination.py --models wm_a.pt wm_b.pt wm_c.pt \
     --cache cache_64.npz --expert-data data/hf/pusht_expert --out signals.json
 ```
 
+### Seed ensembles know which steps are hard, not which scores are wrong
+
+Ensemble disagreement ranks a world model's step-level errors well (above). Two follow-up tests ask the question a user actually has: *can the ensemble tell me when a policy score or a whole evaluation should not be trusted?* Recent work disagrees on this: one study finds that disagreement ranks errors but understates them (Singh, 2026), another that it misses physics changes in frozen-feature world models on Push-T (Khan and Šiljak, 2026). Modo can settle it exactly, because the true error is known.
+
+**Policy scores (Push-L, three CPU dynamics seeds, 12 policies, 20 start states each).** The clean scripted planner scores 0.946 coverage in MuJoCo and 0.338, 0.327 and 0.312 in the three world models: the largest error in the pool (−0.62) with the second-smallest seed spread (0.010). Across the 12 policies, seed spread of the imagined score barely tracks the size of the scoring error (Spearman 0.16), and disagreement on open-loop replays of each policy's own actions tracks it *negatively* (−0.48), even though it tracks the replay error itself (0.85). The planner's actions replay no worse than the Diffusion Policy's (6.6 vs 6.9 to 8.6 cm mean T-block error); its score collapses only when it acts on imagined states. Its one-sigma coverage is 15% (68% if calibrated): the spread is about half the true error. Files: `results/ensemble_score_spread_pushl_cpu.json`, `results/policy_uncertainty_pushl_cpu.json` (`benchmarks/policy_uncertainty.py`).
+
+**Physics changes (Push-T, three CPU seeds, 30 held-out random episodes per world, `benchmarks/dynamics_shift.py`):**
+
+| World | True T-block error at 50 steps | Ensemble spread at 50 steps | Disagreement tells this world from nominal (AUROC) | Disagreement ranks errors inside this world (AUROC, error > 1 cm) |
+| --- | --- | --- | --- | --- |
+| Nominal | 2.6 cm | 1.22 cm | — | 0.81 |
+| Slippery table (friction ×0.3) | 7.2 cm | 1.78 cm | 0.53 | 0.85 |
+| Sticky table (friction ×3) | 5.2 cm | 1.34 cm | 0.50 | 0.88 |
+| Heavy block (mass ×3) | 3.2 cm | 1.27 cm | 0.50 | 0.83 |
+| Dim key light (physics unchanged) | 2.9 cm | 1.32 cm | 0.54 | 0.66 |
+
+A slippery table almost triples the error and a sticky one doubles it, yet disagreement cannot tell either world from the nominal one (AUROC 0.50 to 0.54, chance is 0.5); it still ranks the hard steps *inside* each world. Round-trip error behaves the same. So seeds trained on the same data share the same blind spots: the ensemble measures difficulty within the training world, not distance from it. A score from a learned world model therefore needs a ground-truth check, which is what the Fidelity Benchmark provides. Results: `results/dynamics_shift_cpu.json`.
+
 ### Score your own world model
 
 Any world model can be scored, whatever its architecture. Subclass `WorldModelAPI` in `benchmarks/world_model_api.py` and implement two methods: `reset(frames, actions)` receives the first real frames of an episode and the actions between them, and `step(action)` imagines one 20 ms step. Both return the pose the model sees, `[pusher_x, pusher_y, t_x, t_y, cos(yaw), sin(yaw)]` in metres; how the model gets it (a probe on latents, a pose estimator on decoded frames) is up to you.
@@ -396,6 +414,7 @@ modo-sim/
 - `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`.
 - `benchmarks/eval_hallucination.py`: tests whether ensemble disagreement, round-trip and inverse-action signals predict a world model's true error.
 - `benchmarks/plot_paper_figures.py`: regenerates the paper figures from `results/`.
+- `benchmarks/policy_uncertainty.py` and `benchmarks/dynamics_shift.py`: test whether ensemble disagreement flags wrong policy scores and physics changes (it does not), and `benchmarks/compare_family_bias.py` for per-family scoring bias.
 - Second task, `ModoPushL-v0` (L-shaped block), with `--env-id` in the dataset, training, demo and fidelity tools.
 - Fidelity Benchmark: scripted-expert policy family (`--expert-eps`), parallel evaluation (`--workers`), public policy kit `clickpclick/modo-fidelity-kit` and a leaderboard (`benchmarks/LEADERBOARD.md`).
 
