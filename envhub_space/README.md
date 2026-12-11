@@ -53,6 +53,10 @@ obs, info = env.reset(seed=0)
 
 Options go through `--env.make_env_kwargs`, for example `'{"obs_type": "pixels_environment_state_agent_pos"}'`.
 
+## Baseline: LeRobot Diffusion Policy
+
+LeRobot's Diffusion Policy (`--policy.type=diffusion`, 2-frame history, 128×128 image plus pusher position, crop 112×112, 40k steps at batch 64 on one Kaggle T4), trained on `clickpclick/modo-pusht-expert-lerobot-pixels` and evaluated on this Space with `lerobot-eval` (50 episodes, seeds from 100000): **68% success (34/50, 95% CI 54–79%)**. Checkpoint: [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion). For comparison, Modo's own state-based Diffusion Policy reaches 92% and the scripted expert 98%.
+
 ## Datasets
 
 1,000 scripted-expert episodes (958 successful, 158,805 frames at 50 fps) in LeRobot v3 format:

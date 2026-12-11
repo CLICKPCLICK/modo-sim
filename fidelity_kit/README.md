@@ -37,7 +37,8 @@ Reference results with these files (v0.1 matched-action protocol, 50 seeds):
 | World model | Spearman | MMRV | Mean abs. coverage gap |
 | --- | --- | --- | --- |
 | Physics oracle (upper reference) | 0.80 | 0.023 | 0.025 |
-| `world_model/wm.pt` | 0.88 | 0.018 | 0.061 |
+| `world_model/wm.pt` (training seed 0) | 0.88 | 0.018 | 0.061 |
+| same recipe, mean ± std over 3 training seeds | 0.79 ± 0.06 | 0.032 ± 0.011 | 0.055 ± 0.004 |
 | Frozen world (lower reference) | 0.05 | 0.180 | 0.577 |
 
 ## Citation
