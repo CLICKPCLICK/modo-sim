@@ -10,13 +10,13 @@
 
 \title{Modo: An Open Simulator for Checking Whether\\Robot World Models Rank Policies Like Physics}
 \author{Priyanshu Yadav\\\texttt{github.com/CLICKPCLICK/modo-sim}}
-\date{Technical report, 10 December 2026}
+\date{Technical report, 11 December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. A Diffusion Policy baseline trained for 4.3 hours on one free Kaggle GPU reaches 92\% success on unseen start states, close to a privileged scripted expert (98\%). A 4M-parameter world model trained for 90 minutes on the same free GPU predicts the block position 1~s ahead with 1.9~cm error, and ranks twelve closely matched policies as well as exact physics does in closed loop (Spearman 0.88 against 0.80, mean maximum rank violation 0.018 against 0.023, 50 start states each), yet still under-rates good policies by about 0.06 coverage. A physics oracle also revealed, and let us fix, a mismatch between the commands executed in physics and in imagination. Across three seeds, adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a fifth and its scoring bias by about a third, without improving its ranking. Code, datasets and results are public under Apache~2.0.
+Learned world models are increasingly used to evaluate robot policies without running them on hardware, but a world model is only useful as an evaluator if it ranks policies the way the real dynamics would. We present Modo (\texttt{modo-sim}), a free, open-source hybrid neuro-physical simulator built around this question. Modo pairs a MuJoCo version of the Push-T manipulation task, exposed through the standard Gymnasium API, with a learned latent world model and a \emph{fidelity benchmark} that runs every policy both in physics and inside the world model and compares the outcomes. Because the physics engine knows the exact state behind every frame, Modo measures world-model error in physical units (centimetres and degrees) rather than only in pixels. A Diffusion Policy baseline trained for 4.3 hours on one free Kaggle GPU reaches 92\% success on unseen start states, close to a privileged scripted expert (98\%). A 4M-parameter world model trained for 90 minutes on the same free GPU predicts the block position 1~s ahead with 1.9~cm error, and ranks twelve closely matched policies as well as exact physics does in closed loop (Spearman 0.88 against 0.80, mean maximum rank violation 0.018 against 0.023, 50 start states each), yet still under-rates good policies by about 0.06 coverage. A physics oracle also revealed, and let us fix, a mismatch between the commands executed in physics and in imagination. Across three seeds, adding 20\% expert data to the random-interaction training set cuts the world model's error on policy-visited states by about a fifth and its scoring bias by about a third, without improving its ranking. On a second task with an L-shaped block, the same recipe ranks policies equally well (Spearman $0.88 \pm 0.01$ over three seeds, oracle 0.98) but with a larger scoring bias. Code, datasets, a public policy kit and a leaderboard are released under Apache~2.0.
 \end{abstract}
 
 \section{Introduction}
@@ -28,6 +28,7 @@ Modo takes a complementary approach: put the world model next to a physics simul
   \item \textbf{Baselines}: behaviour cloning and a compact re-implementation of Diffusion Policy~\citep{chi2023diffusion} (Section~\ref{sec:baselines}).
   \item \textbf{World Model v0}, a latent action-conditioned model with a state probe that reads object poses out of the latent (Section~\ref{sec:wm}).
   \item \textbf{Fidelity Benchmark v0}, which ranks twelve policies in physics and in imagination, and a data-coverage experiment that tests why the world model fails where it does (Section~\ref{sec:fidelity}).
+  \item \textbf{A second task}, ModoPushL-v0, on which the whole pipeline is repeated (Section~\ref{sec:pushl}).
 \end{itemize}
 GPU results come from one free Kaggle T4 per run; CPU results from a two-core CPU.
 
@@ -135,14 +136,36 @@ DP replay error, 50 / 100 steps (cm) & 2.1 / 4.9 & 0.0 / 0.0 & 8.0 / 11.7 \\
 
 \paragraph{A diffusion decoder did not help.} Because the CPU model's frames blur after about 25 steps, we trained a 5.1M-parameter conditional diffusion decoder (40k steps, 10 DDIM sampling steps) on the frozen GPU world model's latents. On 128 held-out windows it brought no gain: the GPU model's deterministic decoder is already as sharp as the real frames (mean image-gradient ratio 1.005--1.009, where 1.0 means as sharp as reality), and the diffusion decoder matches that sharpness (1.006--1.015) with lower PSNR at short horizons (35.9 against 44.2~dB on real latents, 33.0 against 34.4~dB ten steps ahead) and equal PSNR at 25 and 50 steps. At this scale, more data and a wider autoencoder removed the blur that motivated the decoder.
 
+\section{A second task: Push-L}\label{sec:pushl}
+To check that the results are not specific to the T shape, ModoPushL-v0 replaces the block with an L built from the same two boxes (same area), with the short arm moved to one end, so the block is asymmetric. Everything else is unchanged: actions, state layout, reward and success rule. The scripted expert, unmodified, solves 593 of 600 seeds (99\%) within 300 steps. The small CPU Diffusion Policy recipe, trained for 21k steps on 593 expert demos, reaches 22\% success and 0.69 final coverage on 50 unseen seeds, against 48\% on Push-T with 958 demos and 30k steps, so the L is harder to imitate. World Model v0 trained on 400 random-interaction episodes predicts the block 1~s ahead with 4.0~cm error (Push-T: 2.65~cm).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+& Random data ($n{=}3$) & + 25\% expert ($n{=}1$) & Oracle & Frozen \\
+\midrule
+Spearman & $0.88 \pm 0.01$ & 0.90 & 0.98 & $-0.57$ \\
+Mean absolute coverage gap & $0.102 \pm 0.010$ & 0.115 & 0.013 & 0.197 \\
+MMRV & $0.064 \pm 0.013$ & 0.086 & 0.007 & 0.230 \\
+DP replay error, 50 / 100 steps (cm) & $5.0 / 10.2$ & 4.5 / 10.5 & 0.0 / 0.1 & 10.0 / 14.3 \\
+\bottomrule
+\end{tabular}
+\caption{Fidelity Benchmark v0.1 on Push-L: seven Diffusion Policy checkpoints (3k to 21k steps) and two references, 20 seeds each. Random-data model: mean $\pm$ standard deviation over three dynamics seeds.}
+\label{tab:pushl}
+\end{table}
+
+On Push-L the world model ranks policies as well as on Push-T (Spearman $0.88 \pm 0.01$ against $0.87 \pm 0.01$, Table~\ref{tab:pushl}), but its scoring bias is about eight times the oracle's and its replay error grows faster. The data-coverage result repeats in direction: expert data lowers short-horizon replay error and does not improve ranking (one seed, so only indicative). The oracle ceiling is higher than on Push-T because these nine policies are further apart in quality.
+
 \section{Limitations}
-This is a first version and its limits are real. Most results come from CPU-scale training with three seeds and 20 start states per policy, so small differences, such as the MMRV change, are within noise. The task is a single planar scene. The world models are small; the CPU model's images blur and its one-step error is worse than copying the last frame. At GPU scale the policies we rank are so close that their order is within the benchmark's noise, so the ranking test there is weak; its bias measurement is not. The policy set is a single family at different training stages; rankings across genuinely different algorithms are a harder test. Finally, Modo's ground truth is a simulator, not the real world; Modo measures how faithful a world model is to a known physics engine, which is a necessary but not sufficient condition for faithfulness to reality.
+This is a first version and its limits are real. Most results come from CPU-scale training with three seeds and 20 start states per policy, so small differences, such as the MMRV change, are within noise. The two tasks share one planar scene and differ only in the block's shape. The world models are small; the CPU model's images blur and its one-step error is worse than copying the last frame. At GPU scale the policies we rank are so close that their order is within the benchmark's noise, so the ranking test there is weak; its bias measurement is not. The policy set is a single family at different training stages; rankings across genuinely different algorithms are a harder test. Finally, Modo's ground truth is a simulator, not the real world; Modo measures how faithful a world model is to a known physics engine, which is a necessary but not sufficient condition for faithfulness to reality.
 
 \section{Next steps}
-More seeds per policy and more diverse policy families, so that ranking can be tested above the noise floor; tasks with richer contact; a 3D Gaussian Splatting renderer so the same physics can be shown photorealistically; more tasks and policy families; and a public leaderboard where anyone can submit a world model and have its fidelity measured.
+More seeds per policy and more diverse policy families, so that ranking can be tested above the noise floor; tasks with richer contact; a 3D Gaussian Splatting renderer so the same physics can be shown photorealistically; and more tasks and policy families. A public leaderboard and the GPU-track policy set (\texttt{clickpclick/modo-fidelity-kit} on Hugging Face) let anyone submit a world model and have its fidelity measured.
 
 \section*{Availability}
-Code: \url{https://github.com/CLICKPCLICK/modo-sim} (Apache~2.0). Data: \url{https://huggingface.co/datasets/clickpclick/modo-pusht}, and in LeRobot v3 format \url{https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot}. LeRobot EnvHub environment: \url{https://huggingface.co/spaces/clickpclick/modo-pusht-env}. Archive of the version described here (v0.4.0): \url{https://doi.org/10.5281/zenodo.25065102}.
+Code: \url{https://github.com/CLICKPCLICK/modo-sim} (Apache~2.0). Data: \url{https://huggingface.co/datasets/clickpclick/modo-pusht}, and in LeRobot v3 format \url{https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot}. LeRobot EnvHub environment: \url{https://huggingface.co/spaces/clickpclick/modo-pusht-env}. Policy kit: \url{https://huggingface.co/clickpclick/modo-fidelity-kit}. Archive of v0.4.0: \url{https://doi.org/10.5281/zenodo.25065102}; the Push-L results are in the repository after that release.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
