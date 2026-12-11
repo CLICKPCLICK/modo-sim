@@ -134,7 +134,21 @@ DP replay error, 50 / 100 steps (cm) & 2.1 / 4.9 & 0.0 / 0.0 & 8.0 / 11.7 \\
 \label{tab:fidelity-gpu}
 \end{table}
 
-\paragraph{A second policy family.} All policies so far are one algorithm at different training stages. We added Modo's scripted planner, which observes only the (probed) state, with a fraction $\epsilon \in \{0, 0.1, 0.25, 0.5, 0.75\}$ of its actions replaced by random ones. On this family plus the two references (30 seeds), the GPU world model ranks correctly (Spearman 0.96, MMRV 0.001; oracle 1.00, 0.000). Ranking both families together (17 policies, 50 seeds) is harder: Spearman 0.84 and MMRV 0.039 against the oracle's 0.91 and 0.017. The cause is a family-dependent bias: the world model scores the clean planner at 0.80 coverage against 0.95 in physics, but under-rates the Diffusion Policies by only about 0.07, so the best policy in physics lands among the Diffusion Policies in imagination. For a world model used to compare different algorithms, this is the failure that matters most.
+\paragraph{A second policy family.} All policies so far are one algorithm at different training stages. We added Modo's scripted planner, which observes only the (probed) state, with a fraction $\epsilon \in \{0, 0.1, 0.25, 0.5, 0.75\}$ of its actions replaced by random ones. On this family plus the two references (30 seeds), the GPU world model ranks correctly (Spearman 0.96, MMRV 0.001; oracle 1.00, 0.000). Ranking both families together (17 policies, 50 seeds) is harder: Spearman 0.84 and MMRV 0.039 against the oracle's 0.91 and 0.017. The cause is a family-dependent bias: the world model scores the clean planner at 0.80 coverage against 0.95 in physics, but under-rates the Diffusion Policies by only about 0.07, so the best policy in physics lands among the Diffusion Policies in imagination (Figure~\ref{fig:family}; all pools in Figure~\ref{fig:summary}). For a world model used to compare different algorithms, this is the failure that matters most.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_family_scatter.pdf}
+\caption{Coverage in physics against coverage inside the world model, per policy, for the mixed-family pools. Points below the diagonal are under-rated. The world model under-rates the scripted planner (triangles) more than the Diffusion Policies (circles); the physics oracle (hollow) stays near the diagonal.}
+\label{fig:family}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_fidelity_summary.pdf}
+\caption{Spearman and MMRV of World Model v0 (filled, mean $\pm$ std over training seeds where available) next to the physics oracle (hollow) for every pool scored. Within one family the gap to the oracle is small; mixing families opens it.}
+\label{fig:summary}
+\end{figure}
 
 \paragraph{A LeRobot policy.} LeRobot's own Diffusion Policy, trained from 128$\times$128 images and the pusher position on the public LeRobot-format dataset (40k steps, one T4) and evaluated through Modo's LeRobot EnvHub environment, reaches 68\% success on 50 episodes (95\% CI 54--79\%), against 92\% for our state-based Diffusion Policy.
 

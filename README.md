@@ -186,6 +186,8 @@ Every policy above is a Diffusion Policy checkpoint. `--expert-eps` adds a diffe
 | Expert family + `random`, `hold` (7 policies, run 4) | 30 | 0.96 / 0.001 / 0.076 | 1.00 / 0.000 / 0.010 |
 | Both families together (10 DP + 5 expert + 2 references = 17, run 6) | 50 | 0.84 / 0.039 / 0.070 | 0.91 / 0.017 / 0.021 |
 
+![Physics vs world-model coverage per policy, by family](paper/figures/fig_family_scatter.png)
+
 Within the expert family, whose members are far apart in quality, the world model orders everything correctly. **Across families it makes a systematic mistake**: it under-rates the clean expert much more than the Diffusion Policies (0.80 imagined vs 0.95 true, against about 0.07 too low for the Diffusion Policies), so the best policy in physics lands in the middle of the Diffusion Policy pack in imagination. The world model's bias depends on *how* a policy moves, not only on how good it is, which is exactly the failure a world-model evaluator must not have when comparing different algorithms. Files: `results/fidelity_expert_family_*.json`, `results/fidelity_mixed_families_*.json`.
 
 ### LeRobot's own Diffusion Policy on Modo (Kaggle run 3)
