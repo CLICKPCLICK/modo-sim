@@ -8,7 +8,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 ![A scripted expert solving ModoPushT-v0](demo_rollout.gif)
 
-The current release ships one task, **ModoPushT-v0**: push a T-shaped block onto a target pose with a planar pusher, in MuJoCo. It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
+Modo ships two tasks: **ModoPushT-v0**, push a T-shaped block onto a target pose with a planar pusher in MuJoCo, and **ModoPushL-v0**, the same with an L-shaped block (see [Second task](#second-task-modopushl-v0)). It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
 ## Status (v0.4.0)
 
@@ -274,6 +274,37 @@ python scripts/export_lerobot.py --src data/pusht_expert --repo-id <user>/modo-p
 
 Success uses the same coverage rule as most Push-T benchmarks. For scale: a block shifted 1 cm, or turned about 9 degrees, from the target covers under 90% of it. Pass `success_coverage=0.9` to `gym.make` for an easier variant.
 
+## Second task: ModoPushL-v0
+
+![A scripted expert solving ModoPushL-v0](demo_rollout_pushl.gif)
+
+Same API, actions, 11-D state, reward and success rule as Push-T. The block is an L made of the same two boxes as the T (same area), with the short arm moved to one end, so it is asymmetric and turns differently when pushed. Every tool takes `--env-id ModoPushL-v0`:
+
+```bash
+python scripts/generate_dataset.py --env-id ModoPushL-v0 --policy expert --episodes 600 --out data/pushl_expert
+python examples/train_diffusion.py --env-id ModoPushL-v0 --data data/pushl_expert
+python benchmarks/fidelity.py --env-id ModoPushL-v0 --world-model oracle --policies runs/pushl_dp/dp_pushl_step*.pt
+```
+
+First results, all on a laptop-class CPU (2 cores):
+
+| What | Result |
+| --- | --- |
+| Scripted expert (`PushTExpert`, unchanged) | solves 593 of 600 seeds (99%) within 300 steps; median 152 steps |
+| Diffusion Policy (small, 21k steps, 593 demos) | 22% success, 0.69 final coverage on 50 unseen seeds (the same recipe reaches 48% on Push-T with 958 demos and 30k steps) |
+| World Model v0 (400 random episodes) | T-block error 0.35 / 0.82 / 4.0 cm at 1 / 10 / 50 steps (Push-T: 0.35 / 0.78 / 2.65) |
+
+Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k steps) plus `random` and `hold`, 20 seeds. One training run per world model, so differences of a few hundredths are within noise:
+
+| Metric | Random data | Random + 25% expert | Physics oracle | Frozen world |
+| --- | --- | --- | --- | --- |
+| Spearman | 0.88 | 0.90 | 0.98 | -0.57 |
+| MMRV (lower is better) | **0.047** | 0.086 | 0.007 | 0.230 |
+| Mean absolute coverage gap | **0.089** | 0.115 | 0.013 | 0.197 |
+| Diffusion Policy replay error, 50 / 100 steps, cm | 5.1 / 10.5 | 4.5 / 10.5 | 0.0 / 0.1 | 10.0 / 14.3 |
+
+The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 to 0.90 against 0.87 to 0.88 there), but its bias is larger and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. Files: `results/fidelity_pushl_cpu_*.json`, `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+
 ## Architecture
 
 ```text
@@ -315,8 +346,8 @@ modo-sim/
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
-| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
-| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit. Next: more tasks | World-model scores predict MuJoCo scores |
+| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
+| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family. Next: more tasks | World-model scores predict MuJoCo scores |
 
 ## Headless rendering (`MUJOCO_GL`)
 
@@ -324,6 +355,10 @@ modo-sim/
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.
 
 ## Changelog
+
+**Unreleased**
+- Second task, `ModoPushL-v0` (L-shaped block), with `--env-id` in the dataset, training, demo and fidelity tools.
+- Fidelity Benchmark: scripted-expert policy family (`--expert-eps`), parallel evaluation (`--workers`), public policy kit `clickpclick/modo-fidelity-kit` and a leaderboard (`benchmarks/LEADERBOARD.md`).
 
 **0.4.0** (10 December 2026)
 - `action_mode="position"` (absolute pusher targets) next to the default `"delta"`.
