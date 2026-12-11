@@ -1,0 +1,188 @@
+{
+ "summary": {
+  "world_model": "wm",
+  "env_id": "ModoPushT-v0",
+  "protocol": "matched",
+  "n_policies": 17,
+  "seeds": 50,
+  "first_seed": 200000,
+  "horizon": 150,
+  "spearman": 0.8406862745098039,
+  "pearson": 0.9926259641104925,
+  "mean_abs_gap": 0.07008433480919249,
+  "mmrv": 0.0387897954880877
+ },
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "gt_final_coverage": 0.695,
+   "wm_final_coverage": 0.611,
+   "replay_t_err_cm@10/50/100": [
+    0.3,
+    2.1,
+    4.8
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step20000",
+   "gt_final_coverage": 0.801,
+   "wm_final_coverage": 0.761,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.8,
+    5.6
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "gt_final_coverage": 0.796,
+   "wm_final_coverage": 0.77,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.0,
+    4.6
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step40000",
+   "gt_final_coverage": 0.857,
+   "wm_final_coverage": 0.766,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.2,
+    5.2
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "gt_final_coverage": 0.874,
+   "wm_final_coverage": 0.821,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.0,
+    4.9
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step60000",
+   "gt_final_coverage": 0.871,
+   "wm_final_coverage": 0.787,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.3,
+    5.0
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "gt_final_coverage": 0.887,
+   "wm_final_coverage": 0.796,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.3,
+    4.8
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step80000",
+   "gt_final_coverage": 0.855,
+   "wm_final_coverage": 0.806,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.2,
+    4.7
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "gt_final_coverage": 0.912,
+   "wm_final_coverage": 0.806,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.3,
+    4.8
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step100000",
+   "gt_final_coverage": 0.882,
+   "wm_final_coverage": 0.8,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.3,
+    5.0
+   ]
+  },
+  {
+   "policy": "expert_eps0",
+   "gt_final_coverage": 0.947,
+   "wm_final_coverage": 0.798,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.5,
+    5.8
+   ]
+  },
+  {
+   "policy": "expert_eps0.1",
+   "gt_final_coverage": 0.908,
+   "wm_final_coverage": 0.787,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.7,
+    5.9
+   ]
+  },
+  {
+   "policy": "expert_eps0.25",
+   "gt_final_coverage": 0.842,
+   "wm_final_coverage": 0.763,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.0,
+    4.4
+   ]
+  },
+  {
+   "policy": "expert_eps0.5",
+   "gt_final_coverage": 0.542,
+   "wm_final_coverage": 0.49,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.1,
+    2.6
+   ]
+  },
+  {
+   "policy": "expert_eps0.75",
+   "gt_final_coverage": 0.281,
+   "wm_final_coverage": 0.216,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    0.9,
+    1.9
+   ]
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.15,
+   "wm_final_coverage": 0.166,
+   "replay_t_err_cm@10/50/100": [
+    0.1,
+    0.7,
+    1.7
+   ]
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.15,
+   "wm_final_coverage": 0.155,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    0.8,
+    1.8
+   ]
+  }
+ ],
+ "source": "Kaggle run 6 (notebookf71c3e533b) log; per-policy values rounded as printed"
+}

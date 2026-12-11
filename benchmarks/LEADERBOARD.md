@@ -11,7 +11,7 @@ Policies: the 10 Diffusion Policy checkpoints in [`clickpclick/modo-fidelity-kit
 | # | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | DP replay error 50 / 100 steps (cm) ↓ | Submitted |
 | --- | --- | --- | --- | --- | --- | --- |
 | ref | Physics oracle (privileged upper reference) | 0.80 | 0.023 | 0.025 | 0.0 / 0.0 | Modo |
-| 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit) | 0.88 | 0.018 | 0.061 | 2.1 / 4.9 | Modo, 2026-12 |
+| 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit is seed 0; 3 dynamics seeds, mean ± std) | 0.79 ± 0.06 | 0.032 ± 0.011 | 0.055 ± 0.004 | 2.1 / 4.9 | Modo, 2026-12 |
 | ref | Frozen world (lower reference) | 0.05 | 0.180 | 0.577 | 8.0 / 11.7 | Modo |
 
 The kit's 10 checkpoints are close in quality (true coverage 0.70 to 0.91), so this track tests fine-grained ranking. Even exact physics reorders some of them, because a policy inside any world model observes velocities estimated from consecutive poses and Push-T contact amplifies small differences. Read Spearman and MMRV against the oracle row, and use the coverage gap and replay error to see bias.
