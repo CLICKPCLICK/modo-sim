@@ -503,3 +503,21 @@ def test_3dgs_covariance_and_ply_roundtrip(tmp_path) -> None:
     np.testing.assert_allclose(back.colors, r.scene.colors, atol=1e-5)
     r2 = GaussianSplatRenderer(scene_path=path, backend=backend)
     assert np.abs(r2.render(poses).astype(int) - r.render(poses).astype(int)).max() <= 2
+
+
+def test_hallucination_metrics() -> None:
+    """Spearman and AUROC helpers of benchmarks/eval_hallucination.py on known cases."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "benchmarks" / "eval_hallucination.py"
+    spec = importlib.util.spec_from_file_location("eval_hallucination", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    x = np.arange(10.0)
+    assert mod.spearman(x, x**3) == pytest.approx(1.0)
+    assert mod.spearman(x, -x) == pytest.approx(-1.0)
+    label = x >= 5
+    assert mod.auroc(x, label) == pytest.approx(1.0)
+    assert mod.auroc(-x, label) == pytest.approx(0.0)
+    assert np.isnan(mod.auroc(x, np.zeros(10, bool)))

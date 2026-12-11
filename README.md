@@ -198,6 +198,23 @@ LeRobot's Diffusion Policy (`--policy.type=diffusion`, 128×128 pixels plus push
 
 The CPU world model's frames blur after about 25 steps, so we trained a 5.1M-parameter conditional diffusion decoder (`modo_sim/neural/diffusion_decoder.py`, 40k steps, 10 DDIM steps) on the GPU world model's latents. On 128 held-out windows it did **not** help: the GPU model's own deterministic decoder is already as sharp as the real frames (image-gradient ratio 1.005 to 1.009, where 1.0 means as sharp as reality), and the diffusion decoder matches that sharpness (1.006 to 1.015) with lower PSNR at short horizons (35.9 vs 44.2 dB on real latents, 33.0 vs 34.4 dB at 10 steps) and equal PSNR at 25 and 50 steps (30.2 vs 30.4, 27.1 vs 27.0 dB). More data and a wider autoencoder removed the blur that motivated it, so World Model v0 keeps its deterministic decoder. The decoder code stays in the repository for future, more uncertain tasks.
 
+### Can a world model tell when it is wrong? (hallucination signals)
+
+`benchmarks/eval_hallucination.py` tests the self-checks proposed by Hansen and Wang (2026) against the true error, which on Modo is free: the T-block position the model predicts is compared with MuJoCo's. Three CPU World Model v0 seeds (same encoder) roll out 256 windows of 50 steps each; the signals are ensemble disagreement (spread of the three seeds' predicted block positions), round-trip error (probe of a latent vs probe of the re-encoded decoded frame) and inverse-action error (a small inverse model's action vs the action given). Results in `results/hallucination_signals_cpu.json`:
+
+| Signal | Held-out random data: Spearman / AUROC (error > 1 cm) | Unseen expert data: Spearman / AUROC |
+| --- | --- | --- |
+| Ensemble disagreement | 0.57 / 0.77 | **0.69 / 0.84** |
+| Round-trip probe error | 0.46 / 0.72 | 0.29 / 0.64 |
+| Inverse-action error | 0.04 / 0.53 | -0.03 / 0.49 |
+
+Ensemble disagreement is the useful signal, and it gets *better* on expert data the model never trained on, which is where the model is most wrong (true block error 3.2 cm at 50 steps vs 2.5 cm on random data). Round-trip error helps on familiar data but fades with horizon on unseen data. Inverse-action error says nothing at this scale. Run it on your own models:
+
+```bash
+python benchmarks/eval_hallucination.py --models wm_a.pt wm_b.pt wm_c.pt \
+    --cache cache_64.npz --expert-data data/hf/pusht_expert --out signals.json
+```
+
 ### Score your own world model
 
 Any world model can be scored, whatever its architecture. Subclass `WorldModelAPI` in `benchmarks/world_model_api.py` and implement two methods: `reset(frames, actions)` receives the first real frames of an episode and the actions between them, and `step(action)` imagines one 20 ms step. Both return the pose the model sees, `[pusher_x, pusher_y, t_x, t_y, cos(yaw), sin(yaw)]` in metres; how the model gets it (a probe on latents, a pose estimator on decoded frames) is up to you.
@@ -336,7 +353,7 @@ modo-sim/
 │   │   ├── mujoco_backend.py    # Deterministic MuJoCo wrapper, pose contract, coverage/IoU
 │   │   └── assets/push_t.xml    # Self-contained Push-T scene (primitives only)
 │   ├── render/
-│   │   └── gs_renderer.py       # BaseRenderer, MuJoCoRenderer, GaussianSplatRenderer stub
+│   │   └── gs_renderer.py       # BaseRenderer, MuJoCoRenderer, GaussianSplatRenderer (3DGS)
 │   ├── neural/
 │   │   └── __init__.py          # ConsistencyWorldModel stub (Phase 2)
 │   ├── experts.py               # PushTExpert: privileged push-primitive planner
@@ -355,7 +372,7 @@ modo-sim/
 **Key contracts**
 
 - **Pose contract:** `env.unwrapped.get_object_poses()` returns `{"pusher": {...}, "t_block": {...}}`, each with `position` (3,) and `quaternion` (4,) as `[w, x, y, z]`. A 3DGS renderer binds Gaussian clouds to these poses.
-- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="mujoco")` today; `"3dgs"` later, with no API change.
+- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="3dgs")` renders the same scene with 3D Gaussian Splatting instead of MuJoCo, with no API change. The Gaussians are built from the MuJoCo geoms (or loaded from a standard 3DGS `.ply`, see `scripts/make_gs_scene.py`) and move with the pose contract; about 0.045 s per 128×128 frame on one CPU thread. Over three 106 to 299-step expert episodes the T-block in the 3DGS frame overlaps the MuJoCo one at IoU 0.82 to 0.83 with no drift (first vs last 20 steps: 0.81 to 0.84 both) and its centre stays within 1.1 px (`results/gs_vs_mujoco_drift.json`). Photoreal splats from real captures are the next step.
 - **Scripted expert:** `PushTExpert(env.unwrapped.backend)` reads true simulator state and plans pushes in a scratch copy of the simulation. Use it for demos and demonstration datasets, not as a learned baseline.
 
 ## Roadmap
@@ -364,7 +381,7 @@ modo-sim/
 | --- | --- | --- | --- |
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
-| 1.5 | Feb 2027 | Gaussian Splatting visuals bound to the pose contract | 3DGS replays a MuJoCo rollout without drift |
+| 1.5 | Dec 2026 to Feb 2027 | Done: 3DGS render backend bound to the pose contract (procedural splats, `.ply` I/O). Next: photoreal splats from real captures | 3DGS replays a MuJoCo rollout without drift (passed for procedural splats) |
 | 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
 | 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family. Next: more tasks | World-model scores predict MuJoCo scores |
 
@@ -376,6 +393,9 @@ modo-sim/
 ## Changelog
 
 **Unreleased**
+- `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`.
+- `benchmarks/eval_hallucination.py`: tests whether ensemble disagreement, round-trip and inverse-action signals predict a world model's true error.
+- `benchmarks/plot_paper_figures.py`: regenerates the paper figures from `results/`.
 - Second task, `ModoPushL-v0` (L-shaped block), with `--env-id` in the dataset, training, demo and fidelity tools.
 - Fidelity Benchmark: scripted-expert policy family (`--expert-eps`), parallel evaluation (`--workers`), public policy kit `clickpclick/modo-fidelity-kit` and a leaderboard (`benchmarks/LEADERBOARD.md`).
 

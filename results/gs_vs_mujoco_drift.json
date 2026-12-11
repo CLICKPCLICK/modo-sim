@@ -1,0 +1,35 @@
+{
+  "what": "T-block pixel mask, 3DGS frame vs MuJoCo frame, scripted-expert episodes on ModoPushT-v0 (seeds 0-2), 128x128",
+  "episodes": [
+    {
+      "seed": 0,
+      "steps": 121,
+      "mask_iou_mean": 0.8237707051419811,
+      "mask_iou_min": 0.7984344422700587,
+      "mask_iou_first20": 0.8407108714065741,
+      "mask_iou_last20": 0.8141830945915352,
+      "centroid_offset_px_mean": 0.26190183302181935,
+      "centroid_offset_px_max": 0.8930023279092765
+    },
+    {
+      "seed": 1,
+      "steps": 299,
+      "mask_iou_mean": 0.8338864763729018,
+      "mask_iou_min": 0.7877551020408163,
+      "mask_iou_first20": 0.8382642998027613,
+      "mask_iou_last20": 0.8402728381066857,
+      "centroid_offset_px_mean": 0.48626360492022874,
+      "centroid_offset_px_max": 1.0662078806463833
+    },
+    {
+      "seed": 2,
+      "steps": 106,
+      "mask_iou_mean": 0.8285442256168258,
+      "mask_iou_min": 0.7869481765834933,
+      "mask_iou_first20": 0.8119536024519816,
+      "mask_iou_last20": 0.8268944316106198,
+      "centroid_offset_px_mean": 0.332500760551672,
+      "centroid_offset_px_max": 0.5973418257929062
+    }
+  ]
+}
