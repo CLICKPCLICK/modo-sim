@@ -150,8 +150,8 @@ def test_3dgs_neural_and_rpc_hooks() -> None:
     try:
         poses = env_3dgs.get_object_poses()
         renderer.update_scene(poses)
-        with pytest.raises(NotImplementedError):
-            renderer.render(poses)
+        frame = renderer.render(poses)
+        assert frame.shape == (128, 128, 3) and frame.dtype == np.uint8
 
         with pytest.raises(ValueError):
             renderer.update_scene({"pusher": {"position": np.zeros(2), "quaternion": np.zeros(4)}})
@@ -445,3 +445,61 @@ def test_fidelity_oracle_exact_on_push_l() -> None:
     oracle = load_world_model("oracle", env_id="ModoPushL-v0")
     poses, _ = fidelity.run_imagined(pol, oracle, s, f, a, 7, 40, backend, replay=True, gt_deltas=d)
     assert np.abs(poses[:, 2:4] - s[: len(poses), 4:6]).max() < 1e-6
+
+
+def _blue_mask(rgb: np.ndarray) -> np.ndarray:
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    return (b > 150) & (r < 120) & (b - g > 40)
+
+
+def test_3dgs_renderer_tracks_mujoco() -> None:
+    """The 3DGS frame puts the T-block where MuJoCo does, step after step, through gym.make."""
+    env_mj = gym.make("ModoPushT-v0", obs_mode="rgb_state")
+    env_gs = gym.make("ModoPushT-v0", obs_mode="rgb_state", render_backend="3dgs")
+    try:
+        o_mj, _ = env_mj.reset(seed=3)
+        o_gs, _ = env_gs.reset(seed=3)
+        assert o_gs["rgb"].shape == (128, 128, 3) and o_gs["rgb"].dtype == np.uint8
+        np.testing.assert_allclose(o_mj["state"], o_gs["state"])
+        for _ in range(20):
+            a = np.array([0.6, 0.3], np.float32)
+            o_mj, *_ = env_mj.step(a)
+            o_gs, *_ = env_gs.step(a)
+        m1, m2 = _blue_mask(o_mj["rgb"]), _blue_mask(o_gs["rgb"])
+        assert m1.sum() > 50 and m2.sum() > 50
+        assert (m1 & m2).sum() / (m1 | m2).sum() > 0.6
+    finally:
+        env_mj.close()
+        env_gs.close()
+
+
+def test_3dgs_covariance_and_ply_roundtrip(tmp_path) -> None:
+    """Rigid motion rotates covariances as R Sigma R^T, and a scene survives a .ply round trip."""
+    from modo_sim.physics.mujoco_backend import MujocoBackend
+    from modo_sim.render.gs_renderer import quat_to_rotmat, read_ply, write_ply
+
+    backend = MujocoBackend()
+    backend.reset(seed=0)
+    r = GaussianSplatRenderer(backend=backend)
+    poses = backend.get_object_poses()
+    yaw = 0.7
+    q = np.array([np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)])
+    moved = {"pusher": poses["pusher"], "t_block": {"position": np.array([0.05, -0.02, 0.02]), "quaternion": q}}
+    means, covs = r.world_gaussians(moved)
+    sel = r.scene.body == r.scene.body_names.index("t_block")
+    R = quat_to_rotmat(q)
+    np.testing.assert_allclose(means[sel], r.scene.means[sel] @ R.T + moved["t_block"]["position"], atol=1e-12)
+    Rg = quat_to_rotmat(r.scene.quats[sel])
+    S = r.scene.scales[sel]
+    cov_body = (Rg * S[:, None, :]) @ np.swapaxes(Rg * S[:, None, :], -1, -2)
+    np.testing.assert_allclose(covs[sel], R @ cov_body @ R.T, atol=1e-12)
+
+    path = tmp_path / "scene.ply"
+    write_ply(r.scene, path)
+    back = read_ply(path)
+    assert len(back) == len(r.scene) and back.body_names == r.scene.body_names
+    np.testing.assert_allclose(back.means, r.scene.means, atol=1e-6)
+    np.testing.assert_allclose(back.scales, r.scene.scales, rtol=1e-5)
+    np.testing.assert_allclose(back.colors, r.scene.colors, atol=1e-5)
+    r2 = GaussianSplatRenderer(scene_path=path, backend=backend)
+    assert np.abs(r2.render(poses).astype(int) - r.render(poses).astype(int)).max() <= 2

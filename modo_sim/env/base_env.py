@@ -90,6 +90,8 @@ class ModoPushTEnv(ModoEnv):
             backend=self.backend,
             **(renderer_kwargs or {}),
         )
+        if renderer is not None and hasattr(renderer, "bind_backend"):
+            renderer.bind_backend(self.backend)  # a 3DGS renderer needs the camera and, without a .ply, the scene
 
         # State layout (11D):
         # [pusher_x, pusher_y, pusher_vx, pusher_vy, t_x, t_y, cos(t_yaw), sin(t_yaw), t_vx, t_vy, t_wz]
