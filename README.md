@@ -6,7 +6,7 @@
 
 Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)).
 
-![A scripted expert solving ModoPushT-v0](demo_rollout.gif)
+![A scripted expert solving ModoPushT-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout.gif)
 
 Modo ships two tasks: **ModoPushT-v0**, push a T-shaped block onto a target pose with a planar pusher in MuJoCo, and **ModoPushL-v0**, the same with an L-shaped block (see [Second task](#second-task-modopushl-v0)). It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
@@ -186,7 +186,7 @@ Every policy above is a Diffusion Policy checkpoint. `--expert-eps` adds a diffe
 | Expert family + `random`, `hold` (7 policies, run 4) | 30 | 0.96 / 0.001 / 0.076 | 1.00 / 0.000 / 0.010 |
 | Both families together (10 DP + 5 expert + 2 references = 17, run 6) | 50 | 0.84 / 0.039 / 0.070 | 0.91 / 0.017 / 0.021 |
 
-![Physics vs world-model coverage per policy, by family](paper/figures/fig_family_scatter.png)
+![Physics vs world-model coverage per policy, by family](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/paper/figures/fig_family_scatter.png)
 
 Within the expert family, whose members are far apart in quality, the world model orders everything correctly. **Across families it makes a systematic mistake**: it under-rates the clean expert much more than the Diffusion Policies (0.80 imagined vs 0.95 true, against about 0.07 too low for the Diffusion Policies), so the best policy in physics lands in the middle of the Diffusion Policy pack in imagination. The world model's bias depends on *how* a policy moves, not only on how good it is, which is exactly the failure a world-model evaluator must not have when comparing different algorithms. Files: `results/fidelity_expert_family_*.json`, `results/fidelity_mixed_families_*.json`.
 
@@ -354,7 +354,7 @@ Success uses the same coverage rule as most Push-T benchmarks. For scale: a bloc
 
 ## Second task: ModoPushL-v0
 
-![A scripted expert solving ModoPushL-v0](demo_rollout_pushl.gif)
+![A scripted expert solving ModoPushL-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pushl.gif)
 
 Same API, actions, 11-D state, reward and success rule as Push-T. The block is an L made of the same two boxes as the T (same area), with the short arm moved to one end, so it is asymmetric and turns differently when pushed. Every tool takes `--env-id ModoPushL-v0`:
 

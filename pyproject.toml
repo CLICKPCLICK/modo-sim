@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modo-sim"
-version = "0.4.0"
-description = "Hybrid neuro-physical robotics simulation platform with MuJoCo physics and 3DGS/world-model hooks."
+version = "0.5.0"
+description = "Open-source MuJoCo simulator and benchmark that tests whether learned robot world models rank policies like physics."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -51,6 +51,7 @@ include = ["modo_sim*"]
 
 [tool.setuptools.package-data]
 "modo_sim.physics" = ["assets/*.xml"]
+"modo_sim.integrations.lerobot.envhub" = ["requirements.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
