@@ -1,0 +1,65 @@
+{
+  "what": "Kaggle run 9 (GPU T4): World Model v0 dynamics retrained with different shares of scripted-expert episodes in 2,500 training episodes, same autoencoder (run 1) and recipe as run 7. Open-loop T-block error on 256 held-out random-interaction windows.",
+  "horizons": [
+    1,
+    5,
+    10,
+    25,
+    50
+  ],
+  "models": {
+    "mix10_s0": {
+      "expert_share": 0.1,
+      "seed": 0,
+      "t_block_pos_err_cm": [
+        0.14100192487239838,
+        0.2273373305797577,
+        0.3857235014438629,
+        0.8085537552833557,
+        1.7918369770050049
+      ],
+      "probe_roundtrip_t_err_cm": 0.1824772208929062,
+      "action_shuffle_ratio_h10": 9.788909912109375
+    },
+    "mix20_s2": {
+      "expert_share": 0.2,
+      "seed": 2,
+      "t_block_pos_err_cm": [
+        0.12933920323848724,
+        0.21667897701263428,
+        0.36442428827285767,
+        0.7794443368911743,
+        1.8206546306610107
+      ],
+      "probe_roundtrip_t_err_cm": 0.16200554370880127,
+      "action_shuffle_ratio_h10": 10.20572566986084
+    },
+    "mix40_s0": {
+      "expert_share": 0.4,
+      "seed": 0,
+      "t_block_pos_err_cm": [
+        0.13124418258666992,
+        0.25963863730430603,
+        0.41945359110832214,
+        0.9944449663162231,
+        2.1135082244873047
+      ],
+      "probe_roundtrip_t_err_cm": 0.1698324829339981,
+      "action_shuffle_ratio_h10": 8.5433988571167
+    },
+    "mix40_s1": {
+      "expert_share": 0.4,
+      "seed": 1,
+      "t_block_pos_err_cm": [
+        0.13287729024887085,
+        0.2757839858531952,
+        0.4588804244995117,
+        1.0529910326004028,
+        2.1882948875427246
+      ],
+      "probe_roundtrip_t_err_cm": 0.1698324829339981,
+      "action_shuffle_ratio_h10": 8.235343933105469
+    }
+  },
+  "fidelity": "not yet run (notebooks/kaggle_run10_expert_dose_fidelity_cpu.ipynb, CPU only)"
+}
