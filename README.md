@@ -202,6 +202,20 @@ The same test on a 10-policy mixed pool (5 Diffusion Policy checkpoints, the pla
 
 **Yes, at GPU scale it does.** Adding expert episodes roughly halves the under-rating of the clean planner (from about −0.13 to −0.07), cuts the scoring gap and MMRV by about 40%, and raises Spearman from 0.84 to 0.92, close to the oracle on this pool. The small CPU models did not show this (above), so the data-coverage effect appears once the model has the capacity to use the extra data. Together with the ensemble result below, this points to the same conclusion: the family bias comes from what the training data covers, not from which random seed was drawn, so the remedy is data and the check is ground truth. The two runs scored the same policies on different machines and their ground-truth coverages differ by up to 0.004; each model's gap is measured against its own run's ground truth. Files: `results/fidelity_datamix_*.json`, summary `results/datamix_family_bias_summary.json` (`benchmarks/compare_family_bias.py`).
 
+### How much expert data? (Kaggle runs 9 and 10)
+
+The same 10-policy pool and protocol, now with dynamics trained on 10%, 20% (a third seed) and 40% scripted-expert episodes. Mean ± std over dynamics seeds; 0% and the first two 20% seeds are the models above:
+
+| Expert share in training | Seeds | Spearman | MMRV | Mean abs. gap | Clean planner, imagined (true 0.944) |
+| --- | --- | --- | --- | --- | --- |
+| 0% (random only) | 3 | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
+| 10% | 1 | 0.92 | 0.036 | 0.041 | 0.874 |
+| 20% | 3 | 0.92 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
+| 40% | 2 | 0.98 ± 0.00 | 0.011 ± 0.000 | 0.037 ± 0.004 | 0.926 |
+| Physics oracle | – | 1.00 | 0.000 | 0.021 | 0.937 |
+
+**More expert data keeps helping the ranking.** Ten percent already gives most of the gain over random-only data; 40% brings Spearman to 0.98 and MMRV to 0.011, near the oracle, and shrinks the clean planner's under-rating from 0.13 to 0.02. The mean coverage gap stops improving after 20%: one 40% model over-rates `random` and `hold` (0.22 and 0.21 against 0.12 and 0.13 in physics), so a model that sees fewer random episodes becomes less accurate on random-looking behaviour. The 10% point has one seed and the 40% point two, so read the trend, not the third decimal. Files: `results/fidelity_dose_wm_*.json`, summary `results/expert_dose_response_summary.json`, per-family bias `results/dose_family_bias_summary.json`.
+
 ### LeRobot's own Diffusion Policy on Modo (Kaggle run 3)
 
 LeRobot's Diffusion Policy (`--policy.type=diffusion`, 128×128 pixels plus pusher position, 2-frame history, 40k steps at batch 64 on one T4) trained on [`clickpclick/modo-pusht-expert-lerobot-pixels`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels) and evaluated through the EnvHub Space with `lerobot-eval` reaches **68% success (34 of 50 episodes, 95% CI 54 to 79%)**. Our own state-based Diffusion Policy reaches 92%; LeRobot's learns from images and sees the block only through the camera. Checkpoint: [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion).
