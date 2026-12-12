@@ -345,7 +345,7 @@ def load_policy(path: Path, device: str = "cpu") -> DiffusionPolicy:
 def main() -> None:
     p = argparse.ArgumentParser(description="Diffusion Policy (state) on Modo Push-T expert demos.")
     p.add_argument("--data", type=Path, default=Path("data/pusht_expert"))
-    p.add_argument("--env-id", default="ModoPushT-v0", help="Task used for evaluation: ModoPushT-v0 or ModoPushL-v0.")
+    p.add_argument("--env-id", default="ModoPushT-v0", help="Task used for evaluation: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--steps", type=int, default=100_000, help="Gradient steps.")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--obs-horizon", type=int, default=2)

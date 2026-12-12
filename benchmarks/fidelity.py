@@ -313,7 +313,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
                    help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
-    p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0 or ModoPushL-v0.")
+    p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")

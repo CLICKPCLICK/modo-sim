@@ -70,7 +70,7 @@ def expert_episode(seed: int, record: bool = False) -> tuple[dict, list[Image.Im
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="ModoPushT-v0 benchmark, expert GIF and success rate.")
-    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0 or ModoPushL-v0.")
+    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     parser.add_argument("--seed", type=int, default=0, help="Seed of the recorded episode.")
     parser.add_argument("--eval", type=int, default=0, help="Also evaluate the expert on this many seeds.")
     parser.add_argument("--output", type=Path, default=Path("demo_rollout.gif"), help="GIF output path.")

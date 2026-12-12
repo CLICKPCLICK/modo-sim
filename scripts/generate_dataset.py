@@ -42,7 +42,7 @@ def _work(args: tuple[int, str, int, str, str]) -> EpisodeStats:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a ModoPushT-v0 episode dataset.")
-    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0 or ModoPushL-v0.")
+    parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     parser.add_argument("--policy", choices=["random", "expert"], default="random")
     parser.add_argument("--episodes", type=int, default=100, help="Number of episodes.")
     parser.add_argument("--max-steps", type=int, default=None, help="Steps per episode (random: 200, expert: 300).")

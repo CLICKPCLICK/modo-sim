@@ -13,6 +13,9 @@ import numpy as np
 
 DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
 PUSH_L_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_l.xml"
+PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_posts.xml"
+OBSTACLE_PREFIX = "obstacle"
+SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
 TRACKED_BODIES = ("pusher", "t_block")
 T_BLOCK_GEOMS = ("t_block_bar", "t_block_stem")
 
@@ -86,6 +89,17 @@ class MujocoBackend:
         self.spawn_clearance = max(0.145, reach + 0.03)
         self._coverage_grid = self._build_coverage_grid(resolution=0.005)
 
+        # Static obstacles (geoms named "obstacle*", e.g. the posts of ModoPushTPosts-v0) and the
+        # moving geoms that must not start inside them. Scenes without obstacles are unaffected.
+        self.obstacle_geom_ids = [
+            g for g in range(self.model.ngeom)
+            if (mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith(OBSTACLE_PREFIX)
+        ]
+        self._moving_geom_ids = [
+            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, n)
+            for n in (*T_BLOCK_GEOMS, "pusher_geom")
+        ]
+
         self._renderer: mujoco.Renderer | None = None
         self._renderer_size: tuple[int, int] | None = None
         self._rng = np.random.default_rng(0)
@@ -97,35 +111,48 @@ class MujocoBackend:
         if seed is not None:
             self._rng = np.random.default_rng(seed)
 
-        mujoco.mj_resetData(self.model, self.data)
+        for _ in range(1000):
+            mujoco.mj_resetData(self.model, self.data)
 
-        # Sample T-block pose away from boundaries and not trivially solved.
-        while True:
-            t_x = float(self._rng.uniform(-0.16, 0.16))
-            t_y = float(self._rng.uniform(-0.16, 0.16))
-            t_yaw = float(self._rng.uniform(-np.pi, np.pi))
-            if np.hypot(t_x, t_y) > 0.05 or abs(t_yaw) > 0.35:
+            # Sample T-block pose away from boundaries and not trivially solved.
+            while True:
+                t_x = float(self._rng.uniform(-0.16, 0.16))
+                t_y = float(self._rng.uniform(-0.16, 0.16))
+                t_yaw = float(self._rng.uniform(-np.pi, np.pi))
+                if np.hypot(t_x, t_y) > 0.05 or abs(t_yaw) > 0.35:
+                    break
+
+            # Sample pusher position outside T-block clearance radius to avoid overlap.
+            while True:
+                p_x = float(self._rng.uniform(-0.25, 0.25))
+                p_y = float(self._rng.uniform(-0.25, 0.25))
+                if np.hypot(p_x - t_x, p_y - t_y) >= self.spawn_clearance:
+                    break
+
+            self.data.qpos[self._qpos_idx["t_x"]] = t_x
+            self.data.qpos[self._qpos_idx["t_y"]] = t_y
+            self.data.qpos[self._qpos_idx["t_yaw"]] = t_yaw
+            self.data.qpos[self._qpos_idx["pusher_x"]] = p_x
+            self.data.qpos[self._qpos_idx["pusher_y"]] = p_y
+
+            # Match position actuator targets to initial pusher coordinates.
+            self.data.ctrl[0] = p_x
+            self.data.ctrl[1] = p_y
+
+            mujoco.mj_forward(self.model, self.data)
+            # Without obstacles the first draw is always kept, so existing tasks keep their seeds.
+            if self._clear_of_obstacles():
                 break
-
-        # Sample pusher position outside T-block clearance radius to avoid overlap.
-        while True:
-            p_x = float(self._rng.uniform(-0.25, 0.25))
-            p_y = float(self._rng.uniform(-0.25, 0.25))
-            if np.hypot(p_x - t_x, p_y - t_y) >= self.spawn_clearance:
-                break
-
-        self.data.qpos[self._qpos_idx["t_x"]] = t_x
-        self.data.qpos[self._qpos_idx["t_y"]] = t_y
-        self.data.qpos[self._qpos_idx["t_yaw"]] = t_yaw
-        self.data.qpos[self._qpos_idx["pusher_x"]] = p_x
-        self.data.qpos[self._qpos_idx["pusher_y"]] = p_y
-
-        # Match position actuator targets to initial pusher coordinates.
-        self.data.ctrl[0] = p_x
-        self.data.ctrl[1] = p_y
-
-        mujoco.mj_forward(self.model, self.data)
         return self.get_object_poses()
+
+    def _clear_of_obstacles(self, gap: float = SPAWN_OBSTACLE_GAP) -> bool:
+        """True if the block and pusher are at least ``gap`` metres from every obstacle."""
+        fromto = np.zeros(6)
+        for og in self.obstacle_geom_ids:
+            for mg in self._moving_geom_ids:
+                if mujoco.mj_geomDistance(self.model, self.data, mg, og, gap, fromto) < gap:
+                    return False
+        return True
 
     def apply_action(
         self, action: np.ndarray, data: mujoco.MjData | None = None, mode: str = "delta"

@@ -6,7 +6,7 @@ from gymnasium.envs.registration import register, registry
 
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
-from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH
+from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH, PUSH_T_POSTS_SCENE_PATH
 
 if "ModoPushT-v0" not in registry:
     register(
@@ -21,6 +21,14 @@ if "ModoPushL-v0" not in registry:
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
         max_episode_steps=300,
         kwargs={"xml_path": str(PUSH_L_SCENE_PATH)},
+    )
+
+if "ModoPushTPosts-v0" not in registry:
+    register(
+        id="ModoPushTPosts-v0",
+        entry_point="modo_sim.env.base_env:ModoPushTEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(PUSH_T_POSTS_SCENE_PATH)},
     )
 
 

@@ -1,6 +1,6 @@
 # Modo (`modo-sim`)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)
 
 **Modo** is an open-source hybrid neuro-physical simulator for reinforcement learning and embodied-AI research. You bring the model; Modo provides the world through a standard Gymnasium API.
 
@@ -8,7 +8,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 ![A scripted expert solving ModoPushT-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout.gif)
 
-Modo ships two tasks: **ModoPushT-v0**, push a T-shaped block onto a target pose with a planar pusher in MuJoCo, and **ModoPushL-v0**, the same with an L-shaped block (see [Second task](#second-task-modopushl-v0)). It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
+Modo ships three tasks: **ModoPushT-v0**, push a T-shaped block onto a target pose with a planar pusher in MuJoCo; **ModoPushL-v0**, the same with an L-shaped block (see [Second task](#second-task-modopushl-v0)); and **ModoPushTPosts-v0**, Push-T with four fixed posts that the block slides and pivots against (see [Third task](#third-task-modopushtposts-v0)). To try it in the browser, open the [Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb): it runs the expert, loads a dataset episode and runs a small Fidelity Benchmark in about 10 minutes. It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
 ## Status (v0.4.0)
 
@@ -390,6 +390,19 @@ Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k ste
 The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. **Mixed families on Push-L.** Adding the scripted expert at eps = 0, 0.25 and 0.5 to the 9 policies above (12 policies, 20 seeds, random-data model seed 0) breaks the world model's ranking: Spearman 0.71 and MMRV 0.27, against 0.99 and 0.006 for the oracle. It scores the clean expert at 0.34 coverage against 0.95 in physics, while it under-rates the Diffusion Policies by about 0.1. The family-dependent bias seen at GPU scale on Push-T is much larger for this small CPU model on the L. Files: `results/fidelity_pushl_mixed_families_*.json`.
 
 Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+
+## Third task: ModoPushTPosts-v0
+
+![A scripted expert solving ModoPushTPosts-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pusht_posts.gif)
+
+Push-T with four fixed posts (radius 2 cm) at 17 cm from the target, one on each side. The block and the pusher never start inside or within 1 cm of a post; otherwise the API, 11-D state, actions, reward and success rule are the same as Push-T (the posts are static, so they are not in the state). The block now meets two kinds of contact: the pusher, and the posts, which it slides along, pivots around or gets wedged between. Every tool takes `--env-id ModoPushTPosts-v0`:
+
+```bash
+python scripts/generate_dataset.py --env-id ModoPushTPosts-v0 --policy expert --episodes 600 --out data/posts_expert
+python benchmarks/fidelity.py --env-id ModoPushTPosts-v0 --world-model oracle --expert-eps 0 0.25 0.5
+```
+
+The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50** seeds here within 300 steps (median 221 steps when solved, mean final coverage 0.86). The block touches a post in 39 of the 50 episodes. In the failures the block is either almost placed (coverage near 0.88) while the pusher catches on a post, or pinned between posts where no push frees it. Adding the posts changes nothing for the other tasks: Push-T and Push-L start from exactly the same states as before. File: `results/pusht_posts_expert_eval.json`.
 
 ## Architecture
 

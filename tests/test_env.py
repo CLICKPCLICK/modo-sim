@@ -447,6 +447,49 @@ def test_fidelity_oracle_exact_on_push_l() -> None:
     assert np.abs(poses[:, 2:4] - s[: len(poses), 4:6]).max() < 1e-6
 
 
+def test_push_t_posts_task() -> None:
+    """ModoPushTPosts-v0: Push-T plus four fixed posts; nothing spawns inside a post, the block can
+    hit a post, and the expert solves a seed. Push-T and Push-L start states are unchanged."""
+    from modo_sim.env import scene_path
+    from modo_sim.experts import PushTExpert
+
+    env = gym.make("ModoPushTPosts-v0", obs_mode="state")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            check_env(env.unwrapped, skip_render_check=True)
+        backend = env.unwrapped.backend
+        assert len(backend.obstacle_geom_ids) == 4
+        for seed in range(30):
+            env.reset(seed=seed)
+            assert backend._clear_of_obstacles()
+        obs, info = env.reset(seed=0)
+        assert obs["state"].shape == (11,)
+        obstacles = set(backend.obstacle_geom_ids)
+        block = set(backend._moving_geom_ids[:2])  # the two boxes of the T
+        expert = PushTExpert(backend)
+        block_hits = 0
+        for _ in range(300):
+            obs, _, terminated, truncated, info = env.step(expert(obs))
+            pairs = [{c.geom1, c.geom2} for c in backend.data.contact[: backend.data.ncon]]
+            block_hits += any(p & obstacles and p & block for p in pairs)
+            if terminated or truncated:
+                break
+        assert info["is_success"]
+        assert block_hits > 0
+    finally:
+        env.close()
+    assert str(scene_path("ModoPushTPosts-v0")).endswith("push_t_posts.xml")
+    for env_id in ("ModoPushT-v0", "ModoPushL-v0"):
+        e = gym.make(env_id, obs_mode="state")
+        try:
+            assert e.unwrapped.backend.obstacle_geom_ids == []
+            o, _ = e.reset(seed=3)
+            assert np.allclose(o["state"][[0, 1, 4, 5]], [0.0839, -0.2254, 0.1224, 0.0492], atol=1e-4)
+        finally:
+            e.close()
+
+
 def _blue_mask(rgb: np.ndarray) -> np.ndarray:
     r, g, b = (rgb[..., i].astype(int) for i in range(3))
     return (b > 150) & (r < 120) & (b - g > 40)
