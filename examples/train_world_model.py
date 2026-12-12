@@ -272,7 +272,17 @@ def main() -> None:
         print(json.dumps(res, indent=2))
         return
     if args.resume_ae:
-        model.load_state_dict(ModoWorldModel.load(args.resume_ae, args.device).state_dict())
+        # Load every tensor whose shape matches, so a wider dynamics model (--dyn-width) can reuse
+        # a trained autoencoder; with the same widths this loads the whole checkpoint as before.
+        own = model.state_dict()
+        ckpt = ModoWorldModel.load(args.resume_ae, args.device).state_dict()
+        keep = {k: v for k, v in ckpt.items() if k in own and own[k].shape == v.shape}
+        skipped = sorted(set(ckpt) - set(keep))
+        if any(not k.startswith("dynamics.") for k in skipped):
+            raise ValueError(f"--resume-ae: autoencoder tensors do not match: {skipped[:5]}")
+        model.load_state_dict(keep, strict=False)
+        if skipped:
+            print(f"--resume-ae: kept the autoencoder, re-initialised {len(skipped)} dynamics tensors")
     else:
         train_autoencoder(model, d, train_eps, args)
         model.save(args.out / "wm_ae.pt")
