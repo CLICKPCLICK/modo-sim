@@ -1,0 +1,55 @@
+{
+  "run": 20,
+  "notebook": "notebook74793bccca",
+  "note": "World-model eval (held-out random episodes) for 60% and 80% expert-data models; horizons as in wm_eval.json (t_block_pos_err_cm at the default horizons, last = 50 steps).",
+  "models": {
+    "wm_mix60_s0": {
+      "probe_roundtrip_t_err_cm": 0.18560779094696045,
+      "action_shuffle_ratio_h10": 7.367032051086426,
+      "t_block_pos_err_cm": [
+        0.14766335487365723,
+        0.284248948097229,
+        0.46905991435050964,
+        1.040742039680481,
+        2.37483549118042
+      ],
+      "minutes": 38.92666294245
+    },
+    "wm_mix60_s1": {
+      "probe_roundtrip_t_err_cm": 0.18560779094696045,
+      "action_shuffle_ratio_h10": 7.34798002243042,
+      "t_block_pos_err_cm": [
+        0.15218603610992432,
+        0.2720804810523987,
+        0.4444899559020996,
+        1.0375748872756958,
+        2.1711103916168213
+      ],
+      "minutes": 38.54076683751667
+    },
+    "wm_mix80_s0": {
+      "probe_roundtrip_t_err_cm": 0.17707204818725586,
+      "action_shuffle_ratio_h10": 6.1398444175720215,
+      "t_block_pos_err_cm": [
+        0.1541045904159546,
+        0.3447750210762024,
+        0.6169582605361938,
+        1.3217766284942627,
+        2.3785929679870605
+      ],
+      "minutes": 37.873732884333336
+    },
+    "wm_mix80_s1": {
+      "probe_roundtrip_t_err_cm": 0.17707204818725586,
+      "action_shuffle_ratio_h10": 6.259155750274658,
+      "t_block_pos_err_cm": [
+        0.1541767567396164,
+        0.3436471223831177,
+        0.6149716377258301,
+        1.3095476627349854,
+        2.4279463291168213
+      ],
+      "minutes": 37.72797219591667
+    }
+  }
+}
