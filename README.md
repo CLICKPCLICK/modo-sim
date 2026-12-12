@@ -28,6 +28,12 @@ Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.p
 ## Install
 
 ```bash
+pip install modo-sim               # from PyPI; add "modo-sim[train]" for the training examples
+```
+
+From source (for development):
+
+```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"            # add ",train" for the PPO example
