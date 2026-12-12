@@ -1,8 +1,10 @@
 name: Publish to PyPI
 
-# Runs when a version tag such as v0.5.0 is pushed. Uses PyPI Trusted Publishing
+# Runs when a GitHub release is published (or a version tag such as v0.5.0 is pushed). Uses PyPI Trusted Publishing
 # (OpenID Connect), so no API token is stored in the repository.
 on:
+  release:
+    types: [published]
   push:
     tags: ["v*"]
 
