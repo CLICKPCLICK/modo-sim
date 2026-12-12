@@ -492,9 +492,9 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 ```bibtex
 @software{yadav2026modo,
   author  = {Yadav, Priyanshu},
-  title   = {Modo: an open-source hybrid neuro-physical simulator for embodied AI},
+  title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
   year    = {2026},
-  version = {0.4.0},
+  version = {0.6.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }

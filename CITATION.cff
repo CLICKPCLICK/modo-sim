@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use Modo in your research, please cite it as below."
-title: "Modo: an open-source hybrid neuro-physical simulator for embodied AI"
+title: "Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics"
 type: software
 authors:
   - family-names: "Yadav"
     given-names: "Priyanshu"
-version: 0.5.0
-date-released: 2026-12-12
+version: 0.6.0
+date-released: 2026-12-13
 doi: 10.5281/zenodo.24980992
 identifiers:
   - type: doi

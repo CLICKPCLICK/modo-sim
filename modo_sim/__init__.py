@@ -8,7 +8,7 @@ from modo_sim.physics import MujocoBackend
 from modo_sim.render import BaseRenderer, GaussianSplatRenderer, MuJoCoRenderer
 from modo_sim.vector import make_vec
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "__version__",
