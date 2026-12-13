@@ -10,17 +10,19 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 Modo ships three tasks: **ModoPushT-v0**, push a T-shaped block onto a target pose with a planar pusher in MuJoCo; **ModoPushL-v0**, the same with an L-shaped block (see [Second task](#second-task-modopushl-v0)); and **ModoPushTPosts-v0**, Push-T with four fixed posts that the block slides and pivots against (see [Third task](#third-task-modopushtposts-v0)). To try it in the browser, open the [Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb): it runs the expert, loads a dataset episode and runs a small Fidelity Benchmark in about 10 minutes. It runs on a laptop CPU and has clean hooks for the parts that come next: a 3D Gaussian Splatting renderer, a learned world model, and remote rollouts.
 
-## Status (v0.4.0)
+## Status (v0.6.0)
 
 | What | Result |
 | --- | --- |
-| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes; 16 tests pass |
+| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0`, same API, actions, state and success rule |
+| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all three tasks; 38 tests pass |
 | Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.06 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
+| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.96, MMRV 0.004 against MuJoCo (large dynamics network, 20% expert data, one seed); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-and-23)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
@@ -456,8 +458,8 @@ modo-sim/
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Dec 2026 to Feb 2027 | Done: 3DGS render backend bound to the pose contract, `.ply` I/O, splats learned from multi-view 2D images (`scripts/fit_gs_scene.py`). Real T from public robot videos (`scripts/real2sim/`). Next: finer calibration, view-dependent colour, real table and pusher | 3DGS replays a MuJoCo rollout without drift (passed, procedural and learned splats) |
-| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L). Next: more tasks and policy families | A policy trained inside it works in MuJoCo |
-| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family. Next: more tasks | World-model scores predict MuJoCo scores |
+| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L), third task (Push-T with posts), expert-data dose response. Next: world models for the posts task, more policy families | A policy trained inside it works in MuJoCo |
+| 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family, Push-L at GPU scale. Next: Fidelity Benchmark on the posts task | World-model scores predict MuJoCo scores |
 
 ## Headless rendering (`MUJOCO_GL`)
 
@@ -466,7 +468,13 @@ modo-sim/
 
 ## Changelog
 
-**Unreleased**
+**0.6.0** (13 December 2026)
+- Third task, `ModoPushTPosts-v0`: Push-T with four fixed posts; start states are sampled clear of the posts, and Push-T and Push-L start states are unchanged.
+- Colab quickstart notebook (`notebooks/colab_quickstart.ipynb`): expert rollout, a dataset episode and a small Fidelity Benchmark in about 10 minutes.
+- New results in this README: expert-data dose response up to 80%, a larger dynamics network, hallucination signals on GPU ensembles, and Push-L at GPU scale (Kaggle runs 16 to 24).
+- Citation title now matches the technical report.
+
+**0.5.0** (13 December 2026)
 - `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`; `scripts/fit_gs_scene.py` learns the splats from multi-view 2D images; `scripts/real2sim/` learns the real T from public robot videos.
 - `benchmarks/eval_hallucination.py`: tests whether ensemble disagreement, round-trip and inverse-action signals predict a world model's true error.
 - `benchmarks/plot_paper_figures.py`: regenerates the paper figures from `results/`.
