@@ -22,6 +22,7 @@ Modo ships three tasks: **ModoPushT-v0**, push a T-shaped block onto a target po
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.06 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
+| Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
 | Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.96, MMRV 0.004 against MuJoCo (large dynamics network, 20% expert data, one seed); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-and-23)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
@@ -123,6 +124,20 @@ Open-loop prediction on held-out episodes. The GPU model was trained on a free K
 | PSNR, dB, **GPU** / CPU | **41.9** / 32.2 | **37.5** / 30.2 | **34.5** / 28.6 | **30.5** / 25.8 | **26.9** / 24.2 |
 
 More data and a wider autoencoder roughly halve every error; the GPU model also beats the "nothing moves" baseline at a single step, which the CPU model did not. Its probe reads the T-block from a real frame's latent with 0.16 cm error, and its action-shuffle ratio (below) is 10.2. CPU-model notes: it beats the "nothing moves" baseline from 5 steps on; at 1 step it is worse because the probe itself has about 0.5 cm error. The **action-shuffle test** (Hansen and Wang, 2026; error with another episode's actions divided by error with the true actions, first 10 steps) is 4.5, so the model clearly uses the actions. The CPU model's imagined frames blur after about 25 steps; the GPU model's do not (see the diffusion decoder result below). `results/world_model_v0_rollouts.gif` shows ground truth (top) against imagination (bottom).
+
+### Phase 2 gate: a policy trained inside the world model, tested in MuJoCo (Kaggle run 36)
+
+The scripted expert collects 500 Push-T demonstrations (seeds 0 to 499) **inside a learned world model**: the first frames come from MuJoCo, then every state comes from the world model (`examples/imagined_demos.py`). A state Diffusion Policy is trained on the episodes the world model counts as solved and then run in **real MuJoCo** on 100 unseen seeds. The baseline is the same recipe trained on real expert demonstrations from the same 500 seeds.
+
+| Policy trained on | Training episodes | Success in MuJoCo (100 unseen seeds) | Mean final coverage |
+| --- | --- | --- | --- |
+| Real expert demos (baseline) | 478 | **86%** | 0.96 |
+| Imagined demos, large world model (256-wide dynamics, 20% expert data) | 497 | **81%** | 0.94 |
+| Imagined demos, kit world model (random data) | 295 | 61% | 0.92 |
+
+**The gate is passed with the larger world model:** a policy that never saw a MuJoCo state during training succeeds on 81% of unseen seeds, 5 points below the policy trained on real demos. With one training run per policy and 100 evaluation episodes (standard error about 4 points), the two are close; the random-data kit model gives a clearly weaker policy, partly because the expert solves only 59% of its episodes inside it, so it yields fewer demos.
+
+Two caveats. First, the actions in the imagined demos come from the scripted expert, which plans on its own MuJoCo copy synced to each imagined state; the policy never sees physics, but its teacher does, so this tests whether imagined *states* are good enough to learn from, not whether a policy can be found without physics. Second, imagined trajectories drift: replaying the imagined action sequences open-loop in MuJoCo succeeds in only 0.2% (kit) and 3.6% (large model) of episodes, even though the closed-loop policies trained on them work. File: `results/phase2_policy_in_world_model.json`.
 
 ## Fidelity Benchmark (Phase 3)
 
@@ -460,7 +475,7 @@ modo-sim/
 | 0 | Dec 2026 | MuJoCo Push-T, pose contract, stubs | Done |
 | 1 | Dec 2026 | Done: public repo, expert, PPO and BC baselines, vectorised envs, dataset generator, 10k random + 1k expert episodes on Hugging Face, Zenodo DOI | Anyone can install, train and download data (passed) |
 | 1.5 | Dec 2026 to Feb 2027 | Done: 3DGS render backend bound to the pose contract, `.ply` I/O, splats learned from multi-view 2D images (`scripts/fit_gs_scene.py`). Real T from public robot videos (`scripts/real2sim/`). Next: finer calibration, view-dependent colour, real table and pusher | 3DGS replays a MuJoCo rollout without drift (passed, procedural and learned splats) |
-| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L), third task (Push-T with posts), expert-data dose response. Next: world models for the posts task, more policy families | A policy trained inside it works in MuJoCo |
+| 2 | Dec 2026 to 2027 | Started: World Model v0 (latent dynamics + state probe). Done: GPU-scale training, diffusion decoder (no gain, see above), second task (Push-L), third task (Push-T with posts), expert-data dose response. Gate passed (Kaggle run 36): a policy trained on imagined demos reaches 81% success in MuJoCo vs 86% from real demos. Next: world models for the posts task, more policy families, a planner that acts without physics | A policy trained inside it works in MuJoCo |
 | 3 | Dec 2026 to 2027 | Started: Fidelity Benchmark v0 (Spearman 0.92 on 12 policies). Done: technical report, public leaderboard and policy kit, second task (Push-L), scripted-expert policy family, Push-L at GPU scale. Next: Fidelity Benchmark on the posts task | World-model scores predict MuJoCo scores |
 
 ## Headless rendering (`MUJOCO_GL`)
@@ -469,6 +484,11 @@ modo-sim/
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.
 
 ## Changelog
+
+**Unreleased**
+- Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).
+- Three seeds for every expert-data share from 10% to 80%, three seeds for the Push-L GPU models, Posts datasets (Kaggle runs 25, 29, 33, 34).
+- `CONTRIBUTING.md` and good-first-issue tasks.
 
 **0.6.0** (13 December 2026)
 - Third task, `ModoPushTPosts-v0`: Push-T with four fixed posts; start states are sampled clear of the posts, and Push-T and Push-L start states are unchanged.

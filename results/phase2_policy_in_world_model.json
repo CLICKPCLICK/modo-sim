@@ -1,0 +1,69 @@
+{
+ "source": "Kaggle run 36 (notebookff72a71a18, session 382274411), GPU T4 x2, code at commit 5d9ae05",
+ "protocol": {
+  "task": "ModoPushT-v0",
+  "demo_seeds": [
+   0,
+   500
+  ],
+  "max_steps": 300,
+  "imagined_demos": "examples/imagined_demos.py: K-1 real context frames from env.reset(seed); then every state comes from the world model; actions are labelled by the scripted expert (ExpertPolicy, eps 0), which plans on its own MuJoCo scratch copy synced to the imagined state; episode counted as success when imagined coverage >= 0.95",
+  "policy": "examples/train_diffusion.py, state Diffusion Policy (16.5M-parameter denoiser), 40k steps, trained on successful episodes only",
+  "evaluation": "real MuJoCo, 100 unseen seeds starting at 100000, success = coverage >= 0.95"
+ },
+ "world_models": {
+  "kit": {
+   "path": "modo-fidelity-kit world_model/wm.pt (random interaction data)",
+   "imagined_success_rate": 0.59,
+   "mean_steps": 234.816,
+   "open_loop_replay_success_rate": 0.002,
+   "replay_success_given_imagined_success": 0.0034,
+   "generation_minutes": 137.7
+  },
+  "big_mix20_s1": {
+   "path": "Kaggle run 32, 256-wide dynamics, 20% expert data, seed 1",
+   "imagined_success_rate": 0.994,
+   "mean_steps": 152.71,
+   "open_loop_replay_success_rate": 0.036,
+   "replay_success_given_imagined_success": 0.0362,
+   "generation_minutes": 108.3
+  }
+ },
+ "diffusion_policies": [
+  {
+   "name": "dp_imagined_kit",
+   "trained_on": "imagined demos, kit world model",
+   "train_episodes": 295,
+   "train_windows": 55293,
+   "success_rate": 0.61,
+   "mean_final_coverage": 0.9176,
+   "mean_max_coverage": 0.9489,
+   "n_episodes": 100
+  },
+  {
+   "name": "dp_imagined_big",
+   "trained_on": "imagined demos, big_mix20_s1 world model",
+   "train_episodes": 497,
+   "train_windows": 75446,
+   "success_rate": 0.81,
+   "mean_final_coverage": 0.94,
+   "mean_max_coverage": 0.9491,
+   "n_episodes": 100
+  },
+  {
+   "name": "dp_real500",
+   "trained_on": "real MuJoCo expert demos, same seeds 0-499 (successful ones)",
+   "train_episodes": 478,
+   "train_windows": 72412,
+   "success_rate": 0.86,
+   "mean_final_coverage": 0.959,
+   "mean_max_coverage": 0.9647,
+   "n_episodes": 100
+  }
+ ],
+ "notes": [
+  "one training run per policy; with 100 evaluation episodes a success rate has a standard error of about 4 percentage points",
+  "the actions in the imagined demos come from a planner that reads a MuJoCo copy synced to each imagined state, so the policy never sees MuJoCo states but its teacher uses physics to choose actions",
+  "open-loop replay of the imagined action sequences in MuJoCo almost never succeeds (0.2% and 3.6%), so imagined trajectories drift from physics even when the trained closed-loop policy works"
+ ]
+}
