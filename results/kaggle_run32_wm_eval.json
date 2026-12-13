@@ -1,0 +1,31 @@
+{
+ "run": 32,
+ "notebook": "notebookb08b4780de",
+ "note": "Large-dynamics (--dyn-width 256) Push-T world models, 20% expert data, seeds 1 and 2; held-out random episodes; t_block_pos_err_cm at horizons 1/5/10/25/50.",
+ "models": {
+  "wm_big_mix20_s1": {
+   "t_block_pos_err_cm": [
+    0.1155,
+    0.1903,
+    0.3103,
+    0.6625,
+    1.4866
+   ],
+   "probe_roundtrip_t_err_cm": 0.162,
+   "action_shuffle_ratio_h10": 15.4428,
+   "minutes": 60.06
+  },
+  "wm_big_mix20_s2": {
+   "t_block_pos_err_cm": [
+    0.1128,
+    0.1907,
+    0.3115,
+    0.6827,
+    1.5955
+   ],
+   "probe_roundtrip_t_err_cm": 0.162,
+   "action_shuffle_ratio_h10": 15.1755,
+   "minutes": 61.0
+  }
+ }
+}
