@@ -187,6 +187,40 @@
     ]
   },
   {
+    "file": "fidelity_dose_wm_mix30_s1.json",
+    "n_policies": 10,
+    "spearman": 0.9394,
+    "mmrv": 0.0149,
+    "mean_abs_gap": 0.0307,
+    "bias_by_family": {
+      "diffusion": 0.016679999999999983,
+      "planner": -0.02840000000000002,
+      "reference": 0.020749999999999998
+    },
+    "planner_minus_diffusion_bias": -0.04508,
+    "expert_eps0_gt_wm": [
+      0.9436,
+      0.893
+    ]
+  },
+  {
+    "file": "fidelity_dose_wm_mix30_s2.json",
+    "n_policies": 10,
+    "spearman": 0.9879,
+    "mmrv": 0.01,
+    "mean_abs_gap": 0.0216,
+    "bias_by_family": {
+      "diffusion": 0.014859999999999984,
+      "planner": -0.032999999999999995,
+      "reference": -0.01465000000000001
+    },
+    "planner_minus_diffusion_bias": -0.04785999999999998,
+    "expert_eps0_gt_wm": [
+      0.9436,
+      0.9146
+    ]
+  },
+  {
     "file": "fidelity_dose_wm_mix40_s0.json",
     "n_policies": 10,
     "spearman": 0.9757575757575757,
@@ -272,6 +306,23 @@
     ]
   },
   {
+    "file": "fidelity_dose_wm_mix60_s2.json",
+    "n_policies": 10,
+    "spearman": 0.9394,
+    "mmrv": 0.0149,
+    "mean_abs_gap": 0.0283,
+    "bias_by_family": {
+      "diffusion": 0.0373,
+      "planner": -0.005500000000000023,
+      "reference": 0.019550000000000005
+    },
+    "planner_minus_diffusion_bias": -0.042800000000000026,
+    "expert_eps0_gt_wm": [
+      0.9436,
+      0.948
+    ]
+  },
+  {
     "file": "fidelity_dose_wm_mix80_s0.json",
     "n_policies": 10,
     "spearman": 0.9515,
@@ -303,6 +354,23 @@
     "expert_eps0_gt_wm": [
       0.9436,
       0.9459
+    ]
+  },
+  {
+    "file": "fidelity_dose_wm_mix80_s2.json",
+    "n_policies": 10,
+    "spearman": 0.903,
+    "mmrv": 0.0301,
+    "mean_abs_gap": 0.0384,
+    "bias_by_family": {
+      "diffusion": 0.06233999999999999,
+      "planner": -0.0030333333333333323,
+      "reference": 0.007049999999999987
+    },
+    "planner_minus_diffusion_bias": -0.06537333333333332,
+    "expert_eps0_gt_wm": [
+      0.9436,
+      0.926
     ]
   },
   {

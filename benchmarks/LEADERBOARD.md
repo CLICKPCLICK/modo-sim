@@ -48,25 +48,25 @@ Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planne
 | World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (1 seed) | 0.96 | 0.004 | 0.024 | 0.934 |
 | World Model v0, GPU, large dynamics (256 wide), random + 40% expert data (1 seed) | 0.96 | 0.012 | 0.029 | 0.933 |
 | World Model v0, GPU, random + 40% expert data (3 seeds) | 0.96 ± 0.03 | 0.017 ± 0.008 | 0.035 ± 0.004 | 0.914 |
-| World Model v0, GPU, random + 30% expert data (1 seed) | 0.93 | 0.036 | 0.032 | 0.889 |
-| World Model v0, GPU, random + 60% expert data (2 seeds) | 0.92 ± 0.02 | 0.028 ± 0.002 | 0.031 ± 0.006 | 0.932 |
+| World Model v0, GPU, random + 30% expert data (3 seeds) | 0.95 ± 0.03 | 0.020 ± 0.011 | 0.028 ± 0.005 | 0.899 |
+| World Model v0, GPU, random + 60% expert data (3 seeds) | 0.93 ± 0.02 | 0.024 ± 0.007 | 0.030 ± 0.005 | 0.937 |
 | World Model v0, GPU, random + 20% expert data (3 seeds) | 0.92 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
 | World Model v0, GPU, random + 10% expert data (3 seeds) | 0.91 ± 0.01 | 0.033 ± 0.004 | 0.047 ± 0.006 | 0.853 |
-| World Model v0, GPU, random + 80% expert data (2 seeds) | 0.89 ± 0.07 | 0.037 ± 0.012 | 0.032 ± 0.001 | 0.941 |
+| World Model v0, GPU, random + 80% expert data (3 seeds) | 0.89 ± 0.06 | 0.035 ± 0.010 | 0.034 ± 0.003 | 0.936 |
 | World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds) | 0.86 ± 0.07 | 0.043 ± 0.016 | 0.042 ± 0.008 | 0.814 |
 | World Model v0, GPU, random data (3 seeds) | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
 
 ## Push-L mixed-family track (GPU, v0.1, 30 seeds)
 
-`--env-id ModoPushL-v0`. Policies: 5 Push-L Diffusion Policy checkpoints (20k to 100k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold`. One dynamics seed per model (Kaggle runs 17 and 21):
+`--env-id ModoPushL-v0`. Policies: 5 Push-L Diffusion Policy checkpoints (20k to 100k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold`. Three dynamics seeds per model, mean ± std (Kaggle runs 17, 21, 33 and 34):
 
 | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.952) |
 | --- | --- | --- | --- | --- |
 | Physics oracle (upper reference) | 0.94 | 0.013 | 0.029 | 0.907 |
-| World Model v0, GPU, random + 20% expert data | 0.98 | 0.001 | 0.039 | 0.805 |
-| World Model v0, GPU, random data | 0.96 | 0.005 | 0.029 | 0.861 |
+| World Model v0, GPU, random + 20% expert data | 0.97 ± 0.01 | 0.016 ± 0.021 | 0.041 ± 0.009 | 0.792 |
+| World Model v0, GPU, random data | 0.94 ± 0.03 | 0.036 ± 0.027 | 0.091 ± 0.046 | 0.727 |
 
-The oracle scores below the world models here because four of the five Diffusion Policy checkpoints are within about 0.05 coverage of each other, so a second physics run already reorders them; with one seed per model, treat the world-model rows as within noise of the oracle.
+The oracle scores below the world models here because four of the five Diffusion Policy checkpoints are within about 0.05 coverage of each other, so a second physics run already reorders them; treat the world-model Spearman values as within noise of the oracle. The random-data models' scoring gap varies a lot between seeds (0.03 to 0.14).
 
 New entries go on the GPU track, whose policy set is public.
 

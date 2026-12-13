@@ -1,0 +1,36 @@
+{
+ "source": "Kaggle run 25 (notebookef00ca9148), dataset metadata without per-episode rows",
+ "expert": {
+  "env_id": "ModoPushTPosts-v0",
+  "policy": "expert",
+  "max_steps": 300,
+  "image_shape": [
+   128,
+   128,
+   3
+  ],
+  "num_episodes": 600,
+  "size_mb": 1052.9,
+  "success_rate": 0.5717,
+  "mean_contact_fraction": 0.175,
+  "modo_sim_version": "0.5.0",
+  "mujoco_version": "4.1.0"
+ },
+ "random": {
+  "env_id": "ModoPushTPosts-v0",
+  "policy": "random",
+  "max_steps": 200,
+  "image_shape": [
+   128,
+   128,
+   3
+  ],
+  "num_episodes": 2500,
+  "size_mb": 3714.3,
+  "success_rate": 0.0,
+  "mean_contact_fraction": 0.2613,
+  "modo_sim_version": "0.5.0",
+  "mujoco_version": "4.1.0",
+  "note": "the metadata episodes list holds 791 rows for 2500 episodes"
+ }
+}
