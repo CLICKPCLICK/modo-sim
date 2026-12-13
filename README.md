@@ -521,6 +521,10 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 }
 ```
 
+## Contributing
+
+New contributors are welcome. Start with an issue labelled [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) and see [CONTRIBUTING.md](CONTRIBUTING.md) for set-up and pull-request steps.
+
 ## License and attribution
 
 Copyright 2026 Priyanshu Yadav. Licensed under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
