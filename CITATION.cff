@@ -13,6 +13,9 @@ identifiers:
     value: 10.5281/zenodo.24980992
     description: "Concept DOI: all versions of Modo"
   - type: doi
+    value: 10.5281/zenodo.25152666
+    description: "Modo v0.6.0"
+  - type: doi
     value: 10.5281/zenodo.25136369
     description: "Modo v0.5.0"
   - type: doi
