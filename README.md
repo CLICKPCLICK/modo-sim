@@ -208,19 +208,24 @@ The same test on a 10-policy mixed pool (5 Diffusion Policy checkpoints, the pla
 
 **Yes, at GPU scale it does.** Adding expert episodes roughly halves the under-rating of the clean planner (from about −0.13 to −0.07), cuts the scoring gap and MMRV by about 40%, and raises Spearman from 0.84 to 0.92, close to the oracle on this pool. The small CPU models did not show this (above), so the data-coverage effect appears once the model has the capacity to use the extra data. Together with the ensemble result below, this points to the same conclusion: the family bias comes from what the training data covers, not from which random seed was drawn, so the remedy is data and the check is ground truth. The two runs scored the same policies on different machines and their ground-truth coverages differ by up to 0.004; each model's gap is measured against its own run's ground truth. Files: `results/fidelity_datamix_*.json`, summary `results/datamix_family_bias_summary.json` (`benchmarks/compare_family_bias.py`).
 
-### How much expert data? (Kaggle runs 9 and 10)
+### How much expert data? (Kaggle runs 9, 10, 16 and 23)
 
-The same 10-policy pool and protocol, now with dynamics trained on 10%, 20% (a third seed) and 40% scripted-expert episodes. Mean ± std over dynamics seeds; 0% and the first two 20% seeds are the models above:
+The same 10-policy pool and protocol, now with dynamics trained on 10% to 80% scripted-expert episodes (2,500 episodes in total). Mean ± std over dynamics seeds; 0% and the first two 20% seeds are the models above:
 
 | Expert share in training | Seeds | Spearman | MMRV | Mean abs. gap | Clean planner, imagined (true 0.944) |
 | --- | --- | --- | --- | --- | --- |
 | 0% (random only) | 3 | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
-| 10% | 1 | 0.92 | 0.036 | 0.041 | 0.874 |
+| 10% | 3 | 0.91 ± 0.01 | 0.033 ± 0.004 | 0.047 ± 0.006 | 0.853 |
 | 20% | 3 | 0.92 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
-| 40% | 2 | 0.98 ± 0.00 | 0.011 ± 0.000 | 0.037 ± 0.004 | 0.926 |
+| 30% | 1 | 0.93 | 0.036 | 0.032 | 0.889 |
+| 40% | 3 | 0.96 ± 0.03 | 0.017 ± 0.008 | 0.035 ± 0.004 | 0.914 |
+| 60% | 2 | 0.92 ± 0.02 | 0.028 ± 0.002 | 0.031 ± 0.006 | 0.932 |
+| 80% | 2 | 0.89 ± 0.07 | 0.037 ± 0.012 | 0.032 ± 0.001 | 0.941 |
 | Physics oracle | – | 1.00 | 0.000 | 0.021 | 0.937 |
 
-**More expert data keeps helping the ranking.** Ten percent already gives most of the gain over random-only data; 40% brings Spearman to 0.98 and MMRV to 0.011, near the oracle, and shrinks the clean planner's under-rating from 0.13 to 0.02. The mean coverage gap stops improving after 20%: one 40% model over-rates `random` and `hold` (0.22 and 0.21 against 0.12 and 0.13 in physics), so a model that sees fewer random episodes becomes less accurate on random-looking behaviour. The 10% point has one seed and the 40% point two, so read the trend, not the third decimal. Files: `results/fidelity_dose_wm_*.json`, summary `results/expert_dose_response_summary.json`, per-family bias `results/dose_family_bias_summary.json`.
+**The ranking peaks around 40% expert data, then gets worse again.** Ten percent already gives most of the gain over random-only data. Two of the three 40% seeds reach Spearman 0.98 and MMRV 0.011; the third reaches 0.92 and 0.028. Past 40%, the clean planner's score keeps getting more accurate (0.941 at 80%, against 0.944 in physics), but the ranking does not: one 80% seed falls to Spearman 0.82. The bias flips sign along the way. With little expert data the world model under-rates every family; with 60% and 80% it over-rates the Diffusion Policy checkpoints by 0.04 to 0.05 coverage (`results/dose_family_bias_summary.json`), so their order against each other and against the planner breaks. More data of one kind fixes that kind's score and moves the error to the others. Seed-to-seed spread is as large as the differences between neighbouring rows, so read the shape of the curve, not single points. Files: `results/fidelity_dose_wm_*.json`, summary `results/expert_dose_response_summary.json`, per-family bias `results/dose_family_bias_summary.json`.
+
+**A larger dynamics network does as well with less expert data (Kaggle runs 15 and 18).** A world model with a 256-wide dynamics network (one seed each) scores Spearman 0.96 and MMRV 0.004 with 20% expert data, and 0.96 and 0.012 with 40%. The 20% large model comes close to the best small 40% models (0.98) and has the lowest MMRV of any learned model on this pool; with one seed per size this is a lead, not a result. Its family bias stays small (diffusion +0.016, planner +0.012). Files: `results/fidelity_capacity_wm_big_mix*_s0.json`.
 
 ### LeRobot's own Diffusion Policy on Modo (Kaggle run 3)
 
@@ -240,7 +245,11 @@ The CPU world model's frames blur after about 25 steps, so we trained a 5.1M-par
 | Round-trip probe error | 0.46 / 0.72 | 0.29 / 0.64 |
 | Inverse-action error | 0.04 / 0.53 | -0.03 / 0.49 |
 
-Ensemble disagreement is the useful signal, and it gets *better* on expert data the model never trained on, which is where the model is most wrong (true block error 3.2 cm at 50 steps vs 2.5 cm on random data). Round-trip error helps on familiar data but fades with horizon on unseen data. Inverse-action error says nothing at this scale. Run it on your own models:
+Ensemble disagreement is the useful signal, and it gets *better* on expert data the model never trained on, which is where the model is most wrong (true block error 3.2 cm at 50 steps vs 2.5 cm on random data). Round-trip error helps on familiar data but fades with horizon on unseen data. Inverse-action error says nothing at this scale.
+
+**At GPU scale (Kaggle run 19)** the same test on two three-seed ensembles of the GPU world models (10% and 40% expert data) gives the same order and stronger numbers. Ensemble disagreement reaches AUROC 0.86 and 0.90 on held-out random data and 0.89 and 0.90 on unseen expert data (Spearman 0.65 to 0.76). Round-trip error stays weaker (AUROC 0.68 to 0.79) and inverse-action error stays at chance (0.52 to 0.54). File: `results/hallucination_signals_gpu_ensembles.json`.
+
+Run it on your own models:
 
 ```bash
 python benchmarks/eval_hallucination.py --models wm_a.pt wm_b.pt wm_c.pt \
@@ -390,6 +399,8 @@ Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k ste
 The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. **Mixed families on Push-L.** Adding the scripted expert at eps = 0, 0.25 and 0.5 to the 9 policies above (12 policies, 20 seeds, random-data model seed 0) breaks the world model's ranking: Spearman 0.71 and MMRV 0.27, against 0.99 and 0.006 for the oracle. It scores the clean expert at 0.34 coverage against 0.95 in physics, while it under-rates the Diffusion Policies by about 0.1. The family-dependent bias seen at GPU scale on Push-T is much larger for this small CPU model on the L. Files: `results/fidelity_pushl_mixed_families_*.json`.
 
 Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+
+**Push-L at GPU scale (Kaggle runs 17, 21 and 22).** GPU world models (2,500 Push-L episodes, autoencoder from scratch, 30k dynamics steps) repair the broken mixed-family ranking. On a 10-policy pool (5 Push-L Diffusion Policy checkpoints from 20k to 100k steps, the planner at eps = 0, 0.25 and 0.5, `random`, `hold`; 30 start states), the random-data model scores Spearman 0.96 and MMRV 0.005, and the model with 20% expert data 0.98 and 0.001, against 0.94 and 0.013 for the physics oracle on the same pool. The oracle is not at 1.00 here; the likely reason is that four of the five Diffusion Policy checkpoints score within about 0.05 coverage of each other in physics, so a second physics run (0.66 to 0.80 for them) already reorders them. The clean planner is still under-rated: 0.86 (random data) and 0.80 (20% expert) against 0.95 in physics, compared with 0.34 for the small CPU model. Seed-1 models (run 22) reach T-block error 1.43 and 1.61 cm at 50 steps on held-out random episodes. One seed per model, so read this as a first result. Files: `results/fidelity_pushl_gpu_*.json`, `results/kaggle_run22_wm_eval.json`.
 
 ## Third task: ModoPushTPosts-v0
 

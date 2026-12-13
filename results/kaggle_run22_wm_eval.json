@@ -1,0 +1,31 @@
+{
+ "run": 22,
+ "notebook": "notebookc114896c67",
+ "note": "Push-L GPU world models, seed 1; held-out random episodes; t_block_pos_err_cm at horizons 1/5/10/25/50.",
+ "models": {
+  "wm_pushl_random_s1": {
+   "t_block_pos_err_cm": [
+    0.1919,
+    0.2012,
+    0.3194,
+    0.6651,
+    1.4273
+   ],
+   "probe_roundtrip_t_err_cm": 0.3003,
+   "action_shuffle_ratio_h10": 12.8903,
+   "minutes": 111.48
+  },
+  "wm_pushl_mix20_s1": {
+   "t_block_pos_err_cm": [
+    0.1295,
+    0.2239,
+    0.4056,
+    0.8171,
+    1.6091
+   ],
+   "probe_roundtrip_t_err_cm": 0.1961,
+   "action_shuffle_ratio_h10": 12.673,
+   "minutes": 99.98
+  }
+ }
+}

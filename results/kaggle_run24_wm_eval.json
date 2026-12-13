@@ -1,0 +1,55 @@
+{
+ "run": 24,
+ "notebook": "notebook05541c1d9f",
+ "note": "Push-T dose world models (third seeds); held-out random episodes; t_block_pos_err_cm at horizons 1/5/10/25/50.",
+ "models": {
+  "wm_mix60_s2": {
+   "t_block_pos_err_cm": [
+    0.1498,
+    0.2664,
+    0.444,
+    1.0583,
+    2.1559
+   ],
+   "probe_roundtrip_t_err_cm": 0.1856,
+   "action_shuffle_ratio_h10": 7.273,
+   "minutes": 37.5
+  },
+  "wm_mix30_s1": {
+   "t_block_pos_err_cm": [
+    0.1314,
+    0.24,
+    0.3463,
+    0.7593,
+    1.4752
+   ],
+   "probe_roundtrip_t_err_cm": 0.1593,
+   "action_shuffle_ratio_h10": 10.6108,
+   "minutes": 38.97
+  },
+  "wm_mix80_s2": {
+   "t_block_pos_err_cm": [
+    0.1545,
+    0.3405,
+    0.6056,
+    1.3438,
+    2.3583
+   ],
+   "probe_roundtrip_t_err_cm": 0.1771,
+   "action_shuffle_ratio_h10": 6.3713,
+   "minutes": 37.47
+  },
+  "wm_mix30_s2": {
+   "t_block_pos_err_cm": [
+    0.1328,
+    0.224,
+    0.3453,
+    0.7984,
+    1.7593
+   ],
+   "probe_roundtrip_t_err_cm": 0.1593,
+   "action_shuffle_ratio_h10": 10.8039,
+   "minutes": 39.14
+  }
+ }
+}

@@ -1,5 +1,5 @@
 {
-  "description": "Expert-data dose response at GPU scale: 10-policy mixed-family Fidelity pool (5 Diffusion Policy checkpoints, planner eps 0/0.25/0.5, random, hold), 30 start states, horizon 150. World-model dynamics trained on random interaction plus the given share of scripted-expert episodes. 0% and 20% seeds 0-1 from Kaggle runs 7/8; 10%, 20% seed 2 and 40% from runs 9/10.",
+  "description": "Expert-data dose response at GPU scale: 10-policy mixed-family Fidelity pool (5 Diffusion Policy checkpoints, planner eps 0/0.25/0.5, random, hold), 30 start states, horizon 150. World-model dynamics trained on random interaction plus the given share of scripted-expert episodes. 0% and 20% seeds 0-1 from Kaggle runs 7/8; 10% s0, 20% s2 and 40% s0-s1 from runs 9/10; 10% s1-s2, 30% s0 and 40% s2 from run 16; 60% and 80% seeds 0-1 from run 23.",
   "oracle": {
     "spearman": 1.0,
     "mmrv": 0.0,
@@ -25,7 +25,7 @@
       },
       "mmrv": {
         "mean": 0.05681600955794502,
-        "std": 0.012115285431835014,
+        "std": 0.012115285431835016,
         "values": [
           0.04027479091995219,
           0.06121863799283152,
@@ -34,7 +34,7 @@
       },
       "mean_abs_gap": {
         "mean": 0.052451214655515714,
-        "std": 0.0037218288697746407,
+        "std": 0.003721828869774641,
         "values": [
           0.056804062126642754,
           0.05283751493428912,
@@ -53,35 +53,45 @@
     },
     {
       "expert_share_pct": 10,
-      "n_seeds": 1,
+      "n_seeds": 3,
       "files": [
-        "fidelity_dose_wm_mix10_s0.json"
+        "fidelity_dose_wm_mix10_s0.json",
+        "fidelity_dose_wm_mix10_s1.json",
+        "fidelity_dose_wm_mix10_s2.json"
       ],
       "spearman": {
-        "mean": 0.9151515151515152,
-        "std": null,
+        "mean": 0.9070838383838384,
+        "std": 0.01144371898527116,
         "values": [
-          0.9151515151515152
+          0.9151515151515152,
+          0.8909,
+          0.9152
         ]
       },
       "mmrv": {
-        "mean": 0.035579450418160054,
-        "std": null,
+        "mean": 0.03335981680605335,
+        "std": 0.0036603806750114018,
         "values": [
-          0.035579450418160054
+          0.035579450418160054,
+          0.0282,
+          0.0363
         ]
       },
       "mean_abs_gap": {
-        "mean": 0.04125448028673837,
-        "std": null,
+        "mean": 0.04695149342891279,
+        "std": 0.005972267523399635,
         "values": [
-          0.04125448028673837
+          0.04125448028673837,
+          0.0444,
+          0.0552
         ]
       },
       "clean_planner_imagined": {
-        "mean": 0.874,
+        "mean": 0.8533333333333333,
         "values": [
-          0.874
+          0.874,
+          0.841,
+          0.845
         ],
         "true": 0.944
       }
@@ -95,7 +105,7 @@
         "fidelity_dose_wm_mix20_s2.json"
       ],
       "spearman": {
-        "mean": 0.9191919191919191,
+        "mean": 0.9191919191919192,
         "std": 0.005713994191406429,
         "values": [
           0.9272727272727272,
@@ -105,7 +115,7 @@
       },
       "mmrv": {
         "mean": 0.036204699322978894,
-        "std": 0.006775589963890331,
+        "std": 0.00677558996389033,
         "values": [
           0.036344086021505316,
           0.02783751493428922,
@@ -114,7 +124,7 @@
       },
       "mean_abs_gap": {
         "mean": 0.03393070489844685,
-        "std": 0.005111702118248435,
+        "std": 0.005111702118248434,
         "values": [
           0.03744922341696534,
           0.02670250896057355,
@@ -132,41 +142,161 @@
       }
     },
     {
-      "expert_share_pct": 40,
-      "n_seeds": 2,
+      "expert_share_pct": 30,
+      "n_seeds": 1,
       "files": [
-        "fidelity_dose_wm_mix40_s0.json",
-        "fidelity_dose_wm_mix40_s1.json"
+        "fidelity_dose_wm_mix30_s0.json"
       ],
       "spearman": {
-        "mean": 0.9757575757575757,
-        "std": 0.0,
+        "mean": 0.9273,
+        "std": null,
         "values": [
-          0.9757575757575757,
-          0.9757575757575757
+          0.9273
         ]
       },
       "mmrv": {
-        "mean": 0.011105137395459938,
-        "std": 0.0004002389486260551,
+        "mean": 0.036,
+        "std": null,
         "values": [
-          0.011505376344085994,
-          0.010704898446833883
+          0.036
         ]
       },
       "mean_abs_gap": {
-        "mean": 0.03699820788530467,
-        "std": 0.003796296296296329,
+        "mean": 0.0317,
+        "std": null,
         "values": [
-          0.03320191158900834,
-          0.040794504181601
+          0.0317
         ]
       },
       "clean_planner_imagined": {
-        "mean": 0.9255,
+        "mean": 0.889,
+        "values": [
+          0.889
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 40,
+      "n_seeds": 3,
+      "files": [
+        "fidelity_dose_wm_mix40_s0.json",
+        "fidelity_dose_wm_mix40_s1.json",
+        "fidelity_dose_wm_mix40_s2.json"
+      ],
+      "spearman": {
+        "mean": 0.9555717171717172,
+        "std": 0.02854711498026657,
+        "values": [
+          0.9757575757575757,
+          0.9757575757575757,
+          0.9152
+        ]
+      },
+      "mmrv": {
+        "mean": 0.016803424930306624,
+        "std": 0.00806521889371742,
+        "values": [
+          0.011505376344085994,
+          0.010704898446833883,
+          0.0282
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.035165471923536445,
+        "std": 0.004040513901799185,
+        "values": [
+          0.03320191158900834,
+          0.040794504181601,
+          0.0315
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.9136666666666667,
         "values": [
           0.926,
-          0.925
+          0.925,
+          0.89
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 60,
+      "n_seeds": 2,
+      "files": [
+        "fidelity_dose_wm_mix60_s0.json",
+        "fidelity_dose_wm_mix60_s1.json"
+      ],
+      "spearman": {
+        "mean": 0.9212,
+        "std": 0.018199999999999994,
+        "values": [
+          0.9394,
+          0.903
+        ]
+      },
+      "mmrv": {
+        "mean": 0.0284,
+        "std": 0.0016999999999999984,
+        "values": [
+          0.0267,
+          0.0301
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.030699999999999998,
+        "std": 0.0058,
+        "values": [
+          0.0249,
+          0.0365
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.9319999999999999,
+        "values": [
+          0.938,
+          0.926
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 80,
+      "n_seeds": 2,
+      "files": [
+        "fidelity_dose_wm_mix80_s0.json",
+        "fidelity_dose_wm_mix80_s1.json"
+      ],
+      "spearman": {
+        "mean": 0.88485,
+        "std": 0.06664999999999999,
+        "values": [
+          0.9515,
+          0.8182
+        ]
+      },
+      "mmrv": {
+        "mean": 0.03675,
+        "std": 0.011649999999999999,
+        "values": [
+          0.0251,
+          0.0484
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.03185,
+        "std": 0.0009500000000000012,
+        "values": [
+          0.0328,
+          0.0309
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.9410000000000001,
+        "values": [
+          0.936,
+          0.946
         ],
         "true": 0.944
       }

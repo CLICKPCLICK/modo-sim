@@ -1,0 +1,117 @@
+{
+ "source": "Kaggle run 21 (notebookfc76fdb823); values rounded to 4 decimals (replay errors to 0.1 cm)",
+ "summary": {
+  "env_id": "ModoPushL-v0",
+  "protocol": "matched",
+  "n_policies": 10,
+  "seeds": 30,
+  "horizon": 150,
+  "world_model": "wm_pushl_random_s0",
+  "spearman": 0.9636,
+  "pearson": 0.9889,
+  "mean_abs_gap": 0.0289,
+  "mmrv": 0.0051
+ },
+ "policies": [
+  {
+   "policy": "dp_pushl_step20000",
+   "gt_final_coverage": 0.676,
+   "wm_final_coverage": 0.7099,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.9,
+    6.6
+   ]
+  },
+  {
+   "policy": "dp_pushl_step40000",
+   "gt_final_coverage": 0.7625,
+   "wm_final_coverage": 0.7434,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2,
+    6
+   ]
+  },
+  {
+   "policy": "dp_pushl_step60000",
+   "gt_final_coverage": 0.813,
+   "wm_final_coverage": 0.8171,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.6,
+    5.5
+   ]
+  },
+  {
+   "policy": "dp_pushl_step80000",
+   "gt_final_coverage": 0.7854,
+   "wm_final_coverage": 0.7435,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2,
+    6.1
+   ]
+  },
+  {
+   "policy": "dp_pushl_step100000",
+   "gt_final_coverage": 0.7608,
+   "wm_final_coverage": 0.7979,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.9,
+    4.6
+   ]
+  },
+  {
+   "policy": "expert_eps0",
+   "gt_final_coverage": 0.9516,
+   "wm_final_coverage": 0.8612,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.6,
+    3.8
+   ]
+  },
+  {
+   "policy": "expert_eps0.25",
+   "gt_final_coverage": 0.6557,
+   "wm_final_coverage": 0.6995,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    2.1,
+    4.5
+   ]
+  },
+  {
+   "policy": "expert_eps0.5",
+   "gt_final_coverage": 0.4753,
+   "wm_final_coverage": 0.4872,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    1.1,
+    2.2
+   ]
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1648,
+   "wm_final_coverage": 0.1618,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    0.4,
+    0.8
+   ]
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1601,
+   "wm_final_coverage": 0.1566,
+   "replay_t_err_cm@10/50/100": [
+    0.2,
+    0.4,
+    0.7
+   ]
+  }
+ ]
+}

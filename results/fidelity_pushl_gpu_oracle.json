@@ -1,0 +1,67 @@
+{
+ "source": "Kaggle run 21 (notebookfc76fdb823); values rounded to 4 decimals (replay errors to 0.1 cm)",
+ "summary": {
+  "env_id": "ModoPushL-v0",
+  "protocol": "matched",
+  "n_policies": 10,
+  "seeds": 30,
+  "horizon": 150,
+  "world_model": "oracle_physics",
+  "spearman": 0.9394,
+  "pearson": 0.9909,
+  "mean_abs_gap": 0.0292,
+  "mmrv": 0.0134
+ },
+ "policies": [
+  {
+   "policy": "dp_pushl_step20000",
+   "gt_final_coverage": 0.676,
+   "wm_final_coverage": 0.6588
+  },
+  {
+   "policy": "dp_pushl_step40000",
+   "gt_final_coverage": 0.7625,
+   "wm_final_coverage": 0.6644
+  },
+  {
+   "policy": "dp_pushl_step60000",
+   "gt_final_coverage": 0.813,
+   "wm_final_coverage": 0.7845
+  },
+  {
+   "policy": "dp_pushl_step80000",
+   "gt_final_coverage": 0.7854,
+   "wm_final_coverage": 0.8036
+  },
+  {
+   "policy": "dp_pushl_step100000",
+   "gt_final_coverage": 0.7608,
+   "wm_final_coverage": 0.79
+  },
+  {
+   "policy": "expert_eps0",
+   "gt_final_coverage": 0.9516,
+   "wm_final_coverage": 0.9066
+  },
+  {
+   "policy": "expert_eps0.25",
+   "gt_final_coverage": 0.6557,
+   "wm_final_coverage": 0.643
+  },
+  {
+   "policy": "expert_eps0.5",
+   "gt_final_coverage": 0.4753,
+   "wm_final_coverage": 0.4326
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1648,
+   "wm_final_coverage": 0.1646
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1601,
+   "wm_final_coverage": 0.1601
+  }
+ ]
+}
