@@ -19,3 +19,7 @@ runs/
 # Generated datasets
 data/
 runs/
+
+# Coverage outputs
+.coverage
+coverage.xml
