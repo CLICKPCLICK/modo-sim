@@ -18,6 +18,8 @@ World models for the third Modo task, `ModoPushTPosts-v0`: Push-T with four fixe
 | --- | --- | --- |
 | `posts_random_s0` | random interaction only | 0 |
 | `posts_mix20_s0` | 2,000 random + 500 scripted-expert episodes | 0 |
+| `posts_random_s1` | random interaction only | 1 |
+| `posts_mix20_s1` | 2,000 random + 500 scripted-expert episodes | 1 |
 
 Each folder contains `wm.pt` (world model), `wm_ae.pt` (autoencoder only), `wm_eval.json` (held-out multi-step errors) and `train.log`.
 
@@ -36,7 +38,7 @@ Score it with the Modo Fidelity Benchmark:
 python benchmarks/fidelity.py --env-id ModoPushTPosts-v0 --world-model posts_random_s0/wm.pt --expert-eps 0 0.25 0.5
 ```
 
-Trained in Kaggle run 26b (`notebooks/kaggle_run26b_posts_gpu_world_models_upload.ipynb`). Code, results and the benchmark: https://github.com/CLICKPCLICK/modo-sim
+Seed 0 was trained in Kaggle run 26b (`notebooks/kaggle_run26b_posts_gpu_world_models_upload.ipynb`), seed 1 in Kaggle run 27 (`notebooks/kaggle_run27_posts_policy_and_seed1_gpu.ipynb`). Code, results and the benchmark: https://github.com/CLICKPCLICK/modo-sim
 
 ## Citation
 
