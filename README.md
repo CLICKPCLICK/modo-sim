@@ -1,8 +1,10 @@
 # Modo (`modo-sim`)
 
-[![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)
+[![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-world%20model%20vs%20physics-yellow)](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)
 
 **Modo** is an open-source hybrid neuro-physical simulator for reinforcement learning and embodied-AI research. You bring the model; Modo provides the world through a standard Gymnasium API.
+
+**Try it in the browser:** the [demo Space](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) runs the same policy in real MuJoCo and inside Modo World Model v0, side by side, for four policies and six start seeds (source and the interactive version: [`demo_space/`](demo_space/)).
 
 Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)).
 
