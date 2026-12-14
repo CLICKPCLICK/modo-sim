@@ -143,7 +143,27 @@ Two caveats. First, the actions in the imagined demos come from the scripted exp
 
 ## Fidelity Benchmark (Phase 3)
 
-`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps. With the 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, 20 seeds each. **The tables in this paragraph use the v0 protocol, which v0.1 below corrects:**
+`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps.
+
+### How to read Spearman and MMRV
+
+**Spearman** compares the two rankings. Higher is better, and **1.0** means the world model puts every policy in the same order as MuJoCo.
+
+**MMRV** (mean maximum rank violation, as in SIMPLER) measures how much the mistakes matter. For each pair the model gets backwards, look at the gap in MuJoCo coverage. Take the largest such gap for each policy (zero if none), then average over all policies. Lower is better, and **0** means no pairs are out of order.
+
+This example uses **made-up coverage scores** for three policies.
+
+| Policy | MuJoCo | World model |
+| --- | ---: | ---: |
+| A | 0.90 | 0.90 |
+| B | 0.80 | 0.78 |
+| C | 0.79 | 0.81 |
+
+The model swaps B and C, so **Spearman drops to 0.5**. But B and C are only 0.01 apart in MuJoCo. Each contributes 0.01 and A contributes zero, so **MMRV stays small** at (0 + 0.01 + 0.01) / 3 ≈ **0.0067**.
+
+### Benchmark v0
+
+We evaluated 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, with 20 seeds each. **The tables in this section use the v0 protocol, which v0.1 below corrects.**
 
 | Metric | World Model v0 (CPU) |
 | --- | --- |
