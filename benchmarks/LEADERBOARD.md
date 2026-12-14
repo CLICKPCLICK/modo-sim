@@ -40,12 +40,12 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 
 ## Mixed-family track (GPU, v0.1, 30 seeds)
 
-Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold` (10 policies, two families). Run with `--policies ... --expert-eps 0 0.25 0.5 --seeds 30`. Mean ± std over dynamics seeds (Kaggle runs 7 to 10, 15, 16, 18, 23 and 30):
+Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold` (10 policies, two families). Run with `--policies ... --expert-eps 0 0.25 0.5 --seeds 30`. Mean ± std over dynamics seeds (Kaggle runs 7 to 10, 15, 16, 18, 23, 30, 32 and 35):
 
 | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.944) |
 | --- | --- | --- | --- | --- |
 | Physics oracle (upper reference) | 1.00 | 0.000 | 0.021 | 0.937 |
-| World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (1 seed) | 0.96 | 0.004 | 0.024 | 0.934 |
+| World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (3 seeds) | 0.98 ± 0.01 | 0.010 ± 0.005 | 0.025 ± 0.002 | 0.925 |
 | World Model v0, GPU, large dynamics (256 wide), random + 40% expert data (1 seed) | 0.96 | 0.012 | 0.029 | 0.933 |
 | World Model v0, GPU, random + 40% expert data (3 seeds) | 0.96 ± 0.03 | 0.017 ± 0.008 | 0.035 ± 0.004 | 0.914 |
 | World Model v0, GPU, random + 30% expert data (3 seeds) | 0.95 ± 0.03 | 0.020 ± 0.011 | 0.028 ± 0.005 | 0.899 |

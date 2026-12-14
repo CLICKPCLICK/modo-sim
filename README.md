@@ -25,7 +25,7 @@ Modo ships three tasks: **ModoPushT-v0**, push a T-shaped block onto a target po
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.06 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
 | Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
-| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.96, MMRV 0.004 against MuJoCo (large dynamics network, 20% expert data, one seed); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-and-23)) |
+| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-and-23)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
@@ -244,7 +244,7 @@ The same 10-policy pool and protocol, now with dynamics trained on 10% to 80% sc
 
 **The ranking peaks at 30% to 40% expert data, then gets worse again.** Ten percent already gives most of the gain over random-only data. Two of the three 40% seeds reach Spearman 0.98 and MMRV 0.011; the third reaches 0.92 and 0.028. The 30% row (Spearman 0.95, MMRV 0.020) is now within noise of 40%. Past 40%, the clean planner's score keeps getting more accurate (0.937 at 60% and 0.936 at 80%, against 0.944 in physics), but the ranking does not: one 80% seed falls to Spearman 0.82, and the mean at 80% (0.89) is back near the 10% row. The bias flips sign along the way. With little expert data the world model under-rates every family; with 60% and 80% it over-rates the Diffusion Policy checkpoints by about 0.04 to 0.06 coverage (`results/dose_family_bias_summary.json`), so their order against each other and against the planner breaks. More data of one kind fixes that kind's score and moves the error to the others. Seed-to-seed spread is as large as the differences between neighbouring rows, so read the shape of the curve, not single points. Files: `results/fidelity_dose_wm_*.json`, summary `results/expert_dose_response_summary.json`, per-family bias `results/dose_family_bias_summary.json`.
 
-**A larger dynamics network does as well with less expert data (Kaggle runs 15 and 18).** A world model with a 256-wide dynamics network (one seed each) scores Spearman 0.96 and MMRV 0.004 with 20% expert data, and 0.96 and 0.012 with 40%. The 20% large model comes close to the best small 40% models (0.98) and has the lowest MMRV of any learned model on this pool; with one seed per size this is a lead, not a result. Its family bias stays small (diffusion +0.016, planner +0.012). Capacity alone does not do this (Kaggle run 30): the same large network trained on random interaction only scores Spearman 0.79 and 0.93 (MMRV 0.059 and 0.028) for two seeds, in the range of the small random-only models, and under-rates the clean planner (0.81 and 0.82 against 0.94). The larger network helps when it also sees expert data. Files: `results/fidelity_capacity_wm_big_*.json`.
+**A larger dynamics network does as well with less expert data (Kaggle runs 15 and 18).** A world model with a 256-wide dynamics network scores Spearman 0.98 ± 0.01 and MMRV 0.010 ± 0.005 with 20% expert data over three training seeds (0.96, 0.99 and 0.98; MMRV 0.004, 0.014 and 0.011; Kaggle runs 15, 32 and 35), and 0.96 and 0.012 with 40% (one seed). With 20% expert data the large model matches the best small models trained on 40% (Spearman 0.98 on two of three seeds), so the lead from the first seed holds. Its family bias stays small: it over-rates the Diffusion Policy checkpoints by 0.027 ± 0.010 coverage and the scripted planner family by 0.007 ± 0.005, and scores the clean planner at 0.925 ± 0.009 against 0.944 in physics. Capacity alone does not do this (Kaggle run 30): the same large network trained on random interaction only scores Spearman 0.79 and 0.93 (MMRV 0.059 and 0.028) for two seeds, in the range of the small random-only models, and under-rates the clean planner (0.81 and 0.82 against 0.94). The larger network helps when it also sees expert data. Files: `results/fidelity_capacity_wm_big_*.json`.
 
 ### LeRobot's own Diffusion Policy on Modo (Kaggle run 3)
 
@@ -436,6 +436,8 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 **Posts datasets (Kaggle run 25).** 600 expert episodes (300 steps max, 128×128 images, 1.05 GB) with success rate 0.57 and mean contact fraction 0.175, and 2,500 random episodes (200 steps max, 3.7 GB, no successes, mean contact fraction 0.26). These are the training data for posts-task world models. File: `results/posts_datasets_kaggle_run25.json`.
 
+**First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. Two world models with the Push-L GPU recipe (training seed 1, about 106 minutes each on a T4) predict the T-block with 0.49 cm (random data only) and 0.47 cm (20% expert episodes) error after 10 steps, and 2.6 cm and 2.0 cm after 50 steps. Their Fidelity Benchmark on this task is next. File: `results/posts_policy_and_world_models_seed1_kaggle_run27.json`.
+
 ## Architecture
 
 ```text
@@ -490,6 +492,7 @@ modo-sim/
 **Unreleased**
 - Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).
 - Three seeds for every expert-data share from 10% to 80%, three seeds for the Push-L GPU models, Posts datasets (Kaggle runs 25, 29, 33, 34).
+- Posts task: Diffusion Policy (42% success) and two seed-1 world models (Kaggle run 27); large world model with 20% expert data now over three seeds, Spearman 0.98 ± 0.01 (Kaggle runs 32 and 35).
 - `CONTRIBUTING.md` and good-first-issue tasks.
 
 **0.6.0** (13 December 2026)
