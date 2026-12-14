@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modo: world model vs physics</title>
+<meta name="description" content="The same robot policy pushing a T-block in real MuJoCo physics and inside a learned world model, side by side.">
+<style>
+  :root {
+    --ink: #1b1d21; --ink-2: #5a606b; --line: #e3e5e9; --bg: #ffffff; --panel: #f6f7f9;
+    --real: #2a6fdb; --imag: #e8743b; --accent: #1b1d21;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 40px 0 10px; }
+  p { margin: 0 0 12px; color: var(--ink-2); max-width: 70ch; }
+  p strong { color: var(--ink); }
+  a { color: var(--real); }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 26px 0 16px; }
+  .group label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; cursor: pointer; color: var(--ink); }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chips button:focus-visible { outline: 2px solid var(--real); outline-offset: 2px; }
+  video { width: 100%; max-width: 780px; display: block; border-radius: 8px; background: var(--panel); aspect-ratio: 518 / 256; }
+  .result { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; margin-top: 18px; align-items: start; }
+  @media (max-width: 760px) { .result { grid-template-columns: 1fr; } }
+  .stat { border-top: 1px solid var(--line); padding: 10px 0; }
+  .stat .k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+  .stat .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .1s; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; max-width: 720px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  .note { font-size: 14px; }
+  footer { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+  code { font-size: 14px; background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Does a world model see what physics sees?</h1>
+  <p>A robot policy pushes the blue T-block onto the green target for 3 seconds, <strong>once in real MuJoCo physics</strong> (left) and <strong>once inside Modo World Model v0</strong> (right). Inside the world model, every observation the policy gets is the model's own prediction. Both runs start from the same two real frames.</p>
+  <p>Where the right side drifts from the left, the world model is wrong. Pick a policy and a start seed.</p>
+
+  <div class="controls">
+    <div class="group"><label id="pl">Policy</label><div class="chips" id="policies" role="group" aria-labelledby="pl"></div></div>
+    <div class="group"><label id="sl">Start seed</label><div class="chips" id="seeds" role="group" aria-labelledby="sl"></div></div>
+  </div>
+
+  <video id="video" controls autoplay muted loop playsinline></video>
+
+  <div class="result">
+    <div class="chart" id="chart" aria-label="Target coverage over time, real versus world model"></div>
+    <div>
+      <div class="stat"><div class="k"><span class="swatch" style="background:var(--real)"></span>Real MuJoCo, final coverage</div><div class="v" id="vReal">–</div></div>
+      <div class="stat"><div class="k"><span class="swatch" style="background:var(--imag)"></span>World model, final coverage</div><div class="v" id="vImag">–</div></div>
+      <div class="stat"><div class="k">Gap</div><div class="v" id="vGap">–</div></div>
+    </div>
+  </div>
+
+  <h2>Does the world model still rank the policies correctly?</h2>
+  <p>A world model can be wrong on single runs and still be useful, if it gets the <strong>order</strong> of policies right. Mean final coverage over the seeds on this page:</p>
+  <table id="rank"><thead><tr><th>Policy</th><th class="num">Real</th><th class="num">World model</th><th class="num">Rank (real)</th><th class="num">Rank (world model)</th></tr></thead><tbody></tbody></table>
+  <p class="note" id="rankNote"></p>
+  <p class="note">This page shows only a few seeds. The <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md">Modo Fidelity Benchmark</a> uses 50 seeds and 10 close Diffusion Policy checkpoints, and scores a world model by Spearman rank correlation and MMRV.</p>
+
+  <footer>
+    Code: <a href="https://github.com/CLICKPCLICK/modo-sim">github.com/CLICKPCLICK/modo-sim</a> (<code>pip install modo-sim</code>) ·
+    Policies and world model: <a href="https://huggingface.co/clickpclick/modo-fidelity-kit">clickpclick/modo-fidelity-kit</a> ·
+    Runs pre-computed with <a href="https://github.com/CLICKPCLICK/modo-sim/tree/main/demo_space">demo_space/</a>; run any seed yourself with <code>python demo_space/app.py</code>.
+  </footer>
+</main>
+
+<script>
+const BASE = "https://cdn.jsdelivr.net/gh/CLICKPCLICK/modo-sim@main/docs/demo/";
+const LABELS = { expert: "Scripted expert", dp100k: "Diffusion Policy, trained", dp10k: "Diffusion Policy, early", random: "Random motion" };
+let data, state = { policy: "dp100k", seed: null };
+const pct = x => Math.round(x * 100) + "%";
+
+function chips(el, items, current, onPick) {
+  el.innerHTML = "";
+  for (const [value, text] of items) {
+    const b = document.createElement("button");
+    b.textContent = text; b.setAttribute("aria-pressed", String(value === current));
+    b.onclick = () => onPick(value);
+    el.appendChild(b);
+  }
+}
+
+function chart(run) {
+  const W = 640, H = 260, m = { l: 44, r: 14, t: 14, b: 34 };
+  const n = run.real.length, dt = data.dt;
+  const x = i => m.l + (i / (n - 1)) * (W - m.l - m.r);
+  const y = v => m.t + (1 - v / 1.05) * (H - m.t - m.b);
+  const path = arr => arr.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("");
+  let g = "";
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f3"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#5a606b">${pct(v)}</text>`;
+  const secs = (n - 1) * dt;
+  for (let s = 0; s <= secs + 1e-6; s += 0.5) g += `<text x="${x(s / dt)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#5a606b">${s.toFixed(1)}s</text>`;
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0.95)}" y2="${y(0.95)}" stroke="#9aa0aa" stroke-dasharray="2 4"/><text x="${m.l + 4}" y="${y(0.95) - 5}" font-size="11" fill="#5a606b">success (95%)</text>`;
+  const lr = run.real[n - 1], li = run.imag[n - 1];
+  const apart = Math.abs(y(lr) - y(li)) > 14;
+  g += `<path d="${path(run.real)}" fill="none" stroke="var(--real)" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<path d="${path(run.imag)}" fill="none" stroke="var(--imag)" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="#9aa0aa" opacity="0"/>`;
+  g += `<circle id="dr" r="4" fill="var(--real)" stroke="#fff" stroke-width="2" opacity="0"/><circle id="di" r="4" fill="var(--imag)" stroke="#fff" stroke-width="2" opacity="0"/>`;
+  const el = document.getElementById("chart");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/></svg>
+    <div style="font-size:13px;color:#5a606b;margin-top:4px"><span class="swatch" style="background:var(--real)"></span>Real MuJoCo &nbsp; <span class="swatch" style="background:var(--imag)"></span>World model${apart ? "" : ""}</div><div class="tip" id="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector("#tip");
+  const show = e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((sx - m.l) / (W - m.l - m.r) * (n - 1))));
+    for (const [id, arr] of [["dr", run.real], ["di", run.imag]]) { const c = svg.querySelector("#" + id); c.setAttribute("cx", x(i)); c.setAttribute("cy", y(arr[i])); c.setAttribute("opacity", 1); }
+    const xh = svg.querySelector("#xh"); xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("opacity", 1);
+    tip.innerHTML = `${(i * dt).toFixed(2)}s · real ${pct(run.real[i])} · world model ${pct(run.imag[i])}`;
+    tip.style.opacity = 1;
+    const px = x(i) * r.width / W; tip.style.left = Math.min(Math.max(px - 90, 0), r.width - 230) + "px"; tip.style.top = "-6px";
+  };
+  svg.addEventListener("pointermove", show);
+  svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; svg.querySelectorAll("#dr,#di,#xh").forEach(c => c.setAttribute("opacity", 0)); });
+}
+
+function render() {
+  const run = data.runs.find(r => r.policy === state.policy && r.seed === state.seed);
+  chips(document.getElementById("policies"), Object.keys(data.policies).map(k => [k, LABELS[k] || k]), state.policy, v => { state.policy = v; render(); });
+  chips(document.getElementById("seeds"), data.seeds.map(s => [s, String(s)]), state.seed, v => { state.seed = v; render(); });
+  const v = document.getElementById("video");
+  v.src = BASE + `videos/${run.policy}_s${run.seed}.mp4`;
+  run.imag = run.imagined;
+  chart(run);
+  const fr = run.real.at(-1), fi = run.imag.at(-1);
+  document.getElementById("vReal").innerHTML = pct(fr) + (Math.max(...run.real) >= 0.95 ? " <small>reached success</small>" : "");
+  document.getElementById("vImag").innerHTML = pct(fi) + (Math.max(...run.imag) >= 0.95 ? " <small>reached success</small>" : "");
+  document.getElementById("vGap").innerHTML = Math.round(Math.abs(fr - fi) * 100) + " <small>points</small>";
+}
+
+function ranking() {
+  const rows = Object.keys(data.policies).map(k => {
+    const rs = data.runs.filter(r => r.policy === k);
+    const mean = f => rs.reduce((s, r) => s + f(r), 0) / rs.length;
+    return { k, real: mean(r => r.real.at(-1)), imag: mean(r => r.imagined.at(-1)) };
+  });
+  const rank = key => { const s = [...rows].sort((a, b) => b[key] - a[key]); return k => s.findIndex(r => r.k === k) + 1; };
+  const rr = rank("real"), ri = rank("imag");
+  rows.sort((a, b) => b.real - a.real);
+  document.querySelector("#rank tbody").innerHTML = rows.map(r =>
+    `<tr><td>${LABELS[r.k]}</td><td class="num">${pct(r.real)}</td><td class="num">${pct(r.imag)}</td><td class="num">${rr(r.k)}</td><td class="num">${ri(r.k)}</td></tr>`).join("");
+  const same = rows.every(r => rr(r.k) === ri(r.k));
+  document.getElementById("rankNote").textContent = same
+    ? `On these ${data.seeds.length} seeds the world model puts the four policies in the same order as physics, even though its coverage numbers are off.`
+    : `On these ${data.seeds.length} seeds the world model's order differs from physics for some policies.`;
+}
+
+fetch(BASE + "runs.json").then(r => r.json()).then(d => {
+  data = d; data.seeds = [...new Set(d.runs.map(r => r.seed))];
+  state.seed = data.seeds[1] ?? data.seeds[0];
+  render(); ranking();
+}).catch(() => { document.querySelector("main").insertAdjacentHTML("beforeend", "<p>Could not load the runs. Please reload the page.</p>"); });
+</script>
+</body>
+</html>
