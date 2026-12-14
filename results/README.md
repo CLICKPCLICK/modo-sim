@@ -136,6 +136,12 @@ Explained in: Baselines.
 
 - [`diffusion_policy_cpu_eval.json`](diffusion_policy_cpu_eval.json)
 
+## Real Push-T dynamics check
+
+Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera.
+
+- [`real_pusht_dynamics.json`](real_pusht_dynamics.json)
+
 ## Real-to-sim and 3D Gaussian splatting (early)
 
 Explained in: Roadmap.

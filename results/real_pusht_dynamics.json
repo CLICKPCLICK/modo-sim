@@ -1,0 +1,303 @@
+{
+ "description": "Real Push-T (Diffusion Policy, Columbia; LeRobot copy lerobot/columbia_cairlab_pusht_real, 136 episodes, 10 Hz) vs Modo physics and World Model v0. The real T pose is tracked from the fixed camera; the recorded pusher path is replayed. Errors are final T position (cm) and yaw (deg) after 1 s (10 frames) or 3 s (30 frames). Segments start and end on well-tracked frames; \"moving\" = the real T moved more than 1 cm or 5 deg. 30% of episodes are held out (test). Code: scripts/real2sim/dynamics.",
+ "calibration": {
+  "pusher_tip_homography_median_px": 0.89,
+  "focal_px": 289.3,
+  "camera_centre_robot_frame_m": [
+   1.097,
+   -0.08,
+   0.676
+  ],
+  "real_T_scale_vs_modo": 0.882,
+  "real_T_height_m": 0.0302,
+  "T_fit_iou_clean_frames": 0.9767,
+  "rod_diameter_m": 0.0255
+ },
+ "tracking": {
+  "frames_tracked": 27804,
+  "iou_median": 0.9924,
+  "iou_p10": 0.9852,
+  "static_jitter_p95_mm": 1.23,
+  "static_jitter_p95_deg": 0.66
+ },
+ "fitted_physics": {
+  "params_modo_units": {
+   "fl_xy": 0.003059021054664476,
+   "damp_xy": 6.194436156260312,
+   "fl_yaw": 0.0002756180776527142,
+   "damp_yaw": 0.04259440899261813,
+   "mu": 0.2034884676538861,
+   "mu_p": 0.2034884676538861,
+   "radius": 0.014482036868013816
+  },
+  "objective_train": 0.3101,
+  "objective_default": 0.9216,
+  "turning_to_sliding_damping_ratio_m2": 0.00688,
+  "note": "A second fit from the same start reached different absolute values with the same ratio (0.0066); with a position-controlled pusher only the ratio of turning to sliding resistance is identified."
+ },
+ "step_a_physics": {
+  "H10_test_moving": {
+   "n": 379,
+   "still": {
+    "pos_cm_median": 4.24,
+    "pos_cm_mean": 5.54,
+    "yaw_deg_median": 9.12,
+    "yaw_deg_mean": 15.56
+   },
+   "modo_default": {
+    "pos_cm_median": 1.11,
+    "pos_cm_mean": 1.93,
+    "yaw_deg_median": 7.44,
+    "yaw_deg_mean": 12.26
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 1.2,
+    "pos_cm_mean": 2.0,
+    "yaw_deg_median": 5.55,
+    "yaw_deg_mean": 10.67
+   },
+   "fitted": {
+    "pos_cm_median": 0.45,
+    "pos_cm_mean": 0.59,
+    "yaw_deg_median": 2.05,
+    "yaw_deg_mean": 3.05
+   }
+  },
+  "H10_test_all": {
+   "n": 1226,
+   "still": {
+    "pos_cm_median": 0.22,
+    "pos_cm_mean": 1.84,
+    "yaw_deg_median": 0.82,
+    "yaw_deg_mean": 5.3
+   },
+   "modo_default": {
+    "pos_cm_median": 0.23,
+    "pos_cm_mean": 0.73,
+    "yaw_deg_median": 0.97,
+    "yaw_deg_mean": 4.56
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 0.19,
+    "pos_cm_mean": 0.72,
+    "yaw_deg_median": 0.71,
+    "yaw_deg_mean": 3.73
+   },
+   "fitted": {
+    "pos_cm_median": 0.16,
+    "pos_cm_mean": 0.27,
+    "yaw_deg_median": 0.59,
+    "yaw_deg_mean": 1.33
+   }
+  },
+  "H10_train_moving": {
+   "n": 988,
+   "still": {
+    "pos_cm_median": 3.98,
+    "pos_cm_mean": 5.52,
+    "yaw_deg_median": 9.05,
+    "yaw_deg_mean": 16.51
+   },
+   "modo_default": {
+    "pos_cm_median": 1.1,
+    "pos_cm_mean": 1.82,
+    "yaw_deg_median": 7.44,
+    "yaw_deg_mean": 11.66
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 1.2,
+    "pos_cm_mean": 1.93,
+    "yaw_deg_median": 5.68,
+    "yaw_deg_mean": 10.31
+   },
+   "fitted": {
+    "pos_cm_median": 0.47,
+    "pos_cm_mean": 0.62,
+    "yaw_deg_median": 1.95,
+    "yaw_deg_mean": 3.32
+   }
+  },
+  "H30_test_moving": {
+   "n": 642,
+   "still": {
+    "pos_cm_median": 4.93,
+    "pos_cm_mean": 7.75,
+    "yaw_deg_median": 8.54,
+    "yaw_deg_mean": 21.39
+   },
+   "modo_default": {
+    "pos_cm_median": 1.33,
+    "pos_cm_mean": 3.64,
+    "yaw_deg_median": 7.63,
+    "yaw_deg_mean": 18.91
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 1.39,
+    "pos_cm_mean": 3.67,
+    "yaw_deg_median": 6.36,
+    "yaw_deg_mean": 17.33
+   },
+   "fitted": {
+    "pos_cm_median": 0.53,
+    "pos_cm_mean": 1.08,
+    "yaw_deg_median": 2.06,
+    "yaw_deg_mean": 5.27
+   }
+  },
+  "H30_test_all": {
+   "n": 1077,
+   "still": {
+    "pos_cm_median": 1.44,
+    "pos_cm_mean": 4.78,
+    "yaw_deg_median": 2.59,
+    "yaw_deg_mean": 13.24
+   },
+   "modo_default": {
+    "pos_cm_median": 0.72,
+    "pos_cm_mean": 2.32,
+    "yaw_deg_median": 3.76,
+    "yaw_deg_mean": 12.05
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 0.59,
+    "pos_cm_mean": 2.29,
+    "yaw_deg_median": 2.09,
+    "yaw_deg_mean": 10.72
+   },
+   "fitted": {
+    "pos_cm_median": 0.34,
+    "pos_cm_mean": 0.73,
+    "yaw_deg_median": 1.18,
+    "yaw_deg_mean": 3.45
+   }
+  },
+  "H30_train_moving": {
+   "n": 1635,
+   "still": {
+    "pos_cm_median": 4.9,
+    "pos_cm_mean": 7.82,
+    "yaw_deg_median": 8.46,
+    "yaw_deg_mean": 22.89
+   },
+   "modo_default": {
+    "pos_cm_median": 1.54,
+    "pos_cm_mean": 3.68,
+    "yaw_deg_median": 9.19,
+    "yaw_deg_mean": 19.84
+   },
+   "modo_default_real_rod": {
+    "pos_cm_median": 1.53,
+    "pos_cm_mean": 3.59,
+    "yaw_deg_median": 6.94,
+    "yaw_deg_mean": 17.86
+   },
+   "fitted": {
+    "pos_cm_median": 0.57,
+    "pos_cm_mean": 1.19,
+    "yaw_deg_median": 2.13,
+    "yaw_deg_mean": 6.0
+   }
+  }
+ },
+ "step_b_world_model_test_moving": {
+  "1s": {
+   "H_frames_10Hz": 10,
+   "n_segments": 379,
+   "still": {
+    "pos_cm_median": 4.24,
+    "pos_cm_mean": 5.54,
+    "yaw_deg_median": 9.12,
+    "yaw_deg_mean": 15.56
+   },
+   "mujoco_default_r2.2": {
+    "pos_cm_median": 1.11,
+    "pos_cm_mean": 1.93,
+    "yaw_deg_median": 7.44,
+    "yaw_deg_mean": 12.26
+   },
+   "mujoco_fitted": {
+    "pos_cm_median": 0.45,
+    "pos_cm_mean": 0.59,
+    "yaw_deg_median": 2.05,
+    "yaw_deg_mean": 3.05
+   },
+   "wm_kit": {
+    "pos_cm_median": 2.95,
+    "pos_cm_mean": 3.88,
+    "yaw_deg_median": 5.46,
+    "yaw_deg_mean": 8.3
+   }
+  },
+  "3s": {
+   "H_frames_10Hz": 30,
+   "n_segments": 581,
+   "still": {
+    "pos_cm_median": 4.65,
+    "pos_cm_mean": 7.12,
+    "yaw_deg_median": 7.63,
+    "yaw_deg_mean": 18.72
+   },
+   "mujoco_default_r2.2": {
+    "pos_cm_median": 1.3,
+    "pos_cm_mean": 3.13,
+    "yaw_deg_median": 7.32,
+    "yaw_deg_mean": 17.43
+   },
+   "mujoco_fitted": {
+    "pos_cm_median": 0.53,
+    "pos_cm_mean": 0.95,
+    "yaw_deg_median": 2.03,
+    "yaw_deg_mean": 4.94
+   },
+   "wm_kit": {
+    "pos_cm_median": 4.4,
+    "pos_cm_mean": 6.14,
+    "yaw_deg_median": 9.65,
+    "yaw_deg_mean": 14.75
+   }
+  }
+ },
+ "step_b_other_world_models_local_checkpoints": {
+  "note": "Earlier run with the first fitted physics; these three checkpoints are not public.",
+  "1s": {
+   "wm_mix_s1": {
+    "pos_cm_median": 2.5,
+    "pos_cm_mean": 3.65,
+    "yaw_deg_median": 4.25,
+    "yaw_deg_mean": 8.13
+   },
+   "wm_mix_s2": {
+    "pos_cm_median": 2.53,
+    "pos_cm_mean": 3.72,
+    "yaw_deg_median": 7.52,
+    "yaw_deg_mean": 10.49
+   },
+   "wm_rand_s2": {
+    "pos_cm_median": 2.57,
+    "pos_cm_mean": 3.64,
+    "yaw_deg_median": 6.09,
+    "yaw_deg_mean": 9.44
+   }
+  },
+  "3s": {
+   "wm_mix_s1": {
+    "pos_cm_median": 3.73,
+    "pos_cm_mean": 5.81,
+    "yaw_deg_median": 11.4,
+    "yaw_deg_mean": 16.63
+   },
+   "wm_mix_s2": {
+    "pos_cm_median": 4.08,
+    "pos_cm_mean": 5.92,
+    "yaw_deg_median": 11.03,
+    "yaw_deg_mean": 17.22
+   },
+   "wm_rand_s2": {
+    "pos_cm_median": 3.69,
+    "pos_cm_mean": 5.33,
+    "yaw_deg_median": 12.54,
+    "yaw_deg_mean": 15.74
+   }
+  }
+ }
+}
