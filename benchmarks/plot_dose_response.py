@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Plot world-model fidelity against the share of expert episodes in training.
+
+    python -m pip install matplotlib
+    python benchmarks/plot_dose_response.py
+    python benchmarks/plot_dose_response.py --metric mmrv --out mmrv.png
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from matplotlib.figure import Figure
+
+LABELS = {
+    "spearman": "Spearman rank correlation",
+    "mmrv": "MMRV",
+    "mean_abs_gap": "Mean absolute coverage gap",
+}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--metric", choices=LABELS, default="spearman")
+    parser.add_argument("--results", type=Path, default=Path("results"), help="directory with the summary JSON")
+    parser.add_argument("--out", type=Path, help="PNG path (default: paper/figures/dose_response_<metric>.png)")
+    args = parser.parse_args()
+
+    metric = args.metric
+    data = json.loads((args.results / "expert_dose_response_summary.json").read_text())
+    rows = sorted(data["rows"], key=lambda row: row["expert_share_pct"])
+    shares = [row["expert_share_pct"] for row in rows]
+    mean = np.array([row[metric]["mean"] for row in rows])
+    std = np.array([row[metric]["std"] for row in rows])
+
+    fig = Figure(figsize=(6.4, 3.9), constrained_layout=True)
+    ax = fig.subplots()
+    ax.plot(shares, mean, "o-", color="#257de0", markeredgecolor="white", linewidth=2, label="World model mean")
+    ax.fill_between(shares, mean - std, mean + std, color="#257de0", alpha=0.18, label="±1 SD across seeds")
+    ax.axhline(data["oracle"][metric], color="#666666", linestyle="--", label="Physics oracle")
+    ax.set(xticks=shares, xlabel="Expert share in training (%)", ylabel=LABELS[metric])
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_axisbelow(True)
+    ax.grid(color="#e6e6e6")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=3, fontsize=9, frameon=False)
+
+    out = args.out or Path(f"paper/figures/dose_response_{metric}.png")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=170)
+    print("wrote", out)
+
+
+if __name__ == "__main__":
+    main()
