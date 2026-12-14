@@ -6,7 +6,6 @@ from pathlib import Path as _P
 D = _os.environ.get('MODO_REAL_DIR', 'runs/real_pusht_lerobot')
 REPO = _P(__file__).resolve().parents[3]
 import numpy as np, mujoco, re
-from pathlib import Path
 BASE_XML = (REPO / 'modo_sim/physics/assets/push_t.xml').read_text()
 SCALE = float(np.load(f'{D}/s_h.npy')[0])      # real T = SCALE * Modo T
 CENTER = np.array([0.53, 0.0])                 # real robot-frame point mapped to Modo origin

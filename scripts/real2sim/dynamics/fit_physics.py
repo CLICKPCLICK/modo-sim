@@ -6,7 +6,7 @@ D = _os.environ.get('MODO_REAL_DIR', 'runs/real_pusht_lerobot')
 REPO = _P(__file__).resolve().parents[3]
 import numpy as np, sys, json, time
 sys.path.insert(0, str(_P(__file__).parent))
-from evaluate import run, still, summ
+from evaluate import run, still
 from replay import SCALE, DEFAULT
 from segments import ROD_R
 from scipy.optimize import minimize

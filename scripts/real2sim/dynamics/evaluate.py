@@ -4,7 +4,7 @@ import os as _os
 from pathlib import Path as _P
 D = _os.environ.get('MODO_REAL_DIR', 'runs/real_pusht_lerobot')
 REPO = _P(__file__).resolve().parents[3]
-import numpy as np, pandas as pd, sys, json
+import numpy as np, sys, json
 sys.path.insert(0, str(_P(__file__).parent))
 from replay import Sim, SCALE
 from segments import ROD_R
