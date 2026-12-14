@@ -1,0 +1,43 @@
+# Changelog
+
+**Unreleased**
+- Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).
+- Three seeds for every expert-data share from 10% to 80%, three seeds for the Push-L GPU models, Posts datasets (Kaggle runs 25, 29, 33, 34).
+- Posts task: Diffusion Policy (42% success) and two seed-1 world models (Kaggle run 27); large world model with 20% expert data now over three seeds, Spearman 0.98 ± 0.01 (Kaggle runs 32 and 35).
+- `CONTRIBUTING.md` and good-first-issue tasks.
+
+**0.6.0** (13 December 2026)
+- Third task, `ModoPushTPosts-v0`: Push-T with four fixed posts; start states are sampled clear of the posts, and Push-T and Push-L start states are unchanged.
+- Colab quickstart notebook (`notebooks/colab_quickstart.ipynb`): expert rollout, a dataset episode and a small Fidelity Benchmark in about 10 minutes.
+- New results in this README: expert-data dose response up to 80%, a larger dynamics network, hallucination signals on GPU ensembles, and Push-L at GPU scale (Kaggle runs 16 to 24).
+- Citation title now matches the technical report.
+
+**0.5.0** (13 December 2026)
+- `render_backend="3dgs"` now works: a 3D Gaussian Splatting renderer bound to the pose contract, `.ply` scene I/O and `scripts/make_gs_scene.py`; `scripts/fit_gs_scene.py` learns the splats from multi-view 2D images; `scripts/real2sim/` learns the real T from public robot videos.
+- `benchmarks/eval_hallucination.py`: tests whether ensemble disagreement, round-trip and inverse-action signals predict a world model's true error.
+- `benchmarks/plot_paper_figures.py`: regenerates the paper figures from `results/`.
+- `benchmarks/policy_uncertainty.py` and `benchmarks/dynamics_shift.py`: test whether ensemble disagreement flags wrong policy scores and physics changes (it does not), and `benchmarks/compare_family_bias.py` for per-family scoring bias.
+- Second task, `ModoPushL-v0` (L-shaped block), with `--env-id` in the dataset, training, demo and fidelity tools.
+- Fidelity Benchmark: scripted-expert policy family (`--expert-eps`), parallel evaluation (`--workers`), public policy kit `clickpclick/modo-fidelity-kit` and a leaderboard (`benchmarks/LEADERBOARD.md`).
+
+**0.4.0** (10 December 2026)
+- `action_mode="position"` (absolute pusher targets) next to the default `"delta"`.
+- Diffusion Policy baseline: 92% success on 100 unseen seeds (100k steps on a free Kaggle T4).
+- World Model v0 (autoencoder, state probe, latent dynamics), trained on CPU and on a free Kaggle T4; a diffusion decoder for its latents (a negative result at this scale).
+- Fidelity Benchmark v0.1: matched actions, physics-oracle and frozen-world references, pluggable `WorldModelAPI`, cached ground truth.
+- LeRobot: v3 export, two datasets on the Hub, and an EnvHub Space listed in LeRobot's EnvHub collection.
+- Technical report draft (`paper/`).
+
+**0.3.0**
+- Realistic table friction: the T-block now has Coulomb friction and more damping. Before, it slid 7 to 17 cm after the pusher stopped, like on ice; now it stops within a few millimetres after a gentle push.
+- Episode length lowered from 700 to 300 steps; the expert needs a median of 151 steps (was 330).
+- Added `modo_sim.make_vec` for vectorized environments.
+- Added `modo_sim.data` (random-interaction policy, episode recording) and `scripts/generate_dataset.py`.
+
+**0.2.0**
+- Package renamed from `modo` to `modo_sim` (a different PyPI package is already called `modo`). Use `import modo_sim`.
+- Pusher actuator gain raised (kp 200 to 800) so a full action moves the pusher about 0.02 m per step, as documented; before, it moved about 0.008 m.
+- Success is now coverage-based: the block must cover at least 95% of the target (was: within 0.025 m and 0.15 rad, which allowed about 65% coverage). The `pos_tol` and `angle_tol` arguments are replaced by `success_coverage`.
+- Episode length raised from 200 to 700 steps.
+- Added `coverage` and `iou` to `info`.
+- Added `PushTExpert` (98% success under the new rule), a rewritten demo and a PPO example. The old heuristic demo pushed the block away from the target on most seeds.

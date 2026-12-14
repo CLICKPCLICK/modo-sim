@@ -25,5 +25,5 @@ runs/
 coverage.xml
 
 # Website build output
-website/docs/
+docs/benchmark/leaderboard.md
 website/site/

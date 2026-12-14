@@ -1,4 +1,12 @@
-# Feedback and contact
+# Contribute
+
+New contributors are welcome. Start with an issue labelled [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) and see [CONTRIBUTING.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/CONTRIBUTING.md) for set-up and pull-request steps.
+
+## How to contribute
+
+--8<-- "CONTRIBUTING.md:body"
+
+## Feedback and contact
 
 Found a bug, a wrong number, or have an idea? Tell me here. For bugs in the code, a [GitHub issue](https://github.com/CLICKPCLICK/modo-sim/issues) is even better.
 

@@ -1,51 +1,73 @@
 site_name: Modo
-site_description: Does a learned world model rank robot policies the way physics does? An open MuJoCo simulator and benchmark.
+site_description: Does a learned world model rank robot policies the way physics does? An open MuJoCo simulator and benchmark for robot learning.
 site_url: https://clickpclick.github.io/modo-sim/
 site_author: Priyanshu Yadav
 repo_url: https://github.com/CLICKPCLICK/modo-sim
 repo_name: CLICKPCLICK/modo-sim
-edit_uri: ""
-docs_dir: docs
+edit_uri: edit/main/docs/
+docs_dir: ../docs
+site_dir: site
 copyright: Copyright 2026 Priyanshu Yadav · Apache-2.0
+exclude_docs: |
+  demo/
 
 theme:
   name: material
+  icon:
+    logo: material/robot-industrial
+    repo: fontawesome/brands/github
+  favicon: assets/favicon.svg
   features:
     - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
+    - navigation.indexes
     - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - navigation.tracking
     - toc.follow
+    - search.suggest
     - search.highlight
     - content.code.copy
+    - content.action.edit
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: indigo
       accent: teal
-      toggle: {icon: material/brightness-7, name: Dark mode}
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: indigo
       accent: teal
-      toggle: {icon: material/brightness-4, name: Light mode}
+      toggle: {icon: material/brightness-4, name: Switch to light mode}
 
 nav:
   - Home: index.md
-  - Demo: demo.md
-  - Get started: start.md
-  - Tasks: tasks.md
+  - Get started:
+      - Install and first steps: getting-started.md
+      - Tasks: tasks.md
+      - Datasets: datasets.md
+      - What is in Modo: overview.md
   - Benchmark:
-      - Fidelity Benchmark: benchmark.md
-      - Leaderboard and submit: leaderboard.md
+      - benchmark/index.md
+      - Results: benchmark/results.md
+      - Leaderboard: benchmark/leaderboard.md
+      - Submit a result: benchmark/submit.md
   - Models:
       - World Model v0: world-model.md
       - Baselines: baselines.md
-      - Datasets: datasets.md
+  - Demo: demo.md
+  - Reproduce: reproduce.md
   - About:
-      - Architecture and roadmap: architecture.md
+      - Roadmap: roadmap.md
       - Changelog: changelog.md
-      - Cite, contribute, license: cite.md
-      - Feedback and contact: contact.md
+      - Cite and license: cite.md
+      - Contribute and contact: community.md
+
+plugins:
+  - search
 
 markdown_extensions:
   - tables
@@ -57,9 +79,24 @@ markdown_extensions:
       slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: [".."]
+      check_paths: true
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/CLICKPCLICK/modo-sim
+      name: GitHub
+    - icon: material/emoticon-happy-outline
+      link: https://huggingface.co/clickpclick
+      name: Hugging Face
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/modo-sim/
+      name: PyPI
 
 extra_css:
   - https://s.pageclip.co/v1/pageclip.css
-  - modo.css
+  - assets/modo.css
 extra_javascript:
   - https://s.pageclip.co/v1/pageclip.js

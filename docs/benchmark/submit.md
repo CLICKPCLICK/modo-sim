@@ -1,17 +1,20 @@
-## Submit your world model
+# Submit a result
 
-Scored your own world model with `benchmarks/fidelity.py`? Send the result here and it will be checked and added to the table above. You can also open a [leaderboard submission issue](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=leaderboard_submission.yml) on GitHub.
+Scored your own world model with `benchmarks/fidelity.py`? Send the result here. It will be checked against the JSON output and added to the [leaderboard](leaderboard.md). You can also open a [leaderboard submission issue](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=leaderboard_submission.yml) on GitHub.
+
+**Before you submit:** run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
 
 <form action="https://send.pageclip.co/TqtYKQxfneMQpcnae4pwBrDZcfe81Ahu/leaderboard-submission" class="pageclip-form modo-form" method="post">
   <input type="hidden" name="form_type" value="leaderboard">
   <label>World model name <input type="text" name="model_name" required></label>
-  <label>Task
+  <label>Track
     <select name="task">
       <option>ModoPushT-v0, GPU track (50 seeds)</option>
       <option>ModoPushT-v0, CPU track (20 seeds)</option>
-      <option>ModoPushT-v0, 10-policy mixed pool</option>
-      <option>ModoPushL-v0</option>
-      <option>ModoPushTPosts-v0</option>
+      <option>ModoPushT-v0, mixed-family track (30 seeds)</option>
+      <option>ModoPushL-v0, Push-L track (20 seeds)</option>
+      <option>ModoPushL-v0, Push-L mixed-family track (30 seeds)</option>
+      <option>ModoPushTPosts-v0 (no official track yet)</option>
     </select>
   </label>
   <label>Spearman <input type="text" name="spearman" placeholder="e.g. 0.91"></label>

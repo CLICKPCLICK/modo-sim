@@ -1,5 +1,5 @@
 {
-  "run": "Kaggle run 26b (GPU T4 x2), notebooks/kaggle_run26b_posts_gpu_world_models_upload.ipynb",
+  "run": "Kaggle run 26b (GPU T4 x2), notebooks/runs/kaggle_run26b_posts_gpu_world_models_upload.ipynb",
   "env_id": "ModoPushTPosts-v0",
   "models": "https://huggingface.co/clickpclick/modo-posts-world-models",
   "world_models_seed0": {

@@ -1,0 +1,39 @@
+# Datasets
+
+Recorded datasets are published at [huggingface.co/datasets/clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht).
+
+`scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (1,000 per `chunk_XXX` folder) (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
+
+```bash
+# World-model training data: 10,000 random-interaction episodes of 200 steps
+python scripts/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
+
+# Imitation-learning data: solved expert demonstrations
+python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
+```
+
+| Policy | What it does | Pilot run (2 CPU cores) |
+| --- | --- | --- |
+| `random` | scripted pushes that move the block around the table while keeping it in view | 40 episodes in 1.4 min; block moving in 31% of steps; 1.4 MB per episode |
+| `expert` | `PushTExpert` solving the task | 10 episodes in 1.1 min; 100% success |
+
+At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and about 14 GB of disk. Every episode is reproducible from its seed, and an interrupted run resumes where it stopped. Load one with `modo_sim.data.load_episode(path)`.
+
+## LeRobot EnvHub
+
+Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: `envhub_space/`), listed in LeRobot's [EnvHub environments](https://huggingface.co/collections/lerobot/envhub-environments-6ad0f5bf3fac8dbe626c17dc) collection. With LeRobot from GitHub main:
+
+```bash
+pip install -r https://huggingface.co/spaces/clickpclick/modo-pusht-env/resolve/main/requirements.txt
+MUJOCO_GL=egl lerobot-eval --policy.path=<checkpoint> --env.type=envhub \
+  --env.hub_path=clickpclick/modo-pusht-env@<commit> --env.trust_remote_code=true
+```
+
+## LeRobot format
+
+`scripts/export_lerobot.py` converts the episodes into a [LeRobot](https://github.com/huggingface/lerobot) v3 dataset (128x128 video, pusher position, full 11-D state, position and delta actions, reward, coverage, success), so LeRobot's own policies can train on Modo data directly:
+
+```bash
+pip install "lerobot[dataset]"
+python scripts/export_lerobot.py --src data/pusht_expert --repo-id <user>/modo-pusht-expert-lerobot [--push]
+```
