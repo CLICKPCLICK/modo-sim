@@ -40,7 +40,7 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: |
-          sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[train]" huggingface_hub
