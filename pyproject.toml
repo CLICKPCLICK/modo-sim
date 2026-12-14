@@ -56,3 +56,16 @@ include = ["modo_sim*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+# notebooks/ hold the exact code of past Kaggle and Colab runs, kept as run records
+extend-exclude = ["notebooks", "runs", "data"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# compact one-off calibration scripts
+"scripts/real2sim/*" = ["E401", "E702"]

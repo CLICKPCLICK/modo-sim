@@ -19,8 +19,9 @@ from PIL import Image
 
 import modo_sim  # noqa: F401  # Registers "ModoPushT-v0" and "ModoPushL-v0"
 
-ENV_ID = "ModoPushT-v0"
 from modo_sim.experts import PushTExpert
+
+ENV_ID = "ModoPushT-v0"
 
 
 def benchmark_fps(obs_mode: str, n_steps: int = 200, seed: int = 0) -> float:

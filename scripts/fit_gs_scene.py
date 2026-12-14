@@ -31,7 +31,7 @@ from modo_sim.env import scene_path
 from modo_sim.experts import PushTExpert
 from modo_sim.physics.mujoco_backend import MujocoBackend
 from modo_sim.render.gs_fit import capture_views, compose_scene, fit_gaussians, to_body_frame, view_psnr
-from modo_sim.render.gs_renderer import GaussianSplatRenderer, procedural_scene, write_ply
+from modo_sim.render.gs_renderer import procedural_scene, write_ply
 
 WHITE = (1.0, 1.0, 1.0)
 

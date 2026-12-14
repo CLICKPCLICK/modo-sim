@@ -25,7 +25,6 @@ import json
 import multiprocessing as mp
 import re
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -107,7 +106,6 @@ def main() -> None:
     t0 = time.perf_counter()
     models = [ModoWorldModel.load(m) for m in a.models]
     base = DEFAULT_SCENE_PATH.read_text()
-    tmp = Path(tempfile.mkdtemp(prefix="modo_shift_"))
     hs = [h for h in (5, 10, 25, 50) if h <= a.horizon]
     res = {"models": [str(m) for m in a.models], "episodes": a.episodes, "horizon": a.horizon, "variants": {}}
     pooled = {}

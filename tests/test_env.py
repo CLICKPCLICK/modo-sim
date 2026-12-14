@@ -275,8 +275,6 @@ def test_block_friction_stops_sliding() -> None:
 
 def test_make_vec_sync_batches_observations() -> None:
     """Verify modo_sim.make_vec returns batched observations and rewards."""
-    import modo_sim
-
     envs = modo_sim.make_vec(num_envs=3, vectorization_mode="sync", obs_mode="state")
     try:
         obs, _ = envs.reset(seed=0)

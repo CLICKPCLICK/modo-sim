@@ -10,7 +10,7 @@ folder that fetch_real_pusht.py wrote (frames.npy, red.npy); writes calib.pt.
 
 Copyright 2026 Priyanshu Yadav. Apache-2.0.
 """
-import math, json, numpy as np, torch
+import math, numpy as np, torch
 torch.manual_seed(0)
 F = np.load('frames.npy'); R = np.load('red.npy')
 H0, W0 = R.shape[1:]
@@ -116,7 +116,7 @@ poses, iou0 = init_poses(cam)
 print('init IoU', iou0.mean().item())
 poses = poses.clone().requires_grad_(True)
 opt = torch.optim.Adam([{'params': [cam], 'lr': 0.01}, {'params': [poses], 'lr': 0.004}])
-import time; t0=time.time()
+import time; t0=time.time()  # noqa: E402
 for it in range(1, int(__import__("os").environ.get("ITERS","600"))+1):
     b = torch.randint(0, len(Rm), (24,))
     sil = silhouette(poses[b], cam, ORIG[b])
