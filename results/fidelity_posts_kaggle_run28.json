@@ -1,0 +1,111 @@
+{
+ "description": "Fidelity Benchmark on ModoPushTPosts-v0 (Kaggle run 28, CPU, notebook priyanshuyadavs/notebooke102272b94, 40,347 s): 10 policies, 30 seeds, horizon 150, protocol matched. Per-policy final T coverage in physics (gt) and in each world model. Raw per-run JSONs (with replay errors) are in the notebook output.",
+ "env_id": "ModoPushTPosts-v0",
+ "seeds": 30,
+ "horizon": 150,
+ "protocol": "matched",
+ "gt_final_coverage": {
+  "dp_posts_step20000": 0.4201911589008363,
+  "dp_posts_step40000": 0.5244922341696535,
+  "dp_posts_step60000": 0.551194743130227,
+  "dp_posts_step80000": 0.6092592592592594,
+  "dp_posts_step100000": 0.544563918757467,
+  "expert_eps0": 0.6275985663082438,
+  "expert_eps0.25": 0.5697132616487455,
+  "expert_eps0.5": 0.3716845878136201,
+  "random": 0.1585424133811231,
+  "hold": 0.1553763440860215
+ },
+ "runs": {
+  "oracle_physics": {
+   "spearman": 0.9151515151515152,
+   "mmrv": 0.020758661887694162,
+   "mean_abs_gap": 0.028811230585424126,
+   "pearson": 0.9775776322118223,
+   "wm_final_coverage": {
+    "dp_posts_step20000": 0.48721624850657097,
+    "dp_posts_step40000": 0.5781362007168457,
+    "dp_posts_step60000": 0.49820788530465954,
+    "dp_posts_step80000": 0.6107526881720431,
+    "dp_posts_step100000": 0.5729988052568697,
+    "expert_eps0": 0.5906810035842295,
+    "expert_eps0.25": 0.6014934289127839,
+    "expert_eps0.5": 0.38189964157706097,
+    "random": 0.16415770609319,
+    "hold": 0.1553763440860215
+   }
+  },
+  "wm_posts_mix20_s0": {
+   "spearman": 0.7333333333333332,
+   "mmrv": 0.042586618876941526,
+   "mean_abs_gap": 0.06093787335722824,
+   "pearson": 0.9394247826870267,
+   "wm_final_coverage": {
+    "dp_posts_step20000": 0.5678016726403824,
+    "dp_posts_step40000": 0.6281362007168458,
+    "dp_posts_step60000": 0.5921146953405018,
+    "dp_posts_step80000": 0.6697132616487456,
+    "dp_posts_step100000": 0.7113500597371565,
+    "expert_eps0": 0.5979091995221028,
+    "expert_eps0.25": 0.5775388291517324,
+    "expert_eps0.5": 0.32246117084826764,
+    "random": 0.15686977299880522,
+    "hold": 0.1538231780167264
+   }
+  },
+  "wm_posts_mix20_s1": {
+   "spearman": 0.6121212121212121,
+   "mmrv": 0.08452210274790928,
+   "mean_abs_gap": 0.049229390681003606,
+   "pearson": 0.9422270436132785,
+   "wm_final_coverage": {
+    "dp_posts_step20000": 0.5051971326164875,
+    "dp_posts_step40000": 0.5293906810035843,
+    "dp_posts_step60000": 0.5127240143369175,
+    "dp_posts_step80000": 0.55442054958184,
+    "dp_posts_step100000": 0.5393070489844684,
+    "expert_eps0": 0.5020908004778972,
+    "expert_eps0.25": 0.46941457586618873,
+    "expert_eps0.5": 0.3185185185185186,
+    "random": 0.15005973715651136,
+    "hold": 0.13900836320191162
+   }
+  },
+  "wm_posts_random_s0": {
+   "spearman": 0.5151515151515151,
+   "mmrv": 0.08263440860215066,
+   "mean_abs_gap": 0.06735961768219836,
+   "pearson": 0.8481074542275168,
+   "wm_final_coverage": {
+    "dp_posts_step20000": 0.4796296296296296,
+    "dp_posts_step40000": 0.5810035842293907,
+    "dp_posts_step60000": 0.5697132616487455,
+    "dp_posts_step80000": 0.548626045400239,
+    "dp_posts_step100000": 0.6096176821983275,
+    "expert_eps0": 0.3849462365591398,
+    "expert_eps0.25": 0.5314217443249701,
+    "expert_eps0.5": 0.26583034647550774,
+    "random": 0.1648745519713262,
+    "hold": 0.17568697729988053
+   }
+  },
+  "wm_posts_random_s1": {
+   "spearman": 0.5393939393939393,
+   "mmrv": 0.099599761051374,
+   "mean_abs_gap": 0.12778972520908008,
+   "pearson": 0.8930290463678691,
+   "wm_final_coverage": {
+    "dp_posts_step20000": 0.37747909199522106,
+    "dp_posts_step40000": 0.4077060931899642,
+    "dp_posts_step60000": 0.42305854241338103,
+    "dp_posts_step80000": 0.4009557945041815,
+    "dp_posts_step100000": 0.40591397849462374,
+    "expert_eps0": 0.38924731182795685,
+    "expert_eps0.25": 0.3232974910394265,
+    "expert_eps0.5": 0.3261648745519713,
+    "random": 0.21827956989247307,
+    "hold": 0.20866188769414576
+   }
+  }
+ }
+}

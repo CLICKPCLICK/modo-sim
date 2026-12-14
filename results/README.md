@@ -136,6 +136,12 @@ Explained in: Baselines.
 
 - [`diffusion_policy_cpu_eval.json`](diffusion_policy_cpu_eval.json)
 
+## Posts task Fidelity Benchmark
+
+Explained in: leaderboard, posts mixed-family track.
+
+- [`fidelity_posts_kaggle_run28.json`](fidelity_posts_kaggle_run28.json)
+
 ## Real Push-T dynamics check
 
 Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera.

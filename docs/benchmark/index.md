@@ -20,6 +20,7 @@ The **physics oracle** (MuJoCo judging itself, with the world model's observatio
 | Mixed-family track | `ModoPushT-v0` | 5 kit checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
 | Push-L track | `ModoPushL-v0` | 7 Push-L Diffusion Policy checkpoints, plus `random` and `hold` | 20 |
 | Push-L mixed-family track | `ModoPushL-v0` | 5 Push-L Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
+| Posts mixed-family track | `ModoPushTPosts-v0` | 5 posts Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
 
 Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
 

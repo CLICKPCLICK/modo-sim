@@ -68,6 +68,18 @@ Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planne
 
 The oracle scores below the world models here because four of the five Diffusion Policy checkpoints are within about 0.05 coverage of each other, so a second physics run already reorders them; treat the world-model Spearman values as within noise of the oracle. The random-data models' scoring gap varies a lot between seeds (0.03 to 0.14).
 
+## Posts mixed-family track (third task, CPU, v0.1, 30 seeds)
+
+`--env-id ModoPushTPosts-v0`. Policies: 5 posts Diffusion Policy checkpoints (20k to 100k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold`. Two dynamics seeds per model, shown as seed 0 / seed 1 (Kaggle run 28, CPU; models on [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models)):
+
+| World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.628) |
+| --- | --- | --- | --- | --- |
+| Physics oracle (upper reference) | 0.92 | 0.021 | 0.029 | 0.591 |
+| World Model v0, GPU, random + 20% expert data | 0.73 / 0.61 | 0.043 / 0.085 | 0.061 / 0.049 | 0.598 / 0.502 |
+| World Model v0, GPU, random data | 0.52 / 0.54 | 0.083 / 0.100 | 0.067 / 0.128 | 0.385 / 0.389 |
+
+With posts the world models rank the same pool much worse than on Push-T or Push-L (best 0.73 against an oracle of 0.92), and the random-data models score the clean planner about 0.24 coverage below its true value. File: `results/fidelity_posts_kaggle_run28.json`.
+
 New entries go on the GPU track, whose policy set is public.
 
 ## How to submit
