@@ -12,8 +12,8 @@ For every policy in a set (e.g. Diffusion Policy checkpoints of rising quality, 
 
 Both runs are scored with the same function (target coverage of the T-block pose), so
 the world model can be judged exactly: Spearman/Pearson correlation between imagined
-and true policy scores, mean absolute gap, and MMRV (the fraction of policy pairs the
-world model orders wrongly, weighted by how far apart they truly are).
+and true policy scores, mean absolute gap, and MMRV (each policy's largest true score
+gap to a misordered policy, averaged over all policies).
 
 It also reports *replay fidelity*: each policy's true action sequence is replayed
 open-loop in the world model and the imagined T-block position is compared with

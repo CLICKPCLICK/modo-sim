@@ -64,7 +64,25 @@ python benchmarks/fidelity.py --world-model my_package.my_world_model:MyWorldMod
     --policies dp_pusht_state_step*.pt --seeds 50
 ```
 
-Your world model implements a small interface ([`benchmarks/world_model_api.py`](benchmarks/world_model_api.py)); the policies and the reference world model are in [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit). The benchmark reports **Spearman** (does the world model order the policies like physics?) and **MMRV** (how costly are its mistakes?). Details: [How the benchmark works](https://clickpclick.github.io/modo-sim/benchmark/). Current scores: [`benchmarks/LEADERBOARD.md`](benchmarks/LEADERBOARD.md).
+Your world model implements a small interface ([`benchmarks/world_model_api.py`](benchmarks/world_model_api.py)); the policies and the reference world model are in [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit).
+
+### How to read Spearman and MMRV
+
+**Spearman** measures how closely the world model's policy ranking matches MuJoCo's. Higher is better, and **1.0** means the order is identical.
+
+**MMRV** (mean maximum rank violation, as in SIMPLER) measures how much the mistakes matter. For each pair the model gets backwards, look at the gap in MuJoCo coverage. Take the largest such gap for each policy (zero if none), then average over all policies. Lower is better, and **0** means no pairs are out of order.
+
+This example uses **made-up coverage scores** for three policies.
+
+| Policy | MuJoCo | World model |
+| --- | ---: | ---: |
+| A | 0.90 | 0.90 |
+| B | 0.80 | 0.78 |
+| C | 0.79 | 0.81 |
+
+The model swaps B and C, so **Spearman drops to 0.5**. But B and C are only 0.01 apart in MuJoCo. Each contributes 0.01 and A contributes zero, so **MMRV stays small** at (0 + 0.01 + 0.01) / 3 ≈ **0.0067**.
+
+Read [how the benchmark works](https://clickpclick.github.io/modo-sim/benchmark/) or see the [leaderboard](benchmarks/LEADERBOARD.md) for current scores.
 
 ## Models and datasets
 
