@@ -492,6 +492,26 @@ def test_push_t_posts_task() -> None:
             e.close()
 
 
+def test_ppo_env_id(tmp_path, monkeypatch) -> None:
+    """The training env and both evaluations use the requested task."""
+    import sys
+    from pathlib import Path
+    from unittest.mock import patch
+
+    pytest.importorskip("stable_baselines3")
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
+    import train_ppo
+
+    env_id = "ModoPushTPosts-v0"
+    monkeypatch.chdir(tmp_path)
+    args = ["train_ppo.py", "--env-id", env_id, "--n-envs", "1", "--timesteps", "0", "--eval-episodes", "1"]
+    monkeypatch.setattr(sys, "argv", args)
+    with patch.object(gym, "make", wraps=gym.make) as make:
+        train_ppo.main()
+    assert [call.args[0] for call in make.call_args_list] == [env_id] * 3
+    assert (tmp_path / "ppo_modo_pushtposts.zip").is_file()
+
+
 def _blue_mask(rgb: np.ndarray) -> np.ndarray:
     r, g, b = (rgb[..., i].astype(int) for i in range(3))
     return (b > 150) & (r < 120) & (b - g > 40)

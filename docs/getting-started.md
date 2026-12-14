@@ -1,0 +1,63 @@
+# Get started
+
+## Install
+
+```bash
+pip install modo-sim               # from PyPI; add "modo-sim[train]" for the training examples
+```
+
+From source (for development):
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"            # add ",train" for the PPO example
+pytest
+```
+
+## Use
+
+```python
+import gymnasium as gym
+import modo_sim  # registers "ModoPushT-v0"
+
+env = gym.make("ModoPushT-v0", obs_mode="state")      # or "rgb_state" for 128x128 images
+obs, info = env.reset(seed=42)
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+print(info["coverage"], info["iou"], info["is_success"])
+env.close()
+```
+
+Run the demo (FPS benchmark, GIF of a solved episode, expert success rate):
+
+```bash
+python examples/demo_rollout.py --eval 20
+```
+
+Train PPO with an off-the-shelf library:
+
+```bash
+pip install -e ".[train]"
+python examples/train_ppo.py --timesteps 100000
+```
+
+## Vectorized environments
+
+Run many copies at once for faster training and data collection:
+
+```python
+import modo_sim
+
+if __name__ == "__main__":  # needed for "async" on Windows and macOS
+    envs = modo_sim.make_vec(num_envs=8, vectorization_mode="async", obs_mode="rgb_state")
+    obs, info = envs.reset(seed=0)            # obs["rgb"] has shape (8, 128, 128, 3)
+    obs, reward, terminated, truncated, info = envs.step(envs.action_space.sample())
+    envs.close()
+```
+
+`"async"` puts each copy in its own process and pays off for image observations; for cheap state-only runs, `"sync"` is often as fast.
+
+## Headless rendering (`MUJOCO_GL`)
+
+- **Windows:** in a normal desktop session MuJoCo uses the native OpenGL context automatically. For headless or CI runs, set `MUJOCO_GL=osmesa` (with OSMesa available) or use `obs_mode="state"`.
+- **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.

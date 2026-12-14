@@ -1,5 +1,7 @@
 # Contributing to Modo
 
+<!-- --8<-- [start:body] -->
+
 Thanks for your interest. Modo is a small project and new contributors are welcome, including students doing their first open-source pull request.
 
 ## Where to start
@@ -32,3 +34,4 @@ Everything runs on a laptop CPU. On a headless machine set `MUJOCO_GL=egl` (Linu
 ## Questions
 
 Open an issue with the `question` label.
+<!-- --8<-- [end:body] -->

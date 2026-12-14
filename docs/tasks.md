@@ -1,0 +1,69 @@
+# Tasks
+
+## Task definition: ModoPushT-v0
+
+| Item | Value |
+| --- | --- |
+| Action | `Box(-1, 1, (2,))`. `action_mode="delta"` (default): pusher move, 1.0 = 0.02 m per step. `action_mode="position"`: absolute pusher target, [-1, 1] spans the workspace (&plusmn;0.315 m) |
+| Control rate | 50 Hz (10 physics substeps of 2 ms) |
+| Episode length | 300 steps (6 s simulated) |
+| Table friction | the block has Coulomb friction, so it stops within a few millimetres after a gentle push ends |
+| Observation, `state` | 11 values: pusher x, y, vx, vy; T x, y, cos yaw, sin yaw, vx, vy, yaw rate |
+| Observation, `rgb_state` | the state plus a 128 x 128 RGB image from an overhead camera |
+| Reward | minus T-to-target distance, plus an orientation bonus in [0, 0.5], plus 10 on success |
+| Success | the block covers at least 95% of the target area (`success_coverage=0.95`, adjustable) |
+| Extra metrics in `info` | `coverage` (share of the target area covered by the block) and `iou` |
+
+Success uses the same coverage rule as most Push-T benchmarks. For scale: a block shifted 1 cm, or turned about 9 degrees, from the target covers under 90% of it. Pass `success_coverage=0.9` to `gym.make` for an easier variant.
+
+## Second task: ModoPushL-v0
+
+![A scripted expert solving ModoPushL-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pushl.gif)
+
+Same API, actions, 11-D state, reward and success rule as Push-T. The block is an L made of the same two boxes as the T (same area), with the short arm moved to one end, so it is asymmetric and turns differently when pushed. Every tool takes `--env-id ModoPushL-v0`:
+
+```bash
+python scripts/generate_dataset.py --env-id ModoPushL-v0 --policy expert --episodes 600 --out data/pushl_expert
+python examples/train_diffusion.py --env-id ModoPushL-v0 --data data/pushl_expert
+python benchmarks/fidelity.py --env-id ModoPushL-v0 --world-model oracle --policies runs/pushl_dp/dp_pushl_step*.pt
+```
+
+First results, all on a laptop-class CPU (2 cores):
+
+| What | Result |
+| --- | --- |
+| Scripted expert (`PushTExpert`, unchanged) | solves 593 of 600 seeds (99%) within 300 steps; median 152 steps |
+| Diffusion Policy (small, 21k steps, 593 demos) | 22% success, 0.69 final coverage on 50 unseen seeds (the same recipe reaches 48% on Push-T with 958 demos and 30k steps) |
+| World Model v0 (400 random episodes) | T-block error 0.35 / 0.82 / 4.0 cm at 1 / 10 / 50 steps (Push-T: 0.35 / 0.78 / 2.65) |
+
+Fidelity Benchmark v0.1 on Push-L: 7 Diffusion Policy checkpoints (3k to 21k steps) plus `random` and `hold`, 20 seeds. The random-data world model was trained with three dynamics seeds (same autoencoder), mean ± std; the mixed-data model is one run:
+
+| Metric | Random data (n=3) | Random + 25% expert (n=1) | Physics oracle | Frozen world |
+| --- | --- | --- | --- | --- |
+| Spearman | 0.88 ± 0.01 | 0.90 | 0.98 | -0.57 |
+| MMRV (lower is better) | **0.064 ± 0.013** | 0.086 | 0.007 | 0.230 |
+| Mean absolute coverage gap | **0.102 ± 0.010** | 0.115 | 0.013 | 0.197 |
+| Diffusion Policy replay error, 50 / 100 steps, cm | 5.0 ± 0.2 / 10.2 ± 0.3 | 4.5 / 10.5 | 0.0 / 0.1 | 10.0 / 14.3 |
+
+The world model's ranking carries over to the second task at the Push-T level (Spearman 0.88 ± 0.01 here, 0.87 ± 0.01 on Push-T with the same recipe), but its scoring bias is larger (coverage gap 0.10 vs 0.03 for the oracle) and it drifts faster on the L. As on Push-T, adding expert data lowers short-term replay error and does not improve ranking. The oracle ceiling is higher here (0.98 vs 0.94) because these 9 policies are more spread out in quality. **Mixed families on Push-L.** Adding the scripted expert at eps = 0, 0.25 and 0.5 to the 9 policies above (12 policies, 20 seeds, random-data model seed 0) breaks the world model's ranking: Spearman 0.71 and MMRV 0.27, against 0.99 and 0.006 for the oracle. It scores the clean expert at 0.34 coverage against 0.95 in physics, while it under-rates the Diffusion Policies by about 0.1. The family-dependent bias seen at GPU scale on Push-T is much larger for this small CPU model on the L. Files: `results/fidelity_pushl_mixed_families_*.json`.
+
+Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three random-data seeds), `results/world_model_pushl_cpu_*.json`, `results/diffusion_policy_pushl_cpu_eval.json`.
+
+**Push-L at GPU scale (Kaggle runs 17, 21, 22, 31, 33 and 34).** GPU world models (2,500 Push-L episodes, autoencoder from scratch, 30k dynamics steps) repair the broken mixed-family ranking. On a 10-policy pool (5 Push-L Diffusion Policy checkpoints from 20k to 100k steps, the planner at eps = 0, 0.25 and 0.5, `random`, `hold`; 30 start states), three dynamics seeds per model give, as mean ± std: random data, Spearman 0.94 ± 0.03 and MMRV 0.036 ± 0.027; 20% expert data, 0.97 ± 0.01 and 0.016 ± 0.021. The physics oracle scores 0.94 and 0.013 on the same pool. The oracle is not at 1.00 here; the likely reason is that four of the five Diffusion Policy checkpoints score within about 0.05 coverage of each other in physics, so a second physics run (0.66 to 0.80 for them) already reorders them. The clean planner is still under-rated, and more so than the first seed showed: the random-data models score it 0.86, 0.66 and 0.66 (mean coverage gap 0.09 ± 0.05), the 20% expert models 0.80, 0.81 and 0.76 (gap 0.04 ± 0.01), against 0.95 in physics and 0.34 for the small CPU model. On Push-L, expert data mainly makes the scores steadier across seeds and closer to physics; the ranking is good with both. Seed-1 models (run 22) reach T-block error 1.43 and 1.61 cm at 50 steps on held-out random episodes, seed-2 models (run 31) 1.50 and 1.86 cm. Files: `results/fidelity_pushl_gpu_*.json`, `results/kaggle_run22_wm_eval.json`, `results/kaggle_run31_wm_eval.json`.
+
+## Third task: ModoPushTPosts-v0
+
+![A scripted expert solving ModoPushTPosts-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pusht_posts.gif)
+
+Push-T with four fixed posts (radius 2 cm) at 17 cm from the target, one on each side. The block and the pusher never start inside or within 1 cm of a post; otherwise the API, 11-D state, actions, reward and success rule are the same as Push-T (the posts are static, so they are not in the state). The block now meets two kinds of contact: the pusher, and the posts, which it slides along, pivots around or gets wedged between. Every tool takes `--env-id ModoPushTPosts-v0`:
+
+```bash
+python scripts/generate_dataset.py --env-id ModoPushTPosts-v0 --policy expert --episodes 600 --out data/posts_expert
+python benchmarks/fidelity.py --env-id ModoPushTPosts-v0 --world-model oracle --expert-eps 0 0.25 0.5
+```
+
+The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50** seeds here within 300 steps (median 221 steps when solved, mean final coverage 0.86). The block touches a post in 39 of the 50 episodes. In the failures the block is either almost placed (coverage near 0.88) while the pusher catches on a post, or pinned between posts where no push frees it. Adding the posts changes nothing for the other tasks: Push-T and Push-L start from exactly the same states as before. File: `results/pusht_posts_expert_eval.json`.
+
+**Posts datasets (Kaggle run 25).** 600 expert episodes (300 steps max, 128×128 images, 1.05 GB) with success rate 0.57 and mean contact fraction 0.175, and 2,500 random episodes (200 steps max, 3.7 GB, no successes, mean contact fraction 0.26). These are the training data for posts-task world models. File: `results/posts_datasets_kaggle_run25.json`.
+
+**First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. World models with the Push-L GPU recipe (about 100 to 107 minutes each on a T4) predict the T-block with 0.44 to 0.49 cm error after 10 steps and 2.0 to 2.6 cm after 50 steps: 0.44 and 2.3 cm (random data only) and 0.49 and 2.3 cm (20% expert episodes) for training seed 0 (Kaggle run 26b), 0.49 and 2.6 cm and 0.47 and 2.0 cm for seed 1 (run 27). All four models are on Hugging Face as [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models). Their Fidelity Benchmark on this task (Kaggle run 28) is next. Files: `results/posts_policy_and_world_models_seed1_kaggle_run27.json`, `results/posts_world_models_seed0_kaggle_run26b.json`.

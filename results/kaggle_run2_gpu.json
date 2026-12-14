@@ -1,5 +1,5 @@
 {
-  "source": "Kaggle T4 run 2 (notebooks/kaggle_run2_decoder_fidelity.ipynb), values transcribed from the run log (coverage to 3 decimals, replay errors to 0.1 cm)",
+  "source": "Kaggle T4 run 2 (notebooks/runs/kaggle_run2_decoder_fidelity.ipynb), values transcribed from the run log (coverage to 3 decimals, replay errors to 0.1 cm)",
   "protocol": "matched (v0.1)",
   "seeds": 50,
   "horizon": 150,

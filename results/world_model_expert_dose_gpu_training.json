@@ -61,5 +61,5 @@
       "action_shuffle_ratio_h10": 8.235343933105469
     }
   },
-  "fidelity": "not yet run (notebooks/kaggle_run10_expert_dose_fidelity_cpu.ipynb, CPU only)"
+  "fidelity": "not yet run (notebooks/runs/kaggle_run10_expert_dose_fidelity_cpu.ipynb, CPU only)"
 }

@@ -1,5 +1,5 @@
 {
-  "run": "Kaggle run 27 (GPU T4 x2), notebooks/kaggle_run27_posts_policy_and_seed1_gpu.ipynb",
+  "run": "Kaggle run 27 (GPU T4 x2), notebooks/runs/kaggle_run27_posts_policy_and_seed1_gpu.ipynb",
   "env_id": "ModoPushTPosts-v0",
   "diffusion_policy": {
     "data": "data/posts_expert (343 expert episodes, 68,572 windows)",

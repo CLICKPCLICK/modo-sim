@@ -1,0 +1,92 @@
+# Fidelity Benchmark
+
+**Question:** does a learned world model rank robot policies the way physics does?
+
+A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
+
+## The two numbers
+
+- **Spearman rank correlation** (higher is better, 1.0 is perfect): does the world model put the policies in the same order as physics?
+- **MMRV**, mean maximum rank violation (lower is better, 0 is perfect): when the world model swaps two policies, how far apart are they in true quality? Swapping two almost equal policies costs little; ranking a weak policy above a strong one costs a lot.
+
+The **physics oracle** (MuJoCo judging itself, with the world model's observation pipeline) is the upper reference, and a **frozen world** (nothing moves) is the lower one.
+
+## Tracks
+
+| Track | Task | Policies | Seeds |
+| --- | --- | --- | --- |
+| GPU track | `ModoPushT-v0` | 10 close Diffusion Policy checkpoints from [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), plus `random` and `hold` | 50 |
+| CPU track | `ModoPushT-v0` | 10 small CPU-trained Diffusion Policy checkpoints, plus `random` and `hold` | 20 |
+| Mixed-family track | `ModoPushT-v0` | 5 kit checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
+| Push-L track | `ModoPushL-v0` | 7 Push-L Diffusion Policy checkpoints, plus `random` and `hold` | 20 |
+| Push-L mixed-family track | `ModoPushL-v0` | 5 Push-L Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
+
+Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
+
+## Score your own world model
+
+Any world model can be scored, whatever its architecture. Subclass `WorldModelAPI` in `benchmarks/world_model_api.py` and implement two methods: `reset(frames, actions)` receives the first real frames of an episode and the actions between them, and `step(action)` imagines one 20 ms step. Both return the pose the model sees, `[pusher_x, pusher_y, t_x, t_y, cos(yaw), sin(yaw)]` in metres; how the model gets it (a probe on latents, a pose estimator on decoded frames) is up to you.
+
+```python
+from benchmarks.world_model_api import WorldModelAPI
+
+class MyWorldModel(WorldModelAPI):
+    name, context = "my_wm", 2
+    def reset(self, frames, actions, states=None): ...   # frames: (2, 128, 128, 3) uint8 -> poses (2, 6)
+    def step(self, action): ...                          # delta action (2,) -> pose (6,)
+```
+
+```bash
+python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
+```
+
+**Leaderboard:** the public policy set is on Hugging Face as [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit); results and the submission steps are in [`benchmarks/LEADERBOARD.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md).
+
+Two reference models bracket every result: `--world-model oracle` runs MuJoCo itself from the true state (upper bound, it should match ground truth almost perfectly) and `--world-model frozen` moves the pusher but never the block (lower bound).
+
+## Benchmark v0.1: matched actions, bounds and repeat runs
+
+Checking the benchmark against a **physics oracle** (MuJoCo itself started from the true state, `--world-model oracle`) exposed a flaw in v0: MuJoCo executed the Diffusion Policy's raw position targets, but about a fifth of those targets are more than 2 cm away and cannot be expressed as one world-model action (1.0 = 2 cm per 20 ms step). Physics and imagination therefore executed different commands, which inflated every world model's error, the oracle's included. In **v0.1** (now the default, `--protocol matched`) MuJoCo executes exactly the delta commands the world model receives, and the oracle replays every policy with zero error. The v0 numbers above are kept for the record.
+
+Same 12 policies and 20 seeds; world models retrained with three dynamics seeds (same autoencoder), mean ± standard deviation:
+
+| Metric | Random data (n=3) | Random + 20% expert (n=3) | Physics oracle (upper bound) | Frozen world (lower bound) |
+| --- | --- | --- | --- | --- |
+| Spearman | 0.87 ± 0.01 | 0.88 ± 0.02 | 0.94 | -0.38 |
+| Pearson | 0.97 ± 0.00 | 0.96 ± 0.01 | 0.99 | n/a (constant) |
+| Mean absolute coverage gap | 0.125 ± 0.032 | **0.080 ± 0.012** | 0.033 | 0.397 |
+| MMRV (lower is better) | 0.064 ± 0.009 | 0.071 ± 0.007 | 0.036 | 0.304 |
+| Diffusion Policy replay error, 50 steps, cm | 4.5 ± 0.2 | **3.5 ± 0.3** | 0.0 | 10.1 |
+| Diffusion Policy replay error, 100 steps, cm | 8.1 ± 0.1 | **6.4 ± 0.7** | 0.0 | 12.7 |
+
+Three findings. (1) **The benchmark has a ceiling below 1.** Even exact physics reaches only Spearman 0.94 and MMRV 0.036 closed-loop: policies inside a world model observe velocities estimated from consecutive poses, and Push-T contact amplifies those small differences. Scores should be read against the oracle, and close policies need more than 20 seeds to separate. (2) **The data-coverage effect holds across seeds**: adding 20% expert data cuts replay error on policy-visited states by about a fifth to a quarter and the scoring bias by about a third, well outside the seed-to-seed spread. (3) It does **not** improve ranking; MMRV is slightly worse with expert data, though within about one standard deviation. Files: `results/fidelity_v01_cpu_*.json`, `results/fidelity_v01_cpu_summary.json`; table generated by `scripts/summarize_fidelity.py`.
+
+## First results (protocol v0)
+
+`benchmarks/fidelity.py` asks: **does a world model rank policies the way physics does?** Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model (state-based policies observe the probed state), both scored by T-block coverage after 150 steps. With the 10 Diffusion Policy checkpoints (3k to 30k steps) plus "random" and "hold" references, 20 seeds each. **The tables in this paragraph use the v0 protocol, which v0.1 below corrects:**
+
+| Metric | World Model v0 (CPU) |
+| --- | --- |
+| Spearman rank correlation | 0.92 |
+| Pearson correlation | 0.99 |
+| Mean absolute gap in coverage | 0.12 |
+| MMRV (lower is better) | 0.029 |
+
+The world model orders the policies almost exactly as MuJoCo does but under-rates the good ones (about 0.55 imagined vs 0.71 true coverage for the final checkpoints). Replaying each policy's true actions open-loop gives larger T-block errors for the Diffusion Policy checkpoints (7 to 15 cm after 100 steps) than for the random-like references (3 to 4 cm), which is consistent with Hansen and Wang (2026): a world model trained only on random interaction is least reliable in the states that good policies visit. Full numbers: `results/fidelity_v0_cpu.json`.
+
+**Data-coverage experiment.** To test that explanation, the same world model was retrained (same autoencoder, same dynamics budget) with 100 expert episodes (about 20% of frames) added to the 300 random ones. Evaluated on the same policies and seeds:
+
+| | Random data only | Random + 20% expert |
+| --- | --- | --- |
+| Diffusion Policy replay error after 50 / 100 steps, cm | 5.7 / 9.8 | **4.3 / 7.5** |
+| Mean absolute coverage gap | 0.118 | **0.065** |
+| Spearman / Pearson | 0.92 / 0.99 | 0.91 / 0.97 |
+| MMRV | 0.029 | 0.045 |
+| Held-out random episodes, T-block error 50 steps ahead | 2.65 cm | 2.94 cm |
+
+Covering the states good policies visit cut the world model's error there by about a quarter and halved its scoring bias, at a small cost on random-interaction states; the ranking stayed about the same. This is a single training run with 20 seeds per policy, so small differences (for example in MMRV) are within noise. Files: `results/fidelity_v0_cpu_mixed_data.json`, `results/world_model_v0_cpu_mixed_data_eval.json`.
+
+```bash
+python examples/train_world_model.py --data data/pusht_random --episodes 3000
+python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
+```

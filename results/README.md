@@ -1,0 +1,148 @@
+# Results
+
+Every JSON here is the raw output of one run. The notebook that produced it is in [`notebooks/runs/`](../notebooks/runs/) (see the [notebook index](../notebooks/README.md)), and the README or the [website](https://clickpclick.github.io/modo-sim/) explains what the numbers mean. File names follow `<experiment>_<world model>_<data>_s<training seed>`.
+
+## Fidelity Benchmark, Push-T GPU track and protocol v0.1
+
+Explained in: README: Fidelity Benchmark; leaderboard GPU and CPU tracks.
+
+- [`fidelity_v01_cpu_frozen.json`](fidelity_v01_cpu_frozen.json)
+- [`fidelity_v01_cpu_mix_s0.json`](fidelity_v01_cpu_mix_s0.json)
+- [`fidelity_v01_cpu_mix_s1.json`](fidelity_v01_cpu_mix_s1.json)
+- [`fidelity_v01_cpu_mix_s2.json`](fidelity_v01_cpu_mix_s2.json)
+- [`fidelity_v01_cpu_oracle.json`](fidelity_v01_cpu_oracle.json)
+- [`fidelity_v01_cpu_rand_s0.json`](fidelity_v01_cpu_rand_s0.json)
+- [`fidelity_v01_cpu_rand_s1.json`](fidelity_v01_cpu_rand_s1.json)
+- [`fidelity_v01_cpu_rand_s2.json`](fidelity_v01_cpu_rand_s2.json)
+- [`fidelity_v01_cpu_summary.json`](fidelity_v01_cpu_summary.json)
+- [`fidelity_v01_wm_gpu_s1.json`](fidelity_v01_wm_gpu_s1.json)
+- [`fidelity_v01_wm_gpu_s2.json`](fidelity_v01_wm_gpu_s2.json)
+- [`fidelity_v0_cpu.json`](fidelity_v0_cpu.json)
+- [`fidelity_v0_cpu_mixed_data.json`](fidelity_v0_cpu_mixed_data.json)
+- [`kaggle_run1_gpu.json`](kaggle_run1_gpu.json)
+- [`kaggle_run2_gpu.json`](kaggle_run2_gpu.json)
+
+## Policy families and family bias
+
+Explained in: Benchmark results: second policy family, varied training data.
+
+- [`datamix_family_bias_summary.json`](datamix_family_bias_summary.json)
+- [`fidelity_datamix_oracle.json`](fidelity_datamix_oracle.json)
+- [`fidelity_datamix_wm_expert20_s0.json`](fidelity_datamix_wm_expert20_s0.json)
+- [`fidelity_datamix_wm_expert20_s1.json`](fidelity_datamix_wm_expert20_s1.json)
+- [`fidelity_datamix_wm_random_s0.json`](fidelity_datamix_wm_random_s0.json)
+- [`fidelity_datamix_wm_random_s1.json`](fidelity_datamix_wm_random_s1.json)
+- [`fidelity_datamix_wm_random_s2.json`](fidelity_datamix_wm_random_s2.json)
+- [`fidelity_expert_family_frozen.json`](fidelity_expert_family_frozen.json)
+- [`fidelity_expert_family_oracle.json`](fidelity_expert_family_oracle.json)
+- [`fidelity_expert_family_wm_gpu.json`](fidelity_expert_family_wm_gpu.json)
+- [`fidelity_mixed_families_oracle.json`](fidelity_mixed_families_oracle.json)
+- [`fidelity_mixed_families_wm_gpu.json`](fidelity_mixed_families_wm_gpu.json)
+
+## How much expert data (dose response)
+
+Explained in: Benchmark results: how much expert data?.
+
+- [`dose_family_bias_summary.json`](dose_family_bias_summary.json)
+- [`expert_dose_response_summary.json`](expert_dose_response_summary.json)
+- [`fidelity_dose_wm_mix10_s0.json`](fidelity_dose_wm_mix10_s0.json)
+- [`fidelity_dose_wm_mix10_s1.json`](fidelity_dose_wm_mix10_s1.json)
+- [`fidelity_dose_wm_mix10_s2.json`](fidelity_dose_wm_mix10_s2.json)
+- [`fidelity_dose_wm_mix20_s2.json`](fidelity_dose_wm_mix20_s2.json)
+- [`fidelity_dose_wm_mix30_s0.json`](fidelity_dose_wm_mix30_s0.json)
+- [`fidelity_dose_wm_mix30_s1.json`](fidelity_dose_wm_mix30_s1.json)
+- [`fidelity_dose_wm_mix30_s2.json`](fidelity_dose_wm_mix30_s2.json)
+- [`fidelity_dose_wm_mix40_s0.json`](fidelity_dose_wm_mix40_s0.json)
+- [`fidelity_dose_wm_mix40_s1.json`](fidelity_dose_wm_mix40_s1.json)
+- [`fidelity_dose_wm_mix40_s2.json`](fidelity_dose_wm_mix40_s2.json)
+- [`fidelity_dose_wm_mix60_s0.json`](fidelity_dose_wm_mix60_s0.json)
+- [`fidelity_dose_wm_mix60_s1.json`](fidelity_dose_wm_mix60_s1.json)
+- [`fidelity_dose_wm_mix60_s2.json`](fidelity_dose_wm_mix60_s2.json)
+- [`fidelity_dose_wm_mix80_s0.json`](fidelity_dose_wm_mix80_s0.json)
+- [`fidelity_dose_wm_mix80_s1.json`](fidelity_dose_wm_mix80_s1.json)
+- [`fidelity_dose_wm_mix80_s2.json`](fidelity_dose_wm_mix80_s2.json)
+- [`kaggle_run20_wm_eval.json`](kaggle_run20_wm_eval.json)
+- [`kaggle_run24_wm_eval.json`](kaggle_run24_wm_eval.json)
+- [`world_model_expert_dose_gpu_training.json`](world_model_expert_dose_gpu_training.json)
+
+## Model capacity (large dynamics network)
+
+Explained in: Leaderboard: 10-policy mixed pool.
+
+- [`fidelity_capacity_wm_big_mix20_s0.json`](fidelity_capacity_wm_big_mix20_s0.json)
+- [`fidelity_capacity_wm_big_mix20_s1.json`](fidelity_capacity_wm_big_mix20_s1.json)
+- [`fidelity_capacity_wm_big_mix20_s2.json`](fidelity_capacity_wm_big_mix20_s2.json)
+- [`fidelity_capacity_wm_big_mix40_s0.json`](fidelity_capacity_wm_big_mix40_s0.json)
+- [`fidelity_capacity_wm_big_random_s0.json`](fidelity_capacity_wm_big_random_s0.json)
+- [`fidelity_capacity_wm_big_random_s1.json`](fidelity_capacity_wm_big_random_s1.json)
+- [`kaggle_run32_wm_eval.json`](kaggle_run32_wm_eval.json)
+
+## Push-L (second task)
+
+Explained in: Tasks: second task; leaderboard Push-L track.
+
+- [`kaggle_run22_wm_eval.json`](kaggle_run22_wm_eval.json)
+- [`kaggle_run31_wm_eval.json`](kaggle_run31_wm_eval.json)
+- [`diffusion_policy_pushl_cpu_eval.json`](diffusion_policy_pushl_cpu_eval.json)
+- [`ensemble_score_spread_pushl_cpu.json`](ensemble_score_spread_pushl_cpu.json)
+- [`fidelity_pushl_cpu_frozen.json`](fidelity_pushl_cpu_frozen.json)
+- [`fidelity_pushl_cpu_oracle.json`](fidelity_pushl_cpu_oracle.json)
+- [`fidelity_pushl_cpu_wm.json`](fidelity_pushl_cpu_wm.json)
+- [`fidelity_pushl_cpu_wm_mix.json`](fidelity_pushl_cpu_wm_mix.json)
+- [`fidelity_pushl_cpu_wm_s1.json`](fidelity_pushl_cpu_wm_s1.json)
+- [`fidelity_pushl_cpu_wm_s2.json`](fidelity_pushl_cpu_wm_s2.json)
+- [`fidelity_pushl_gpu_oracle.json`](fidelity_pushl_gpu_oracle.json)
+- [`fidelity_pushl_gpu_wm_mix20_s0.json`](fidelity_pushl_gpu_wm_mix20_s0.json)
+- [`fidelity_pushl_gpu_wm_mix20_s1.json`](fidelity_pushl_gpu_wm_mix20_s1.json)
+- [`fidelity_pushl_gpu_wm_mix20_s2.json`](fidelity_pushl_gpu_wm_mix20_s2.json)
+- [`fidelity_pushl_gpu_wm_random_s0.json`](fidelity_pushl_gpu_wm_random_s0.json)
+- [`fidelity_pushl_gpu_wm_random_s1.json`](fidelity_pushl_gpu_wm_random_s1.json)
+- [`fidelity_pushl_gpu_wm_random_s2.json`](fidelity_pushl_gpu_wm_random_s2.json)
+- [`fidelity_pushl_mixed_families_oracle.json`](fidelity_pushl_mixed_families_oracle.json)
+- [`fidelity_pushl_mixed_families_wm.json`](fidelity_pushl_mixed_families_wm.json)
+- [`policy_uncertainty_pushl_cpu.json`](policy_uncertainty_pushl_cpu.json)
+- [`world_model_pushl_cpu_eval.json`](world_model_pushl_cpu_eval.json)
+- [`world_model_pushl_cpu_mixed_data_eval.json`](world_model_pushl_cpu_mixed_data_eval.json)
+
+## Push-T with posts (third task)
+
+Explained in: Tasks: third task.
+
+- [`posts_datasets_kaggle_run25.json`](posts_datasets_kaggle_run25.json)
+- [`posts_policy_and_world_models_seed1_kaggle_run27.json`](posts_policy_and_world_models_seed1_kaggle_run27.json)
+- [`posts_world_models_seed0_kaggle_run26b.json`](posts_world_models_seed0_kaggle_run26b.json)
+- [`pusht_posts_expert_eval.json`](pusht_posts_expert_eval.json)
+
+## World Model v0 and Phase 2
+
+Explained in: World Model v0; Phase 2 gate.
+
+- [`dynamics_shift_cpu.json`](dynamics_shift_cpu.json)
+- [`phase2_policy_in_world_model.json`](phase2_policy_in_world_model.json)
+- [`world_model_v0_cpu_eval.json`](world_model_v0_cpu_eval.json)
+- [`world_model_v0_cpu_mixed_data_eval.json`](world_model_v0_cpu_mixed_data_eval.json)
+- [`world_model_v0_rollouts.gif`](world_model_v0_rollouts.gif)
+
+## Hallucination signals and uncertainty
+
+Explained in: Benchmark results: can a world model tell when it is wrong?.
+
+- [`hallucination_signals_cpu.json`](hallucination_signals_cpu.json)
+- [`hallucination_signals_gpu_ensembles.json`](hallucination_signals_gpu_ensembles.json)
+
+## Baselines
+
+Explained in: Baselines.
+
+- [`diffusion_policy_cpu_eval.json`](diffusion_policy_cpu_eval.json)
+
+## Real-to-sim and 3D Gaussian splatting (early)
+
+Explained in: Roadmap.
+
+- [`gs_fitted_eval.json`](gs_fitted_eval.json)
+- [`gs_fitted_vs_mujoco.png`](gs_fitted_vs_mujoco.png)
+- [`gs_real_t_in_modo.png`](gs_real_t_in_modo.png)
+- [`gs_vs_mujoco_drift.json`](gs_vs_mujoco_drift.json)
+- [`real_t_appearance_eval.json`](real_t_appearance_eval.json)
+- [`real_t_rerender.png`](real_t_rerender.png)

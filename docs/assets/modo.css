@@ -1,0 +1,14 @@
+.modo-form { display: grid; gap: 0.8rem; max-width: 36rem; margin: 1rem 0 2rem; }
+.modo-form label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.8rem; }
+.modo-form input, .modo-form select, .modo-form textarea {
+  font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; border-radius: 4px;
+  border: 1px solid var(--md-default-fg-color--lighter); background: var(--md-default-bg-color); color: var(--md-default-fg-color);
+}
+.modo-form--inline { grid-template-columns: 2fr 1fr auto; align-items: end; max-width: 44rem; }
+@media (max-width: 600px) { .modo-form--inline { grid-template-columns: 1fr; } }
+.modo-form button { justify-self: start; margin: 0; }
+.modo-lead { font-size: 1.25rem; font-weight: 600; margin: -0.4rem 0 1rem; }
+.md-typeset .grid.cards > ul > li { border-radius: 8px; }
+.md-typeset table:not([class]) { font-size: 0.72rem; }
+@media (min-width: 60em) { .md-typeset .grid.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.md-typeset img[alt^="Modo's three tasks"] { display: block; margin: 1rem auto; max-width: 760px; width: 100%; }

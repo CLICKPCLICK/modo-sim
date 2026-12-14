@@ -1,0 +1,27 @@
+# Submit a result
+
+Scored your own world model with `benchmarks/fidelity.py`? Send the result here. It will be checked against the JSON output and added to the [leaderboard](leaderboard.md). You can also open a [leaderboard submission issue](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=leaderboard_submission.yml) on GitHub.
+
+**Before you submit:** run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
+
+<form action="https://send.pageclip.co/TqtYKQxfneMQpcnae4pwBrDZcfe81Ahu/leaderboard-submission" class="pageclip-form modo-form" method="post">
+  <input type="hidden" name="form_type" value="leaderboard">
+  <label>World model name <input type="text" name="model_name" required></label>
+  <label>Track
+    <select name="task">
+      <option>ModoPushT-v0, GPU track (50 seeds)</option>
+      <option>ModoPushT-v0, CPU track (20 seeds)</option>
+      <option>ModoPushT-v0, mixed-family track (30 seeds)</option>
+      <option>ModoPushL-v0, Push-L track (20 seeds)</option>
+      <option>ModoPushL-v0, Push-L mixed-family track (30 seeds)</option>
+      <option>ModoPushTPosts-v0 (no official track yet)</option>
+    </select>
+  </label>
+  <label>Spearman <input type="text" name="spearman" placeholder="e.g. 0.91"></label>
+  <label>MMRV <input type="text" name="mmrv" placeholder="e.g. 0.020"></label>
+  <label>Link to code or weights <input type="url" name="code_url" placeholder="https://" required></label>
+  <label>Link to the fidelity JSON output <input type="url" name="results_url" placeholder="https://"></label>
+  <label>Your email (to contact you about the result) <input type="email" name="email" required></label>
+  <label>Notes <textarea name="notes" rows="3"></textarea></label>
+  <button type="submit" class="pageclip-form__submit md-button md-button--primary"><span>Submit result</span></button>
+</form>

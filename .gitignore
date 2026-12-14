@@ -23,3 +23,7 @@ runs/
 # Coverage outputs
 .coverage
 coverage.xml
+
+# Website build output
+docs/benchmark/leaderboard.md
+website/site/
