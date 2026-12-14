@@ -4,7 +4,7 @@
 
 **Modo** is an open-source hybrid neuro-physical simulator for reinforcement learning and embodied-AI research. You bring the model; Modo provides the world through a standard Gymnasium API.
 
-**Try it in the browser:** the [demo Space](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) runs the same policy in real MuJoCo and inside Modo World Model v0, side by side, for four policies and six start seeds (source and the interactive version: [`demo_space/`](demo_space/)).
+**Website:** [clickpclick.github.io/modo-sim](https://clickpclick.github.io/modo-sim/) (docs, leaderboard, result submission). **Try it in the browser:** the [demo Space](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) runs the same policy in real MuJoCo and inside Modo World Model v0, side by side, for four policies and six start seeds (source and the interactive version: [`demo_space/`](demo_space/)).
 
 Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)).
 
@@ -25,7 +25,7 @@ Modo ships three tasks: **ModoPushT-v0**, push a T-shaped block onto a target po
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.06 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
 | Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
-| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-and-23)) |
+| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.

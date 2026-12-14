@@ -1,0 +1,65 @@
+site_name: Modo
+site_description: Does a learned world model rank robot policies the way physics does? An open MuJoCo simulator and benchmark.
+site_url: https://clickpclick.github.io/modo-sim/
+site_author: Priyanshu Yadav
+repo_url: https://github.com/CLICKPCLICK/modo-sim
+repo_name: CLICKPCLICK/modo-sim
+edit_uri: ""
+docs_dir: docs
+copyright: Copyright 2026 Priyanshu Yadav · Apache-2.0
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle: {icon: material/brightness-4, name: Light mode}
+
+nav:
+  - Home: index.md
+  - Demo: demo.md
+  - Get started: start.md
+  - Tasks: tasks.md
+  - Benchmark:
+      - Fidelity Benchmark: benchmark.md
+      - Leaderboard and submit: leaderboard.md
+  - Models:
+      - World Model v0: world-model.md
+      - Baselines: baselines.md
+      - Datasets: datasets.md
+  - About:
+      - Architecture and roadmap: architecture.md
+      - Changelog: changelog.md
+      - Cite, contribute, license: cite.md
+      - Feedback and contact: contact.md
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+extra_css:
+  - https://s.pageclip.co/v1/pageclip.css
+  - modo.css
+extra_javascript:
+  - https://s.pageclip.co/v1/pageclip.js

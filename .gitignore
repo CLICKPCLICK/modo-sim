@@ -23,3 +23,7 @@ runs/
 # Coverage outputs
 .coverage
 coverage.xml
+
+# Website build output
+website/docs/
+website/site/

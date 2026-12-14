@@ -1,0 +1,88 @@
+name: Fidelity Benchmark (CPU)
+
+# Runs benchmarks/fidelity.py on GitHub's free runners (public repo): no Kaggle quota needed.
+# Start it from the Actions tab ("Run workflow") or with:
+#   gh workflow run fidelity.yml -f world_model=clickpclick/modo-fidelity-kit:world_model/wm.pt
+# A job may run up to 6 hours; split large pools across runs with fewer seeds.
+
+on:
+  workflow_dispatch:
+    inputs:
+      world_model:
+        description: "'oracle', 'frozen', or a Hugging Face file as repo_id:path (e.g. clickpclick/modo-fidelity-kit:world_model/wm.pt)"
+        default: "clickpclick/modo-fidelity-kit:world_model/wm.pt"
+      env_id:
+        description: "ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0"
+        default: "ModoPushT-v0"
+      policies:
+        description: "Diffusion Policy checkpoints as repo_id:glob, or empty for none"
+        default: "clickpclick/modo-fidelity-kit:policies/dp_pusht_state_step*.pt"
+      expert_eps:
+        description: "Scripted expert noise levels, space separated, or empty"
+        default: "0 0.25 0.5"
+      seeds:
+        description: "Number of start states"
+        default: "30"
+      name:
+        description: "Short name for the result file"
+        default: "run"
+
+jobs:
+  fidelity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      MUJOCO_GL: egl
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[train]" huggingface_hub
+      - name: Download world model and policies
+        id: inputs
+        env:
+          WM: ${{ inputs.world_model }}
+          POLICIES: ${{ inputs.policies }}
+        run: |
+          python - <<'PY'
+          import fnmatch, os
+          from huggingface_hub import hf_hub_download, list_repo_files
+          wm = os.environ["WM"].strip()
+          if ":" in wm:
+              repo, path = wm.split(":", 1)
+              wm = hf_hub_download(repo, path)
+          pols = []
+          spec = os.environ["POLICIES"].strip()
+          if spec:
+              repo, pattern = spec.split(":", 1)
+              names = sorted(f for f in list_repo_files(repo) if fnmatch.fnmatch(f, pattern))
+              pols = [hf_hub_download(repo, f) for f in names]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"wm={wm}\n")
+              out.write(f"policies={' '.join(pols)}\n")
+          print("world model:", wm); print("policies:", len(pols))
+          PY
+      - name: Run the Fidelity Benchmark
+        env:
+          WM: ${{ steps.inputs.outputs.wm }}
+          POLICIES: ${{ steps.inputs.outputs.policies }}
+          ENV_ID: ${{ inputs.env_id }}
+          EPS: ${{ inputs.expert_eps }}
+          SEEDS: ${{ inputs.seeds }}
+          NAME: ${{ inputs.name }}
+        run: |
+          args=(--world-model "$WM" --env-id "$ENV_ID" --seeds "$SEEDS" --horizon 150 --workers 4 --out "fidelity_${NAME}.json")
+          [ -n "$POLICIES" ] && args+=(--policies $POLICIES)
+          [ -n "$EPS" ] && args+=(--expert-eps $EPS)
+          python benchmarks/fidelity.py "${args[@]}"
+          python -c "import json,sys; print(json.dumps(json.load(open('fidelity_${NAME}.json'))['summary'], indent=2))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fidelity_${{ inputs.name }}
+          path: fidelity_${{ inputs.name }}.json
