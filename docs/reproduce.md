@@ -60,6 +60,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 42 | [How many start states? The kit world model on the mixed-family track, 80 seeds (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run42_seed_count_kit_wm_cpu.ipynb) | The same for the GPU World Model v0 of the Fidelity kit. |
 | 43 | [Posts track with confidence intervals (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run43_posts_fidelity_ci_cpu.ipynb) | Repeats the oracle and the two 20%-expert posts world models of run 28 with per-start-state values. |
 | 44 | [Dynamics shift on GPU-scale ensembles (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run44_dynamics_shift_gpu_ensembles_cpu.ipynb) | Does ensemble disagreement notice a slippery, sticky or heavy world with GPU-scale models (10% and 40% expert data)? |
+| 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
+| 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
 
 ## Publishing
 
