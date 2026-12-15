@@ -321,6 +321,36 @@ def make_policy(spec: tuple, xml_path=None) -> Policy:
     return RandomPolicy() if kind == "random" else HoldPolicy()
 
 
+def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
+    """One policy's result: means over start states plus the per-seed final coverages (for bootstrap CIs)."""
+    return {"policy": name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
+            "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
+            "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
+            "gt_final_coverage_per_seed": [float(x) for x in gt_cov],
+            "wm_final_coverage_per_seed": [float(x) for x in wm_cov]}
+
+
+def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95) -> dict | None:
+    """95% intervals for Spearman, MMRV and mean |gap| by resampling start states (the same
+    resample for every policy). Returns None if the rows carry no per-seed values."""
+    if not rows or any("gt_final_coverage_per_seed" not in r for r in rows):
+        return None
+    G = np.array([r["gt_final_coverage_per_seed"] for r in rows])
+    W = np.array([r["wm_final_coverage_per_seed"] for r in rows])
+    rng = np.random.default_rng(seed)
+    n = G.shape[1]
+    stats = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        g, w = G[:, idx].mean(1), W[:, idx].mean(1)
+        stats["spearman"].append(spearman(g, w) if np.std(w) > 0 and np.std(g) > 0 else np.nan)
+        stats["mmrv"].append(mmrv(g, w))
+        stats["mean_abs_gap"].append(float(np.abs(g - w).mean()))
+    lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    return {k: [float(np.nanpercentile(v, lo)), float(np.nanpercentile(v, hi))] for k, v in stats.items()} | {
+        "n_boot": n_boot, "level": level}
+
+
 def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     """Score one policy over all seeds, in physics and inside the world model."""
     torch.set_grad_enabled(False)
@@ -348,9 +378,7 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
             wm_max.append(c_im.max())
             err = np.linalg.norm(pr[:, 2:4] - s[: len(pr), 4:6], axis=1) * 100
             replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
-        return {"policy": pol.name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
-                "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
-                "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)]}
+        return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
     for k in range(cfg["seeds"]):
         seed = cfg["first_seed"] + k
         s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
@@ -363,9 +391,7 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         wm_max.append(ci.max())
         err = np.linalg.norm(poses_r[:, 2:4] - s[: len(poses_r), 4:6], axis=1) * 100
         replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
-    return {"policy": pol.name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
-            "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
-            "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)]}
+    return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
 
 
 def _print_row(row: dict, t0: float) -> None:
@@ -391,6 +417,8 @@ def main() -> None:
                    help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
                         "receives; v0: physics executes raw position targets (results in results/*_v0_* files)")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
+    p.add_argument("--bootstrap", type=int, default=1000,
+                   help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--gt-cache", type=Path, default=None,
@@ -430,6 +458,9 @@ def main() -> None:
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }
+    ci = bootstrap_ci(rows, args.bootstrap) if args.bootstrap > 0 else None
+    if ci is not None:
+        summary["ci95"] = ci
     print(json.dumps(summary, indent=2))
     args.out.write_text(json.dumps({"summary": summary, "policies": rows}, indent=2))
 

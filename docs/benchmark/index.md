@@ -49,6 +49,8 @@ Then score it:
 python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
 ```
 
+**Confidence intervals.** The result JSON keeps every policy's coverage for every start state, and `summary['ci95']` gives 95% bootstrap intervals for Spearman, MMRV and the mean coverage gap (start states resampled together for all policies; `--bootstrap 0` turns it off). Close policy pools give wide intervals, which is why tracks use many start states.
+
 **Faster scoring.** A model can also implement `reset_batch(frames, actions)` and `step_batch(actions)` with a leading batch dimension and set `batched = True`; `fidelity.py --batch` then rolls out all start states of a policy together. World Model v0 does this: its own computation runs 2.8 times faster on two CPU cores for 30 start states, with the same poses up to floating-point rounding. Models without it keep working; the base class falls back to one copy of the model per start state.
 
 **Leaderboard:** the public policy set is on Hugging Face as [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit); results and the submission steps are in [`benchmarks/LEADERBOARD.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md).
