@@ -54,6 +54,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 36 | [Phase 2 gate: a policy trained inside the world model (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run36_phase2_policy_in_world_model_gpu.ipynb) | Phase 2 asks whether a policy trained inside the world model works in MuJoCo. |
 | 37 | [Publish the Push-T-with-posts datasets to Hugging Face (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run37_publish_posts_data_cpu.ipynb) | Unpacks the run 25 episodes (600 expert, 2,500 random) and uploads them to the dataset clickpclick/modo-pusht-posts, so other machines (Colab) can train on them. |
 | 38 | [Publish the posts world models of training seed 1 to Hugging Face (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run38_publish_posts_world_models_s1_cpu.ipynb) | Uploads wm_posts_random_s1 and wm_posts_mix20_s1 from Kaggle run 27 to clickpclick/modo-posts-world-models (folders posts_random_s1, posts_mix20_s1), with each model's training log. |
+| 39 | [Large world model, 40% expert data, seeds 1 and 2 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run39_large_wm_mix40_seeds12_gpu.ipynb) | Repeats run 15's large-dynamics model with 40% expert data for seeds 1 and 2, one per T4. |
+| 40 | [Large world model, 40% expert data, seeds 1 and 2: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/runs/kaggle_run40_large_wm_mix40_seeds12_fidelity_cpu.ipynb) | Scores the run 39 models on the mixed-family track (30 seeds). |
 
 ## Publishing
 
