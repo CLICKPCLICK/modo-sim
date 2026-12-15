@@ -62,6 +62,7 @@ More: [Get started](https://clickpclick.github.io/modo-sim/getting-started/) (ve
 ## Score your own world model
 
 ```bash
+python benchmarks/check_world_model.py --world-model my_package.my_world_model:MyWorldModel   # seconds
 python benchmarks/fidelity.py --world-model my_package.my_world_model:MyWorldModel \
     --policies dp_pusht_state_step*.pt --seeds 50
 ```

@@ -37,6 +37,14 @@ class MyWorldModel(WorldModelAPI):
     def step(self, action): ...                          # delta action (2,) -> pose (6,)
 ```
 
+Check it first; this takes seconds and catches wrong shapes, units or yaw conventions before a long run:
+
+```bash
+python benchmarks/check_world_model.py --world-model my_package.my_module:MyWorldModel
+```
+
+Then score it:
+
 ```bash
 python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
 ```
