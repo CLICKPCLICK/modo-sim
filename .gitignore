@@ -14,11 +14,10 @@ venv/
 
 # Training outputs
 *.zip
-runs/
+/runs/
 
 # Generated datasets
 data/
-runs/
 
 # Coverage outputs
 .coverage
