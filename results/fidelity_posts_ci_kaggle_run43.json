@@ -1,0 +1,402 @@
+{
+ "description": "Fidelity Benchmark on ModoPushTPosts-v0 with bootstrap 95% intervals (Kaggle run 43, CPU, notebook priyanshuyadavs/notebookc7b82c3553, session 383171076, 19,831 s): same pool, seeds and protocol as run 28 (10 policies, 30 seeds, horizon 150, matched), world models from runs 26/26b. Values rounded to 4 decimals; per-seed coverages are in the notebook output.",
+ "note": "The Diffusion Policy checkpoints sample with random noise, so their physics coverage differs between runs (e.g. dp_posts_step20000: 0.420 in run 28, 0.450 here); expert, random and hold are identical. That run-to-run variation is the reason the Spearman values differ from run 28 (oracle 0.915 vs 0.927, mix20 s0 0.733 vs 0.806, s1 0.612 vs 0.697) and is what the intervals measure.",
+ "runs": {
+  "oracle_physics": {
+   "summary": {
+    "world_model": "oracle_physics",
+    "env_id": "ModoPushTPosts-v0",
+    "protocol": "matched",
+    "n_policies": 10,
+    "seeds": 30,
+    "horizon": 150,
+    "spearman": 0.9273,
+    "pearson": 0.9819,
+    "mean_abs_gap": 0.0274,
+    "mmrv": 0.0215,
+    "ci95": {
+     "spearman": [
+      0.6364,
+      0.9636
+     ],
+     "mmrv": [
+      0.0104,
+      0.0889
+     ],
+     "mean_abs_gap": [
+      0.0245,
+      0.0588
+     ],
+     "n_boot": 1000,
+     "level": 0.95
+    }
+   },
+   "policies": [
+    {
+     "policy": "dp_posts_step20000",
+     "gt_final_coverage": 0.45,
+     "wm_final_coverage": 0.4781,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.0835,
+      0.8987
+     ]
+    },
+    {
+     "policy": "dp_posts_step40000",
+     "gt_final_coverage": 0.505,
+     "wm_final_coverage": 0.5609,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.016,
+      0.4849
+     ]
+    },
+    {
+     "policy": "dp_posts_step60000",
+     "gt_final_coverage": 0.5292,
+     "wm_final_coverage": 0.4899,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.0866,
+      1.1501
+     ]
+    },
+    {
+     "policy": "dp_posts_step80000",
+     "gt_final_coverage": 0.5864,
+     "wm_final_coverage": 0.6357,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.1205,
+      1.2183
+     ]
+    },
+    {
+     "policy": "dp_posts_step100000",
+     "gt_final_coverage": 0.5799,
+     "wm_final_coverage": 0.5625,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.0515,
+      1.1901
+     ]
+    },
+    {
+     "policy": "expert_eps0",
+     "gt_final_coverage": 0.6276,
+     "wm_final_coverage": 0.5907,
+     "replay_t_err_cm@10/50/100": [
+      0.0001,
+      0.01,
+      0.4383
+     ]
+    },
+    {
+     "policy": "expert_eps0.25",
+     "gt_final_coverage": 0.5697,
+     "wm_final_coverage": 0.6015,
+     "replay_t_err_cm@10/50/100": [
+      0.0001,
+      0.0035,
+      0.0888
+     ]
+    },
+    {
+     "policy": "expert_eps0.5",
+     "gt_final_coverage": 0.3717,
+     "wm_final_coverage": 0.3819,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0.0046,
+      0.0304
+     ]
+    },
+    {
+     "policy": "random",
+     "gt_final_coverage": 0.1585,
+     "wm_final_coverage": 0.1642,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0,
+      0.0051
+     ]
+    },
+    {
+     "policy": "hold",
+     "gt_final_coverage": 0.1554,
+     "wm_final_coverage": 0.1554,
+     "replay_t_err_cm@10/50/100": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "wm_posts_mix20_s0": {
+   "summary": {
+    "world_model": "wm",
+    "env_id": "ModoPushTPosts-v0",
+    "protocol": "matched",
+    "n_policies": 10,
+    "seeds": 30,
+    "horizon": 150,
+    "spearman": 0.8061,
+    "pearson": 0.9611,
+    "mean_abs_gap": 0.0588,
+    "mmrv": 0.0614,
+    "ci95": {
+     "spearman": [
+      0.6,
+      0.9276
+     ],
+     "mmrv": [
+      0.0166,
+      0.1185
+     ],
+     "mean_abs_gap": [
+      0.0468,
+      0.1035
+     ],
+     "n_boot": 1000,
+     "level": 0.95
+    }
+   },
+   "policies": [
+    {
+     "policy": "dp_posts_step20000",
+     "gt_final_coverage": 0.45,
+     "wm_final_coverage": 0.5665,
+     "replay_t_err_cm@10/50/100": [
+      0.2506,
+      3.8387,
+      7.9114
+     ]
+    },
+    {
+     "policy": "dp_posts_step40000",
+     "gt_final_coverage": 0.505,
+     "wm_final_coverage": 0.63,
+     "replay_t_err_cm@10/50/100": [
+      0.3233,
+      2.7079,
+      8.4703
+     ]
+    },
+    {
+     "policy": "dp_posts_step60000",
+     "gt_final_coverage": 0.5292,
+     "wm_final_coverage": 0.592,
+     "replay_t_err_cm@10/50/100": [
+      0.2986,
+      3.0175,
+      6.4854
+     ]
+    },
+    {
+     "policy": "dp_posts_step80000",
+     "gt_final_coverage": 0.5864,
+     "wm_final_coverage": 0.6953,
+     "replay_t_err_cm@10/50/100": [
+      0.2702,
+      2.9656,
+      6.0533
+     ]
+    },
+    {
+     "policy": "dp_posts_step100000",
+     "gt_final_coverage": 0.5799,
+     "wm_final_coverage": 0.7091,
+     "replay_t_err_cm@10/50/100": [
+      0.2727,
+      2.8078,
+      6.6136
+     ]
+    },
+    {
+     "policy": "expert_eps0",
+     "gt_final_coverage": 0.6276,
+     "wm_final_coverage": 0.6294,
+     "replay_t_err_cm@10/50/100": [
+      0.3399,
+      2.0512,
+      5.6512
+     ]
+    },
+    {
+     "policy": "expert_eps0.25",
+     "gt_final_coverage": 0.5697,
+     "wm_final_coverage": 0.5653,
+     "replay_t_err_cm@10/50/100": [
+      0.2867,
+      2.441,
+      4.5308
+     ]
+    },
+    {
+     "policy": "expert_eps0.5",
+     "gt_final_coverage": 0.3717,
+     "wm_final_coverage": 0.336,
+     "replay_t_err_cm@10/50/100": [
+      0.2161,
+      1.1943,
+      2.6556
+     ]
+    },
+    {
+     "policy": "random",
+     "gt_final_coverage": 0.1585,
+     "wm_final_coverage": 0.1569,
+     "replay_t_err_cm@10/50/100": [
+      0.1992,
+      0.6403,
+      1.2053
+     ]
+    },
+    {
+     "policy": "hold",
+     "gt_final_coverage": 0.1554,
+     "wm_final_coverage": 0.1538,
+     "replay_t_err_cm@10/50/100": [
+      0.2055,
+      0.5836,
+      1.0832
+     ]
+    }
+   ]
+  },
+  "wm_posts_mix20_s1": {
+   "summary": {
+    "world_model": "wm",
+    "env_id": "ModoPushTPosts-v0",
+    "protocol": "matched",
+    "n_policies": 10,
+    "seeds": 30,
+    "horizon": 150,
+    "spearman": 0.697,
+    "pearson": 0.9422,
+    "mean_abs_gap": 0.0503,
+    "mmrv": 0.0785,
+    "ci95": {
+     "spearman": [
+      0.4061,
+      0.9152
+     ],
+     "mmrv": [
+      0.0248,
+      0.1373
+     ],
+     "mean_abs_gap": [
+      0.0343,
+      0.0893
+     ],
+     "n_boot": 1000,
+     "level": 0.95
+    }
+   },
+   "policies": [
+    {
+     "policy": "dp_posts_step20000",
+     "gt_final_coverage": 0.45,
+     "wm_final_coverage": 0.5041,
+     "replay_t_err_cm@10/50/100": [
+      0.2187,
+      4.0175,
+      7.7516
+     ]
+    },
+    {
+     "policy": "dp_posts_step40000",
+     "gt_final_coverage": 0.505,
+     "wm_final_coverage": 0.5293,
+     "replay_t_err_cm@10/50/100": [
+      0.3292,
+      2.9561,
+      8.3438
+     ]
+    },
+    {
+     "policy": "dp_posts_step60000",
+     "gt_final_coverage": 0.5292,
+     "wm_final_coverage": 0.5165,
+     "replay_t_err_cm@10/50/100": [
+      0.2957,
+      2.7508,
+      6.7545
+     ]
+    },
+    {
+     "policy": "dp_posts_step80000",
+     "gt_final_coverage": 0.5864,
+     "wm_final_coverage": 0.5469,
+     "replay_t_err_cm@10/50/100": [
+      0.2644,
+      3.2656,
+      5.3364
+     ]
+    },
+    {
+     "policy": "dp_posts_step100000",
+     "gt_final_coverage": 0.5799,
+     "wm_final_coverage": 0.5389,
+     "replay_t_err_cm@10/50/100": [
+      0.2693,
+      3.1802,
+      6.5873
+     ]
+    },
+    {
+     "policy": "expert_eps0",
+     "gt_final_coverage": 0.6276,
+     "wm_final_coverage": 0.4879,
+     "replay_t_err_cm@10/50/100": [
+      0.3908,
+      2.3269,
+      5.2309
+     ]
+    },
+    {
+     "policy": "expert_eps0.25",
+     "gt_final_coverage": 0.5697,
+     "wm_final_coverage": 0.4588,
+     "replay_t_err_cm@10/50/100": [
+      0.3327,
+      2.423,
+      5.1314
+     ]
+    },
+    {
+     "policy": "expert_eps0.5",
+     "gt_final_coverage": 0.3717,
+     "wm_final_coverage": 0.3155,
+     "replay_t_err_cm@10/50/100": [
+      0.2221,
+      1.4668,
+      3.8252
+     ]
+    },
+    {
+     "policy": "random",
+     "gt_final_coverage": 0.1585,
+     "wm_final_coverage": 0.1501,
+     "replay_t_err_cm@10/50/100": [
+      0.1666,
+      0.9106,
+      2.3182
+     ]
+    },
+    {
+     "policy": "hold",
+     "gt_final_coverage": 0.1554,
+     "wm_final_coverage": 0.139,
+     "replay_t_err_cm@10/50/100": [
+      0.1721,
+      0.9589,
+      2.4222
+     ]
+    }
+   ]
+  }
+ }
+}

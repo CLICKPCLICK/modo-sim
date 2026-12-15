@@ -119,6 +119,7 @@ Explained in: World Model v0; Phase 2 gate.
 
 - [`dynamics_shift_cpu.json`](dynamics_shift_cpu.json)
 - [`dynamics_shift_gpu_kaggle_run44.json`](dynamics_shift_gpu_kaggle_run44.json): the same test on GPU-scale ensembles (10% and 40% expert data, 3 seeds each); ensemble disagreement still does not notice shifted physics (shift-detection AUROC 0.51–0.56, against 0.58–0.78 for the true error).
+- [`fidelity_posts_ci_kaggle_run43.json`](fidelity_posts_ci_kaggle_run43.json): the posts track again, with bootstrap 95% intervals: oracle Spearman 0.93 [0.64, 0.96], 20%-expert world models 0.81 [0.60, 0.93] and 0.70 [0.41, 0.92]. With 30 start states and 10 policies, the intervals overlap.
 - [`phase2_policy_in_world_model.json`](phase2_policy_in_world_model.json)
 - [`world_model_v0_cpu_eval.json`](world_model_v0_cpu_eval.json)
 - [`world_model_v0_cpu_mixed_data_eval.json`](world_model_v0_cpu_mixed_data_eval.json)
