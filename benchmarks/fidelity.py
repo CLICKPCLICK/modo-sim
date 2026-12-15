@@ -246,6 +246,54 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
     return np.array(poses), np.array(covs)
 
 
+@torch.no_grad()
+def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list, horizon: int,
+                       backend: MujocoBackend, replay: bool = False, matched: bool = True):
+    """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
+
+    ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
+    ``(states, frames, pos_actions, deltas, covs)``. Each episode sees exactly the inputs it would
+    see alone; only the world model's computation is batched.
+    """
+    K, B = wm.context, len(seeds)
+    S, Fr, A, Dl = ([g[i] for g in gts] for i in range(4))
+    if matched:
+        a_ctx = np.stack([np.asarray(d[:K - 1], np.float32).reshape(K - 1, 2) for d in Dl])
+    else:
+        a_ctx = np.stack([np.array([to_delta(A[b][t], S[b][t][:2], backend) for t in range(K - 1)],
+                                   np.float32).reshape(K - 1, 2) for b in range(B)])
+    read = wm.reset_batch(np.stack([f[:K] for f in Fr]), a_ctx, np.stack([s[:K] for s in S]) if wm.privileged else None)
+    poses = [list(read[b]) for b in range(B)]
+    hist = [list(S[b][:K]) for b in range(B)]
+    covs = [[] for _ in range(B)]
+    for pol, seed in zip(policies, seeds):
+        pol.reset(seed)
+    for t in range(K - 1, horizon):
+        acts = []
+        for b in range(B):
+            if replay:
+                pos_a = A[b][t]
+            else:
+                if t == K - 1:
+                    policies[b].reset(seeds[b])
+                pos_a = policies[b](hist[b])
+            acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
+        P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
+        for b in range(B):
+            p = P[b]
+            poses[b].append(p)
+            hist[b].append(pose_to_state(np.stack(poses[b][-2:]), backend.dt * 10)[-1])
+            covs[b].append(backend.coverage_from_pose(p[2:4], float(np.arctan2(p[5], p[4])))[0])
+    return [np.array(p) for p in poses], [np.array(c) for c in covs]
+
+
+def clone_policy(spec: tuple, pol: Policy, xml_path=None) -> Policy:
+    """An independent policy object for another seed (the scripted expert owns a simulator)."""
+    import copy
+
+    return make_policy(spec, xml_path) if spec[0] == "expert" else copy.copy(pol)
+
+
 # ----------------------------------------------------------------------------- metrics
 
 
@@ -286,6 +334,23 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     matched, horizon = cfg["matched"], cfg["horizon"]
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
+    if cfg.get("batch") and getattr(wm, "batched", False):
+        seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
+        gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id) for sd in seeds]
+        pols = [pol] + [clone_policy(spec, pol, xml) for _ in seeds[1:]]
+        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched)
+        poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched)
+        for g, c_im, pr in zip(gts, ci, poses_r):
+            s = g[0]
+            gt_cov.append(g[4][-1])
+            wm_cov.append(c_im[-1])
+            gt_max.append(g[4].max())
+            wm_max.append(c_im.max())
+            err = np.linalg.norm(pr[:, 2:4] - s[: len(pr), 4:6], axis=1) * 100
+            replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+        return {"policy": pol.name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
+                "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
+                "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)]}
     for k in range(cfg["seeds"]):
         seed = cfg["first_seed"] + k
         s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
@@ -326,6 +391,8 @@ def main() -> None:
                    help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
                         "receives; v0: physics executes raw position targets (results in results/*_v0_* files)")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
+    p.add_argument("--batch", action="store_true",
+                   help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
@@ -337,7 +404,7 @@ def main() -> None:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": args.world_model, "seeds": args.seeds, "first_seed": args.first_seed,
            "horizon": args.horizon, "matched": matched, "gt_cache": str(args.gt_cache) if args.gt_cache else None,
-           "single_thread": args.workers > 1, "env_id": args.env_id}
+           "single_thread": args.workers > 1, "env_id": args.env_id, "batch": args.batch}
 
     t0 = time.perf_counter()
     if args.workers > 1:

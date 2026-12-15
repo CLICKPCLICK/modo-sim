@@ -50,6 +50,25 @@ class WorldModelAPI:
     def step(self, action: np.ndarray) -> np.ndarray:
         raise NotImplementedError
 
+    # Optional batched interface: many episodes at once, with a leading batch dimension.
+    # ``batched = True`` tells ``fidelity.py --batch`` that the model implements it natively.
+    # The fallback below keeps one independent copy of the model per episode, so any model
+    # works with it unchanged (it is correct, not faster).
+    batched = False
+
+    def reset_batch(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """frames (B, K, 128, 128, 3), actions (B, K-1, 2), states (B, K, 11) or None -> poses (B, K, 6)."""
+        import copy
+
+        self._episodes = None
+        self._episodes = [copy.deepcopy(self) for _ in range(len(frames))]
+        return np.stack([m.reset(frames[b], actions[b], None if states is None else states[b])
+                         for b, m in enumerate(self._episodes)])
+
+    def step_batch(self, actions: np.ndarray) -> np.ndarray:
+        """actions (B, 2) -> poses (B, 6)."""
+        return np.stack([m.step(a) for m, a in zip(self._episodes, actions)])
+
 
 class ModoWorldModelV0(WorldModelAPI):
     """Adapter for checkpoints of ``modo_sim.neural.world_model.ModoWorldModel``."""
@@ -79,6 +98,29 @@ class ModoWorldModelV0(WorldModelAPI):
         self.z = torch.cat([self.z, z_next[:, None]], 1)[:, -K:]
         self.acts.append(np.asarray(action, np.float32))
         return self.wm.read_pose(z_next[0]).cpu().numpy()
+
+    batched = True
+
+    @torch.no_grad()
+    def reset_batch(self, frames, actions, states=None):
+        from modo_sim.neural.world_model import preprocess_frames, to_tensor
+
+        K, B = self.context, len(frames)
+        x = to_tensor(preprocess_frames(np.asarray(frames)[:, :K].reshape(B * K, *np.shape(frames)[2:]), 64)).to(self.device)
+        z = self.wm.encoder(x)
+        self.zb = z.reshape(B, K, *z.shape[1:])
+        self.actsb = torch.from_numpy(np.asarray(actions, np.float32).reshape(B, K - 1, 2)).to(self.device)
+        return self.wm.read_pose(self.zb).cpu().numpy()
+
+    @torch.no_grad()
+    def step_batch(self, actions):
+        K = self.context
+        a_new = torch.from_numpy(np.asarray(actions, np.float32))[:, None].to(self.device)
+        a = torch.cat([self.actsb, a_new], 1)[:, -K:]
+        z_next = self.wm.dynamics(self.zb[:, -K:], a)
+        self.zb = torch.cat([self.zb, z_next[:, None]], 1)[:, -K:]
+        self.actsb = a[:, 1:]
+        return self.wm.read_pose(z_next).cpu().numpy()
 
 
 class PhysicsOracle(WorldModelAPI):
