@@ -56,6 +56,10 @@ Every number in the README and on the website comes from one of these runs. Each
 | 38 | [Publish the posts world models of training seed 1 to Hugging Face (CPU)](runs/kaggle_run38_publish_posts_world_models_s1_cpu.ipynb) | Uploads wm_posts_random_s1 and wm_posts_mix20_s1 from Kaggle run 27 to clickpclick/modo-posts-world-models (folders posts_random_s1, posts_mix20_s1), with each model's training log. |
 | 39 | [Large world model, 40% expert data, seeds 1 and 2 (GPU)](runs/kaggle_run39_large_wm_mix40_seeds12_gpu.ipynb) | Repeats run 15's large-dynamics model with 40% expert data for seeds 1 and 2, one per T4. |
 | 40 | [Large world model, 40% expert data, seeds 1 and 2: Fidelity Benchmark (CPU)](runs/kaggle_run40_large_wm_mix40_seeds12_fidelity_cpu.ipynb) | Scores the run 39 models on the mixed-family track (30 seeds). |
+| 41 | [How many start states? Physics oracle on the mixed-family track, 80 seeds (CPU)](runs/kaggle_run41_seed_count_oracle_cpu.ipynb) | Per-start-state coverage for the oracle on the 10-policy mixed pool, for the seed-count study and 95% intervals. |
+| 42 | [How many start states? The kit world model on the mixed-family track, 80 seeds (CPU)](runs/kaggle_run42_seed_count_kit_wm_cpu.ipynb) | The same for the GPU World Model v0 of the Fidelity kit. |
+| 43 | [Posts track with confidence intervals (CPU)](runs/kaggle_run43_posts_fidelity_ci_cpu.ipynb) | Repeats the oracle and the two 20%-expert posts world models of run 28 with per-start-state values. |
+| 44 | [Dynamics shift on GPU-scale ensembles (CPU)](runs/kaggle_run44_dynamics_shift_gpu_ensembles_cpu.ipynb) | Does ensemble disagreement notice a slippery, sticky or heavy world with GPU-scale models (10% and 40% expert data)? |
 
 ## Publishing
 
