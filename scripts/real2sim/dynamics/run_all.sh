@@ -17,3 +17,7 @@ python $P/evaluate.py
 python $P/world_model_on_real.py 10
 python $P/world_model_on_real.py 30
 python $P/plot.py
+python $P/background.py
+python $P/twin.py
+python $P/twin_gap.py
+python $P/sim2real_pose.py

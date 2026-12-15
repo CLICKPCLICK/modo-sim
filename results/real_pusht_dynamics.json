@@ -1,5 +1,5 @@
 {
- "description": "Real Push-T (Diffusion Policy, Columbia; LeRobot copy lerobot/columbia_cairlab_pusht_real, 136 episodes, 10 Hz) vs Modo physics and World Model v0. The real T pose is tracked from the fixed camera; the recorded pusher path is replayed. Errors are final T position (cm) and yaw (deg) after 1 s (10 frames) or 3 s (30 frames). Segments start and end on well-tracked frames; \"moving\" = the real T moved more than 1 cm or 5 deg. 30% of episodes are held out (test). Code: scripts/real2sim/dynamics.",
+ "description": "Real Push-T (Diffusion Policy, Columbia; LeRobot copy lerobot/columbia_cairlab_pusht_real, 136 episodes, 10 Hz) vs Modo physics and World Model v0. The real T pose is tracked from the fixed camera; the recorded pusher path is replayed. Errors are final T position (cm) and yaw (deg) after 1 s (10 frames) or 3 s (30 frames). Segments start and end on well-tracked frames; \"moving\" = the real T moved more than 1 cm or 5 deg. 30% of episodes are held out (test). Code: scripts/real2sim/dynamics. Step C: an image twin of the real camera (table photo + calibrated 3D T and rod) and a pose CNN trained only on twin images, tested on real frames of held-out episodes.",
  "calibration": {
   "pusher_tip_homography_median_px": 0.89,
   "focal_px": 289.3,
@@ -297,6 +297,106 @@
     "pos_cm_mean": 5.33,
     "yaw_deg_median": 12.54,
     "yaw_deg_mean": 15.74
+   }
+  }
+ },
+ "step_c_image_twin": {
+  "twin_vs_real_frames": {
+   "frames": 1000,
+   "red_mask_iou_median": 0.9396,
+   "red_mask_iou_p10": 0.8912,
+   "pixel_mae_table_median": 2.25,
+   "psnr_table_median_db": 31.06,
+   "pixel_mae_empty_table_median": 4.87,
+   "note": "Pixels hidden by the arm in the real frame and pixels off the table are excluded. \"empty table\" = plate alone, for reference."
+  },
+  "colours": {
+   "top": [
+    157.0,
+    33.0,
+    30.0
+   ],
+   "rod": [
+    37.5,
+    36.0,
+    41.5
+   ],
+   "side": {
+    "2": [
+     112.0,
+     34.0,
+     36.0
+    ],
+    "3": [
+     113.0,
+     25.0,
+     22.0
+    ],
+    "4": [
+     123.0,
+     28.5,
+     27.0
+    ],
+    "5": [
+     126.0,
+     35.0,
+     32.0
+    ]
+   }
+  }
+ },
+ "step_c_sim2real_pose": {
+  "n_train_images": 12000,
+  "epochs": 10,
+  "test_real_frames_clear": 2000,
+  "test_real_frames_partly_hidden": 378,
+  "note": "Labels are the camera tracker poses (static jitter p95 1.2 mm / 0.7 deg). Test frames come only from held-out episodes.",
+  "twin_randomised": {
+   "real_clear": {
+    "pos_cm_median": 1.41,
+    "pos_cm_p90": 4.93,
+    "yaw_deg_median": 1.7,
+    "yaw_deg_p90": 5.07,
+    "within_2cm_5deg": 0.645
+   },
+   "real_partly_hidden": {
+    "pos_cm_median": 6.35,
+    "pos_cm_p90": 9.6,
+    "yaw_deg_median": 11.81,
+    "yaw_deg_p90": 41.98,
+    "within_2cm_5deg": 0.005
+   }
+  },
+  "twin_plain": {
+   "real_clear": {
+    "pos_cm_median": 2.76,
+    "pos_cm_p90": 6.41,
+    "yaw_deg_median": 1.44,
+    "yaw_deg_p90": 6.82,
+    "within_2cm_5deg": 0.295
+   },
+   "real_partly_hidden": {
+    "pos_cm_median": 9.28,
+    "pos_cm_p90": 12.72,
+    "yaw_deg_median": 37.6,
+    "yaw_deg_p90": 98.15,
+    "within_2cm_5deg": 0.0
+   }
+  },
+  "real_trained_reference": {
+   "real_clear": {
+    "pos_cm_median": 0.22,
+    "pos_cm_p90": 1.01,
+    "yaw_deg_median": 0.54,
+    "yaw_deg_p90": 2.18,
+    "within_2cm_5deg": 0.947
+   },
+   "real_partly_hidden": {
+    "pos_cm_median": 1.92,
+    "pos_cm_p90": 4.93,
+    "yaw_deg_median": 10.21,
+    "yaw_deg_p90": 60.91,
+    "within_2cm_5deg": 0.294
    }
   }
  }

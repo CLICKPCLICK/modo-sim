@@ -23,5 +23,14 @@ T pose is measured from the fixed camera:
 10. `world_model_on_real.py`: World Model v0 receives Modo renders of the real state and the real pusher
     motion as actions, and its predicted T is compared with the real one.
 
-Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 1 hour, 7 GB of disk).
+11. `background.py`: a clean photo of the table (per-pixel median of the frames where neither the T nor the arm covers that pixel).
+12. `twin.py`: an image twin of the real camera: the table photo, the 3D T and the rod drawn with the calibrated camera, with
+    face colours learned from real frames. `twin_gap.py` measures how close it is to the real frames.
+13. `sim2real_pose.py`: a small CNN that reads the T pose from one image is trained only on twin images (with and without
+    randomised lighting, blur, noise, shadows and arm-like occluders) and tested on real frames of held-out episodes. A
+    reference model is trained the same way on real frames.
+
+What this cannot measure: no new robot runs exist, so how real policies rank in the real world is not tested here.
+
+Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 2.5 hours, 7 GB of disk).
 Results: `results/real_pusht_dynamics.json`.
