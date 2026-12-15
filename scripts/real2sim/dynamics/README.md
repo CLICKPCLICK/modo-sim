@@ -30,7 +30,16 @@ T pose is measured from the fixed camera:
     randomised lighting, blur, noise, shadows and arm-like occluders) and tested on real frames of held-out episodes. A
     reference model is trained the same way on real frames.
 
+14. `calib_refine.py`: finer camera calibration. Focal length, principal point and two radial-distortion terms are fitted; for
+    each candidate the camera pose follows from the pusher-tip detections, and the candidate is scored by how well the 3D T's
+    silhouette fits the real red mask on clean training-episode frames (each frame's T pose re-fitted).
+15. `twin2.py`: image twin v2. Refined camera; each face colour varies smoothly over the image (lighting and lens fall-off);
+    anti-aliased edges; a soft contact shadow. Fitted on training episodes, compared with v1 on held-out episodes.
+16. `arm.py` and `sim2real_arm.py`: the robot arm in the twin. The arm's image is set almost entirely by the pusher tip, so for
+    a twin render the arm, rod and their shadow are cut out of the training-episode frame whose tip was nearest and laid over
+    the render. The pose CNN is retrained with these images and tested on the same real frames as step 13.
+
 What this cannot measure: no new robot runs exist, so how real policies rank in the real world is not tested here.
 
-Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 2.5 hours, 7 GB of disk).
+Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 4 hours, 7 GB of disk; 8 GB RAM is enough with one pose network per process).
 Results: `results/real_pusht_dynamics.json`.

@@ -17,7 +17,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 | Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0`; Gymnasium `check_env` passes for all three |
 | Best learned world model (Push-T, mixed-family track) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds |
 | Harder contact (Push-T with posts) | the best world model ranks policies with Spearman 0.73, against 0.92 for the physics oracle |
-| Real robot data (real Push-T, held-out episodes) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm; a pose network trained only on simulated images of the real camera reads the real T to 1.4 cm |
+| Real robot data (real Push-T, held-out episodes) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm; a pose network trained only on simulated images of the real camera (with the real arm cut into them) reads the real T to 0.8 cm, and to 1.4 cm when the arm partly hides it |
 | Training a policy inside the world model | a Diffusion Policy trained only on imagined demos succeeds on 81% of unseen MuJoCo seeds, vs 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core) | about 5,700 steps/s headless, about 60 steps/s with 128 x 128 images |

@@ -399,5 +399,148 @@
     "within_2cm_5deg": 0.294
    }
   }
+ },
+ "step_d_finer_calibration": {
+  "first_camera": {
+   "f": 289.27,
+   "cx": 160.0,
+   "cy": 120.0,
+   "k1": 0.0,
+   "k2": 0.0,
+   "heldout_silhouette_iou": 0.9905,
+   "tip_reproj_px_median": 0.625
+  },
+  "refined_camera": {
+   "f": 288.16,
+   "cx": 159.55,
+   "cy": 122.97,
+   "k1": -0.00582,
+   "k2": 0.01221,
+   "heldout_silhouette_iou": 0.9907,
+   "tip_reproj_px_median": 0.603,
+   "camera_centre_m": [
+    1.0917,
+    -0.0735,
+    0.6835
+   ]
+  },
+  "frames": {
+   "fit": 120,
+   "heldout": 200,
+   "note": "training-episode frames with the T fully visible; each frame's pose re-fitted for each camera"
+  }
+ },
+ "step_d_image_twin_v2": {
+  "frames": 600,
+  "split": "held-out (test) episodes only; arm pixels and off-table pixels excluded",
+  "twin_v1": {
+   "red_mask_iou_median": 0.939,
+   "red_mask_iou_p10": 0.8958,
+   "pixel_mae_table_median": 2.158,
+   "psnr_table_median_db": 31.125,
+   "pixel_mae_T_edges_median": 29.565
+  },
+  "twin_v2": {
+   "red_mask_iou_median": 0.965,
+   "red_mask_iou_p10": 0.9188,
+   "pixel_mae_table_median": 2.023,
+   "psnr_table_median_db": 32.72,
+   "pixel_mae_T_edges_median": 17.893
+  },
+  "note": "v1: first camera, one colour per face, hard edges. v2: refined camera, colours varying over the image, anti-aliased edges with fitted camera blur, contact shadow; v2 poses re-fitted with the refined camera.",
+  "ablation_v1_refit_poses_250_frames": {
+   "red_mask_iou_median": 0.939,
+   "red_mask_iou_p10": 0.8967,
+   "pixel_mae_table_median": 2.366,
+   "psnr_table_median_db": 30.787,
+   "pixel_mae_T_edges_median": 29.657
+  },
+  "fitted_appearance": {
+   "blur_px": 0.0,
+   "shadow_strength": 0.15,
+   "shadow_px": 1.5,
+   "fit": {
+    "frames": 500,
+    "episodes": "training only",
+    "seconds": 64
+   }
+  }
+ },
+ "step_d_arm_in_twin_sim2real_pose": {
+  "n_train_images": 12000,
+  "epochs": 10,
+  "test_real_frames_clear": 2000,
+  "test_real_frames_partly_hidden": 378,
+  "arm_library_frames": 6239,
+  "note": "Same test frames and labels as sim2real_pose.json. Arm cut-outs come only from training-episode frames.",
+  "twin_randomised_arm": {
+   "images_with_real_arm": 8369,
+   "real_clear": {
+    "pos_cm_median": 0.91,
+    "pos_cm_p90": 1.91,
+    "yaw_deg_median": 2.12,
+    "yaw_deg_p90": 6.81,
+    "within_2cm_5deg": 0.782
+   },
+   "real_partly_hidden": {
+    "pos_cm_median": 1.82,
+    "pos_cm_p90": 3.34,
+    "yaw_deg_median": 6.71,
+    "yaw_deg_p90": 26.15,
+    "within_2cm_5deg": 0.262
+   }
+  },
+  "twin2_randomised_arm": {
+   "images_with_real_arm": 8369,
+   "real_clear": {
+    "pos_cm_median": 0.77,
+    "pos_cm_p90": 1.48,
+    "yaw_deg_median": 2.03,
+    "yaw_deg_p90": 7.05,
+    "within_2cm_5deg": 0.803
+   },
+   "real_partly_hidden": {
+    "pos_cm_median": 1.42,
+    "pos_cm_p90": 2.55,
+    "yaw_deg_median": 7.15,
+    "yaw_deg_p90": 27.01,
+    "within_2cm_5deg": 0.302
+   }
+  },
+  "reference_from_step_c": {
+   "twin_randomised": {
+    "real_clear": {
+     "pos_cm_median": 1.41,
+     "pos_cm_p90": 4.93,
+     "yaw_deg_median": 1.7,
+     "yaw_deg_p90": 5.07,
+     "within_2cm_5deg": 0.645
+    },
+    "real_partly_hidden": {
+     "pos_cm_median": 6.35,
+     "pos_cm_p90": 9.6,
+     "yaw_deg_median": 11.81,
+     "yaw_deg_p90": 41.98,
+     "within_2cm_5deg": 0.005
+    }
+   },
+   "real_trained_reference": {
+    "real_clear": {
+     "pos_cm_median": 0.22,
+     "pos_cm_p90": 1.01,
+     "yaw_deg_median": 0.54,
+     "yaw_deg_p90": 2.18,
+     "within_2cm_5deg": 0.947
+    },
+    "real_partly_hidden": {
+     "pos_cm_median": 1.92,
+     "pos_cm_p90": 4.93,
+     "yaw_deg_median": 10.21,
+     "yaw_deg_p90": 60.91,
+     "within_2cm_5deg": 0.294
+    }
+   }
+  },
+  "note2": "One training seed per model. twin_randomised (step C) used synthetic arm-like blobs; the _arm variants use real arm cut-outs from training-episode frames instead (70% of images)."
  }
 }

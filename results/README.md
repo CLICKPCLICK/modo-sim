@@ -144,7 +144,7 @@ Explained in: leaderboard, posts mixed-family track.
 
 ## Real Push-T dynamics check
 
-Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera.
+Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera; the image twin of the real camera (v1 and v2), the finer calibration, and the sim-to-real pose network with the real arm in the twin (`step_d_*` keys).
 
 - [`real_pusht_dynamics.json`](real_pusht_dynamics.json)
 

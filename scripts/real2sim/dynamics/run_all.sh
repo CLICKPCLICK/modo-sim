@@ -21,3 +21,7 @@ python $P/background.py
 python $P/twin.py
 python $P/twin_gap.py
 python $P/sim2real_pose.py
+python $P/calib_refine.py
+python $P/twin2.py --fit --eval
+python $P/sim2real_arm.py 12000 10 twin_randomised_arm
+python $P/sim2real_arm.py 12000 10 twin2_randomised_arm
