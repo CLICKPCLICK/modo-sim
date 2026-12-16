@@ -273,7 +273,10 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
             a = to_delta(pos_a, poses[-1][:2], backend)
         p = np.asarray(wm.step(a), np.float32)
         poses.append(p)
-        hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
+        if getattr(wm, "true_velocity", False):
+            hist_states.append(wm.full_state())
+        else:
+            hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
         yaw = float(np.arctan2(p[5], p[4]))
         covs.append(backend.coverage_from_pose(p[2:4], yaw)[0])
     return np.array(poses), np.array(covs)
@@ -438,7 +441,8 @@ def _print_row(row: dict, t0: float) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
-                   help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
+                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'frozen', or package.module:Class "
+                        "(see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],

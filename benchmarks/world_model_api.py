@@ -133,10 +133,23 @@ class PhysicsOracle(WorldModelAPI):
     name = "oracle_physics"
     privileged = True
 
-    def __init__(self, xml_path=None) -> None:
+    def __init__(self, xml_path=None, true_velocity: bool = False) -> None:
         from modo_sim.physics.mujoco_backend import MujocoBackend
 
         self.b = MujocoBackend(xml_path=xml_path)
+        # true_velocity: policies inside the oracle see the simulator's own velocities instead of velocities
+        # estimated from consecutive poses (the only thing a learned world model can give them).
+        self.true_velocity = bool(true_velocity)
+        if self.true_velocity:
+            self.name = "oracle_physics_true_velocity"
+
+    def full_state(self) -> np.ndarray:
+        """The 11-D state (pusher x, y, vx, vy; T x, y, cos, sin, vx, vy, w) of the oracle's simulator."""
+        d, q, v = self.b.data, self.b._qpos_idx, self.b._dof_idx
+        yaw = d.qpos[q["t_yaw"]]
+        return np.array([d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]], d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]],
+                         d.qpos[q["t_x"]], d.qpos[q["t_y"]], np.cos(yaw), np.sin(yaw),
+                         d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]]], np.float32)
 
     def _pose(self):
         d, q = self.b.data, self.b._qpos_idx
@@ -181,14 +194,14 @@ class FrozenWorld(WorldModelAPI):
 
 
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
-    """``oracle`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``.
+    """``oracle`` | ``oracle-true-velocity`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``.
 
     ``env_id`` only matters for the physics oracle, which simulates that task's scene.
     """
-    if spec == "oracle":
+    if spec in ("oracle", "oracle-true-velocity"):
         from modo_sim.env import scene_path
 
-        return PhysicsOracle(scene_path(env_id))
+        return PhysicsOracle(scene_path(env_id), true_velocity=spec == "oracle-true-velocity")
     if spec == "frozen":
         return FrozenWorld()
     if ":" in spec and not Path(spec).exists():
