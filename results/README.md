@@ -1,6 +1,6 @@
 # Results
 
-Every JSON here is the raw output of one run. The notebook that produced it is in [`notebooks/runs/`](../notebooks/runs/) (see the [notebook index](../notebooks/README.md)), and the README or the [website](https://clickpclick.github.io/modo-sim/) explains what the numbers mean. File names follow `<experiment>_<world model>_<data>_s<training seed>`.
+Every JSON here is the raw output of one run. The notebook that produced it is in [`notebooks/runs/`](../notebooks/runs/) (see the [notebook index](../notebooks/README.md)), and the README or the [website](https://clickpclick.github.io/modo-website/) explains what the numbers mean. File names follow `<experiment>_<world model>_<data>_s<training seed>`.
 
 ## Fidelity Benchmark, Push-T GPU track and protocol v0.1
 

@@ -4,4 +4,4 @@ The same policy pushes the T-block twice from the same start: in real MuJoCo phy
 
 <iframe src="https://clickpclick-modo-world-model-vs-physics.static.hf.space/index.html" title="Modo demo: world model vs physics" style="width:100%;height:1500px;border:0;border-radius:8px" loading="lazy"></iframe>
 
-Open it full screen on [Hugging Face](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics). To run any seed yourself: `python demo_space/app.py` ([source](https://github.com/CLICKPCLICK/modo-sim/tree/main/demo_space)).
+Open it full screen on [Hugging Face](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics). To run any seed yourself, see its [source](https://github.com/CLICKPCLICK/modo-website/tree/main/spaces/demo_space).
