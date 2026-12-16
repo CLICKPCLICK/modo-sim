@@ -47,7 +47,7 @@ if __name__ == '__main__':
     eps = np.unique(ep)
     if len(sys.argv) > 1: eps = eps[:int(sys.argv[1])]
     res = np.full((len(F), 5), np.nan)
-    with Pool(2) as p:
+    with Pool(min(4, _os.cpu_count() or 2)) as p:
         for e, idx, out in p.imap_unordered(track_episode, eps):
             res[idx] = out; print(e, end=' ', flush=True)
     np.save(f'{D}/t_track.npy', res); print()
