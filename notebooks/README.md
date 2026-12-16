@@ -76,6 +76,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 55 | [Posts track with 80 start states: random-data world model, seed 0 (CPU)](runs/kaggle_run55_posts_random_s0_80seeds_cpu.ipynb) | The random-data world model posts_random_s0 on the same 80 start states as runs 48 to 50. |
 | 54b | [Real Push-T: whole-episode outcomes, with world models (CPU)](runs/kaggle_run54b_real_pusht_episode_outcomes_wm_cpu.ipynb) | Run 54 again; world models scored on the last 3 s while the pusher is near the T. |
 | 56 | [Posts track with 80 start states: random-data world model, seed 1 (CPU)](runs/kaggle_run56_posts_random_s1_80seeds_cpu.ipynb) | The second random-data world model, posts_random_s1. |
+| 57 | [Behaviour-cloning family, oracle with true velocities (CPU)](runs/kaggle_run57_bc_family_oracle_true_velocity_cpu.ipynb) | Run 47's pool and start states with `oracle-true-velocity`: does the bias against BC come from estimated velocities? |
+| 58 | [Posts track, oracle with true velocities (CPU)](runs/kaggle_run58_posts_oracle_true_velocity_cpu.ipynb) | The posts pool on 30 start states with `oracle-true-velocity`: how much of the oracle's own error comes from estimated velocities? |
 
 ## Publishing
 
