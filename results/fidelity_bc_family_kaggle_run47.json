@@ -1,0 +1,173 @@
+{
+ "description": "Behaviour cloning as a third policy family. Four BC MLPs (examples/train_bc.py, 5/15/50/150 epochs on the 1,000 Push-T expert episodes) added to the 10-policy mixed pool; 14 policies, 30 start states, horizon 150. Kaggle run 47 (notebook4519b04798). Per-policy mean final coverage; per-start-state values are in the Kaggle outputs.",
+ "kaggle": "notebook4519b04798",
+ "oracle": {
+  "summary": {
+   "spearman": 0.978,
+   "pearson": 0.967,
+   "mean_abs_gap": 0.047,
+   "mmrv": 0.033,
+   "ci95_spearman": [
+    0.873,
+    0.982
+   ]
+  },
+  "policies": [
+   {
+    "policy": "dp_pusht_state_step10000",
+    "gt_final_coverage": 0.667,
+    "wm_final_coverage": 0.668
+   },
+   {
+    "policy": "dp_pusht_state_step30000",
+    "gt_final_coverage": 0.785,
+    "wm_final_coverage": 0.815
+   },
+   {
+    "policy": "dp_pusht_state_step50000",
+    "gt_final_coverage": 0.89,
+    "wm_final_coverage": 0.847
+   },
+   {
+    "policy": "dp_pusht_state_step70000",
+    "gt_final_coverage": 0.882,
+    "wm_final_coverage": 0.833
+   },
+   {
+    "policy": "dp_pusht_state_step90000",
+    "gt_final_coverage": 0.899,
+    "wm_final_coverage": 0.854
+   },
+   {
+    "policy": "bc_pusht_ep5",
+    "gt_final_coverage": 0.425,
+    "wm_final_coverage": 0.422
+   },
+   {
+    "policy": "bc_pusht_ep15",
+    "gt_final_coverage": 0.49,
+    "wm_final_coverage": 0.425
+   },
+   {
+    "policy": "bc_pusht_ep50",
+    "gt_final_coverage": 0.624,
+    "wm_final_coverage": 0.465
+   },
+   {
+    "policy": "bc_pusht_ep150",
+    "gt_final_coverage": 0.716,
+    "wm_final_coverage": 0.491
+   },
+   {
+    "policy": "expert_eps0",
+    "gt_final_coverage": 0.944,
+    "wm_final_coverage": 0.937
+   },
+   {
+    "policy": "expert_eps0.25",
+    "gt_final_coverage": 0.835,
+    "wm_final_coverage": 0.829
+   },
+   {
+    "policy": "expert_eps0.5",
+    "gt_final_coverage": 0.547,
+    "wm_final_coverage": 0.525
+   },
+   {
+    "policy": "random",
+    "gt_final_coverage": 0.124,
+    "wm_final_coverage": 0.123
+   },
+   {
+    "policy": "hold",
+    "gt_final_coverage": 0.127,
+    "wm_final_coverage": 0.127
+   }
+  ]
+ },
+ "kit_wm": {
+  "summary": {
+   "spearman": 0.96,
+   "pearson": 0.976,
+   "mean_abs_gap": 0.071,
+   "mmrv": 0.047,
+   "ci95_spearman": [
+    0.877,
+    0.974
+   ]
+  },
+  "policies": [
+   {
+    "policy": "dp_pusht_state_step10000",
+    "gt_final_coverage": 0.667,
+    "wm_final_coverage": 0.647
+   },
+   {
+    "policy": "dp_pusht_state_step30000",
+    "gt_final_coverage": 0.785,
+    "wm_final_coverage": 0.793
+   },
+   {
+    "policy": "dp_pusht_state_step50000",
+    "gt_final_coverage": 0.89,
+    "wm_final_coverage": 0.824
+   },
+   {
+    "policy": "dp_pusht_state_step70000",
+    "gt_final_coverage": 0.882,
+    "wm_final_coverage": 0.791
+   },
+   {
+    "policy": "dp_pusht_state_step90000",
+    "gt_final_coverage": 0.899,
+    "wm_final_coverage": 0.833
+   },
+   {
+    "policy": "bc_pusht_ep5",
+    "gt_final_coverage": 0.425,
+    "wm_final_coverage": 0.391
+   },
+   {
+    "policy": "bc_pusht_ep15",
+    "gt_final_coverage": 0.49,
+    "wm_final_coverage": 0.437
+   },
+   {
+    "policy": "bc_pusht_ep50",
+    "gt_final_coverage": 0.624,
+    "wm_final_coverage": 0.464
+   },
+   {
+    "policy": "bc_pusht_ep150",
+    "gt_final_coverage": 0.716,
+    "wm_final_coverage": 0.529
+   },
+   {
+    "policy": "expert_eps0",
+    "gt_final_coverage": 0.944,
+    "wm_final_coverage": 0.809
+   },
+   {
+    "policy": "expert_eps0.25",
+    "gt_final_coverage": 0.835,
+    "wm_final_coverage": 0.749
+   },
+   {
+    "policy": "expert_eps0.5",
+    "gt_final_coverage": 0.547,
+    "wm_final_coverage": 0.484
+   },
+   {
+    "policy": "random",
+    "gt_final_coverage": 0.124,
+    "wm_final_coverage": 0.146
+   },
+   {
+    "policy": "hold",
+    "gt_final_coverage": 0.127,
+    "wm_final_coverage": 0.121
+   }
+  ]
+ },
+ "note": "Even the physics oracle under-rates the stronger BC policies (bc_pusht_ep150: 0.49 imagined vs 0.72 true). Inside any world model a policy sees velocities estimated from consecutive poses; the BC MLP takes velocities as input and its behaviour changes with them. The kit world model (random data) under-rates bc_pusht_ep150 (0.53) and the clean planner (0.81 vs 0.94)."
+}

@@ -1,0 +1,91 @@
+{
+ "description": "Push-T GPU track (10 Diffusion Policy checkpoints of close quality + random + hold) with 80 start states, physics oracle. Kaggle run 51 (notebookc206dc6e67). Per-policy mean final coverage; per-start-state values are in the Kaggle output fid_gpu_track_oracle_80seeds.json.",
+ "kaggle": "notebookc206dc6e67",
+ "world_model": "oracle_physics",
+ "n_policies": 12,
+ "seeds": 80,
+ "horizon": 150,
+ "summary": {
+  "spearman": 0.9371,
+  "pearson": 0.9983,
+  "mean_abs_gap": 0.0173,
+  "mmrv": 0.0141,
+  "ci95": {
+   "spearman": [
+    0.7832,
+    0.979
+   ],
+   "mmrv": [
+    0.0031,
+    0.0328
+   ],
+   "mean_abs_gap": [
+    0.0143,
+    0.031
+   ]
+  }
+ },
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "gt_final_coverage": 0.6678,
+   "wm_final_coverage": 0.6377
+  },
+  {
+   "policy": "dp_pusht_state_step20000",
+   "gt_final_coverage": 0.7377,
+   "wm_final_coverage": 0.7147
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "gt_final_coverage": 0.79,
+   "wm_final_coverage": 0.7932
+  },
+  {
+   "policy": "dp_pusht_state_step40000",
+   "gt_final_coverage": 0.8324,
+   "wm_final_coverage": 0.7856
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "gt_final_coverage": 0.8717,
+   "wm_final_coverage": 0.8293
+  },
+  {
+   "policy": "dp_pusht_state_step60000",
+   "gt_final_coverage": 0.8595,
+   "wm_final_coverage": 0.8478
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "gt_final_coverage": 0.8546,
+   "wm_final_coverage": 0.8504
+  },
+  {
+   "policy": "dp_pusht_state_step80000",
+   "gt_final_coverage": 0.8492,
+   "wm_final_coverage": 0.8415
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "gt_final_coverage": 0.8869,
+   "wm_final_coverage": 0.8566
+  },
+  {
+   "policy": "dp_pusht_state_step100000",
+   "gt_final_coverage": 0.8821,
+   "wm_final_coverage": 0.8737
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1305,
+   "wm_final_coverage": 0.1302
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1314,
+   "wm_final_coverage": 0.1314
+  }
+ ],
+ "note": "With 50 start states (Kaggle run 2) the oracle reached Spearman 0.80 on this pool; with 80 it reaches 0.94 [0.78, 0.98]. The policies' true coverages differ by less than 0.02 for several pairs, so part of the lower ceiling at 50 start states was start-state noise."
+}
