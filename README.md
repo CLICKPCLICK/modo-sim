@@ -85,6 +85,10 @@ This example uses **made-up coverage scores** for three policies.
 
 The model swaps B and C, so **Spearman drops to 0.5**. But B and C are only 0.01 apart in MuJoCo. Each contributes 0.01 and A contributes zero, so **MMRV stays small** at (0 + 0.01 + 0.01) / 3 ≈ **0.0067**.
 
+To see where a world model goes wrong, plot each policy's imagined score against its true score: `python benchmarks/plot_fidelity_scatter.py fid_*.json --out scatter.png`. Points below the line are policies the model under-rates; on Push-T a model trained on random data under-rates the scripted planner, and expert data moves it back to the line.
+
+![Imagined vs true coverage per policy on six Modo tracks](docs/assets/fidelity_scatter.png)
+
 Read [how the benchmark works](https://clickpclick.github.io/modo-website/benchmark/) or see the [leaderboard](benchmarks/LEADERBOARD.md) for current scores.
 
 ## Models and datasets

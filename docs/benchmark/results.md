@@ -25,6 +25,10 @@ Every policy above is a Diffusion Policy checkpoint. `--expert-eps` adds a diffe
 
 ![Physics vs world-model coverage per policy, by family](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/paper/figures/fig_family_scatter.png)
 
+The same view for six world models across the three tasks (one training seed each; `benchmarks/plot_fidelity_scatter.py`):
+
+![Imagined vs true coverage per policy on six Modo tracks](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/fidelity_scatter.png)
+
 Within the expert family, whose members are far apart in quality, the world model orders everything correctly. **Across families it makes a systematic mistake**: it under-rates the clean expert much more than the Diffusion Policies (0.80 imagined vs 0.95 true, against about 0.07 too low for the Diffusion Policies), so the best policy in physics lands in the middle of the Diffusion Policy pack in imagination. The world model's bias depends on *how* a policy moves, not only on how good it is, which is exactly the failure a world-model evaluator must not have when comparing different algorithms. Files: `results/fidelity_expert_family_*.json`, `results/fidelity_mixed_families_*.json`.
 
 ## Does more varied training data fix the family bias? (Kaggle runs 7 and 8)

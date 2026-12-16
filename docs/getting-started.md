@@ -59,5 +59,5 @@ if __name__ == "__main__":  # needed for "async" on Windows and macOS
 
 ## Headless rendering (`MUJOCO_GL`)
 
-- **Windows:** in a normal desktop session MuJoCo uses the native OpenGL context automatically. For headless or CI runs, set `MUJOCO_GL=osmesa` (with OSMesa available) or use `obs_mode="state"`.
+- **Windows:** see [Windows](windows.md) for install steps and common problems. In a normal desktop session MuJoCo uses the native OpenGL context automatically. For headless or CI runs, set `MUJOCO_GL=osmesa` (with OSMesa available) or use `obs_mode="state"`.
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.

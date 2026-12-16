@@ -99,9 +99,10 @@ def train(episodes, chunk: int, epochs: int, seed: int) -> tuple[MLPPolicy, floa
     return model, val_loss
 
 
-def evaluate(model: MLPPolicy, chunk: int, execute: int, n_episodes: int, first_seed: int) -> dict[str, float]:
+def evaluate(model: MLPPolicy, chunk: int, execute: int, n_episodes: int, first_seed: int,
+             env_id: str = "ModoPushT-v0") -> dict[str, float]:
     """Run the policy on unseen seeds; report success rate, coverage and steps."""
-    env = gym.make("ModoPushT-v0", obs_mode="state")
+    env = gym.make(env_id, obs_mode="state")
     wins, covs, steps = [], [], []
     model.eval()
     try:
@@ -137,6 +138,7 @@ def main() -> None:
     parser.add_argument("--execute", type=int, default=1, help="Actions executed before querying again.")
     parser.add_argument("--epochs", type=int, default=150)
     parser.add_argument("--eval-episodes", type=int, default=50)
+    parser.add_argument("--env-id", default="ModoPushT-v0", help="Task to evaluate on (match the data).")
     parser.add_argument("--eval-first-seed", type=int, default=100_000, help="Seeds unseen in the dataset.")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--save", type=Path, default=Path("bc_pusht.pt"))
@@ -150,7 +152,7 @@ def main() -> None:
     torch.save({"state_dict": model.state_dict(), "chunk": args.chunk, "execute": args.execute}, args.save)
     print(f"Saved {args.save.resolve()}  ({(time.perf_counter() - start) / 60:.1f} min)")
 
-    stats = evaluate(model, args.chunk, args.execute, args.eval_episodes, args.eval_first_seed)
+    stats = evaluate(model, args.chunk, args.execute, args.eval_episodes, args.eval_first_seed, args.env_id)
     print(
         f"\nBC (chunk {args.chunk}, execute {args.execute}) on {args.eval_episodes} unseen seeds: "
         f"success {100 * stats['success_rate']:.0f}%, mean final coverage {stats['mean_final_coverage']:.2f}, "
