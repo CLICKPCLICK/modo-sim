@@ -62,6 +62,10 @@ Every number in the README and on the website comes from one of these runs. Each
 | 44 | [Dynamics shift on GPU-scale ensembles (CPU)](runs/kaggle_run44_dynamics_shift_gpu_ensembles_cpu.ipynb) | Does ensemble disagreement notice a slippery, sticky or heavy world with GPU-scale models (10% and 40% expert data)? Result: no, shift-detection AUROC 0.51–0.56 ([results](../results/dynamics_shift_gpu_kaggle_run44.json)). |
 | 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
 | 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
+| 47 | [Behaviour cloning as a third policy family (CPU)](runs/kaggle_run47_bc_policy_family_cpu.ipynb) | Trains BC policies for 5, 15, 50 and 150 epochs and adds them to the mixed pool (14 policies); scores it with the oracle and the kit world model (30 seeds). |
+| 48 | [Posts track with 80 start states: physics oracle (CPU)](runs/kaggle_run48_posts_80seeds_oracle_cpu.ipynb) | The posts mixed-family track with 80 start states, so the oracle vs world-model gap gets narrower intervals than in runs 28 and 43. |
+| 49 | [Posts track with 80 start states: 20%-expert world model, seed 0 (CPU)](runs/kaggle_run49_posts_mix20_s0_80seeds_cpu.ipynb) | The same for posts_mix20_s0. |
+| 50 | [Posts track with 80 start states: 20%-expert world model, seed 1 (CPU)](runs/kaggle_run50_posts_mix20_s1_80seeds_cpu.ipynb) | The same for posts_mix20_s1. |
 
 ## Publishing
 
