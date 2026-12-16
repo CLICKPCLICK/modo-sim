@@ -74,6 +74,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 48b | [Posts track oracle, 80 start states, split by seeds: planner 50%, random, hold (CPU)](runs/kaggle_run48b_posts_80seeds_oracle_planner05_refs_cpu.ipynb) | Run 48 did not fit in 12 hours; the same start states in four processes of 20. |
 | 48c | [Posts track oracle, 80 start states, split by seeds: Diffusion Policy and planner 0%, 25% (CPU)](runs/kaggle_run48c_posts_80seeds_oracle_dp_planner_cpu.ipynb) | The rest of run 48, the same way. |
 | 55 | [Posts track with 80 start states: random-data world model, seed 0 (CPU)](runs/kaggle_run55_posts_random_s0_80seeds_cpu.ipynb) | The random-data world model posts_random_s0 on the same 80 start states as runs 48 to 50. |
+| 54b | [Real Push-T: whole-episode outcomes, with world models (CPU)](runs/kaggle_run54b_real_pusht_episode_outcomes_wm_cpu.ipynb) | Run 54 again; world models scored on the last 3 s while the pusher is near the T. |
+| 56 | [Posts track with 80 start states: random-data world model, seed 1 (CPU)](runs/kaggle_run56_posts_random_s1_80seeds_cpu.ipynb) | The second random-data world model, posts_random_s1. |
 
 ## Publishing
 
