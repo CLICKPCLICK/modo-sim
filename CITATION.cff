@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Yadav"
     given-names: "Priyanshu"
-version: 0.6.0
-date-released: 2026-12-13
+version: 0.7.0
+date-released: 2026-12-16
 doi: 10.5281/zenodo.24980992
 identifiers:
   - type: doi
@@ -14,7 +14,7 @@ identifiers:
     description: "Concept DOI: all versions of Modo"
   - type: doi
     value: 10.5281/zenodo.25152666
-    description: "Modo v0.6.0"
+    description: "Modo v0.7.0"
   - type: doi
     value: 10.5281/zenodo.25136369
     description: "Modo v0.5.0"

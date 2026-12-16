@@ -1,10 +1,15 @@
 # Changelog
 
-**Unreleased**
+**0.7.0** (16 December 2026)
 - Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).
 - Three seeds for every expert-data share from 10% to 80%, three seeds for the Push-L GPU models, Posts datasets (Kaggle runs 25, 29, 33, 34).
 - Posts task: Diffusion Policy (42% success) and two seed-1 world models (Kaggle run 27); large world model with 20% expert data now over three seeds, Spearman 0.98 ± 0.01 (Kaggle runs 32 and 35).
-- `CONTRIBUTING.md` and good-first-issue tasks.
+- Fidelity Benchmark: bootstrap 95% intervals (`--bootstrap`), a batched world-model API (`--batch`), `benchmarks/check_world_model.py`, and behaviour-cloning policies as a third policy family (`--bc-policies`).
+- Seed-count study: 30 start states settle the true ranking; comparing two world models needs about 80 (Kaggle runs 41 and 42).
+- `benchmarks/plot_fidelity_scatter.py`: imagined vs true score for every policy, coloured by family.
+- Real-to-sim on public real Push-T data (`scripts/real2sim/dynamics/`): fitted Modo physics predicts the real block 1 s ahead to 0.45 cm; an image twin with the real arm cut in trains a pose network that reads partly hidden real frames to 1.42 cm.
+- Push-L Colab quickstart, a Windows guide, `CONTRIBUTING.md`, good-first-issue tasks and a security policy.
+- The website and the Hugging Face Space sources moved to [CLICKPCLICK/modo-website](https://github.com/CLICKPCLICK/modo-website); the site is now at clickpclick.github.io/modo-website (the old address redirects).
 
 **0.6.0** (13 December 2026)
 - Third task, `ModoPushTPosts-v0`: Push-T with four fixed posts; start states are sampled clear of the posts, and Push-T and Push-L start states are unchanged.
