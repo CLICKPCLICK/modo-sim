@@ -66,6 +66,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 48 | [Posts track with 80 start states: physics oracle (CPU)](runs/kaggle_run48_posts_80seeds_oracle_cpu.ipynb) | The posts mixed-family track with 80 start states, so the oracle vs world-model gap gets narrower intervals than in runs 28 and 43. |
 | 49 | [Posts track with 80 start states: 20%-expert world model, seed 0 (CPU)](runs/kaggle_run49_posts_mix20_s0_80seeds_cpu.ipynb) | The same for posts_mix20_s0. |
 | 50 | [Posts track with 80 start states: 20%-expert world model, seed 1 (CPU)](runs/kaggle_run50_posts_mix20_s1_80seeds_cpu.ipynb) | The same for posts_mix20_s1. |
+| 51 | [Push-T GPU track with 80 start states: physics oracle (CPU)](runs/kaggle_run51_gpu_track_80seeds_oracle_cpu.ipynb) | How firm is the oracle ceiling (Spearman 0.80 with 50 start states) on the 10 close Diffusion Policy checkpoints? |
+| 52 | [Push-T GPU track with 80 start states: kit world model (CPU)](runs/kaggle_run52_gpu_track_80seeds_kit_wm_cpu.ipynb) | The same for the kit's GPU World Model v0. |
 
 ## Publishing
 
