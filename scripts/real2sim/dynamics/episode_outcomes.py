@@ -8,8 +8,9 @@ Needs the outputs of run_all.sh up to fit_physics.py. For every real episode the
 open loop from the T's first well-tracked pose, and the predicted final T is scored like the benchmark: coverage of
 the goal outline. The goal is not recorded, so it is estimated as the median final pose of the episodes (the operators
 stop once the T sits on the outline). Ranking agreement (Spearman) between real and predicted coverage across episodes
-is the real-data version of the Fidelity Benchmark. Short windows (the last 3 s and 5 s of each episode) are scored the
-same way, for MuJoCo and for World Model v0 (3 s only, since the world model needs the pusher inside its view).
+is the real-data version of the Fidelity Benchmark. Short windows are scored the same way: the last 3 s and 5 s of each
+episode (MuJoCo), and the last 3 s while the pusher is still near the T (MuJoCo and world models, which need the
+pusher inside their view).
 """
 import os as _os
 from pathlib import Path as _P
@@ -102,17 +103,26 @@ def main():
         rows.append(r)
         print(e, {k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()}, flush=True)
 
-    # World Model v0 on the 3 s windows whose pusher stays in its view
+    # 3 s windows that end on the last frame with the pusher still near the T (at the very end the arm moves
+    # away, out of the world model's view): real vs predicted coverage at that frame, for MuJoCo and world models.
+    from world_model_on_real import wm_rollout
+    from world_model_api import ModoWorldModelV0
+    near = lambda a, b: np.all(np.abs((S[a - 1:b + 1] - T[a, :2]) / SCALE) <= 0.30)
+    for r in rows:
+        for kC in range(r['kE'], r['k0'] + 31, -1):
+            k = kC - 30
+            if conf[kC] and conf[k] and sdist(S[k], T[k, :3]) >= ROD_R - 0.003 and near(k, kC):
+                r['c30_k'] = int(kC); r['c30_real_end'] = coverage(T[kC, :3], goal); r['c30_real_start'] = coverage(T[k, :3], goal)
+                for name, sim in sims.items():
+                    r[f'c30_{name}'] = coverage(sim.rollout(T[k, :3], S[k:kC + 1])[-1], goal)
+                break
     wms = [('wm_kit', f'{D}/wm_kit.pt')] + [(_P(x).parent.name, x) for x in sys.argv[1:]]
-    if wms:
-        from world_model_on_real import wm_rollout
-        from world_model_api import ModoWorldModelV0
-        for name, path in wms:
-            wm = ModoWorldModelV0(path)
-            for r in rows:
-                k = r['kE'] - 30
-                if 'w30_real_start' in r and k >= 1 and np.all(np.abs((S[k - 1:r['kE'] + 1] - T[k, :2]) / SCALE) <= 0.30):
-                    r[f'w30_{name}'] = coverage(wm_rollout(wm, k, 30), goal)
+    for name, path in wms:
+        wm = ModoWorldModelV0(path)
+        for r in rows:
+            if 'c30_k' in r:
+                r[f'c30_{name}'] = coverage(wm_rollout(wm, r['c30_k'] - 30, 30), goal)
+    print('windows near the T:', sum('c30_k' in r for r in rows), flush=True)
 
     out = dict(goal_pose=goal.tolist(), final_pose_spread_median_cm=round(float(np.median(spread[:, 0]) * 100), 2),
                final_pose_spread_median_deg=round(float(np.degrees(np.median(spread[:, 1]))), 2), n_episodes=len(rows))
@@ -125,10 +135,15 @@ def main():
         for W in (30, 50):
             ws = [r for r in sel if f'w{W}_real_start' in r]
             out[split][f'last{W // 10}s_still'] = summarise([r['real_final'] for r in ws], [r[f'w{W}_real_start'] for r in ws])
-            for name in list(sims) + ([n for n, _ in wms] if W == 30 else []):
-                wn = [r for r in ws if f'w{W}_{name}' in r]
-                if len(wn) > 2:
-                    out[split][f'last{W // 10}s_{name}'] = summarise([r['real_final'] for r in wn], [r[f'w{W}_{name}'] for r in wn])
+            for name in sims:
+                out[split][f'last{W // 10}s_{name}'] = summarise([r['real_final'] for r in ws], [r[f'w{W}_{name}'] for r in ws])
+        cs = [r for r in sel if 'c30_k' in r]
+        if len(cs) > 2:
+            for name in ['real_start'] + list(sims) + [n for n, _ in wms]:
+                out[split][f'near3s_{name}'] = summarise([r['c30_real_end'] for r in cs], [r[f'c30_{name}'] for r in cs])
+        for name in sims:
+            e = [r[name + '_pos_err_cm'] for r in sel]
+            out[split]['episode_' + name]['final_pos_err_within_2cm'] = round(float(np.mean(np.array(e) < 2)), 3)
     print(json.dumps(out, indent=1))
     json.dump(dict(summary=out, episodes=rows), open(f'{D}/episode_outcomes.json', 'w'), indent=1)
 

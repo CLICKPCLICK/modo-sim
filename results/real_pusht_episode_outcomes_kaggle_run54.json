@@ -1,0 +1,239 @@
+{
+ "description": "Real Push-T (136 episodes): each recorded pusher path replayed open loop in Modo from the T's first tracked pose; predicted vs real goal coverage at the end (goal = median final pose, spread 0.28 cm / 0.77 deg). Kaggle run 54 (notebook483e45e951). Code: scripts/real2sim/dynamics/episode_outcomes.py. 'test' = the 30% of episodes held out from the physics fit.",
+ "kaggle": "notebook483e45e951",
+ "summary": {
+  "goal_pose": [
+   0.530942355709046,
+   -0.11850350897505992,
+   2.089337674236441
+  ],
+  "final_pose_spread_median_cm": 0.28,
+  "final_pose_spread_median_deg": 0.77,
+  "n_episodes": 136,
+  "all": {
+   "still (start pose kept)": {
+    "n": 136,
+    "spearman": -0.128,
+    "spearman_ci95": [
+     -0.291,
+     0.019
+    ],
+    "mean_abs_gap": 0.885,
+    "real_mean": 0.93,
+    "pred_mean": 0.045,
+    "success_agreement_0p9": 0.206
+   },
+   "episode_mujoco_default_real_rod": {
+    "n": 136,
+    "spearman": -0.078,
+    "spearman_ci95": [
+     -0.23,
+     0.081
+    ],
+    "mean_abs_gap": 0.736,
+    "real_mean": 0.93,
+    "pred_mean": 0.193,
+    "success_agreement_0p9": 0.221,
+    "final_pos_err_cm_median": 15.32
+   },
+   "episode_mujoco_fitted": {
+    "n": 136,
+    "spearman": -0.052,
+    "spearman_ci95": [
+     -0.223,
+     0.105
+    ],
+    "mean_abs_gap": 0.441,
+    "real_mean": 0.93,
+    "pred_mean": 0.489,
+    "success_agreement_0p9": 0.243,
+    "final_pos_err_cm_median": 1.92
+   },
+   "last3s_still": {
+    "n": 122,
+    "spearman": 0.776,
+    "spearman_ci95": [
+     0.645,
+     0.878
+    ],
+    "mean_abs_gap": 0.015,
+    "real_mean": 0.93,
+    "pred_mean": 0.924,
+    "success_agreement_0p9": 0.902
+   },
+   "last3s_mujoco_default_real_rod": {
+    "n": 122,
+    "spearman": 0.864,
+    "spearman_ci95": [
+     0.793,
+     0.919
+    ],
+    "mean_abs_gap": 0.012,
+    "real_mean": 0.93,
+    "pred_mean": 0.928,
+    "success_agreement_0p9": 0.934
+   },
+   "last3s_mujoco_fitted": {
+    "n": 122,
+    "spearman": 0.91,
+    "spearman_ci95": [
+     0.853,
+     0.949
+    ],
+    "mean_abs_gap": 0.01,
+    "real_mean": 0.93,
+    "pred_mean": 0.929,
+    "success_agreement_0p9": 0.943
+   },
+   "last5s_still": {
+    "n": 115,
+    "spearman": 0.163,
+    "spearman_ci95": [
+     -0.016,
+     0.342
+    ],
+    "mean_abs_gap": 0.122,
+    "real_mean": 0.931,
+    "pred_mean": 0.813,
+    "success_agreement_0p9": 0.496
+   },
+   "last5s_mujoco_default_real_rod": {
+    "n": 115,
+    "spearman": 0.391,
+    "spearman_ci95": [
+     0.224,
+     0.55
+    ],
+    "mean_abs_gap": 0.065,
+    "real_mean": 0.931,
+    "pred_mean": 0.877,
+    "success_agreement_0p9": 0.687
+   },
+   "last5s_mujoco_fitted": {
+    "n": 115,
+    "spearman": 0.542,
+    "spearman_ci95": [
+     0.391,
+     0.68
+    ],
+    "mean_abs_gap": 0.041,
+    "real_mean": 0.931,
+    "pred_mean": 0.897,
+    "success_agreement_0p9": 0.704
+   }
+  },
+  "test": {
+   "still (start pose kept)": {
+    "n": 40,
+    "spearman": -0.197,
+    "spearman_ci95": [
+     -0.452,
+     0.087
+    ],
+    "mean_abs_gap": 0.849,
+    "real_mean": 0.922,
+    "pred_mean": 0.073,
+    "success_agreement_0p9": 0.3
+   },
+   "episode_mujoco_default_real_rod": {
+    "n": 40,
+    "spearman": -0.229,
+    "spearman_ci95": [
+     -0.51,
+     0.046
+    ],
+    "mean_abs_gap": 0.687,
+    "real_mean": 0.922,
+    "pred_mean": 0.235,
+    "success_agreement_0p9": 0.3,
+    "final_pos_err_cm_median": 9.07
+   },
+   "episode_mujoco_fitted": {
+    "n": 40,
+    "spearman": -0.372,
+    "spearman_ci95": [
+     -0.605,
+     -0.103
+    ],
+    "mean_abs_gap": 0.389,
+    "real_mean": 0.922,
+    "pred_mean": 0.533,
+    "success_agreement_0p9": 0.3,
+    "final_pos_err_cm_median": 1.51
+   },
+   "last3s_still": {
+    "n": 38,
+    "spearman": 0.8,
+    "spearman_ci95": [
+     0.566,
+     0.958
+    ],
+    "mean_abs_gap": 0.015,
+    "real_mean": 0.922,
+    "pred_mean": 0.915,
+    "success_agreement_0p9": 0.868
+   },
+   "last3s_mujoco_default_real_rod": {
+    "n": 38,
+    "spearman": 0.909,
+    "spearman_ci95": [
+     0.764,
+     0.974
+    ],
+    "mean_abs_gap": 0.01,
+    "real_mean": 0.922,
+    "pred_mean": 0.92,
+    "success_agreement_0p9": 0.947
+   },
+   "last3s_mujoco_fitted": {
+    "n": 38,
+    "spearman": 0.957,
+    "spearman_ci95": [
+     0.885,
+     0.98
+    ],
+    "mean_abs_gap": 0.009,
+    "real_mean": 0.922,
+    "pred_mean": 0.922,
+    "success_agreement_0p9": 0.947
+   },
+   "last5s_still": {
+    "n": 32,
+    "spearman": 0.545,
+    "spearman_ci95": [
+     0.219,
+     0.815
+    ],
+    "mean_abs_gap": 0.069,
+    "real_mean": 0.921,
+    "pred_mean": 0.859,
+    "success_agreement_0p9": 0.688
+   },
+   "last5s_mujoco_default_real_rod": {
+    "n": 32,
+    "spearman": 0.519,
+    "spearman_ci95": [
+     0.218,
+     0.736
+    ],
+    "mean_abs_gap": 0.039,
+    "real_mean": 0.921,
+    "pred_mean": 0.904,
+    "success_agreement_0p9": 0.781
+   },
+   "last5s_mujoco_fitted": {
+    "n": 32,
+    "spearman": 0.624,
+    "spearman_ci95": [
+     0.326,
+     0.814
+    ],
+    "mean_abs_gap": 0.034,
+    "real_mean": 0.921,
+    "pred_mean": 0.9,
+    "success_agreement_0p9": 0.812
+   }
+  }
+ },
+ "note": "Over whole episodes (median 19 s, open loop) the fitted physics ends a median 1.9 cm (held-out 1.5 cm) from the real final T, against 15.3 cm (9.1 cm) for the default physics. Ranking episodes by final coverage is not informative here: every real episode succeeds (coverage 0.82-0.94), so a whole-episode Spearman stays near zero for every model. Over the last 3 s the fitted physics ranks episodes with Spearman 0.91 (held-out 0.96), above keeping the start pose (0.78 / 0.80). The world model part did not run (the pusher leaves its view at the end of each episode); fixed in run 54b."
+}

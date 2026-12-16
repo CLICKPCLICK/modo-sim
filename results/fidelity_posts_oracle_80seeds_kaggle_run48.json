@@ -1,0 +1,77 @@
+{
+ "description": "Push-T with 4 posts, mixed pool of 10 policies, 80 start states (seeds 200000-200079), physics oracle. Kaggle run 48 (notebook54f5d3e9c1, 39,640 s). Same start states as runs 49, 50 and 55.",
+ "kaggle": "notebook54f5d3e9c1",
+ "summary": {
+  "spearman": 0.9515,
+  "pearson": 0.9857,
+  "mean_abs_gap": 0.0188,
+  "mmrv": 0.008,
+  "ci95": {
+   "spearman": [
+    0.7455,
+    0.9879
+   ],
+   "mmrv": [
+    0.0011,
+    0.0593
+   ],
+   "mean_abs_gap": [
+    0.0155,
+    0.0409
+   ]
+  }
+ },
+ "policies": [
+  {
+   "policy": "dp_posts_step20000",
+   "gt_final_coverage": 0.4697,
+   "wm_final_coverage": 0.4501
+  },
+  {
+   "policy": "dp_posts_step40000",
+   "gt_final_coverage": 0.5108,
+   "wm_final_coverage": 0.5276
+  },
+  {
+   "policy": "dp_posts_step60000",
+   "gt_final_coverage": 0.5028,
+   "wm_final_coverage": 0.4992
+  },
+  {
+   "policy": "dp_posts_step80000",
+   "gt_final_coverage": 0.5558,
+   "wm_final_coverage": 0.5603
+  },
+  {
+   "policy": "dp_posts_step100000",
+   "gt_final_coverage": 0.5396,
+   "wm_final_coverage": 0.5669
+  },
+  {
+   "policy": "expert_eps0",
+   "gt_final_coverage": 0.6528,
+   "wm_final_coverage": 0.6137
+  },
+  {
+   "policy": "expert_eps0.25",
+   "gt_final_coverage": 0.5241,
+   "wm_final_coverage": 0.5888
+  },
+  {
+   "policy": "expert_eps0.5",
+   "gt_final_coverage": 0.3385,
+   "wm_final_coverage": 0.3487
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1759,
+   "wm_final_coverage": 0.1779
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1715,
+   "wm_final_coverage": 0.1715
+  }
+ ],
+ "note": "Oracle 0.95 [0.75, 0.99] vs the 20%-expert world models 0.76 [0.50, 0.85] and 0.84 [0.52, 0.95] on the same start states (runs 49, 50). The oracle over-rates the planner at 25% noise (0.59 vs 0.52)."
+}
