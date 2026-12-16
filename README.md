@@ -129,7 +129,7 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 
 ## Contributing
 
-New contributors are welcome, including first-time open-source contributors. Start with an issue labelled [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) and see [CONTRIBUTING.md](CONTRIBUTING.md). Questions and feedback: [contact form](https://clickpclick.github.io/modo-website/community/#feedback-and-contact) or a [GitHub issue](https://github.com/CLICKPCLICK/modo-sim/issues).
+New contributors are welcome, including first-time open-source contributors. Start with an issue labelled [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) and see [CONTRIBUTING.md](CONTRIBUTING.md). Questions, ideas and your world model's scores: [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions). Bugs and concrete tasks: [Issues](https://github.com/CLICKPCLICK/modo-sim/issues). Private feedback: [contact form](https://clickpclick.github.io/modo-website/community/#feedback-and-contact).
 
 ## License
 
