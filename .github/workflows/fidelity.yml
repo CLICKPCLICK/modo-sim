@@ -27,6 +27,9 @@ on:
         description: "Short name for the result file"
         default: "run"
 
+permissions:
+  contents: read
+
 jobs:
   fidelity:
     runs-on: ubuntu-latest
