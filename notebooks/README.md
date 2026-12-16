@@ -5,6 +5,7 @@
 | Notebook |
 | --- |
 | [Quickstart on Colab: does a learned world model rank robot policies like physics?](colab_quickstart.ipynb) |
+| [Push-L quickstart on Colab: the second task, two behaviour-cloning policies and a small Fidelity Benchmark](colab_quickstart_pushl.ipynb) |
 | [Train the Diffusion Policy baseline on a free Colab GPU](colab_diffusion_policy.ipynb) |
 | [Train the Diffusion Policy baseline on a free Kaggle GPU](kaggle_diffusion_policy.ipynb) |
 | [Full research pipeline on a free Kaggle GPU: data, Diffusion Policy, world model, benchmark](kaggle_full_pipeline.ipynb) |

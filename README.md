@@ -4,7 +4,7 @@
 
 **Does a learned world model rank robot policies the way physics does?** Modo is a free, open-source MuJoCo simulator for robot learning that answers this question. It ships three pushing tasks behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
-**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)**
+**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart_pushl.ipynb)**
 
 ![Modo's three tasks: Push-T, Push-L and Push-T with posts](docs/assets/modo_three_tasks.gif)
 
