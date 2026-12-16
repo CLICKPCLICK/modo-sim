@@ -69,6 +69,7 @@ Every number in the README and on the website comes from one of these runs. Each
 | 50 | [Posts track with 80 start states: 20%-expert world model, seed 1 (CPU)](runs/kaggle_run50_posts_mix20_s1_80seeds_cpu.ipynb) | The same for posts_mix20_s1. |
 | 51 | [Push-T GPU track with 80 start states: physics oracle (CPU)](runs/kaggle_run51_gpu_track_80seeds_oracle_cpu.ipynb) | How firm is the oracle ceiling (Spearman 0.80 with 50 start states) on the 10 close Diffusion Policy checkpoints? |
 | 52 | [Push-T GPU track with 80 start states: kit world model (CPU)](runs/kaggle_run52_gpu_track_80seeds_kit_wm_cpu.ipynb) | The same for the kit's GPU World Model v0. |
+| 53 | [Behaviour-cloning family scored by a 40%-expert world model (CPU)](runs/kaggle_run53_bc_family_wm_mix40_cpu.ipynb) | Does expert data fix the world model's bias against BC policies, as it does for the scripted planner? Same pool and BC checkpoints as run 47. |
 
 ## Publishing
 
