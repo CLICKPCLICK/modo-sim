@@ -1,0 +1,97 @@
+{
+ "description": "Behaviour-cloning family (run 47's pool of 14 policies, 30 start states) scored by a world model trained with 40% expert data (wm_mix40_s0). Kaggle run 53 (notebookbcd6d5fb2b).",
+ "kaggle": "notebookbcd6d5fb2b",
+ "summary": {
+  "spearman": 0.9824,
+  "pearson": 0.9608,
+  "mean_abs_gap": 0.0572,
+  "mmrv": 0.0263,
+  "ci95": {
+   "spearman": [
+    0.9077,
+    0.9868
+   ],
+   "mmrv": [
+    0.0144,
+    0.0876
+   ],
+   "mean_abs_gap": [
+    0.0442,
+    0.0826
+   ]
+  }
+ },
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "gt_final_coverage": 0.6666,
+   "wm_final_coverage": 0.7529
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "gt_final_coverage": 0.7852,
+   "wm_final_coverage": 0.8659
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "gt_final_coverage": 0.8898,
+   "wm_final_coverage": 0.8698
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "gt_final_coverage": 0.8821,
+   "wm_final_coverage": 0.8845
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "gt_final_coverage": 0.8993,
+   "wm_final_coverage": 0.8961
+  },
+  {
+   "policy": "bc_pusht_ep5",
+   "gt_final_coverage": 0.4253,
+   "wm_final_coverage": 0.3867
+  },
+  {
+   "policy": "bc_pusht_ep15",
+   "gt_final_coverage": 0.4901,
+   "wm_final_coverage": 0.3937
+  },
+  {
+   "policy": "bc_pusht_ep50",
+   "gt_final_coverage": 0.624,
+   "wm_final_coverage": 0.481
+  },
+  {
+   "policy": "bc_pusht_ep150",
+   "gt_final_coverage": 0.7161,
+   "wm_final_coverage": 0.5252
+  },
+  {
+   "policy": "expert_eps0",
+   "gt_final_coverage": 0.9436,
+   "wm_final_coverage": 0.9262
+  },
+  {
+   "policy": "expert_eps0.25",
+   "gt_final_coverage": 0.835,
+   "wm_final_coverage": 0.8046
+  },
+  {
+   "policy": "expert_eps0.5",
+   "gt_final_coverage": 0.5469,
+   "wm_final_coverage": 0.5072
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1236,
+   "wm_final_coverage": 0.1431
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1274,
+   "wm_final_coverage": 0.1597
+  }
+ ],
+ "note": "Expert data fixes the bias against the planner (0.93 imagined vs 0.94 true; kit model 0.81) and lifts Spearman from 0.96 to 0.98, but not the bias against BC: bc_pusht_ep150 is still imagined at 0.53 vs 0.72 true, like under the oracle (0.49). The BC gap comes from estimated velocities, not from the training data."
+}

@@ -1,0 +1,146 @@
+{
+ "description": "Push-T with 4 posts (ModoPushTPosts-v0), mixed policy pool (5 Diffusion Policy checkpoints, scripted planner at 3 noise levels, random, hold), 80 start states, horizon 150. Scored by the two 20%-expert world models. Kaggle runs 49 (notebook1184c7fe27, posts_mix20_s0) and 50 (notebook7b1436d1ff, posts_mix20_s1). The oracle at 80 start states (run 48) is still running.",
+ "posts_mix20_s0": {
+  "kaggle": "notebook1184c7fe27",
+  "summary": {
+   "spearman": 0.7576,
+   "pearson": 0.9297,
+   "mean_abs_gap": 0.0579,
+   "mmrv": 0.0761,
+   "ci95": {
+    "spearman": [
+     0.5027,
+     0.8545
+    ],
+    "mmrv": [
+     0.0409,
+     0.1245
+    ]
+   }
+  },
+  "policies": [
+   {
+    "policy": "dp_posts_step20000",
+    "gt_final_coverage": 0.4697,
+    "wm_final_coverage": 0.5293
+   },
+   {
+    "policy": "dp_posts_step40000",
+    "gt_final_coverage": 0.5108,
+    "wm_final_coverage": 0.6009
+   },
+   {
+    "policy": "dp_posts_step60000",
+    "gt_final_coverage": 0.5028,
+    "wm_final_coverage": 0.6076
+   },
+   {
+    "policy": "dp_posts_step80000",
+    "gt_final_coverage": 0.5558,
+    "wm_final_coverage": 0.635
+   },
+   {
+    "policy": "dp_posts_step100000",
+    "gt_final_coverage": 0.5396,
+    "wm_final_coverage": 0.6357
+   },
+   {
+    "policy": "expert_eps0",
+    "gt_final_coverage": 0.6528,
+    "wm_final_coverage": 0.5451
+   },
+   {
+    "policy": "expert_eps0.25",
+    "gt_final_coverage": 0.5241,
+    "wm_final_coverage": 0.5166
+   },
+   {
+    "policy": "expert_eps0.5",
+    "gt_final_coverage": 0.3385,
+    "wm_final_coverage": 0.3138
+   },
+   {
+    "policy": "random",
+    "gt_final_coverage": 0.1759,
+    "wm_final_coverage": 0.1699
+   },
+   {
+    "policy": "hold",
+    "gt_final_coverage": 0.1715,
+    "wm_final_coverage": 0.1677
+   }
+  ]
+ },
+ "posts_mix20_s1": {
+  "kaggle": "notebook7b1436d1ff",
+  "summary": {
+   "spearman": 0.8424,
+   "pearson": 0.9628,
+   "mean_abs_gap": 0.045,
+   "mmrv": 0.0613,
+   "ci95": {
+    "spearman": [
+     0.5152,
+     0.9518
+    ],
+    "mmrv": [
+     0.0145,
+     0.1135
+    ]
+   }
+  },
+  "policies": [
+   {
+    "policy": "dp_posts_step20000",
+    "gt_final_coverage": 0.4697,
+    "wm_final_coverage": 0.4573
+   },
+   {
+    "policy": "dp_posts_step40000",
+    "gt_final_coverage": 0.5108,
+    "wm_final_coverage": 0.4538
+   },
+   {
+    "policy": "dp_posts_step60000",
+    "gt_final_coverage": 0.5028,
+    "wm_final_coverage": 0.4815
+   },
+   {
+    "policy": "dp_posts_step80000",
+    "gt_final_coverage": 0.5558,
+    "wm_final_coverage": 0.5188
+   },
+   {
+    "policy": "dp_posts_step100000",
+    "gt_final_coverage": 0.5396,
+    "wm_final_coverage": 0.482
+   },
+   {
+    "policy": "expert_eps0",
+    "gt_final_coverage": 0.6528,
+    "wm_final_coverage": 0.4793
+   },
+   {
+    "policy": "expert_eps0.25",
+    "gt_final_coverage": 0.5241,
+    "wm_final_coverage": 0.4637
+   },
+   {
+    "policy": "expert_eps0.5",
+    "gt_final_coverage": 0.3385,
+    "wm_final_coverage": 0.3168
+   },
+   {
+    "policy": "random",
+    "gt_final_coverage": 0.1759,
+    "wm_final_coverage": 0.1842
+   },
+   {
+    "policy": "hold",
+    "gt_final_coverage": 0.1715,
+    "wm_final_coverage": 0.1726
+   }
+  ]
+ },
+ "note": "With 30 start states (Kaggle run 28) these two models reached Spearman 0.73 and 0.61; with 80 start states 0.76 [0.50, 0.85] and 0.84 [0.52, 0.95]. Both under-rate the clean planner (0.65 true; 0.55 and 0.48 imagined). posts_mix20_s0 over-rates the Diffusion Policy checkpoints by about 0.06-0.10."
+}

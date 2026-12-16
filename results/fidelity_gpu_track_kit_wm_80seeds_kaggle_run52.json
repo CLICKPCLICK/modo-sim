@@ -1,0 +1,87 @@
+{
+ "description": "Push-T GPU track (10 close Diffusion Policy checkpoints + random + hold), 80 start states, horizon 150, scored by the kit's GPU World Model v0. Kaggle run 52 (notebook420af21f6b). Pair with run 51 (oracle, same start states).",
+ "kaggle": "notebook420af21f6b",
+ "summary": {
+  "spearman": 0.8042,
+  "pearson": 0.9948,
+  "mean_abs_gap": 0.0641,
+  "mmrv": 0.0282,
+  "ci95": {
+   "spearman": [
+    0.5733,
+    0.9301
+   ],
+   "mmrv": [
+    0.013,
+    0.0634
+   ],
+   "mean_abs_gap": [
+    0.0505,
+    0.0804
+   ]
+  }
+ },
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "gt_final_coverage": 0.6678,
+   "wm_final_coverage": 0.6148
+  },
+  {
+   "policy": "dp_pusht_state_step20000",
+   "gt_final_coverage": 0.7377,
+   "wm_final_coverage": 0.7143
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "gt_final_coverage": 0.79,
+   "wm_final_coverage": 0.7602
+  },
+  {
+   "policy": "dp_pusht_state_step40000",
+   "gt_final_coverage": 0.8324,
+   "wm_final_coverage": 0.7536
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "gt_final_coverage": 0.8717,
+   "wm_final_coverage": 0.7986
+  },
+  {
+   "policy": "dp_pusht_state_step60000",
+   "gt_final_coverage": 0.8595,
+   "wm_final_coverage": 0.7559
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "gt_final_coverage": 0.8546,
+   "wm_final_coverage": 0.7843
+  },
+  {
+   "policy": "dp_pusht_state_step80000",
+   "gt_final_coverage": 0.8492,
+   "wm_final_coverage": 0.7763
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "gt_final_coverage": 0.8869,
+   "wm_final_coverage": 0.7706
+  },
+  {
+   "policy": "dp_pusht_state_step100000",
+   "gt_final_coverage": 0.8821,
+   "wm_final_coverage": 0.7613
+  },
+  {
+   "policy": "random",
+   "gt_final_coverage": 0.1305,
+   "wm_final_coverage": 0.1501
+  },
+  {
+   "policy": "hold",
+   "gt_final_coverage": 0.1314,
+   "wm_final_coverage": 0.1395
+  }
+ ],
+ "note": "Oracle on the same 80 start states: Spearman 0.94 [0.78, 0.98] (run 51). The kit world model reaches 0.80 [0.57, 0.93]; it under-rates the stronger checkpoints by 0.08-0.12, which compresses their differences."
+}
