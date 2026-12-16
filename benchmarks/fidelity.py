@@ -84,6 +84,39 @@ class DiffusionPolicyWrapper(Policy):
         return np.clip(self.queue.pop(0), -1, 1).astype(np.float32)
 
 
+class BCPolicyWrapper(Policy):
+    """A behaviour-cloning MLP from ``examples/train_bc.py`` (state -> delta action) as a policy family.
+
+    It predicts delta actions; they are turned into the position target they command, like the
+    scripted expert, so physics and the world model execute the same move.
+    """
+
+    def __init__(self, path: Path) -> None:
+        from train_bc import MLPPolicy
+
+        ck = torch.load(path, map_location="cpu", weights_only=False)
+        sd = ck["state_dict"]
+        self.chunk, self.execute = int(ck.get("chunk", 1)), int(ck.get("execute", 1))
+        self.model = MLPPolicy(sd["obs_mean"].shape[0], 2 * self.chunk)
+        self.model.load_state_dict(sd)
+        self.model.eval()
+        self.name = path.stem
+        self.b = MujocoBackend()
+
+    def reset(self, seed):
+        self.queue = []
+
+    def __call__(self, history):
+        s = np.asarray(history[-1], np.float32)
+        if not self.queue:
+            with torch.no_grad():
+                out = self.model(torch.from_numpy(s)[None])[0].numpy()
+            self.queue = list(out.reshape(self.chunk, 2)[: self.execute])
+        delta = np.clip(self.queue.pop(0), -1, 1).astype(np.float64)
+        target = s[:2].astype(np.float64) + delta * self.b.action_scale
+        return np.clip(target / self.b.workspace_limit, -1, 1).astype(np.float32)
+
+
 class RandomPolicy(Policy):
     name = "random"
 
@@ -316,6 +349,8 @@ def make_policy(spec: tuple, xml_path=None) -> Policy:
     kind = spec[0]
     if kind == "dp":
         return DiffusionPolicyWrapper(Path(spec[1]))
+    if kind == "bc":
+        return BCPolicyWrapper(Path(spec[1]))
     if kind == "expert":
         return ExpertPolicy(spec[1], xml_path)
     return RandomPolicy() if kind == "random" else HoldPolicy()
@@ -406,6 +441,8 @@ def main() -> None:
                    help="wm.pt checkpoint, 'oracle', 'frozen', or package.module:Class (see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
+    p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
+                   help="Behaviour-cloning checkpoints from examples/train_bc.py (a third policy family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
@@ -427,6 +464,7 @@ def main() -> None:
     matched = args.protocol == "matched"
 
     specs: list[tuple] = [("dp", str(ck)) for ck in args.policies]
+    specs += [("bc", str(ck)) for ck in args.bc_policies]
     specs += [("expert", e) for e in args.expert_eps]
     if not args.no_references:
         specs += [("random",), ("hold",)]
