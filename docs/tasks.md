@@ -18,7 +18,7 @@ Success uses the same coverage rule as most Push-T benchmarks. For scale: a bloc
 
 ## Second task: ModoPushL-v0
 
-![A scripted expert solving ModoPushL-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pushl.gif)
+![A scripted expert solving ModoPushL-v0](assets/demo_rollout_pushl.gif)
 
 Same API, actions, 11-D state, reward and success rule as Push-T. The block is an L made of the same two boxes as the T (same area), with the short arm moved to one end, so it is asymmetric and turns differently when pushed. Every tool takes `--env-id ModoPushL-v0`:
 
@@ -53,7 +53,7 @@ Files: `results/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s2` are the three
 
 ## Third task: ModoPushTPosts-v0
 
-![A scripted expert solving ModoPushTPosts-v0](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/demo_rollout_pusht_posts.gif)
+![A scripted expert solving ModoPushTPosts-v0](assets/demo_rollout_pusht_posts.gif)
 
 Push-T with four fixed posts (radius 2 cm) at 17 cm from the target, one on each side. The block and the pusher never start inside or within 1 cm of a post; otherwise the API, 11-D state, actions, reward and success rule are the same as Push-T (the posts are static, so they are not in the state). The block now meets two kinds of contact: the pusher, and the posts, which it slides along, pivots around or gets wedged between. Every tool takes `--env-id ModoPushTPosts-v0`:
 

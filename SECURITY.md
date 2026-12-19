@@ -37,17 +37,38 @@ Please give us a reasonable time to release a fix before you disclose the proble
 In scope:
 
 - the `modo_sim` package, the scripts in `benchmarks/`, `examples/` and `scripts/`;
-- the GitHub Actions workflows in `.github/workflows/`.
+- the GitHub Actions workflows in `.github/workflows/`;
+- the official Hugging Face models, datasets and Spaces listed below.
 
 Out of scope (please report these to their own projects): MuJoCo, PyTorch, Gymnasium, Hugging Face libraries,
 and the website's hosting (GitHub Pages) and forms (Pageclip).
 
+## Official sources
+
+Modo is published only from these accounts. Treat anything else that claims to be Modo (another PyPI
+package, a re-uploaded checkpoint, a look-alike repository) as unofficial, and report it as above.
+
+| Where | Official name |
+| --- | --- |
+| GitHub | [`CLICKPCLICK/modo-sim`](https://github.com/CLICKPCLICK/modo-sim) (code), [`CLICKPCLICK/modo-website`](https://github.com/CLICKPCLICK/modo-website) (website) |
+| PyPI | [`modo-sim`](https://pypi.org/project/modo-sim/) |
+| Website | [clickpclick.github.io/modo-website](https://clickpclick.github.io/modo-website/) |
+| Hugging Face models | [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion), [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models) |
+| Hugging Face datasets | [`clickpclick/modo-pusht`](https://huggingface.co/datasets/clickpclick/modo-pusht), [`clickpclick/modo-pusht-expert-lerobot`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot), [`clickpclick/modo-pusht-expert-lerobot-pixels`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels), [`clickpclick/modo-pushl`](https://huggingface.co/datasets/clickpclick/modo-pushl), [`clickpclick/modo-pusht-posts`](https://huggingface.co/datasets/clickpclick/modo-pusht-posts) |
+| Hugging Face Spaces | [`clickpclick/modo-world-model-vs-physics`](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics), [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) |
+| DOI | [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) |
+
+Problems in the Hugging Face models, datasets or Spaces (for example a file that should not be there) are in
+scope too; report them the same way.
+
 ## Using Modo safely
 
-- **Load checkpoints only from sources you trust.** World models and policies are PyTorch checkpoints, and
-  Modo loads them with `torch.load(..., weights_only=False)`; a checkpoint file can run code when it is loaded.
-  The official ones are in the [`clickpclick`](https://huggingface.co/clickpclick) Hugging Face account.
+- **Load checkpoints only from the official sources above or from people you trust.** World models and
+  policies are PyTorch checkpoints, and Modo loads them with `torch.load(..., weights_only=False)`; a checkpoint
+  file can run code when it is loaded.
 - **World models given as `package.module:Class`** in the benchmark are imported and run as Python code; only
   score models whose code you have read or trust.
-- Downloads from Hugging Face go through `huggingface_hub`; pin a revision if you need the files to stay
-  the same.
+- **Pin versions** when results must stay the same: `pip install modo-sim==<version>`, and a `revision=` (a
+  commit hash) for Hugging Face downloads.
+- **Never put tokens or keys in a notebook or a pull request.** Use environment variables or the platform's
+  secrets (Kaggle and Colab both have one). If you leak one by mistake, revoke it first, then tell us.

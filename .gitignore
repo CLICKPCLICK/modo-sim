@@ -30,3 +30,6 @@ uv.lock
 docs/assets/data/scatter.json
 docs/assets/data/dose.json
 docs/assets/qr-*.svg
+
+# Output of examples/demo_rollout.py
+/demo_rollout*.gif
