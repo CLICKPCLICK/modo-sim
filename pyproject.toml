@@ -51,6 +51,7 @@ include = ["modo_sim*"]
 
 [tool.setuptools.package-data]
 "modo_sim.physics" = ["assets/*.xml"]
+"modo_sim.neural" = ["velocity_estimator.json"]
 "modo_sim.integrations.lerobot.envhub" = ["requirements.txt"]
 
 [tool.pytest.ini_options]

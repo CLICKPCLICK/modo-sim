@@ -243,7 +243,7 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
 
 @torch.no_grad()
 def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
-                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None):
+                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None, vel_est=None):
     """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
 
     With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
@@ -259,6 +259,7 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
     poses = list(wm.reset(gt_frames[:K], a_ctx, gt_states[:K] if wm.privileged else None))
     policy.reset(seed)
     hist_states = list(gt_states[:K])
+    acts = [np.asarray(x, np.float32) for x in a_ctx]
     covs = []
     for t in range(K - 1, horizon):
         if replay:
@@ -273,8 +274,11 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
             a = to_delta(pos_a, poses[-1][:2], backend)
         p = np.asarray(wm.step(a), np.float32)
         poses.append(p)
+        acts.append(np.asarray(a, np.float32))
         if getattr(wm, "true_velocity", False):
             hist_states.append(wm.full_state())
+        elif vel_est is not None:
+            hist_states.append(vel_est.state(np.stack(poses), np.stack(acts)))
         else:
             hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
         yaw = float(np.arctan2(p[5], p[4]))
@@ -284,7 +288,7 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
 
 @torch.no_grad()
 def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list, horizon: int,
-                       backend: MujocoBackend, replay: bool = False, matched: bool = True):
+                       backend: MujocoBackend, replay: bool = False, matched: bool = True, vel_est=None):
     """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
 
     ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
@@ -301,6 +305,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     read = wm.reset_batch(np.stack([f[:K] for f in Fr]), a_ctx, np.stack([s[:K] for s in S]) if wm.privileged else None)
     poses = [list(read[b]) for b in range(B)]
     hist = [list(S[b][:K]) for b in range(B)]
+    exe = [list(a_ctx[b]) for b in range(B)]
     covs = [[] for _ in range(B)]
     for pol, seed in zip(policies, seeds):
         pol.reset(seed)
@@ -318,7 +323,11 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
         for b in range(B):
             p = P[b]
             poses[b].append(p)
-            hist[b].append(pose_to_state(np.stack(poses[b][-2:]), backend.dt * 10)[-1])
+            exe[b].append(np.asarray(acts[b], np.float32))
+            if vel_est is not None:
+                hist[b].append(vel_est.state(np.stack(poses[b]), np.stack(exe[b])))
+            else:
+                hist[b].append(pose_to_state(np.stack(poses[b][-2:]), backend.dt * 10)[-1])
             covs[b].append(backend.coverage_from_pose(p[2:4], float(np.arctan2(p[5], p[4])))[0])
     return [np.array(p) for p in poses], [np.array(c) for c in covs]
 
@@ -402,11 +411,16 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     matched, horizon = cfg["matched"], cfg["horizon"]
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
+    vel_est = None
+    if cfg.get("velocity", "diff") == "learned":
+        from modo_sim.neural.velocity import LinearVelocityEstimator
+
+        vel_est = LinearVelocityEstimator.load()
     if cfg.get("batch") and getattr(wm, "batched", False):
         seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
         gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id) for sd in seeds]
         pols = [pol] + [clone_policy(spec, pol, xml) for _ in seeds[1:]]
-        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched)
+        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est)
         poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched)
         for g, c_im, pr in zip(gts, ci, poses_r):
             s = g[0]
@@ -421,7 +435,7 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         seed = cfg["first_seed"] + k
         s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
         dl = d if matched else None
-        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl)
+        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est)
         poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl)
         gt_cov.append(c[-1])
         wm_cov.append(ci[-1])
@@ -462,6 +476,9 @@ def main() -> None:
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
+    p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
+                   help="How policies inside the world model get velocities: one-step finite difference of the "
+                        "predicted poses (diff, default) or modo_sim.neural.velocity.LinearVelocityEstimator (learned).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
@@ -474,7 +491,8 @@ def main() -> None:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": args.world_model, "seeds": args.seeds, "first_seed": args.first_seed,
            "horizon": args.horizon, "matched": matched, "gt_cache": str(args.gt_cache) if args.gt_cache else None,
-           "single_thread": args.workers > 1, "env_id": args.env_id, "batch": args.batch}
+           "single_thread": args.workers > 1, "env_id": args.env_id, "batch": args.batch,
+           "velocity": args.velocity}
 
     t0 = time.perf_counter()
     if args.workers > 1:
@@ -496,7 +514,7 @@ def main() -> None:
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm_name, "env_id": args.env_id, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
+        "world_model": wm_name + ("+learned_velocity" if args.velocity == "learned" else ""), "env_id": args.env_id, "protocol": args.protocol, "n_policies": len(rows), "seeds": args.seeds, "horizon": args.horizon,
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }

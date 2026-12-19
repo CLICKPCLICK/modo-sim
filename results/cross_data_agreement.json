@@ -1,0 +1,119 @@
+{
+  "description": "Does disagreement between world models trained on *different data* flag wrong policy scores?",
+  "tracks": {
+    "pusht_mixed_families": {
+      "n_policies": 10,
+      "policies": [
+        "dp_pusht_state_step10000",
+        "dp_pusht_state_step30000",
+        "dp_pusht_state_step50000",
+        "dp_pusht_state_step70000",
+        "dp_pusht_state_step90000",
+        "expert_eps0",
+        "expert_eps0.25",
+        "expert_eps0.5",
+        "hold",
+        "random"
+      ],
+      "signal_cross_data": [
+        0.0015,
+        0.0422,
+        0.0375,
+        0.0665,
+        0.0678,
+        0.0663,
+        0.0555,
+        0.0212,
+        0.0032,
+        0.0218
+      ],
+      "error_random": [
+        0.0263,
+        0.0233,
+        0.077,
+        0.082,
+        0.0753,
+        0.1333,
+        0.051,
+        0.0327,
+        0.0093,
+        0.0133
+      ],
+      "spearman_signal_vs_error_random": 0.697,
+      "auroc_signal_error_gt_0.05_random": 0.96,
+      "error_mixed": [
+        0.0655,
+        0.0655,
+        0.0395,
+        0.0155,
+        0.0075,
+        0.067,
+        0.0075,
+        0.0115,
+        0.0165,
+        0.0205
+      ],
+      "spearman_signal_vs_error_mixed": -0.297,
+      "auroc_signal_error_gt_0.05_mixed": 0.42857142857142855,
+      "spearman_within_family_seed_spread_vs_error": -0.079,
+      "spearman_cross_data_signal_vs_error": 0.576
+    },
+    "posts_80_start_states": {
+      "n_policies": 10,
+      "policies": [
+        "dp_posts_step100000",
+        "dp_posts_step20000",
+        "dp_posts_step40000",
+        "dp_posts_step60000",
+        "dp_posts_step80000",
+        "expert_eps0",
+        "expert_eps0.25",
+        "expert_eps0.5",
+        "hold",
+        "random"
+      ],
+      "signal_cross_data": [
+        0.0727,
+        0.069,
+        0.0667,
+        0.0663,
+        0.1256,
+        0.0858,
+        0.0697,
+        0.0229,
+        0.0279,
+        0.0246
+      ],
+      "error_random": [
+        0.0747,
+        0.0454,
+        0.0557,
+        0.0528,
+        0.1045,
+        0.2263,
+        0.1037,
+        0.0462,
+        0.0265,
+        0.0258
+      ],
+      "spearman_signal_vs_error_random": 0.842,
+      "auroc_signal_error_gt_0.05_random": 0.9166666666666666,
+      "error_mixed": [
+        0.0769,
+        0.036,
+        0.0736,
+        0.0631,
+        0.0581,
+        0.1406,
+        0.034,
+        0.0232,
+        0.0025,
+        0.0072
+      ],
+      "spearman_signal_vs_error_mixed": 0.673,
+      "auroc_signal_error_gt_0.05_mixed": 0.84,
+      "spearman_within_family_seed_spread_vs_error": 0.697,
+      "spearman_cross_data_signal_vs_error": 0.903
+    }
+  }
+}
