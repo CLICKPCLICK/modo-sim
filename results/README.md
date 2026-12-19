@@ -38,6 +38,7 @@ Explained in: Benchmark results: second policy family, varied training data.
 - [`fidelity_expert_family_wm_gpu.json`](fidelity_expert_family_wm_gpu.json)
 - [`fidelity_mixed_families_oracle.json`](fidelity_mixed_families_oracle.json)
 - [`fidelity_mixed_families_wm_gpu.json`](fidelity_mixed_families_wm_gpu.json)
+- [`fidelity_bc_family_oracle_true_velocity_kaggle_run57.json`](fidelity_bc_family_oracle_true_velocity_kaggle_run57.json): run 47's pool scored by the oracle with true velocities; the bias against BC mostly comes from estimated velocities (bc_pusht_ep150 0.67 vs true 0.72; run 47 oracle 0.49).
 
 ## How much expert data (dose response)
 
@@ -144,12 +145,15 @@ Explained in: Baselines.
 Explained in: leaderboard, posts mixed-family track.
 
 - [`fidelity_posts_kaggle_run28.json`](fidelity_posts_kaggle_run28.json)
+- [`fidelity_posts_wm_random_80seeds_kaggle_run55_56.json`](fidelity_posts_wm_random_80seeds_kaggle_run55_56.json): random-data world models, 80 start states; Spearman 0.70 and 0.49.
+- [`fidelity_posts_oracle_true_velocity_kaggle_run58.json`](fidelity_posts_oracle_true_velocity_kaggle_run58.json): oracle with true velocities, 30 start states; Spearman 0.92.
 
 ## Real Push-T dynamics check
 
 Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera; the image twin of the real camera (v1 and v2), the finer calibration, and the sim-to-real pose network with the real arm in the twin (`step_d_*` keys).
 
 - [`real_pusht_dynamics.json`](real_pusht_dynamics.json)
+- [`real_pusht_episode_outcomes_wm_kaggle_run54b.json`](real_pusht_episode_outcomes_wm_kaggle_run54b.json): real episodes ranked on 3 s windows near the pusher; fitted physics Spearman 0.57, world models 0.17 and 0.15.
 
 ## Real-to-sim and 3D Gaussian splatting (early)
 
