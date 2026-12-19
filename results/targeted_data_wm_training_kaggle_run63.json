@@ -1,0 +1,142 @@
+{
+  "description": "Targeted-data world models: dynamics trained on random interaction plus 2% (50 of 2,500 episodes) or 4% (100) scripted-planner episodes, two seeds each, 30,000 dynamics steps on the run 5 autoencoder. Held-out open-loop evaluation from each training log, horizons 1/5/10/25/50 steps, 256 windows. Kaggle run 63 (notebook8c44879a00, GPU T4 x2, 5,305 s), code at 82dafb2. Models are in the run's output (wm_mix2_s0, wm_mix2_s1, wm_mix4_s0, wm_mix4_s1) and are scored by run 64.",
+  "kaggle": "notebook8c44879a00",
+  "horizons": [
+    1,
+    5,
+    10,
+    25,
+    50
+  ],
+  "models": {
+    "mix2_s0": {
+      "t_block_pos_err_cm": [
+        0.136,
+        0.213,
+        0.387,
+        0.811,
+        1.644
+      ],
+      "t_block_yaw_err_deg": [
+        0.46,
+        0.96,
+        1.7,
+        4.07,
+        7.97
+      ],
+      "pusher_pos_err_cm": [
+        0.199,
+        0.305,
+        0.473,
+        0.971,
+        1.836
+      ],
+      "psnr_db": [
+        41.18,
+        36.64,
+        33.67,
+        29.86,
+        26.87
+      ],
+      "action_shuffle_ratio_h10": 9.7,
+      "minutes": 41.8
+    },
+    "mix4_s0": {
+      "t_block_pos_err_cm": [
+        0.124,
+        0.212,
+        0.357,
+        0.846,
+        1.842
+      ],
+      "t_block_yaw_err_deg": [
+        0.48,
+        0.81,
+        1.48,
+        3.21,
+        8.3
+      ],
+      "pusher_pos_err_cm": [
+        0.182,
+        0.269,
+        0.421,
+        0.881,
+        1.754
+      ],
+      "psnr_db": [
+        41.98,
+        37.46,
+        34.67,
+        30.59,
+        27.18
+      ],
+      "action_shuffle_ratio_h10": 10.34,
+      "minutes": 42.5
+    },
+    "mix2_s1": {
+      "t_block_pos_err_cm": [
+        0.142,
+        0.245,
+        0.419,
+        0.865,
+        1.78
+      ],
+      "t_block_yaw_err_deg": [
+        0.47,
+        1.04,
+        1.91,
+        4.65,
+        10.11
+      ],
+      "pusher_pos_err_cm": [
+        0.2,
+        0.293,
+        0.453,
+        0.97,
+        1.886
+      ],
+      "psnr_db": [
+        41.24,
+        36.62,
+        33.53,
+        29.67,
+        26.41
+      ],
+      "action_shuffle_ratio_h10": 9.31,
+      "minutes": 41.4
+    },
+    "mix4_s1": {
+      "t_block_pos_err_cm": [
+        0.124,
+        0.219,
+        0.347,
+        0.774,
+        1.658
+      ],
+      "t_block_yaw_err_deg": [
+        0.47,
+        0.87,
+        1.62,
+        3.93,
+        8.78
+      ],
+      "pusher_pos_err_cm": [
+        0.169,
+        0.262,
+        0.435,
+        0.861,
+        1.681
+      ],
+      "psnr_db": [
+        41.96,
+        37.29,
+        34.3,
+        30.47,
+        27.37
+      ],
+      "action_shuffle_ratio_h10": 10.1,
+      "minutes": 42.2
+    }
+  },
+  "note": "All four trained normally: T-block error after 50 steps 1.64 to 1.84 cm, in the range of the other GPU world models. Whether this small dose removes the under-rating of the planner is for run 64."
+}

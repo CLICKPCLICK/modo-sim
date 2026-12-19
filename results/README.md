@@ -39,6 +39,10 @@ Explained in: Benchmark results: second policy family, varied training data.
 - [`fidelity_mixed_families_oracle.json`](fidelity_mixed_families_oracle.json)
 - [`fidelity_mixed_families_wm_gpu.json`](fidelity_mixed_families_wm_gpu.json)
 - [`fidelity_bc_family_oracle_true_velocity_kaggle_run57.json`](fidelity_bc_family_oracle_true_velocity_kaggle_run57.json): run 47's pool scored by the oracle with true velocities; the bias against BC mostly comes from estimated velocities (bc_pusht_ep150 0.67 vs true 0.72; run 47 oracle 0.49).
+- [`fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json`](fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json): the same pool, oracle with the learned velocity estimator; recovers BC fully (bc_pusht_ep150 0.70 vs true 0.70), MMRV 0.001.
+- [`fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json`](fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json): kit world model and wm_mix40_s0 with learned velocities; wm_mix40_s0 mean gap 0.057 to 0.039, kit model mean gap unchanged (0.070).
+- [`fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json`](fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json): GPU track, 80 start states, oracle with true velocities; Spearman 0.86 vs 0.94 with estimated velocities, so the ceiling comes from near-tied checkpoints.
+- [`targeted_data_wm_training_kaggle_run63.json`](targeted_data_wm_training_kaggle_run63.json): open-loop evaluation of the 2% and 4% planner-data world models (run 63).
 
 ## How much expert data (dose response)
 
@@ -148,6 +152,7 @@ Explained in: leaderboard, posts mixed-family track.
 - [`fidelity_posts_kaggle_run28.json`](fidelity_posts_kaggle_run28.json)
 - [`fidelity_posts_wm_random_80seeds_kaggle_run55_56.json`](fidelity_posts_wm_random_80seeds_kaggle_run55_56.json): random-data world models, 80 start states; Spearman 0.70 and 0.49.
 - [`fidelity_posts_oracle_true_velocity_kaggle_run58.json`](fidelity_posts_oracle_true_velocity_kaggle_run58.json): oracle with true velocities, 30 start states; Spearman 0.92.
+- [`fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json`](fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json): runs 58, 59a and 59b merged to 80 start states; Spearman 0.95, the same as run 48, and the planner at 25% noise is still over-rated.
 
 ## Real Push-T dynamics check
 
