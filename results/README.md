@@ -160,6 +160,7 @@ Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynami
 
 - [`real_pusht_dynamics.json`](real_pusht_dynamics.json)
 - [`real_pusht_episode_outcomes_wm_kaggle_run54b.json`](real_pusht_episode_outcomes_wm_kaggle_run54b.json): real episodes ranked on 3 s windows near the pusher; fitted physics Spearman 0.57, world models 0.17 and 0.15.
+- [`real_pusht_track_kaggle_run62.json`](real_pusht_track_kaggle_run62.json): the real Push-T track; T error after 1 s: world models 2.9 cm, default physics 1.1 cm, fitted physics 0.5 cm.
 
 ## Real-to-sim and 3D Gaussian splatting (early)
 

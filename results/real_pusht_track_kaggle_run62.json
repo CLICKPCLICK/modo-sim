@@ -1,0 +1,121 @@
+{
+  "description": "The real Push-T track: held-out real episodes (379 one-second and 579 three-second windows) replayed open-loop from the real context frames and actions; median T-block position error (cm) and yaw error (deg) at the end of each window. References: the block standing still, Modo physics with default parameters, and Modo physics with friction and damping fitted to the real data. Kaggle run 62 (modo-run62-real-pusht-track, 2,409 s), code at 82dafb2; it rebuilds real_pusht_track.npz from the raw data and scores two world models with benchmarks/real_pusht_track.py. Values for wm_mix40_s0 are from the run log (same script, printed output).",
+  "kaggle": "modo-run62-real-pusht-track",
+  "kit_wm": {
+    "1s": {
+      "world_model": {
+        "n": 379,
+        "pos_cm_median": 2.95,
+        "pos_cm_mean": 3.88,
+        "yaw_deg_median": 5.46
+      },
+      "ref_still": {
+        "n": 379,
+        "pos_cm_median": 4.24,
+        "pos_cm_mean": 5.54,
+        "yaw_deg_median": 9.2
+      },
+      "ref_default": {
+        "n": 379,
+        "pos_cm_median": 1.11,
+        "pos_cm_mean": 1.93,
+        "yaw_deg_median": 7.44
+      },
+      "ref_fitted": {
+        "n": 379,
+        "pos_cm_median": 0.5,
+        "pos_cm_mean": 0.69,
+        "yaw_deg_median": 2.46
+      }
+    },
+    "3s": {
+      "world_model": {
+        "n": 579,
+        "pos_cm_median": 4.4,
+        "pos_cm_mean": 6.14,
+        "yaw_deg_median": 9.56
+      },
+      "ref_still": {
+        "n": 579,
+        "pos_cm_median": 4.65,
+        "pos_cm_mean": 7.14,
+        "yaw_deg_median": 7.61
+      },
+      "ref_default": {
+        "n": 579,
+        "pos_cm_median": 1.29,
+        "pos_cm_mean": 3.13,
+        "yaw_deg_median": 7.3
+      },
+      "ref_fitted": {
+        "n": 579,
+        "pos_cm_median": 0.5,
+        "pos_cm_mean": 1.03,
+        "yaw_deg_median": 2.46
+      }
+    }
+  },
+  "wm_mix40_s0": {
+    "1s": {
+      "world_model": {
+        "n": 379,
+        "pos_cm_median": 2.89,
+        "pos_cm_mean": 3.91,
+        "yaw_deg_median": 4.87
+      },
+      "ref_still": {
+        "n": 379,
+        "pos_cm_median": 4.24,
+        "pos_cm_mean": 5.54,
+        "yaw_deg_median": 9.2
+      },
+      "ref_default": {
+        "n": 379,
+        "pos_cm_median": 1.11,
+        "pos_cm_mean": 1.93,
+        "yaw_deg_median": 7.44
+      },
+      "ref_fitted": {
+        "n": 379,
+        "pos_cm_median": 0.5,
+        "pos_cm_mean": 0.69,
+        "yaw_deg_median": 2.46
+      }
+    },
+    "3s": {
+      "world_model": {
+        "n": 579,
+        "pos_cm_median": 3.41,
+        "pos_cm_mean": 5.56,
+        "yaw_deg_median": 5.66
+      },
+      "ref_still": {
+        "n": 579,
+        "pos_cm_median": 4.65,
+        "pos_cm_mean": 7.14,
+        "yaw_deg_median": 7.61
+      },
+      "ref_default": {
+        "n": 579,
+        "pos_cm_median": 1.29,
+        "pos_cm_mean": 3.13,
+        "yaw_deg_median": 7.3
+      },
+      "ref_fitted": {
+        "n": 579,
+        "pos_cm_median": 0.5,
+        "pos_cm_mean": 1.03,
+        "yaw_deg_median": 2.46
+      }
+    }
+  },
+  "fitted_physics_params": {
+    "fl_xy": 0.0213,
+    "damp_xy": 34.95,
+    "fl_yaw": 0.0099,
+    "damp_yaw": 0.2247,
+    "mu": 0.2813,
+    "radius": 0.0145
+  },
+  "note": "On real data both world models beat a block that stands still but are far behind Modo's physics. After 1 s: world models 2.9 cm median error (kit 2.95, wm_mix40_s0 2.89) vs 1.11 cm for default physics and 0.50 cm for fitted physics. After 3 s: kit 4.4 cm (barely better than standing still, 4.65), wm_mix40_s0 3.4 cm, default physics 1.29 cm, fitted 0.50 cm. Expert data in training helps the longer horizon (3 s: 4.4 to 3.4 cm, yaw 9.6 to 5.7 deg)."
+}
