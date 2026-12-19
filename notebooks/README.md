@@ -86,6 +86,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 62 | [The real Push-T track (CPU)](runs/kaggle_run62_real_pusht_track_cpu.ipynb) | Builds `real_pusht_track.npz` and scores the kit world model and wm_mix40_s0 with `benchmarks/real_pusht_track.py`. |
 | 63 | [Targeted data: 2% and 4% planner episodes (GPU)](runs/kaggle_run63_targeted_data_mix2_mix4_gpu.ipynb) | How small can the dose of planner episodes be that removes the under-rating of the planner? Result: all four models trained normally (T-block error after 50 steps 1.6 to 1.8 cm) ([results](../results/targeted_data_wm_training_kaggle_run63.json)); scored by run 64. |
 | 64 | [Targeted data: Fidelity Benchmark (CPU)](runs/kaggle_run64_targeted_data_fidelity_cpu.ipynb) | Scores the four models of run 63 on the mixed pool. |
+| 64a | [Targeted data, 2% planner episodes: Fidelity Benchmark (CPU)](runs/kaggle_run64a_targeted_data_mix2_fidelity_cpu.ipynb) | Run 64 split in two to finish sooner: the 2% models. |
+| 64b | [Targeted data, 4% planner episodes: Fidelity Benchmark (CPU)](runs/kaggle_run64b_targeted_data_mix4_fidelity_cpu.ipynb) | The 4% models. |
 
 ## Publishing
 
