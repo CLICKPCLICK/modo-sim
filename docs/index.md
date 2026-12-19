@@ -4,19 +4,33 @@ hide:
   - toc
 ---
 
+<div class="modo-hero" markdown>
+<div markdown>
+
 # Modo
 
 <p class="modo-lead">Does a learned world model rank robot policies the way physics does?</p>
 
 Modo is a free, open-source MuJoCo simulator for robot learning. It ships three pushing tasks behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
-[Try the demo](demo.md){ .md-button .md-button--primary } [Get started](getting-started.md){ .md-button } [Leaderboard](benchmark/leaderboard.md){ .md-button } [Submit a result](benchmark/submit.md){ .md-button }
+[Try the demo](demo.md){ .md-button .md-button--primary } [Explore the results](explore.md){ .md-button } [Get started](getting-started.md){ .md-button }
 
-```bash
-pip install modo-sim
-```
+<div class="modo-pip"><code>pip install modo-sim</code><button type="button" data-copy="pip install modo-sim" data-copy-label="Install command copied">Copy</button></div>
+
+</div>
+<div id="modo-hero" data-src="assets/data/hero_pusht.json" markdown>
 
 ![Modo's three tasks: Push-T, Push-L and Push-T with posts](assets/modo_three_tasks.gif)
+
+</div>
+</div>
+
+<div class="modo-stats" markdown>
+<div class="modo-stat"><b data-count="0.98">0.98</b><span>Spearman, best world model</span><small>Push-T mixed-family track, 3 training seeds</small></div>
+<div class="modo-stat"><b data-count="81" data-suffix="%">81%</b><span>success from imagined demos</span><small>Diffusion Policy trained only inside the world model (86% from real demos)</small></div>
+<div class="modo-stat"><b data-count="3">3</b><span>tasks</span><small>Push-T, Push-L, Push-T with posts</small></div>
+<div class="modo-stat"><b>₹0</b><span>compute bill</span><small>laptop CPU and free Kaggle and Colab GPUs</small></div>
+</div>
 
 ## Find what you need
 

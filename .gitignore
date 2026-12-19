@@ -27,3 +27,6 @@ coverage.xml
 docs/benchmark/leaderboard.md
 website/site/
 uv.lock
+docs/assets/data/scatter.json
+docs/assets/data/dose.json
+docs/assets/qr-*.svg

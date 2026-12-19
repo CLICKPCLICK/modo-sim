@@ -4,7 +4,9 @@ Scored your own world model with `benchmarks/fidelity.py`? Send the result here.
 
 **Before you submit:** check your model with `python benchmarks/check_world_model.py --world-model ...` (it should print PASS), run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
 
-<form action="https://send.pageclip.co/TqtYKQxfneMQpcnae4pwBrDZcfe81Ahu/leaderboard-submission" class="pageclip-form modo-form" method="post">
+**Fastest way:** drop the JSON that `benchmarks/fidelity.py --out` wrote into the box below. The world model name, track, Spearman and MMRV are filled in for you and checked against the track's seeds and horizon. Your answers are kept in this browser until you submit, so you can come back later.
+
+<form action="https://send.pageclip.co/TqtYKQxfneMQpcnae4pwBrDZcfe81Ahu/leaderboard-submission" class="pageclip-form modo-form" method="post" data-autofill>
   <input type="hidden" name="form_type" value="leaderboard">
   <label>World model name <input type="text" name="model_name" required></label>
   <label>Track
