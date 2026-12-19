@@ -4,7 +4,7 @@
 
 **Does a learned world model rank robot policies the way physics does?** Modo is a free, open-source MuJoCo simulator for robot learning that answers this question. It ships three pushing tasks behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
-**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart_pushl.ipynb)**
+**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Explore the results](https://clickpclick.github.io/modo-website/explore/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart_pushl.ipynb)**
 
 ![Modo's three tasks: Push-T, Push-L and Push-T with posts](docs/assets/modo_three_tasks.gif)
 
@@ -16,7 +16,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 | --- | --- |
 | Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0`; Gymnasium `check_env` passes for all three |
 | Best learned world model (Push-T, mixed-family track) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds |
-| Harder contact (Push-T with posts) | the best world model ranks policies with Spearman 0.73, against 0.92 for the physics oracle |
+| Harder contact (Push-T with posts, 80 start states) | the best world model ranks policies with Spearman 0.84 [0.52, 0.95], against 0.95 [0.75, 0.99] for the physics oracle |
 | Real robot data (real Push-T, held-out episodes) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm; a pose network trained only on simulated images of the real camera (with the real arm cut into them) reads the real T to 0.8 cm, and to 1.4 cm when the arm partly hides it |
 | Training a policy inside the world model | a Diffusion Policy trained only on imagined demos succeeds on 81% of unseen MuJoCo seeds, vs 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
@@ -131,9 +131,18 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 }
 ```
 
-## Contributing
+## Contributing and community
 
-New contributors are welcome, including first-time open-source contributors. Start with an issue labelled [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) and see [CONTRIBUTING.md](CONTRIBUTING.md). Questions, ideas and your world model's scores: [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions). Bugs and concrete tasks: [Issues](https://github.com/CLICKPCLICK/modo-sim/issues). Private feedback: [contact form](https://clickpclick.github.io/modo-website/community/#feedback-and-contact).
+New contributors are welcome, including first-time open-source contributors.
+
+| | |
+| --- | --- |
+| How to contribute | [CONTRIBUTING.md](CONTRIBUTING.md): set-up, checks, pull requests; start with a [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |
+| Questions, ideas, your world model's scores | [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions) |
+| Bugs and concrete tasks | [Issues](https://github.com/CLICKPCLICK/modo-sim/issues) |
+| Code of conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
+| Security problems (report privately) | [SECURITY.md](SECURITY.md) |
+| Private feedback | [Contact form](https://clickpclick.github.io/modo-website/community/#feedback-and-contact) |
 
 ## License
 

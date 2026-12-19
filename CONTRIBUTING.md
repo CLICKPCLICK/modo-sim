@@ -2,36 +2,70 @@
 
 <!-- --8<-- [start:body] -->
 
-Thanks for your interest. Modo is a small project and new contributors are welcome, including students doing their first open-source pull request.
+Thanks for your interest. Modo is a small project and new contributors are welcome, including students doing
+their first open-source pull request. Everything runs on a laptop CPU, so you do not need a GPU to help.
 
-## Where to start
+By taking part you agree to follow the [code of conduct](https://github.com/CLICKPCLICK/modo-sim/blob/main/CODE_OF_CONDUCT.md).
+Security problems are reported privately, not in issues: see the [security policy](https://github.com/CLICKPCLICK/modo-sim/blob/main/SECURITY.md).
 
-- Issues labelled [`good first issue`](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) are small and self-contained; each one says which files to touch and how to check the result.
-- Issues labelled [`help wanted`](https://github.com/CLICKPCLICK/modo-sim/labels/help%20wanted) are larger (a new policy family, a new benchmark track).
-- To submit a world model to the leaderboard, open a [leaderboard submission](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=leaderboard_submission.yml) issue.
+## Ways to help
+
+| You want to | Go to |
+| --- | --- |
+| Fix something small | Issues labelled [`good first issue`](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue): each says which files to touch and how to check the result |
+| Take on something bigger | Issues labelled [`help wanted`](https://github.com/CLICKPCLICK/modo-sim/labels/help%20wanted): a new policy family, a new task, a new benchmark track |
+| Report a bug | A [bug report](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=bug_report.yml) |
+| Suggest a feature | A [feature request](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=feature_request.yml) |
+| Put a world model on the leaderboard | A [leaderboard submission](https://github.com/CLICKPCLICK/modo-sim/issues/new?template=leaderboard_submission.yml) issue, or the [submit form](https://clickpclick.github.io/modo-website/benchmark/submit/) |
+| Ask a question or share an idea | [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions) |
+| Improve the docs or the website | The pages are in `docs/` here; the site's configuration, styles and scripts are in [modo-website](https://github.com/CLICKPCLICK/modo-website) |
 
 Comment on an issue before you start, so two people do not work on the same thing.
 
 ## Set up
 
 ```bash
-git clone https://github.com/CLICKPCLICK/modo-sim.git
+git clone https://github.com/<your-username>/modo-sim.git   # your fork
 cd modo-sim
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev,train]"
+python -m venv .venv && source .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -e ".[dev,train]" ruff
 pytest -q
 ```
 
-Everything runs on a laptop CPU. On a headless machine set `MUJOCO_GL=egl` (Linux) before running anything that renders.
+On a headless Linux machine set `MUJOCO_GL=egl` before running the tests or anything that renders.
+On Windows, see the [Windows page](https://clickpclick.github.io/modo-website/windows/).
 
-## Pull requests
+## Make a change
 
-- Keep one change per pull request, and say in the description how you checked it (a test, a command and its output, or a screenshot for plots and docs).
-- Run `pytest -q` before you push. Add a test when you add a feature.
-- New result numbers go in `results/` as JSON, and any number in the README must come from such a file.
-- New source files carry a `# SPDX-License-Identifier: Apache-2.0` line like the existing ones; by contributing you agree that your code is released under the Apache-2.0 licence.
+1. Create a branch: `git checkout -b fix-short-description`.
+2. Make one change. Keep the pull request small; two small pull requests are easier to review than one large one.
+3. Add or update a test in `tests/` when you add a feature or fix a bug.
+4. Check your work:
 
-## Questions
+   ```bash
+   ruff check .      # style and common mistakes, the same check CI runs
+   pytest -q         # the test suite
+   ```
 
-Open an issue with the `question` label.
+5. Push the branch and open a pull request. The template asks what you changed and how you checked it
+   (a test, a command and its output, or a screenshot for plots and docs).
+
+CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull request.
+
+## Project rules
+
+- **Numbers come from files.** New result numbers go in `results/` as JSON, and any number in the README or the
+  docs must come from such a file. If a result came from a notebook run, add the notebook to `notebooks/runs/`
+  and a line to `notebooks/README.md`.
+- **Licence header.** New source files start with the same two lines as the existing ones, ending in
+  `# SPDX-License-Identifier: Apache-2.0`.
+- **Licence of contributions.** By contributing you agree that your contribution is released under the
+  [Apache License 2.0](https://github.com/CLICKPCLICK/modo-sim/blob/main/LICENSE).
+- **Credit.** Say where code, data or ideas came from (a paper, a repository, a dataset) in the pull request
+  and in a comment or docstring where it is used.
+
+## Getting help
+
+Stuck on set-up or not sure where to start? Ask in [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions)
+or open an issue with the `question` label.
 <!-- --8<-- [end:body] -->
