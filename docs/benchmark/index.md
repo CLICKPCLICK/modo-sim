@@ -55,6 +55,12 @@ python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --
 
 **Leaderboard:** the public policy set is on Hugging Face as [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit); results and the submission steps are in [`benchmarks/LEADERBOARD.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md).
 
+**Velocities inside the world model.** A world model returns poses, but state-based policies (Diffusion Policy, behaviour cloning) also read velocities. By default they get a one-step finite difference of the predicted poses, which is the average over the last 20 ms rather than the simulator's instantaneous velocity; for the pusher the difference is large (RMSE 0.26 m/s against a spread of 0.63). `--velocity learned` uses `modo_sim.neural.velocity.LinearVelocityEstimator` instead, a linear map from the last three finite differences and the last two actions (RMSE 0.05; refit with `scripts/fit_velocity_estimator.py`). It works with any world model. `--world-model oracle-true-velocity` gives policies the simulator's own velocities and is the reference for this effect.
+
+**Real robot data.** `benchmarks/real_pusht_track.py` scores a world model on the real Push-T dataset of Diffusion Policy: from each held-out window it predicts the real T 1 s and 3 s ahead, given Modo renders of the real start and the real pusher motion, and is compared with a T that never moves and with Modo's default and fitted physics. The track file is built by `scripts/real2sim/dynamics/export_track.py`.
+
+**Without ground truth.** `benchmarks/cross_data_agreement.py` tests a check that needs no physics: the gap between the scores of two world models trained on different data. On the existing results it tracks the random-data models' scoring errors (AUROC 0.96 on Push-T, 0.92 on posts, for errors above 0.05), unlike the spread between seeds trained on the same data; it does not say which model is wrong ([results](https://github.com/CLICKPCLICK/modo-sim/blob/main/results/cross_data_agreement.json)).
+
 Two reference models bracket every result: `--world-model oracle` runs MuJoCo itself from the true state (upper bound, it should match ground truth almost perfectly) and `--world-model frozen` moves the pusher but never the block (lower bound).
 
 ## Benchmark v0.1: matched actions, bounds and repeat runs

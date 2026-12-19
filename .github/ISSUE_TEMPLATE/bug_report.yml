@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in modo-sim does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got. Paste the full error.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal code to reproduce
+      render: python
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import modo_sim, mujoco, gymnasium, sys; print(modo_sim.__version__, mujoco.__version__, gymnasium.__version__, sys.version)\""
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux, macOS, Windows, Colab or Kaggle, Other]

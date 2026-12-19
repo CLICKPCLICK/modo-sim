@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/CLICKPCLICK/modo-sim/discussions
+    about: Ask how to use Modo or share what you built with it.
+  - name: Documentation
+    url: https://clickpclick.github.io/modo-website/
+    about: Install, tasks, benchmark and results.

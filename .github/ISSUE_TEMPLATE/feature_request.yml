@@ -1,0 +1,22 @@
+name: Feature or research idea
+description: A new task, policy family, world model, metric or tool.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should Modo do, and which question would it help answer?
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: How it could be done
+      description: Optional. Files you would change, data or compute it needs.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself.

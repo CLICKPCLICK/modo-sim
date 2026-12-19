@@ -1,5 +1,11 @@
 # Changelog
 
+**Unreleased**
+- `fidelity.py --velocity learned`: a learned velocity estimate for policies inside a world model (`modo_sim.neural.velocity`), and `--world-model oracle-true-velocity` as its reference (Kaggle run 57).
+- `benchmarks/real_pusht_track.py` and `scripts/real2sim/dynamics/export_track.py`: score any world model on real Push-T data in one command.
+- `benchmarks/cross_data_agreement.py`: does disagreement between world models trained on different data flag wrong scores?
+- Results of Kaggle runs 54b to 58: posts track with 80 start states, behaviour cloning with true velocities, real whole-episode test with world models.
+
 **0.7.0** (16 December 2026)
 - Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).
 - Three seeds for every expert-data share from 10% to 80%, three seeds for the Push-L GPU models, Posts datasets (Kaggle runs 25, 29, 33, 34).
