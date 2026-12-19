@@ -81,6 +81,11 @@ Every number in the README and on the website comes from one of these runs. Each
 | 59a | [Posts track, oracle with true velocities, start states 200030-200054 (CPU)](runs/kaggle_run59a_posts_oracle_true_velocity_seeds200030_cpu.ipynb) | With run 59b, extends run 58 to run 48's 80 start states. |
 | 59b | [Posts track, oracle with true velocities, start states 200055-200079 (CPU)](runs/kaggle_run59b_posts_oracle_true_velocity_seeds200055_cpu.ipynb) | The other half. |
 | 60 | [Push-T GPU track with 80 start states, oracle with true velocities (CPU)](runs/kaggle_run60_gpu_track_oracle_true_velocity_80seeds_cpu.ipynb) | Run 51's pool and start states with `oracle-true-velocity`: does the oracle ceiling (0.94) rise? |
+| 61a | [BC pool, physics oracle with learned velocities (CPU)](runs/kaggle_run61a_bc_family_oracle_learned_velocity_cpu.ipynb) | Does `--velocity learned` recover what true velocities gave in run 57? |
+| 61b | [BC pool, world models with learned velocities (CPU)](runs/kaggle_run61b_bc_family_wm_learned_velocity_cpu.ipynb) | The kit world model and wm_mix40_s0 with `--velocity learned` (runs 47 and 53 used the finite difference). |
+| 62 | [The real Push-T track (CPU)](runs/kaggle_run62_real_pusht_track_cpu.ipynb) | Builds `real_pusht_track.npz` and scores the kit world model and wm_mix40_s0 with `benchmarks/real_pusht_track.py`. |
+| 63 | [Targeted data: 2% and 4% planner episodes (GPU)](runs/kaggle_run63_targeted_data_mix2_mix4_gpu.ipynb) | How small can the dose of planner episodes be that removes the under-rating of the planner? |
+| 64 | [Targeted data: Fidelity Benchmark (CPU)](runs/kaggle_run64_targeted_data_fidelity_cpu.ipynb) | Scores the four models of run 63 on the mixed pool. |
 
 ## Publishing
 
