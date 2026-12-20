@@ -1,0 +1,36 @@
+{
+  "description": "Spearman of existing GPU-track results (80 start states) recomputed on policy subsets: all 12 policies; well-separated policies (Diffusion Policy at 10k, 30k and 100k steps, random, hold); and the six near-tied checkpoints from 50k steps on. No new rollouts; made by scripts/near_ties.py.",
+  "models": {
+    "oracle (run 51)": {
+      "file": "fidelity_gpu_track_oracle_80seeds_kaggle_run51.json",
+      "spearman_all": 0.937,
+      "spearman_separated": 1.0,
+      "spearman_late_checkpoints": 0.543,
+      "late_checkpoints_true_coverage_range": [
+        0.849,
+        0.887
+      ]
+    },
+    "oracle with true velocities (run 60)": {
+      "file": "fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json",
+      "spearman_all": 0.86,
+      "spearman_separated": 1.0,
+      "spearman_late_checkpoints": -0.086,
+      "late_checkpoints_true_coverage_range": [
+        0.85,
+        0.884
+      ]
+    },
+    "kit world model (run 52)": {
+      "file": "fidelity_gpu_track_kit_wm_80seeds_kaggle_run52.json",
+      "spearman_all": 0.804,
+      "spearman_separated": 0.9,
+      "spearman_late_checkpoints": -0.257,
+      "late_checkpoints_true_coverage_range": [
+        0.849,
+        0.887
+      ]
+    }
+  },
+  "note": "On well-separated policies both oracles rank perfectly (Spearman 1.00 and 1.00), and the kit world model reaches 0.90. All of the oracle's errors are among the six checkpoints from 50k steps on, whose true coverage spans only 0.85 to 0.89: the GPU track's oracle ceiling comes from near-tied policies, not from the oracle's physics or its velocity estimate."
+}
