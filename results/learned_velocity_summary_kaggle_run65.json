@@ -1,0 +1,98 @@
+{
+ "runs": "kaggle_run65a-d",
+ "track": "Push-T, 10 kit policies, expert eps 0/0.25/0.5, 30 seeds, horizon 150",
+ "decision": "keep the current default; learned velocity is opt-in (--velocity learned)",
+ "models": {
+  "wm_big_mix40_s1": {
+   "learned_velocity": {
+    "spearman": 0.9515151515151514,
+    "mmrv": 0.014032258064516134
+   },
+   "file": "fidelity_learned_velocity_wm_big_mix40_s1_kaggle_run65c.json",
+   "default": {
+    "spearman": 0.9878787878787878,
+    "mmrv": 0.012198327359617655
+   },
+   "default_file": "fidelity_capacity_wm_big_mix40_s1.json"
+  },
+  "wm_big_mix40_s2": {
+   "learned_velocity": {
+    "spearman": 0.8909090909090909,
+    "mmrv": 0.029737156511350095
+   },
+   "file": "fidelity_learned_velocity_wm_big_mix40_s2_kaggle_run65c.json",
+   "default": {
+    "spearman": 0.9757575757575757,
+    "mmrv": 0.013691756272401445
+   },
+   "default_file": "fidelity_capacity_wm_big_mix40_s2.json"
+  },
+  "wm_mix4_s0": {
+   "learned_velocity": {
+    "spearman": 0.7575757575757575,
+    "mmrv": 0.060358422939068124
+   },
+   "file": "fidelity_learned_velocity_wm_mix4_s0_kaggle_run65d.json",
+   "default": {
+    "spearman": 0.9393939393939393,
+    "mmrv": 0.028584229390681004
+   },
+   "default_file": "fidelity_targeted_wm_mix4_s0_kaggle_run64b.json"
+  },
+  "wm_mix2_s0": {
+   "learned_velocity": {
+    "spearman": 0.9272727272727272,
+    "mmrv": 0.04204301075268816
+   },
+   "file": "fidelity_learned_velocity_wm_mix2_s0_kaggle_run65d.json",
+   "default": {
+    "spearman": 0.9515151515151514,
+    "mmrv": 0.027903225806451614
+   },
+   "default_file": "fidelity_targeted_wm_mix2_s0_kaggle_run64a.json"
+  },
+  "oracle": {
+   "learned_velocity": {
+    "spearman": 0.9636363636363635,
+    "mmrv": 0.0018339307048984787
+   },
+   "file": "fidelity_learned_velocity_oracle_kaggle_run65a.json",
+   "default": {
+    "spearman": 0.9999999999999999,
+    "mmrv": 0.0
+   },
+   "default_file": "fidelity_datamix_oracle.json"
+  },
+  "kit_wm": {
+   "learned_velocity": {
+    "spearman": 0.8787878787878788,
+    "mmrv": 0.02556152927120676
+   },
+   "file": "fidelity_learned_velocity_kit_wm_kaggle_run65a.json"
+  },
+  "wm_mix40_s0": {
+   "learned_velocity": {
+    "spearman": 0.9878787878787878,
+    "mmrv": 0.012198327359617655
+   },
+   "file": "fidelity_learned_velocity_wm_mix40_s0_kaggle_run65b.json",
+   "default": {
+    "spearman": 0.9757575757575757,
+    "mmrv": 0.011505376344085994
+   },
+   "default_file": "fidelity_dose_wm_mix40_s0.json"
+  },
+  "wm_mix40_s1": {
+   "learned_velocity": {
+    "spearman": 0.9515151515151514,
+    "mmrv": 0.02716248506571084
+   },
+   "file": "fidelity_learned_velocity_wm_mix40_s1_kaggle_run65b.json",
+   "default": {
+    "spearman": 0.9757575757575757,
+    "mmrv": 0.010704898446833883
+   },
+   "default_file": "fidelity_dose_wm_mix40_s1.json"
+  }
+ }
+}
