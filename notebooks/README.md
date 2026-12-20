@@ -106,3 +106,6 @@ Notebooks that upload datasets and models to Hugging Face.
 | [Publish the Fidelity Kit to Hugging Face](publish/kaggle_publish_fidelity_kit.ipynb) |
 | [Publish the LeRobot datasets to Hugging Face](publish/kaggle_publish_lerobot.ipynb) |
 | [Publish updates to Hugging Face (Space README, policy kit README, Push-L datasets)](publish/kaggle_publish_updates.ipynb) |
+| 68a | [kaggle_run68a_wm_80_mix40_fidelity_cpu.ipynb](runs/kaggle_run68a_wm_80_mix40_fidelity_cpu.ipynb) | wm_mix40_s0/s1 on the mixed-family track with 80 start states (CPU) |
+| 68b | [kaggle_run68b_wm_80_big_mix40_fidelity_cpu.ipynb](runs/kaggle_run68b_wm_80_big_mix40_fidelity_cpu.ipynb) | wm_big_mix40_s1/s2 on the mixed-family track with 80 start states (CPU) |
+| 68c | [kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb](runs/kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb) | wm_mix2_s0, wm_mix4_s0 on the mixed-family track with 80 start states (CPU) |
