@@ -37,15 +37,20 @@ class MyWorldModel(WorldModelAPI):
     def step(self, action): ...                          # delta action (2,) -> pose (6,)
 ```
 
-Check it first; this takes seconds and catches wrong shapes, units or yaw conventions before a long run:
+The quickest way to score it is one command. It downloads the policy kit, checks your model (wrong shapes, units or yaw conventions are caught in seconds), runs a track, lists the policy pairs your model puts in the wrong order, and prints a submit link with your scores filled in:
+
+```bash
+pip install "modo-sim[train]"
+modo-eval --world-model my_package.my_module:MyWorldModel                 # quick check: 3 checkpoints, 5 start states
+modo-eval --world-model my_package.my_module:MyWorldModel --track mixed   # leaderboard track
+```
+
+`--track gpu` runs the GPU track (10 checkpoints, 50 start states). Try `--world-model kit` first to see the output for the reference world model.
+
+For full control over policies, seeds and horizon, the two steps are also scripts:
 
 ```bash
 python benchmarks/check_world_model.py --world-model my_package.my_module:MyWorldModel
-```
-
-Then score it:
-
-```bash
 python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel --policies dp_pusht_state_step*.pt
 ```
 
