@@ -1,7 +1,7 @@
 # Code of conduct
 
-Modo is a small research project, and we want everyone who uses it or works on it to feel welcome: students
-opening their first pull request, researchers submitting a world model, and anyone asking a question.
+Everyone who uses Modo or works on it should feel welcome here: students opening their first pull request,
+researchers submitting a world model, and anyone asking a question.
 
 This code of conduct applies in every Modo space: issues, pull requests, discussions, the website's forms,
 and any message sent to the maintainer about Modo. It is adapted from the

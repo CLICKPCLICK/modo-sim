@@ -2,11 +2,8 @@
 
 ## Supported versions
 
-| Version | Security fixes |
-| --- | --- |
-| Latest release of `modo-sim` on [PyPI](https://pypi.org/project/modo-sim/) | Yes |
-| `main` branch | Yes |
-| Older releases | No; please upgrade |
+Security fixes go into the `main` branch and the next release on [PyPI](https://pypi.org/project/modo-sim/).
+Older releases are not patched, so please upgrade to the latest version.
 
 ## Reporting a vulnerability
 
