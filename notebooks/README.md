@@ -111,3 +111,4 @@ Notebooks that upload datasets and models to Hugging Face.
 | 68c | [kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb](runs/kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb) | wm_mix2_s0, wm_mix4_s0 on the mixed-family track with 80 start states (CPU) |
 | 69a | [kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb) | DINO-WM on its own Push-T, 50 start states (CPU) |
 | 69b | [kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb) | JEPA-WM on its own Push-T, 50 start states (CPU) |
+| 70 | [kaggle_run70_pick_place_world_models_gpu.ipynb](runs/kaggle_run70_pick_place_world_models_gpu.ipynb) | Pick-and-place: data, three World Model v0 variants, Fidelity Benchmark (GPU, branch pick-place) |
