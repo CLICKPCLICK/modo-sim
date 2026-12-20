@@ -28,6 +28,7 @@ from torch import nn
 
 import modo_sim  # noqa: F401  # Registers "ModoPushT-v0"
 from modo_sim.data import load_episode
+from modo_sim.policies.bc import MLPPolicy
 
 
 def load_demos(data_dir: Path, chunk: int, only_success: bool = True):
@@ -45,22 +46,6 @@ def load_demos(data_dir: Path, chunk: int, only_success: bool = True):
     if not episodes:
         raise SystemExit(f"No episodes found under {data_dir}/chunk_*/")
     return episodes
-
-
-class MLPPolicy(nn.Module):
-    def __init__(self, obs_dim: int, out_dim: int, hidden: int = 512, layers: int = 3) -> None:
-        super().__init__()
-        blocks, d = [], obs_dim
-        for _ in range(layers):
-            blocks += [nn.Linear(d, hidden), nn.ReLU()]
-            d = hidden
-        blocks.append(nn.Linear(d, out_dim))
-        self.net = nn.Sequential(*blocks)
-        self.register_buffer("obs_mean", torch.zeros(obs_dim))
-        self.register_buffer("obs_std", torch.ones(obs_dim))
-
-    def forward(self, obs: torch.Tensor) -> torch.Tensor:
-        return self.net((obs - self.obs_mean) / self.obs_std)
 
 
 def train(episodes, chunk: int, epochs: int, seed: int) -> tuple[MLPPolicy, float]:

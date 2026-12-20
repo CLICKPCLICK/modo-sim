@@ -62,12 +62,12 @@ More: [Get started](https://clickpclick.github.io/modo-website/getting-started/)
 ## Score your own world model
 
 ```bash
-python benchmarks/check_world_model.py --world-model my_package.my_world_model:MyWorldModel   # seconds
-python benchmarks/fidelity.py --world-model my_package.my_world_model:MyWorldModel \
-    --policies dp_pusht_state_step*.pt --seeds 50
+pip install "modo-sim[train]"
+modo-eval --world-model my_package.my_world_model:MyWorldModel                  # quick check, a few minutes on CPU
+modo-eval --world-model my_package.my_world_model:MyWorldModel --track mixed    # leaderboard track
 ```
 
-Your world model implements a small interface ([`benchmarks/world_model_api.py`](benchmarks/world_model_api.py)); the policies and the reference world model are in [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit).
+`modo-eval` downloads the policy kit from [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), checks your model against the interface ([`modo_sim/bench/world_model_api.py`](modo_sim/bench/world_model_api.py)), runs the track, says which policy pairs your model puts in the wrong order, and prints a submit link with your scores filled in. Try it with `--world-model kit` (the reference world model) first. The scripts `benchmarks/check_world_model.py` and `benchmarks/fidelity.py` still work and give full control over policies and seeds.
 
 ### How to read Spearman and MMRV
 

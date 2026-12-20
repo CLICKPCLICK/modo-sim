@@ -30,10 +30,15 @@ dependencies = [
     "pillow>=10.0.0",
 ]
 
+[project.scripts]
+modo-eval = "modo_sim.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/CLICKPCLICK/modo-sim"
 Repository = "https://github.com/CLICKPCLICK/modo-sim"
 Issues = "https://github.com/CLICKPCLICK/modo-sim/issues"
+Documentation = "https://clickpclick.github.io/modo-website/"
+Leaderboard = "https://clickpclick.github.io/modo-website/benchmark/leaderboard/"
 
 [project.optional-dependencies]
 dev = [
