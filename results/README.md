@@ -43,6 +43,7 @@ Explained in: Benchmark results: second policy family, varied training data.
 - [`fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json`](fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json): kit world model and wm_mix40_s0 with learned velocities; wm_mix40_s0 mean gap 0.057 to 0.039, kit model mean gap unchanged (0.070).
 - [`fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json`](fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json): GPU track, 80 start states, oracle with true velocities; Spearman 0.86 vs 0.94 with estimated velocities, so the ceiling comes from near-tied checkpoints.
 - [`targeted_data_wm_training_kaggle_run63.json`](targeted_data_wm_training_kaggle_run63.json): open-loop evaluation of the 2% and 4% planner-data world models (run 63).
+- [`targeted_data_summary_kaggle_run64.json`](targeted_data_summary_kaggle_run64.json) and the four `fidelity_targeted_wm_mix*_kaggle_run64*.json` files: 2% planner data already lifts Spearman from 0.84 to 0.93 and the planner from 0.81 to 0.85; 4% is no better.
 
 ## How much expert data (dose response)
 
@@ -78,6 +79,8 @@ Explained in: Leaderboard: 10-policy mixed pool.
 - [`fidelity_capacity_wm_big_mix20_s1.json`](fidelity_capacity_wm_big_mix20_s1.json)
 - [`fidelity_capacity_wm_big_mix20_s2.json`](fidelity_capacity_wm_big_mix20_s2.json)
 - [`fidelity_capacity_wm_big_mix40_s0.json`](fidelity_capacity_wm_big_mix40_s0.json)
+- [`fidelity_capacity_wm_big_mix40_s1.json`](fidelity_capacity_wm_big_mix40_s1.json), [`fidelity_capacity_wm_big_mix40_s2.json`](fidelity_capacity_wm_big_mix40_s2.json): seeds 1 and 2 (Kaggle run 40)
+- [`fidelity_capacity_wm_big_mix80_s0.json`](fidelity_capacity_wm_big_mix80_s0.json), [`fidelity_capacity_wm_big_mix80_s1.json`](fidelity_capacity_wm_big_mix80_s1.json): large model, 80% expert data (Kaggle run 46)
 - [`fidelity_capacity_wm_big_random_s0.json`](fidelity_capacity_wm_big_random_s0.json)
 - [`fidelity_capacity_wm_big_random_s1.json`](fidelity_capacity_wm_big_random_s1.json)
 - [`kaggle_run32_wm_eval.json`](kaggle_run32_wm_eval.json)

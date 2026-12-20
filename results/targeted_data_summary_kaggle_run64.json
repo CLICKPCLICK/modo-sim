@@ -1,0 +1,179 @@
+{
+  "description": "Targeted data: world models trained on random interaction plus only 2% (50 of 2,500) or 4% (100) scripted-planner episodes (Kaggle run 63), scored on the Push-T mixed-family track (10 policies, 30 start states) in Kaggle runs 64a and 64b, code at 82dafb2. Rows for 0% and 10% are copied from expert_dose_response_summary.json (3 seeds each) for comparison.",
+  "kaggle": "modo-run64a-targeted-mix2-fidelity, modo-run64b-targeted-mix4-fidelity",
+  "rows": [
+    {
+      "expert_share_pct": 0,
+      "n_seeds": 3,
+      "files": [
+        "fidelity_datamix_wm_random_s0.json",
+        "fidelity_datamix_wm_random_s1.json",
+        "fidelity_datamix_wm_random_s2.json"
+      ],
+      "spearman": {
+        "mean": 0.8383838383838383,
+        "std": 0.05627631627145101,
+        "values": [
+          0.9151515151515152,
+          0.8181818181818182,
+          0.7818181818181817
+        ]
+      },
+      "mmrv": {
+        "mean": 0.05681600955794502,
+        "std": 0.012115285431835016,
+        "values": [
+          0.04027479091995219,
+          0.06121863799283152,
+          0.06895459976105134
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.052451214655515714,
+        "std": 0.003721828869774641,
+        "values": [
+          0.056804062126642754,
+          0.05283751493428912,
+          0.04771206690561527
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.8106666666666666,
+        "values": [
+          0.809,
+          0.796,
+          0.827
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 2,
+      "n_seeds": 2,
+      "files": [
+        "fidelity_targeted_wm_mix2_s0_kaggle_run64a.json",
+        "fidelity_targeted_wm_mix2_s1_kaggle_run64a.json"
+      ],
+      "spearman": {
+        "mean": 0.9333,
+        "std": 0.0257,
+        "values": [
+          0.9515,
+          0.9152
+        ]
+      },
+      "mmrv": {
+        "mean": 0.0204,
+        "std": 0.0106,
+        "values": [
+          0.0279,
+          0.0129
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.0462,
+        "std": 0.0126,
+        "values": [
+          0.0373,
+          0.0551
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.85,
+        "std": 0.0384,
+        "values": [
+          0.8771,
+          0.8229
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 4,
+      "n_seeds": 2,
+      "files": [
+        "fidelity_targeted_wm_mix4_s0_kaggle_run64b.json",
+        "fidelity_targeted_wm_mix4_s1_kaggle_run64b.json"
+      ],
+      "spearman": {
+        "mean": 0.9273,
+        "std": 0.0171,
+        "values": [
+          0.9394,
+          0.9152
+        ]
+      },
+      "mmrv": {
+        "mean": 0.0285,
+        "std": 0.0002,
+        "values": [
+          0.0286,
+          0.0284
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.049,
+        "std": 0.0198,
+        "values": [
+          0.063,
+          0.035
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.8286,
+        "std": 0.0598,
+        "values": [
+          0.7863,
+          0.8708
+        ],
+        "true": 0.944
+      }
+    },
+    {
+      "expert_share_pct": 10,
+      "n_seeds": 3,
+      "files": [
+        "fidelity_dose_wm_mix10_s0.json",
+        "fidelity_dose_wm_mix10_s1.json",
+        "fidelity_dose_wm_mix10_s2.json"
+      ],
+      "spearman": {
+        "mean": 0.9070838383838384,
+        "std": 0.01144371898527116,
+        "values": [
+          0.9151515151515152,
+          0.8909,
+          0.9152
+        ]
+      },
+      "mmrv": {
+        "mean": 0.03335981680605335,
+        "std": 0.0036603806750114018,
+        "values": [
+          0.035579450418160054,
+          0.0282,
+          0.0363
+        ]
+      },
+      "mean_abs_gap": {
+        "mean": 0.04695149342891279,
+        "std": 0.005972267523399635,
+        "values": [
+          0.04125448028673837,
+          0.0444,
+          0.0552
+        ]
+      },
+      "clean_planner_imagined": {
+        "mean": 0.8533333333333333,
+        "values": [
+          0.874,
+          0.841,
+          0.845
+        ],
+        "true": 0.944
+      }
+    }
+  ],
+  "note": "Even 2% planner data helps: Spearman 0.93 (seeds 0.95, 0.92) against 0.84 with random data only and 0.91 with 10%; the clean planner's imagined score rises from 0.81 to 0.85 (true 0.944; 10%: 0.85). 4% is not better than 2% (Spearman 0.93, planner 0.83); with two seeds each and a seed spread of about 0.02-0.06, 2% and 4% cannot be told apart. The first 50 planner episodes give most of the gain of 10%; removing the remaining under-rating needs 30-60%."
+}
