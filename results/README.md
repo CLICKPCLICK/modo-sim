@@ -45,6 +45,7 @@ Explained in: Benchmark results: second policy family, varied training data.
 - [`gpu_track_near_ties_analysis.json`](gpu_track_near_ties_analysis.json): runs 51, 52 and 60 re-scored on policy subsets (`scripts/near_ties.py`, no new rollouts); on well-separated policies both oracles rank perfectly, so the GPU track's ceiling comes from near-tied checkpoints.
 - [`targeted_data_wm_training_kaggle_run63.json`](targeted_data_wm_training_kaggle_run63.json): open-loop evaluation of the 2% and 4% planner-data world models (run 63).
 - [`targeted_data_summary_kaggle_run64.json`](targeted_data_summary_kaggle_run64.json) and the four `fidelity_targeted_wm_mix*_kaggle_run64*.json` files: 2% planner data already lifts Spearman from 0.84 to 0.93 and the planner from 0.81 to 0.85; 4% is no better.
+- [`learned_velocity_summary_kaggle_run65.json`](learned_velocity_summary_kaggle_run65.json) and the eight `fidelity_learned_velocity_*_kaggle_run65*.json` files: learned start velocity (`--velocity learned`) on the 30-seed Push-T track (runs 65a-d). It does not help: the oracle drops from 1.00 to 0.96, and five of six world models score lower than with the default (for example 0.98 to 0.89 and 0.94 to 0.76). The default stays; learned velocity remains an option.
 
 ## How much expert data (dose response)
 
@@ -165,6 +166,7 @@ Explained in: [`scripts/real2sim/dynamics/README.md`](../scripts/real2sim/dynami
 - [`real_pusht_dynamics.json`](real_pusht_dynamics.json)
 - [`real_pusht_episode_outcomes_wm_kaggle_run54b.json`](real_pusht_episode_outcomes_wm_kaggle_run54b.json): real episodes ranked on 3 s windows near the pusher; fitted physics Spearman 0.57, world models 0.17 and 0.15.
 - [`real_pusht_track_kaggle_run62.json`](real_pusht_track_kaggle_run62.json): the real Push-T track; T error after 1 s: world models 2.9 cm, default physics 1.1 cm, fitted physics 0.5 cm.
+- [`real_track_all_world_models_kaggle_run66.json`](real_track_all_world_models_kaggle_run66.json): all 11 world models on the real Push-T track (run 66). Median block error 1 s ahead is 2.8 to 3.3 cm for every model, against 1.1 cm for Modo physics and 4.2 cm for a block that never moves. Training data barely matters at 1 s; at 3 s the large models with 40-80% expert data are best (3.2 to 3.8 cm vs 4.4 cm for the kit model).
 
 ## Real-to-sim and 3D Gaussian splatting (early)
 
@@ -176,5 +178,3 @@ Explained in: Roadmap.
 - [`gs_vs_mujoco_drift.json`](gs_vs_mujoco_drift.json)
 - [`real_t_appearance_eval.json`](real_t_appearance_eval.json)
 - [`real_t_rerender.png`](real_t_rerender.png)
-- [`real_track_all_world_models_kaggle_run66.json`](real_track_all_world_models_kaggle_run66.json): all 11 world models on the real Push-T track (run 66). Median block error 1 s ahead is 2.8 to 3.3 cm for every model, against 1.1 cm for Modo physics and 4.2 cm for a block that never moves. Training data barely matters at 1 s; at 3 s the large models with 40-80% expert data are best (3.2 to 3.8 cm vs 4.4 cm for the kit model).
-- [`learned_velocity_summary_kaggle_run65.json`](learned_velocity_summary_kaggle_run65.json) and the eight `fidelity_learned_velocity_*_kaggle_run65*.json` files: learned start velocity (`--velocity learned`) on the 30-seed Push-T track (runs 65a-d). It does not help: the oracle drops from 1.00 to 0.96, and five of six world models score lower than with the default (for example 0.98 to 0.89 and 0.94 to 0.76). The default stays; learned velocity remains an option.
