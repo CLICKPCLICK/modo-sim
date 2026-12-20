@@ -2,6 +2,9 @@
 
 **Unreleased**
 
+- `FrozenWorld` and the random policy take the action scale and workspace limit from the simulator instead of repeating 0.02 and 0.315.
+- `load_world_model("oracle", env_id=...)` gives a clear error for an unknown task; new tests for bad world-model specs.
+- README: MuJoCo needs no license or extra setup; every headline number points to its file in `results/`.
 - New `modo-eval` command: one command downloads the policy kit, checks a world model, runs the quick, mixed or GPU track, explains wrongly ordered pairs and prints a pre-filled submit link.
 - The benchmark code and the Diffusion Policy and BC policy classes moved into the package (`modo_sim.bench`, `modo_sim.policies`), so they work after `pip install`. The scripts in `benchmarks/` and `examples/` still work unchanged.
 - `modo_sim.bench.fidelity.run_benchmark()` runs the benchmark from Python and returns the result.
