@@ -109,3 +109,5 @@ Notebooks that upload datasets and models to Hugging Face.
 | 68a | [kaggle_run68a_wm_80_mix40_fidelity_cpu.ipynb](runs/kaggle_run68a_wm_80_mix40_fidelity_cpu.ipynb) | wm_mix40_s0/s1 on the mixed-family track with 80 start states (CPU) |
 | 68b | [kaggle_run68b_wm_80_big_mix40_fidelity_cpu.ipynb](runs/kaggle_run68b_wm_80_big_mix40_fidelity_cpu.ipynb) | wm_big_mix40_s1/s2 on the mixed-family track with 80 start states (CPU) |
 | 68c | [kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb](runs/kaggle_run68c_wm_80_targeted_fidelity_cpu.ipynb) | wm_mix2_s0, wm_mix4_s0 on the mixed-family track with 80 start states (CPU) |
+| 69a | [kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb) | DINO-WM on its own Push-T, 50 start states (CPU) |
+| 69b | [kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb) | JEPA-WM on its own Push-T, 50 start states (CPU) |
