@@ -88,6 +88,11 @@ Every number in the README and on the website comes from one of these runs. Each
 | 64 | [Targeted data: Fidelity Benchmark (CPU)](runs/kaggle_run64_targeted_data_fidelity_cpu.ipynb) | Scores the four models of run 63 on the mixed pool. Run as 64a and 64b ([summary](../results/targeted_data_summary_kaggle_run64.json)). |
 | 64a | [Targeted data, 2% planner episodes: Fidelity Benchmark (CPU)](runs/kaggle_run64a_targeted_data_mix2_fidelity_cpu.ipynb) | Run 64 split in two to finish sooner: the 2% models. Result: Spearman 0.93 ± 0.03, planner imagined 0.85 (random only: 0.84 and 0.81; 10%: 0.91 and 0.85). |
 | 64b | [Targeted data, 4% planner episodes: Fidelity Benchmark (CPU)](runs/kaggle_run64b_targeted_data_mix4_fidelity_cpu.ipynb) | The 4% models. Result: Spearman 0.93 ± 0.02, planner imagined 0.83; no better than 2%. |
+| 65a | [Learned velocities: oracle and kit world model (CPU)](runs/kaggle_run65a_learned_velocity_oracle_kit_fidelity_cpu.ipynb) | Benchmark v0.2 check: re-scores the mixed-family track with `--velocity learned`. |
+| 65b | [Learned velocities: 40%-expert world models (CPU)](runs/kaggle_run65b_learned_velocity_mix40_fidelity_cpu.ipynb) | Same, for wm_mix40_s0 and s1 (run 9). |
+| 65c | [Learned velocities: large 40%-expert world models (CPU)](runs/kaggle_run65c_learned_velocity_large_mix40_fidelity_cpu.ipynb) | Same, for wm_big_mix40_s1 and s2 (run 39). |
+| 65d | [Learned velocities: targeted-data world models (CPU)](runs/kaggle_run65d_learned_velocity_targeted_fidelity_cpu.ipynb) | Same, for wm_mix2_s0 and wm_mix4_s0 (run 63). |
+| 66 | [Every world model on the real Push-T track (CPU)](runs/kaggle_run66_real_track_all_world_models_cpu.ipynb) | Scores eleven world models on the real track of run 62: does better ranking in simulation go with better real predictions? |
 
 ## Publishing
 
