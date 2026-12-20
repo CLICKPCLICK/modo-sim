@@ -93,6 +93,8 @@ Every number in the README and on the website comes from one of these runs. Each
 | 65c | [Learned velocities: large 40%-expert world models (CPU)](runs/kaggle_run65c_learned_velocity_large_mix40_fidelity_cpu.ipynb) | Same, for wm_big_mix40_s1 and s2 (run 39). |
 | 65d | [Learned velocities: targeted-data world models (CPU)](runs/kaggle_run65d_learned_velocity_targeted_fidelity_cpu.ipynb) | Same, for wm_mix2_s0 and wm_mix4_s0 (run 63). |
 | 66 | [Every world model on the real Push-T track (CPU)](runs/kaggle_run66_real_track_all_world_models_cpu.ipynb) | Scores eleven world models on the real track of run 62: does better ranking in simulation go with better real predictions? |
+| 67a | [DINO-WM on its own Push-T env (CPU)](runs/kaggle_run67a_dino_wm_pusht_own_env_cpu.ipynb) | Trains a pose read-out for Meta's DINO-WM Push-T model and scores it with `benchmarks/external/jepa_wms_pusht.py`: seven policies, 20 start states, with a read-out oracle. |
+| 67b | [JEPA-WM on its own Push-T env (CPU)](runs/kaggle_run67b_jepa_wm_pusht_own_env_cpu.ipynb) | Same, for Meta's JEPA-WM Push-T model. |
 
 ## Publishing
 
