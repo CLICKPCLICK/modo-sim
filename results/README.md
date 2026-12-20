@@ -176,3 +176,4 @@ Explained in: Roadmap.
 - [`gs_vs_mujoco_drift.json`](gs_vs_mujoco_drift.json)
 - [`real_t_appearance_eval.json`](real_t_appearance_eval.json)
 - [`real_t_rerender.png`](real_t_rerender.png)
+- [`real_track_all_world_models_kaggle_run66.json`](real_track_all_world_models_kaggle_run66.json): all 11 world models on the real Push-T track (run 66). Median block error 1 s ahead is 2.8 to 3.3 cm for every model, against 1.1 cm for Modo physics and 4.2 cm for a block that never moves. Training data barely matters at 1 s; at 3 s the large models with 40-80% expert data are best (3.2 to 3.8 cm vs 4.4 cm for the kit model).
