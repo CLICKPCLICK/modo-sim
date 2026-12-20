@@ -395,9 +395,10 @@ def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: flo
         "n_boot": n_boot, "level": level}
 
 
+@torch.no_grad()
 def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     """Score one policy over all seeds, in physics and inside the world model."""
-    torch.set_grad_enabled(False)
+    # no_grad as a decorator, not torch.set_grad_enabled(False): run_benchmark() may run in the caller's process
     if cfg.get("single_thread"):
         torch.set_num_threads(1)
     env_id = cfg.get("env_id", "ModoPushT-v0")
