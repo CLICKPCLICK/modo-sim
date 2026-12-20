@@ -529,6 +529,12 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
         "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
     }
+    try:
+        from importlib.metadata import version
+
+        summary["modo_version"] = version("modo-sim")
+    except Exception:  # running from a source tree that is not installed
+        summary["modo_version"] = "unknown"
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci

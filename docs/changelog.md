@@ -5,6 +5,8 @@
 - New `modo-eval` command: one command downloads the policy kit, checks a world model, runs the quick, mixed or GPU track, explains wrongly ordered pairs and prints a pre-filled submit link.
 - The benchmark code and the Diffusion Policy and BC policy classes moved into the package (`modo_sim.bench`, `modo_sim.policies`), so they work after `pip install`. The scripts in `benchmarks/` and `examples/` still work unchanged.
 - `modo_sim.bench.fidelity.run_benchmark()` runs the benchmark from Python and returns the result.
+- Result summaries record the Modo version (`modo_version`).
+- Versions and stability policy in `CONTRIBUTING.md`: what is frozen, what is stable, and how deprecations work.
 - `fidelity.py --velocity learned`: a learned velocity estimate for policies inside a world model (`modo_sim.neural.velocity`), and `--world-model oracle-true-velocity` as its reference (Kaggle run 57).
 - `benchmarks/real_pusht_track.py` and `scripts/real2sim/dynamics/export_track.py`: score any world model on real Push-T data in one command.
 - `benchmarks/cross_data_agreement.py`: does disagreement between world models trained on different data flag wrong scores?

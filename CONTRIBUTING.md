@@ -64,6 +64,22 @@ CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull re
 - **Credit.** Say where code, data or ideas came from (a paper, a repository, a dataset) in the pull request
   and in a comment or docstring where it is used.
 
+## Versions and stability
+
+Modo is at 0.x, but people already publish numbers from it, so these parts change only on purpose:
+
+- **Frozen:** the task definitions (`ModoPushT-v0`, `ModoPushL-v0`, `ModoPushTPosts-v0`), the start-state
+  seeds of each benchmark track, the policies in `clickpclick/modo-fidelity-kit`, and how Spearman, MMRV and
+  coverage are computed. A change to any of these gets a new name (for example `ModoPushT-v1` or a new track),
+  and the old one stays available, so a published number can always be reproduced.
+- **Stable:** the world-model interface (`modo_sim.bench.world_model_api`), the `modo-eval` command and the
+  `fidelity.py` options. A breaking change is announced in the changelog one minor release ahead; the old
+  form keeps working with a `DeprecationWarning` for at least one minor release before it is removed.
+- **May change:** everything else (training scripts, plots, internal helpers).
+
+From 0.8.0 the result files that `fidelity.py` and `modo-eval` write record the Modo version they ran with.
+Each release is archived on Zenodo with its own DOI.
+
 ## Getting help
 
 Stuck on set-up or not sure where to start? Ask in [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions)
