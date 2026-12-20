@@ -80,3 +80,31 @@ def test_external_models_cannot_be_privileged(monkeypatch):
         load_world_model("tests.test_cli:_Cheater")
     monkeypatch.setenv("MODO_ALLOW_PRIVILEGED", "1")
     assert load_world_model("tests.test_cli:_Cheater").privileged is True
+
+
+class _NoStep:
+    name, context = "no_step", 2
+
+    def reset(self, frames, actions, states=None):
+        return None
+
+
+def test_load_world_model_rejects_bad_specs() -> None:
+    from modo_sim.bench.world_model_api import load_world_model
+
+    with pytest.raises(TypeError, match="step"):
+        load_world_model("tests.test_cli:_NoStep")
+    with pytest.raises(ValueError, match="Unknown task"):
+        load_world_model("oracle", env_id="ModoPushQ-v0")
+
+
+def test_frozen_world_uses_simulator_action_scale() -> None:
+    from modo_sim.bench.world_model_api import POSE_IDX, load_world_model
+    from modo_sim.physics.mujoco_backend import ACTION_SCALE, WORKSPACE_LIMIT
+
+    wm = load_world_model("frozen")
+    states = np.zeros((2, max(POSE_IDX) + 1), np.float32)
+    states[1, 0] = WORKSPACE_LIMIT - 0.01
+    wm.reset(None, None, states)
+    pose = wm.step(np.array([1.0, 1.0], np.float32))
+    assert pose[0] == pytest.approx(WORKSPACE_LIMIT) and pose[1] == pytest.approx(ACTION_SCALE)

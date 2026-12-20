@@ -41,7 +41,7 @@ import torch
 import modo_sim  # noqa: F401
 from modo_sim.neural.world_model import pose_to_state
 from modo_sim.env import scene_path
-from modo_sim.physics.mujoco_backend import MujocoBackend
+from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend
 
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model
 
@@ -121,7 +121,7 @@ class RandomPolicy(Policy):
         self.rng = np.random.default_rng(seed)
 
     def __call__(self, history):
-        cur = history[-1][:2] / 0.315
+        cur = history[-1][:2] / WORKSPACE_LIMIT
         return np.clip(cur + self.rng.uniform(-0.06, 0.06, 2), -1, 1).astype(np.float32)
 
 

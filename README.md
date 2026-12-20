@@ -22,12 +22,15 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core) | about 5,700 steps/s headless, about 60 steps/s with 128 x 128 images |
 
+Every number above comes from a file in [`results/`](results/); [`results/README.md`](results/README.md) says which file and which run.
+
 Everything was trained on free compute: a laptop CPU and free Kaggle and Colab GPUs. Full numbers and how they were measured: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
 
 ## Install
 
 ```bash
 pip install modo-sim               # add "modo-sim[train]" for the training examples
+# MuJoCo is free and open source and comes with this install; no license key or extra setup.
 ```
 
 From source, for development:

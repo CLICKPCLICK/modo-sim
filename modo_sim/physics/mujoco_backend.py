@@ -22,6 +22,10 @@ T_BLOCK_GEOMS = ("t_block_bar", "t_block_stem")
 PoseDict = Dict[str, Dict[str, np.ndarray]]
 
 
+# One unit of a delta action moves the pusher target 2 cm; the pusher stays within +-31.5 cm of the table centre.
+ACTION_SCALE = 0.02
+WORKSPACE_LIMIT = 0.315
+
 class MujocoBackend:
     """Deterministic MuJoCo simulation wrapper for tabletop Push-T manipulation.
 
@@ -33,8 +37,8 @@ class MujocoBackend:
     def __init__(
         self,
         xml_path: str | Path | None = None,
-        action_scale: float = 0.02,
-        workspace_limit: float = 0.315,
+        action_scale: float = ACTION_SCALE,
+        workspace_limit: float = WORKSPACE_LIMIT,
         default_width: int = 128,
         default_height: int = 128,
     ) -> None:

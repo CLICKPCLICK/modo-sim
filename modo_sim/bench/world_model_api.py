@@ -186,11 +186,15 @@ class FrozenWorld(WorldModelAPI):
     def reset(self, frames, actions, states=None):
         if states is None:
             raise ValueError("FrozenWorld needs the context states (privileged=True).")
+        from modo_sim.physics.mujoco_backend import ACTION_SCALE, WORKSPACE_LIMIT
+
+        self.scale, self.limit = ACTION_SCALE, WORKSPACE_LIMIT  # same as the simulator's pusher
         self.pose = np.asarray(states[self.context - 1], np.float32)[POSE_IDX].copy()
         return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
 
     def step(self, action):
-        self.pose[:2] = np.clip(self.pose[:2] + np.asarray(action, np.float32) * 0.02, -0.315, 0.315)
+        self.pose[:2] = np.clip(self.pose[:2] + np.asarray(action, np.float32) * self.scale,
+                                -self.limit, self.limit)
         return self.pose.copy()
 
 
@@ -200,8 +204,14 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
     ``env_id`` only matters for the physics oracle, which simulates that task's scene.
     """
     if spec in ("oracle", "oracle-true-velocity"):
+        import gymnasium as gym
+
         from modo_sim.env import scene_path
 
+        try:
+            gym.spec(env_id)
+        except gym.error.Error as e:
+            raise ValueError(f"Unknown task {env_id!r}; use ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.") from e
         return PhysicsOracle(scene_path(env_id), true_velocity=spec == "oracle-true-velocity")
     if spec == "frozen":
         return FrozenWorld()
