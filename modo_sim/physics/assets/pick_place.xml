@@ -1,0 +1,57 @@
+<!-- Copyright 2026 Priyanshu Yadav. SPDX-License-Identifier: Apache-2.0 -->
+<!-- Pick-and-place: a two-finger gripper on a mocap carriage lifts a cube onto a target pad. -->
+<mujoco model="modo_pick_place">
+  <option timestep="0.002" gravity="0 0 -9.81" cone="elliptic" impratio="10"/>
+  <compiler angle="radian"/>
+  <visual>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.6 0.6 0.6"/>
+    <global offwidth="512" offheight="512"/>
+  </visual>
+  <default>
+    <geom friction="1.0 0.02 0.001" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+  </default>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.82 0.82 0.80" rgb2="0.76 0.76 0.74" width="256" height="256"/>
+    <material name="table" texture="grid" texrepeat="6 6"/>
+    <material name="cube" rgba="0.85 0.35 0.15 1"/>
+    <material name="pad" rgba="0.20 0.65 0.30 1"/>
+    <material name="metal" rgba="0.35 0.38 0.42 1"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 1.2" dir="0 0 -1" diffuse="0.5 0.5 0.5"/>
+    <camera name="top_cam" pos="0 -0.55 0.75" xyaxes="1 0 0 0 0.81 0.59"/>
+    <camera name="overhead_cam" pos="0 0 0.9" xyaxes="1 0 0 0 1 0"/>
+    <geom name="table" type="box" size="0.40 0.40 0.02" pos="0 0 -0.02" material="table"/>
+    <!-- Target: a raised 3 cm platform, so the cube must be lifted onto it, not pushed. Placed on reset. -->
+    <body name="target" mocap="true" pos="0.15 0.15 0.015">
+      <geom name="target_pad" type="box" size="0.04 0.04 0.015" material="pad"/>
+    </body>
+    <body name="cube" pos="0 0 0.02">
+      <freejoint name="cube_joint"/>
+      <geom name="cube_geom" type="box" size="0.02 0.02 0.02" mass="0.05" material="cube" friction="1.5 0.02 0.001"/>
+    </body>
+    <!-- Gripper carriage, driven by a mocap target through a weld. -->
+    <body name="hand_target" mocap="true" pos="0 0 0.2"/>
+    <body name="hand" pos="0 0 0.2">
+      <freejoint name="hand_joint"/>
+      <inertial pos="0 0 0" mass="0.5" diaginertia="0.001 0.001 0.001"/>
+      <geom name="palm" type="box" size="0.045 0.012 0.008" pos="0 0 0.03" material="metal" contype="0" conaffinity="0"/>
+      <body name="finger_left" pos="0 0 0">
+        <joint name="finger_left_joint" type="slide" axis="-1 0 0" range="0 0.04" damping="2"/>
+        <geom name="finger_left_geom" type="box" size="0.006 0.012 0.025" pos="-0.006 0 0" material="metal" friction="2.0 0.02 0.001"/>
+      </body>
+      <body name="finger_right" pos="0 0 0">
+        <joint name="finger_right_joint" type="slide" axis="1 0 0" range="0 0.04" damping="2"/>
+        <geom name="finger_right_geom" type="box" size="0.006 0.012 0.025" pos="0.006 0 0" material="metal" friction="2.0 0.02 0.001"/>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <weld body1="hand_target" body2="hand" solref="0.01 1"/>
+    <joint joint1="finger_left_joint" joint2="finger_right_joint"/>
+  </equality>
+  <actuator>
+    <!-- Opening width per finger, metres from closed (0) to fully open (0.04). -->
+    <position name="grip" joint="finger_left_joint" kp="400" ctrlrange="0 0.04" forcerange="-15 15"/>
+  </actuator>
+</mujoco>
