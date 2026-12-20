@@ -188,4 +188,4 @@ Explained in: [`benchmarks/external/README.md`](../benchmarks/external/README.md
 - `external/readout_*_kaggle_run67*.json`: readout error on held-out real frames, block 8.7 px and 2.8 degrees median for both models.
 
 One seed of 20 start states, 7 policies: the intervals are wide, so these show the benchmark works on outside world models rather than which of the two is better.
-
+- [`posts_big_world_models_open_loop_kaggle_run71.json`](posts_big_world_models_open_loop_kaggle_run71.json): 256-wide dynamics on the posts task (run 71, two seeds). At the longest evaluated horizon the block error falls from 2.27 and 2.04 cm (128-wide) to 1.68 and 1.83 cm, and it is lower at every horizon. Fidelity Benchmark scores for these models follow in a CPU run.

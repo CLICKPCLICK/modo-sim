@@ -1,0 +1,49 @@
+{
+ "run": "kaggle_run71",
+ "task": "ModoPushTPosts-v0",
+ "note": "Open-loop block position error (cm, median over 256 held-out windows) at the evaluation horizons. 256-wide dynamics trained on each seed's existing autoencoder (--resume-ae), 20% expert data; the 128-wide numbers are the posts_mix20 models from clickpclick/modo-posts-world-models.",
+ "models": {
+  "posts_big_mix20_s0": {
+   "t_block_pos_err_cm": [
+    0.1623,
+    0.2386,
+    0.356,
+    0.7448,
+    1.6757
+   ],
+   "probe_roundtrip_t_err_cm": 0.2803,
+   "action_shuffle_ratio_h10": 10.8,
+   "minutes": 63.8
+  },
+  "posts_big_mix20_s1": {
+   "t_block_pos_err_cm": [
+    0.1311,
+    0.2422,
+    0.3936,
+    0.8107,
+    1.8274
+   ],
+   "probe_roundtrip_t_err_cm": 0.1701,
+   "action_shuffle_ratio_h10": 12.7,
+   "minutes": 62.9
+  },
+  "posts_mix20_s0 (128-wide)": {
+   "t_block_pos_err_cm": [
+    0.1829,
+    0.3118,
+    0.4878,
+    1.0493,
+    2.2747
+   ]
+  },
+  "posts_mix20_s1 (128-wide)": {
+   "t_block_pos_err_cm": [
+    0.1474,
+    0.3025,
+    0.4673,
+    0.9896,
+    2.0435
+   ]
+  }
+ }
+}
