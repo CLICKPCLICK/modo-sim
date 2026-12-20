@@ -23,8 +23,18 @@ PAD_HALF, PAD_HEIGHT = 0.04, 0.03
 SPAWN_XY = 0.15           # cube and target spawn within +-15 cm
 MIN_SEPARATION = 0.12     # cube starts at least 12 cm from the target
 
+GOAL_Z = PAD_HEIGHT + CUBE_HALF  # cube centre height when it rests on the platform
+
 # state layout: hand xyz (0:3), finger opening (3), cube xyz (4:7), cube quaternion wxyz (7:11), target xy (11:13)
 STATE_DIM = 13
+
+
+def progress(state: np.ndarray, start_state: np.ndarray) -> float:
+    """Continuous score in [0, 1]: the share of the start distance between the cube and its resting place on
+    the platform that is gone (1 when placed). Works the same on true and on imagined states."""
+    goal = np.r_[state[11:13], GOAL_Z]
+    d0 = np.linalg.norm(start_state[4:7] - goal)
+    return float(np.clip(1.0 - np.linalg.norm(state[4:7] - goal) / max(d0, 1e-6), 0.0, 1.0))
 
 
 class ModoPickPlaceEnv(gym.Env):
@@ -34,7 +44,8 @@ class ModoPickPlaceEnv(gym.Env):
     -1 closed and +1 fully open. The platform is 3 cm tall, so pushing the cube does not solve the task.
 
     Observation: ``{"state": (13,)}`` and, with ``obs_mode="rgb_state"``, ``{"rgb": (H, W, 3) uint8}``.
-    ``info`` has ``is_success``, ``placed`` (cube resting on the platform), ``lifted`` and ``cube_to_target``.
+    ``info`` has ``is_success``, ``placed`` (cube resting on the platform), ``lifted``, ``cube_to_target`` and
+    ``progress`` (continuous, 0 at the start and 1 when placed; the Fidelity Benchmark score).
     """
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 25}
@@ -46,7 +57,7 @@ class ModoPickPlaceEnv(gym.Env):
         width: int = 128,
         height: int = 128,
         camera_name: str = "top_cam",
-        n_substeps: int = 20,
+        n_substeps: int = 40,
         xml_path: str | Path | None = None,
     ) -> None:
         super().__init__()
@@ -120,6 +131,7 @@ class ModoPickPlaceEnv(gym.Env):
             "lifted": bool(cube[2] > CUBE_HALF + 0.02),
             "grasped": self._grasped(),
             "cube_to_target": dist,
+            "progress": progress(s, self._start_state),
         }
 
     # ------------------------------------------------------------------ gym API
@@ -146,6 +158,7 @@ class ModoPickPlaceEnv(gym.Env):
         mujoco.mj_forward(self.model, d)
         for _ in range(50):  # let everything settle
             mujoco.mj_step(self.model, d)
+        self._start_state = self._state()
         return self._obs(), self._info()
 
     def step(self, action):
@@ -222,3 +235,89 @@ class PickPlaceExpert:
         if self.eps > 0 and self.rng.random() < self.eps:
             act = self.rng.uniform(-1, 1, 4).astype(np.float32)
         return act
+
+
+class RandomPlay:
+    """Smoothly varying random actions (an Ornstein-Uhlenbeck walk) with occasional gripper flips.
+
+    Used for the random-interaction training data and as the ``random`` policy of the benchmark.
+    """
+
+    def __init__(self, seed: int | None = None, theta: float = 0.15, sigma: float = 0.45, attract: float = 0.0) -> None:
+        """``attract`` > 0 pulls the walk towards the cube, so random training data touches it often."""
+        self.rng = np.random.default_rng(seed)
+        self.theta, self.sigma, self.attract = theta, sigma, attract
+        self.reset()
+
+    def reset(self) -> None:
+        self.a = np.zeros(3, np.float32)
+        self.grip = 1.0
+
+    def __call__(self, state: np.ndarray) -> np.ndarray:
+        self.a += -self.theta * self.a + self.sigma * self.rng.standard_normal(3)
+        hand = state[:3]
+        self.a[2] -= 0.15 * (hand[2] - 0.08) / 0.05  # stay near the cube's height most of the time
+        if self.attract:
+            self.a += self.attract * np.clip((state[4:7] + [0, 0, 0.01] - hand) / 0.05, -1, 1)
+        self.a = np.clip(self.a, -1, 1)
+        if self.rng.random() < 0.06:
+            self.grip = -self.grip
+        return np.append(self.a, self.grip).astype(np.float32)
+
+
+class Hold:
+    """Never moves; keeps the gripper open."""
+
+    def reset(self) -> None:
+        pass
+
+    def __call__(self, state: np.ndarray) -> np.ndarray:
+        return np.array([0, 0, 0, 1], np.float32)
+
+
+class PushOnly:
+    """A pusher, not a picker: lowers the closed gripper behind the cube and shoves it towards the platform.
+
+    It moves the cube a long way but can never lift it, so it scores partial progress and no success.
+    """
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.phase = 0
+
+    def __call__(self, state: np.ndarray) -> np.ndarray:
+        hand, cube, target = state[:3], state[4:7], state[11:13]
+        u = target - cube[:2]
+        u = u / max(np.linalg.norm(u), 1e-6)
+        behind = np.r_[cube[:2] - 0.045 * u, 0.03]
+        if self.phase == 0:
+            goal = np.r_[behind[:2], 0.10] if np.linalg.norm(hand[:2] - behind[:2]) > 0.01 else behind
+            if np.linalg.norm(hand - behind) < 0.006:
+                self.phase = 1
+        else:
+            goal = np.r_[cube[:2] + 0.03 * u, 0.03]
+            if np.linalg.norm(hand[:2] - (cube[:2] - 0.045 * u)) > 0.04:
+                self.phase = 0  # lost contact: go around again
+        a = np.clip((goal - hand) / HAND_STEP, -1, 1)
+        return np.append(a, -1.0).astype(np.float32)
+
+
+class EarlyDrop(PickPlaceExpert):
+    """The expert, but it throws: it lets go while still moving, 12 cm up and 5 cm short of the platform centre."""
+
+    def __call__(self, state: np.ndarray) -> np.ndarray:
+        if self.phase == 4 and np.linalg.norm(state[11:13] - state[:2]) < 0.05:
+            self.phase, self.wait = 6, 0
+        return super().__call__(state)
+
+
+def benchmark_policies() -> dict[str, Any]:
+    """The pick-and-place policy pool: the expert family at four noise levels plus four other behaviours."""
+    pool: dict[str, Any] = {f"expert_eps{e}": (lambda s, e=e: PickPlaceExpert(e, seed=s)) for e in (0, 0.1, 0.25, 0.5)}
+    pool["early_drop"] = lambda s: EarlyDrop(0.0, seed=s)
+    pool["push_only"] = lambda s: PushOnly()
+    pool["random"] = lambda s: RandomPlay(seed=s)
+    pool["hold"] = lambda s: Hold()
+    return pool

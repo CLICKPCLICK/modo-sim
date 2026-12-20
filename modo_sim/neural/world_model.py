@@ -36,6 +36,17 @@ import torch.nn.functional as F
 POSE_IDX = [0, 1, 4, 5, 6, 7]  # what the probe predicts: pusher xy, T xy, cos/sin yaw
 POSE_SCALE = np.array([0.3, 0.3, 0.3, 0.3, 1.0, 1.0], dtype=np.float32)
 
+# Per task: which state entries the probe reads, their scale, the action size, and where in the
+# probed pose the agent and the object position sit (for the evaluation errors).
+TASKS = {
+    "pusht": {"pose_idx": POSE_IDX, "pose_scale": POSE_SCALE.tolist(), "action_dim": 2,
+              "agent": (0, 2), "object": (2, 4)},
+    # ModoPickPlace-v0: hand xyz, finger opening, cube xyz, cube quaternion (wxyz)
+    "pick_place": {"pose_idx": list(range(11)),
+                   "pose_scale": [0.25, 0.25, 0.15, 0.04, 0.25, 0.25, 0.15, 1.0, 1.0, 1.0, 1.0],
+                   "action_dim": 4, "agent": (0, 3), "object": (4, 7)},
+}
+
 
 @dataclass
 class WorldModelConfig:
@@ -46,6 +57,15 @@ class WorldModelConfig:
     action_dim: int = 2
     dyn_width: int = 128
     dyn_blocks: int = 4
+    task: str = "pusht"
+
+    @property
+    def pose_idx(self) -> list[int]:
+        return TASKS[self.task]["pose_idx"]
+
+    @property
+    def pose_scale(self) -> np.ndarray:
+        return np.asarray(TASKS[self.task]["pose_scale"], dtype=np.float32)
 
 
 def preprocess_frames(rgb: np.ndarray, size: int = 64) -> np.ndarray:
@@ -115,9 +135,9 @@ class StateProbe(nn.Module):
         super().__init__()
         d = cfg.latent_channels * (cfg.image_size // 8) ** 2
         self.net = nn.Sequential(nn.Linear(d, 512), nn.SiLU(), nn.Linear(512, 256), nn.SiLU(),
-                                 nn.Linear(256, len(POSE_IDX)))
+                                 nn.Linear(256, len(cfg.pose_idx)))
 
-    def forward(self, z):  # (..., C, H, W) -> (..., 6)
+    def forward(self, z):  # (..., C, H, W) -> (..., n_pose)
         return self.net(z.flatten(-3))
 
 
@@ -164,14 +184,14 @@ class ModoWorldModel(nn.Module):
         self.cfg = cfg or WorldModelConfig()
         self.encoder, self.decoder = Encoder(self.cfg), Decoder(self.cfg)
         self.probe, self.dynamics = StateProbe(self.cfg), Dynamics(self.cfg)
-        self.register_buffer("pose_scale", torch.from_numpy(POSE_SCALE))
+        self.register_buffer("pose_scale", torch.from_numpy(self.cfg.pose_scale))
 
     # -- helpers -------------------------------------------------------------
     def pose_target(self, state: torch.Tensor) -> torch.Tensor:
-        return state[..., POSE_IDX] / self.pose_scale
+        return state[..., self.cfg.pose_idx] / self.pose_scale
 
     def read_pose(self, z: torch.Tensor) -> torch.Tensor:
-        """Physical pose (metres / unit vector) from latents: (..., 6)."""
+        """Physical pose (metres / unit vector) from latents: (..., n_pose)."""
         return self.probe(z) * self.pose_scale
 
     @torch.no_grad()

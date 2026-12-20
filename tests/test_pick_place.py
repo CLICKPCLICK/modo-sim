@@ -53,3 +53,45 @@ def test_pushing_alone_cannot_succeed() -> None:
         obs, _, _, _, info = env.step(np.array([0.0, 0.0, -1.0, -1.0], np.float32))
     assert obs["state"][6] == pytest.approx(CUBE_HALF, abs=0.005)
     assert not info["placed"]
+
+
+def test_progress_is_zero_at_start_and_one_when_placed() -> None:
+    from modo_sim.env.pick_place import GOAL_Z, progress
+
+    env = gym.make("ModoPickPlace-v0")
+    obs, info = env.reset(seed=5)
+    start = obs["state"]
+    assert info["progress"] == pytest.approx(0.0, abs=1e-3)
+    placed = start.copy()
+    placed[4:7] = [start[11], start[12], GOAL_Z]
+    assert progress(placed, start) == pytest.approx(1.0)
+
+
+def test_policy_pool_spreads_out() -> None:
+    """The pool must not be tied: the clean expert beats push_only, which beats hold."""
+    from modo_sim.env.pick_place import benchmark_policies
+
+    env = gym.make("ModoPickPlace-v0")
+    pool, score = benchmark_policies(), {}
+    for name in ("expert_eps0", "push_only", "hold"):
+        vals = []
+        for s in range(4):
+            obs, _ = env.reset(seed=200 + s)
+            pol = pool[name](s)
+            for _ in range(100):
+                obs, _, _, _, info = env.step(pol(obs["state"]))
+            vals.append(info["progress"])
+        score[name] = np.mean(vals)
+    assert score["expert_eps0"] > score["push_only"] > score["hold"]
+
+
+def test_world_model_config_knows_the_task() -> None:
+    import torch
+
+    from modo_sim.neural.world_model import ModoWorldModel, WorldModelConfig
+
+    m = ModoWorldModel(WorldModelConfig(task="pick_place", action_dim=4))
+    z = m.encoder(torch.zeros(2, 3, 64, 64))
+    assert m.read_pose(z).shape == (2, 11)
+    old = ModoWorldModel(WorldModelConfig())  # Push-T checkpoints keep their 6-D pose
+    assert old.read_pose(z).shape == (2, 6)

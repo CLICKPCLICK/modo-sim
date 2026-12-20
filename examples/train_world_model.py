@@ -27,7 +27,14 @@ import torch
 import torch.nn.functional as F
 
 from modo_sim.data import load_episode
-from modo_sim.neural.world_model import ModoWorldModel, WorldModelConfig, preprocess_frames, to_tensor, to_uint8
+from modo_sim.neural.world_model import (
+    TASKS,
+    ModoWorldModel,
+    WorldModelConfig,
+    preprocess_frames,
+    to_tensor,
+    to_uint8,
+)
 
 
 def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path,
@@ -166,6 +173,9 @@ def evaluate(model, d, latents, val_eps, args) -> dict:
     actions_all = torch.from_numpy(d["actions"])
     states_all = torch.from_numpy(d["states"])
     t_err, yaw_err, p_err, psnr, rt_err, e_true, e_shuf = [], [], [], [], [], [], []
+    task = TASKS[model.cfg.task]
+    pusht = model.cfg.task == "pusht"
+    (g0, g1), (o0, o1) = task["agent"], task["object"]
     gif_gt, gif_im = None, None
     for i in range(0, len(chosen), 32):
         b = chosen[i:i + 32]
@@ -173,19 +183,23 @@ def evaluate(model, d, latents, val_eps, args) -> dict:
         z = latents[idx].to(args.device)
         a = actions_all[idx].to(args.device)
         a_shuf = actions_all[chosen[perm[i:i + 32]][:, None] + torch.arange(K + H)[None]].to(args.device)
-        true = states_all[idx][:, K:][..., [0, 1, 4, 5, 6, 7]]
+        true = states_all[idx][:, K:][..., model.cfg.pose_idx]
         zr = model.rollout(z[:, :K], a[:, :K - 1], a[:, K - 1:K - 1 + H])
         pose = model.read_pose(zr).cpu()
-        t_err.append((pose[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100)
-        yp, yt = torch.atan2(pose[..., 5], pose[..., 4]), torch.atan2(true[..., 5], true[..., 4])
+        t_err.append((pose[..., o0:o1] - true[..., o0:o1]).norm(dim=-1) * 100)
+        if pusht:
+            yp, yt = torch.atan2(pose[..., 5], pose[..., 4]), torch.atan2(true[..., 5], true[..., 4])
+        else:  # cube yaw from the quaternion (w, x, y, z)
+            yp = 2 * torch.atan2(pose[..., 10], pose[..., 7])
+            yt = 2 * torch.atan2(true[..., 10], true[..., 7])
         yaw_err.append(torch.rad2deg((yp - yt + np.pi) % (2 * np.pi) - np.pi).abs())
-        p_err.append((pose[..., 0:2] - true[..., 0:2]).norm(dim=-1) * 100)
+        p_err.append((pose[..., g0:g1] - true[..., g0:g1]).norm(dim=-1) * 100)
         gt = to_tensor(frames_all[idx[:, K:]].flatten(0, 1))
         rec = model.decoder(zr.flatten(0, 1)).cpu()
         mse = ((rec - gt) ** 2).flatten(1).mean(1).view(len(b), H)
         psnr.append(10 * torch.log10(4.0 / mse.clamp_min(1e-10)))
         rt = model.read_pose(z[:, K:]).cpu()
-        rt_err.append((rt[..., 2:4] - true[..., 2:4]).norm(dim=-1) * 100)
+        rt_err.append((rt[..., o0:o1] - true[..., o0:o1]).norm(dim=-1) * 100)
         # Action-shuffle test: same start, another window's actions
         zs = model.rollout(z[:, :K], a[:, :K - 1], a_shuf[:, K - 1:K - 1 + H])
         e_true.append(((zr - z[:, K:]) ** 2).flatten(2).mean(-1).cpu())
@@ -202,11 +216,13 @@ def evaluate(model, d, latents, val_eps, args) -> dict:
     def at(x, h):
         return float(x[:, h - 1].mean())
 
+    obj, agent = ("t_block", "pusher") if pusht else ("cube", "hand")
     res = {
+        "task": model.cfg.task,
         "horizons": hs,
-        "t_block_pos_err_cm": [at(t_err, h) for h in hs],
-        "t_block_yaw_err_deg": [at(yaw_err, h) for h in hs],
-        "pusher_pos_err_cm": [at(p_err, h) for h in hs],
+        f"{obj}_pos_err_cm": [at(t_err, h) for h in hs],
+        f"{obj}_yaw_err_deg": [at(yaw_err, h) for h in hs],
+        f"{agent}_pos_err_cm": [at(p_err, h) for h in hs],
         "psnr_db": [at(psnr, h) for h in hs],
         "probe_roundtrip_t_err_cm": float(rt_err.mean()),
         "action_shuffle_ratio_h10": float(e_shuf[:, :h10].mean() / e_true[:, :h10].mean().clamp_min(1e-12)),
@@ -246,6 +262,8 @@ def main() -> None:
     p.add_argument("--dyn-width", type=int, default=128)
     p.add_argument("--log-every", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--task", choices=sorted(TASKS), default="pusht",
+                   help="Which state the probe reads and how large actions are (pick_place for ModoPickPlace-v0).")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--out", type=Path, default=Path("runs/world_model"))
     p.add_argument("--resume-ae", type=Path, default=None, help="Skip stage 1 and load this checkpoint.")
@@ -260,7 +278,8 @@ def main() -> None:
     print(f"Frames {len(d['frames']):,} from {len(d['starts']) - 1} episodes "
           f"({len(train_eps)} train / {len(val_eps)} held-out); cache {(time.perf_counter() - t0) / 60:.1f} min")
 
-    cfg = WorldModelConfig(width=args.width, dyn_width=args.dyn_width)
+    cfg = WorldModelConfig(width=args.width, dyn_width=args.dyn_width, task=args.task,
+                           action_dim=TASKS[args.task]["action_dim"])
     model = ModoWorldModel(cfg).to(args.device)
     print(f"Params: AE {sum(p.numel() for p in [*model.encoder.parameters(), *model.decoder.parameters()]) / 1e6:.2f}M, "
           f"dynamics {sum(p.numel() for p in model.dynamics.parameters()) / 1e6:.2f}M")
