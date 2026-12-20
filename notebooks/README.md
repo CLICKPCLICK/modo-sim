@@ -112,3 +112,4 @@ Notebooks that upload datasets and models to Hugging Face.
 | 69a | [kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69a_dino_wm_pusht_own_env_50seeds_cpu.ipynb) | DINO-WM on its own Push-T, 50 start states (CPU) |
 | 69b | [kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb](runs/kaggle_run69b_jepa_wm_pusht_own_env_50seeds_cpu.ipynb) | JEPA-WM on its own Push-T, 50 start states (CPU) |
 | 71 | [kaggle_run71_posts_big_world_models_gpu.ipynb](runs/kaggle_run71_posts_big_world_models_gpu.ipynb) | Posts task: 256-wide dynamics with 20% expert data, seeds 0 and 1 (GPU) |
+| 72 | [kaggle_run72_big_mix2_gpu.ipynb](runs/kaggle_run72_big_mix2_gpu.ipynb) | 256-wide dynamics with 2% expert data, seeds 0 and 1, scored on the 30-seed mixed track (GPU) |
