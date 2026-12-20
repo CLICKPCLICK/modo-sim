@@ -1,0 +1,11 @@
+{
+  "model": "jepa_wm_pusht",
+  "train_frames": 11000,
+  "test_frames": 550,
+  "block_px_median": 8.723413467407227,
+  "block_px_p90": 16.38060760498047,
+  "angle_deg_median": 2.7730634212493896,
+  "angle_deg_p90": 7.768156051635742,
+  "agent_px_median": 11.595739364624023,
+  "seconds": 2269
+}

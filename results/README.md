@@ -178,3 +178,14 @@ Explained in: Roadmap.
 - [`gs_vs_mujoco_drift.json`](gs_vs_mujoco_drift.json)
 - [`real_t_appearance_eval.json`](real_t_appearance_eval.json)
 - [`real_t_rerender.png`](real_t_rerender.png)
+
+## Outside world models (DINO-WM and JEPA-WM)
+
+Explained in: [`benchmarks/external/README.md`](../benchmarks/external/README.md). Meta's pretrained Push-T world models from facebookresearch/jepa-wms (CC BY-NC 4.0), scored in their own pymunk Push-T environment: 7 policies (planner at noise 0, 0.25, 0.5, 0.75, chase, random, hold), 20 start states, 150 steps. A small readout network reads the block pose from each model's latent.
+
+- [`external/fidelity_dino_wm_pusht_own_env_kaggle_run67a.json`](external/fidelity_dino_wm_pusht_own_env_kaggle_run67a.json): DINO-WM ranks the policies with Spearman 0.89, MMRV 0.004 (0.96 on pose cost). The readout alone on real frames gives 0.96, so most of the remaining error comes from the readout and from three near-tied weak policies (true coverage 0.084 to 0.093). Like Modo's own models, it under-rates the best policy: 0.26 imagined vs 0.52 true coverage.
+- [`external/fidelity_jepa_wm_pusht_own_env_kaggle_run67b.json`](external/fidelity_jepa_wm_pusht_own_env_kaggle_run67b.json): JEPA-WM ranks all 7 policies in the true order (Spearman 1.00, MMRV 0.000), and also under-rates the best policy (0.30 vs 0.52).
+- `external/readout_*_kaggle_run67*.json`: readout error on held-out real frames, block 8.7 px and 2.8 degrees median for both models.
+
+One seed of 20 start states, 7 policies: the intervals are wide, so these show the benchmark works on outside world models rather than which of the two is better.
+
