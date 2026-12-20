@@ -6,6 +6,8 @@
 - The benchmark code and the Diffusion Policy and BC policy classes moved into the package (`modo_sim.bench`, `modo_sim.policies`), so they work after `pip install`. The scripts in `benchmarks/` and `examples/` still work unchanged.
 - `modo_sim.bench.fidelity.run_benchmark()` runs the benchmark from Python and returns the result.
 - Result summaries record the Modo version (`modo_version`).
+- Spearman now gives tied scores their average rank (as `scipy.stats.spearmanr`). Before, ties were broken by order, which can move Spearman when two policies score exactly the same (for example two policies that never touch the block). Rechecking the 77 stored results: 6 change by more than rounding, all older files (largest: `fidelity_dose_wm_mix20_s2.json` 0.915 -> 0.936, `fidelity_v01_wm_gpu_s2.json` 0.741 -> 0.730).
+- An outside world model that declares `privileged = True` is refused (it would receive true simulator states). `MODO_ALLOW_PRIVILEGED=1` allows it for private experiments; such results cannot go on the leaderboard.
 - Versions and stability policy in `CONTRIBUTING.md`: what is frozen, what is stable, and how deprecations work.
 - `fidelity.py --velocity learned`: a learned velocity estimate for policies inside a world model (`modo_sim.neural.velocity`), and `--world-model oracle-true-velocity` as its reference (Kaggle run 57).
 - `benchmarks/real_pusht_track.py` and `scripts/real2sim/dynamics/export_track.py`: score any world model on real Push-T data in one command.

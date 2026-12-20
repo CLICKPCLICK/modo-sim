@@ -4,6 +4,7 @@
 
 from urllib.parse import parse_qs, urlparse
 
+import numpy as np
 import pytest
 
 from modo_sim import cli
@@ -50,3 +51,32 @@ def test_run_benchmark_function_returns_summary_and_rows(tmp_path):
     res = run_benchmark("oracle", seeds=2, horizon=20, bootstrap=0, gt_cache=tmp_path)
     assert {r["policy"] for r in res["policies"]} == {"random", "hold"}
     assert res["summary"]["n_policies"] == 2 and "spearman" in res["summary"]
+
+
+def test_spearman_gives_ties_their_average_rank():
+    from modo_sim.bench.fidelity import spearman
+
+    # with average ranks, [1, 2, 2, 3] vs [1, 2, 3, 4] is 0.9487; the old argsort ranks gave exactly 1.0
+    assert abs(spearman([1, 2, 2, 3], [1, 2, 3, 4]) - 0.9486832980505138) < 1e-9
+    assert spearman([1, 2, 3], [3, 2, 1]) == -1.0
+    assert np.isnan(spearman([1, 1, 1], [1, 2, 3]))
+
+
+class _Cheater:
+    name, context, privileged = "cheater", 2, True
+
+    def reset(self, frames, actions, states=None):
+        return states
+
+    def step(self, action):
+        return None
+
+
+def test_external_models_cannot_be_privileged(monkeypatch):
+    from modo_sim.bench.world_model_api import load_world_model
+
+    monkeypatch.delenv("MODO_ALLOW_PRIVILEGED", raising=False)
+    with pytest.raises(PermissionError):
+        load_world_model("tests.test_cli:_Cheater")
+    monkeypatch.setenv("MODO_ALLOW_PRIVILEGED", "1")
+    assert load_world_model("tests.test_cli:_Cheater").privileged is True

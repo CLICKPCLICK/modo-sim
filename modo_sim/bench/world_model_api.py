@@ -28,6 +28,7 @@ Modo World Model v0 checkpoint. ``oracle`` and ``frozen`` select the two referen
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
 
 import mujoco
@@ -211,6 +212,12 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         for attr in ("reset", "step", "context", "name"):
             if not hasattr(model, attr):
                 raise TypeError(f"{spec} must implement {attr!r} (see benchmarks/world_model_api.py)")
-        model.privileged = getattr(model, "privileged", False)
+        if getattr(model, "privileged", False) and os.environ.get("MODO_ALLOW_PRIVILEGED") != "1":
+            # Only the built-in references may read true simulator states. A submitted model that asks for them
+            # would be scored on information the benchmark withholds, so refuse unless explicitly allowed for research.
+            raise PermissionError(f"{spec} declares privileged=True; external world models never receive true states. "
+                                  "Set MODO_ALLOW_PRIVILEGED=1 only for your own experiments; such results cannot be "
+                                  "submitted to the leaderboard.")
+        model.privileged = bool(getattr(model, "privileged", False))
         return model
     return ModoWorldModelV0(spec, device)
