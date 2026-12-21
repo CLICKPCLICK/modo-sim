@@ -54,7 +54,7 @@ def main() -> None:
     ax.grid(color="#e6e6e6")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=3, fontsize=9, frameon=False)
 
-    out = args.out or Path(f"paper/figures/dose_response_{metric}.png")
+    out = args.out or Path(f"research/paper/figures/dose_response_{metric}.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=170)
     print("wrote", out)

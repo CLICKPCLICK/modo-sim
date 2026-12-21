@@ -24,4 +24,4 @@ The ranking peaks at 30 to 40% expert data, then gets worse again. Past 40% the 
 
 ## Use these numbers
 
-The numbers come from [`research/results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/results) in the repository. To reproduce a point, see [Reproduce](reproduce.md); to put your own world model on these charts, [score it](benchmark/index.md#score-your-own-world-model) and [submit the result](benchmark/submit.md).
+The numbers come from [`research/results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results) in the repository. To reproduce a point, see [Reproduce](reproduce.md); to put your own world model on these charts, [score it](benchmark/index.md#score-your-own-world-model) and [submit the result](benchmark/submit.md).

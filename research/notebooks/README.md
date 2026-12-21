@@ -12,6 +12,8 @@
 
 ## Experiment runs
 
+Each run notebook is kept exactly as it ran, and clones the commit it names. Runs before December 2026 therefore use the old paths (`examples/train_*.py`, `scripts/generate_dataset.py`, `results/`); those paths are correct for their pinned commit. In the current layout the scripts are in [`training/`](../../training/) and the results in [`research/results/`](../results/).
+
 Every number in the README and on the website comes from one of these runs. Each notebook is the exact code that ran on a free Kaggle or Colab machine, and its outputs are in [`research/results/`](../results/).
 
 | Run | Notebook | What it does |

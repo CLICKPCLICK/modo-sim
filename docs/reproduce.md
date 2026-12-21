@@ -11,7 +11,7 @@
 
 ## Experiment runs
 
-Every number in the README and on the website comes from one of these runs. Each notebook is the exact code that ran on a free Kaggle or Colab machine, and its outputs are in [`research/results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/results).
+Every number in the README and on the website comes from one of these runs. Each notebook is the exact code that ran on a free Kaggle or Colab machine, and its outputs are in [`research/results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results).
 
 | Run | Notebook | What it does |
 | --- | --- | --- |
