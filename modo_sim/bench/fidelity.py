@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 import time
 
 import gymnasium as gym
@@ -360,14 +361,79 @@ def spearman(x, y) -> float:
     return float(np.corrcoef(rx, ry)[0, 1])
 
 
+def pearson(x, y) -> float:
+    """Pearson correlation; NaN (without a NumPy warning) if either side is constant."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    if x.std() == 0 or y.std() == 0:
+        return float("nan")
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def kendall_tau_b(x, y) -> float:
+    """Kendall's tau-b (tie-corrected, as scipy.stats.kendalltau); NaN if either side is constant."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    n = len(x)
+    conc = disc = tx = ty = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            dx, dy = np.sign(x[i] - x[j]), np.sign(y[i] - y[j])
+            if dx == 0 and dy == 0:
+                continue
+            if dx == 0:
+                tx += 1
+            elif dy == 0:
+                ty += 1
+            elif dx == dy:
+                conc += 1
+            else:
+                disc += 1
+    denom = np.sqrt((conc + disc + tx) * (conc + disc + ty))
+    return float((conc - disc) / denom) if denom > 0 else float("nan")
+
+
+def pairwise_agreement(true, pred, tol: float = 0.0) -> float:
+    """Share of policy pairs that the prediction orders like the truth.
+
+    Pairs whose true scores differ by ``tol`` or less are treated as ties and left out, so near-tied policies
+    (which even physics cannot order reliably) do not count either way. NaN if no pair is left.
+    """
+    true, pred = np.asarray(true, dtype=float), np.asarray(pred, dtype=float)
+    ok = total = 0
+    for i in range(len(true)):
+        for j in range(i + 1, len(true)):
+            if abs(true[i] - true[j]) <= tol:
+                continue
+            total += 1
+            ok += np.sign(pred[i] - pred[j]) == np.sign(true[i] - true[j])
+    return float(ok / total) if total else float("nan")
+
+
 def mmrv(true, pred) -> float:
-    """Mean maximum rank violation (as in SIMPLER, Li et al. 2024)."""
+    """Mean maximum rank violation (as in SIMPLER, Li et al. 2024).
+
+    Ties: two policies with equal true scores never form a violation (their gap is 0). Two policies whose
+    predicted scores are equal but whose true scores differ count as a violation for the truly worse one: the
+    model failed to separate them. This is why the frozen world, which scores every policy the same, gets a
+    large MMRV. The rule is unchanged since protocol v0.1, so stored MMRV values stay comparable.
+    """
     n = len(true)
     worst = []
     for i in range(n):
         v = [abs(true[i] - true[j]) for j in range(n) if (pred[i] < pred[j]) != (true[i] < true[j])]
         worst.append(max(v) if v else 0.0)
     return float(np.mean(worst))
+
+
+def _git_commit() -> str:
+    """The modo-sim commit the result came from, if the code runs from a git checkout."""
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
+                             capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
 
 
 def make_policy(spec: tuple, xml_path=None) -> Policy:
@@ -543,8 +609,12 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     summary = {
         "world_model": wm_name + ("+learned_velocity" if velocity == "learned" else ""), "env_id": env_id,
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
-        "spearman": spearman(gt, im), "pearson": float(np.corrcoef(gt, im)[0, 1]),
+        "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
+        "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
+        "pairwise_agreement_tol0.02": pairwise_agreement(gt, im, 0.02),
+        "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+        "command": " ".join(sys.argv),
     }
     try:
         from importlib.metadata import version
@@ -552,6 +622,7 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
         summary["modo_version"] = version("modo-sim")
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
+    summary["git_commit"] = _git_commit()
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci

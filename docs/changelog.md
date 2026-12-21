@@ -1,5 +1,16 @@
 # Changelog
 
+**Unreleased (0.8.1)**
+
+Fixes from an independent audit of 0.8.0, all about whether the numbers mean what they say:
+
+- Pick-and-place benchmark protocol `pick_place_v1`: policies are ranked by success rate, with `progress` kept as a secondary diagnostic. Both the physics and the imagined rollout stop at the first success (0.8.0 kept stepping after `terminated=True`). Inside the world model, success is the same rule applied to the imagined state; on true states it agrees with the environment on 29 or 30 of 30 start states per policy. Results also record the first-success step per start state, and Spearman, Kendall tau-b, pairwise agreement and MMRV for both scores. The 0.8.0 pick-place results (runs 70, 74) are marked exploratory.
+- New `ModoPickPlace-v1`: success also needs the fingers at least 3 cm open, so a cube that is still loosely held no longer counts. `ModoPickPlace-v0` stays registered with the 0.8.0 rule. The pick-place state space now has finite physical bounds (no Gymnasium warnings).
+- Training cache: `examples/train_world_model.py` reuses a frame cache only if its manifest (every episode file, in order, and the frame size) matches, and writes caches atomically. Before, a cache holding at least as many episodes was reused even if it came from another data mixture. `--rebuild-cache` forces a rebuild.
+- Metrics: `pearson()` returns NaN for constant scores without a NumPy warning; new `kendall_tau_b()` (tie-corrected, checked against SciPy) and `pairwise_agreement(tol=...)`, which leaves near-tied pairs out. The MMRV tie rule is now documented and tested and unchanged, so stored MMRV values stay comparable. Fidelity results also record `metrics_version`, the command and the git commit.
+- The test suite runs without warnings (80 tests).
+- Scope labels: `modo-eval` says its tracks are Push-T only and warns that model classes and checkpoints run code; the RPC server is labelled experimental and not for network use; `ConsistencyWorldModel` is labelled a placeholder.
+
 **0.8.0** (21 December 2026)
 
 Highlights:

@@ -24,6 +24,7 @@ SPAWN_XY = 0.15           # cube and target spawn within +-15 cm
 MIN_SEPARATION = 0.12     # cube starts at least 12 cm from the target
 
 GOAL_Z = PAD_HEIGHT + CUBE_HALF  # cube centre height when it rests on the platform
+RELEASE_WIDTH = 0.03  # v1 success: fingers at least 3 cm open (a grasp holds them at 1.8-2.6 cm)
 
 # state layout: hand xyz (0:3), finger opening (3), cube xyz (4:7), cube quaternion wxyz (7:11), target xy (11:13)
 STATE_DIM = 13
@@ -59,8 +60,12 @@ class ModoPickPlaceEnv(gym.Env):
         camera_name: str = "top_cam",
         n_substeps: int = 40,
         xml_path: str | Path | None = None,
+        release_width: float | None = RELEASE_WIDTH,
     ) -> None:
+        """``release_width``: success also needs the fingers at least this far open (v1, the default).
+        ``None`` keeps the v0 rule, where any state without two-finger contact counts as released."""
         super().__init__()
+        self.release_width = release_width
         if obs_mode not in ("rgb_state", "state"):
             raise ValueError(f"Unsupported obs_mode={obs_mode!r}. Expected 'rgb_state' or 'state'.")
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -83,7 +88,10 @@ class ModoPickPlaceEnv(gym.Env):
         self._finger_geoms = {m.geom("finger_left_geom").id, m.geom("finger_right_geom").id}
 
         self.action_space = spaces.Box(-1.0, 1.0, (4,), np.float32)
-        obs = {"state": spaces.Box(-np.inf, np.inf, (STATE_DIM,), np.float32)}
+        # Finite physical bounds (metres; quaternion in [-1, 1]); the rim keeps the cube within +-0.34 m.
+        lo = np.array([-0.5, -0.5, -0.1, -0.01, -0.5, -0.5, -0.2, -1, -1, -1, -1, -0.5, -0.5], np.float32)
+        hi = np.array([0.5, 0.5, 0.5, 0.05, 0.5, 0.5, 0.5, 1, 1, 1, 1, 0.5, 0.5], np.float32)
+        obs = {"state": spaces.Box(lo, hi, (STATE_DIM,), np.float32)}
         if obs_mode == "rgb_state":
             obs["rgb"] = spaces.Box(0, 255, (self.height, self.width, 3), np.uint8)
         self.observation_space = spaces.Dict(obs)
@@ -126,7 +134,8 @@ class ModoPickPlaceEnv(gym.Env):
         on_pad = dist < PAD_HALF - 0.005 and abs(cube[2] - (PAD_HEIGHT + CUBE_HALF)) < 0.006
         placed = bool(on_pad and speed < 0.05)
         return {
-            "is_success": bool(placed and not self._grasped()),
+            "is_success": bool(placed and not self._grasped()
+                               and (self.release_width is None or s[3] >= self.release_width)),
             "placed": placed,
             "lifted": bool(cube[2] > CUBE_HALF + 0.02),
             "grasped": self._grasped(),

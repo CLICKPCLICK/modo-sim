@@ -37,22 +37,37 @@ from modo_sim.neural.world_model import (
 )
 
 
+def cache_manifest(paths: list[Path], size: int) -> dict:
+    """What a cache was built from: every episode file (name and size, in order) and the frame size.
+
+    Two different data mixtures, or the same files in another order, give different manifests.
+    """
+    return {"schema": 1, "image_size": int(size),
+            "episodes": [[f"{p.parent.parent.name}/{p.parent.name}/{p.name}", p.stat().st_size] for p in paths]}
+
+
 def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path,
-                extra_dir: Path | None = None, n_extra: int = 0) -> dict:
+                extra_dir: Path | None = None, n_extra: int = 0, rebuild: bool = False) -> dict:
     """Downsample episodes into one array file.
 
     ``extra_dir`` episodes (e.g. expert demos) are placed *first*, so the held-out
-    episodes, taken from the end, always come from ``data_dir``.
+    episodes, taken from the end, always come from ``data_dir``. An existing cache is reused only if
+    its manifest (``cache_manifest``) matches exactly; otherwise it is rebuilt. Before 0.8.1 a cache was
+    reused whenever it held at least as many episodes, which could silently load another data mixture.
     """
-    if cache.exists():
-        d = dict(np.load(cache))
-        if int(d["n_episodes"]) >= n_episodes + n_extra:
-            return d
-    frames, states, actions, starts = [], [], [], []
-    n = 0
     paths = sorted(data_dir.glob("chunk_*/episode_*.npz"))[:n_episodes]
     if extra_dir is not None and n_extra:
         paths = sorted(extra_dir.glob("chunk_*/episode_*.npz"))[:n_extra] + paths
+    if not paths:
+        raise FileNotFoundError(f"no episodes found in {data_dir}" + (f" or {extra_dir}" if extra_dir else ""))
+    manifest = cache_manifest(paths, size)
+    key = json.dumps(manifest, sort_keys=True)
+    if cache.exists() and not rebuild:
+        d = dict(np.load(cache))
+        if "manifest" in d and str(d["manifest"]) == key:
+            return d
+        print(f"cache {cache} was built from other data or settings: rebuilding")
+    frames, states, actions, starts = [], [], [], []
     for path in paths:
         ep = load_episode(path)
         starts.append(sum(len(f) for f in frames))
@@ -60,10 +75,13 @@ def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path,
         states.append(ep["state"].astype(np.float32))
         a = ep["action"].astype(np.float32)
         actions.append(np.concatenate([a, np.zeros((1, a.shape[1]), np.float32)]))  # pad: no action after last frame
-        n += 1
     d = {"frames": np.concatenate(frames), "states": np.concatenate(states), "actions": np.concatenate(actions),
-         "starts": np.array(starts + [sum(len(f) for f in frames)]), "n_episodes": np.array(n)}
-    np.savez(cache, **d)
+         "starts": np.array(starts + [sum(len(f) for f in frames)]), "n_episodes": np.array(len(paths)),
+         "manifest": np.array(key)}
+    tmp = cache.with_name(cache.stem + ".tmp.npz")
+    np.savez(tmp, **d)
+    tmp.replace(cache)  # atomic: a crash never leaves a half-written cache under the real name
+    (cache.parent / (cache.stem + "_manifest.json")).write_text(json.dumps(manifest, indent=1))
     return d
 
 
@@ -267,13 +285,15 @@ def main() -> None:
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--out", type=Path, default=Path("runs/world_model"))
     p.add_argument("--resume-ae", type=Path, default=None, help="Skip stage 1 and load this checkpoint.")
+    p.add_argument("--rebuild-cache", action="store_true", help="Rebuild the frame cache even if its manifest matches.")
     p.add_argument("--eval-only", type=Path, default=None, help="Only evaluate this trained world model.")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
 
     t0 = time.perf_counter()
-    d = build_cache(args.data, args.episodes, 64, args.out / "cache_64.npz", args.extra_data, args.extra_episodes)
+    d = build_cache(args.data, args.episodes, 64, args.out / "cache_64.npz", args.extra_data, args.extra_episodes,
+                    rebuild=args.rebuild_cache)
     train_eps, val_eps = split(d, args.val_episodes)
     print(f"Frames {len(d['frames']):,} from {len(d['starts']) - 1} episodes "
           f"({len(train_eps)} train / {len(val_eps)} held-out); cache {(time.perf_counter() - t0) / 60:.1f} min")

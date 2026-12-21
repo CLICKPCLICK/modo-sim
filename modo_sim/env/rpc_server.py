@@ -1,6 +1,11 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""Lightweight placeholder RPC server/client stub for remote Modo rollouts."""
+"""Experimental RPC server/client stub for remote Modo rollouts. Not for use on a network.
+
+The server shares one environment between all requests and has no authentication, request-size limits or
+input validation, so concurrent clients can interfere with each other. It binds to 127.0.0.1 by default;
+do not change ``RPCConfig.host`` to a public address.
+"""
 
 from __future__ import annotations
 

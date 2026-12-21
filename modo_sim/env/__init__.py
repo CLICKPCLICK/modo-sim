@@ -33,8 +33,17 @@ if "ModoPushTPosts-v0" not in registry:
     )
 
 if "ModoPickPlace-v0" not in registry:
+    # 0.8.0 success rule: released means no two-finger contact. Kept unchanged for existing results.
     register(
         id="ModoPickPlace-v0",
+        entry_point="modo_sim.env.pick_place:ModoPickPlaceEnv",
+        max_episode_steps=250,
+        kwargs={"release_width": None},
+    )
+if "ModoPickPlace-v1" not in registry:
+    # From 0.8.1: success also needs the fingers at least 3 cm open, so a cube still pinched never counts.
+    register(
+        id="ModoPickPlace-v1",
         entry_point="modo_sim.env.pick_place:ModoPickPlaceEnv",
         max_episode_steps=250,
     )

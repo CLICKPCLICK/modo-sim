@@ -1,0 +1,155 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Regression tests for the 0.8.1 measurement fixes: pick-place success and termination, tie-safe
+metrics and the content-aware training cache."""
+
+import importlib.util
+from pathlib import Path
+import warnings
+
+import gymnasium as gym
+import numpy as np
+import pytest
+
+import modo_sim.env  # noqa: F401
+from modo_sim.bench.fidelity import kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman
+from modo_sim.bench.pick_place_fidelity import ground_truth, imagined_success
+from modo_sim.env.pick_place import RELEASE_WIDTH, ModoPickPlaceEnv, PickPlaceExpert, benchmark_policies
+
+
+class _Counting(ModoPickPlaceEnv):
+    """Counts the actions applied, so a test can prove none come after a success."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.calls = 0
+
+    def step(self, action):
+        self.calls += 1
+        return super().step(action)
+
+
+@pytest.fixture(scope="module")
+def counting_env():
+    try:
+        return _Counting(obs_mode="rgb_state", width=64, height=64)
+    except Exception as e:  # no OpenGL on this machine
+        pytest.skip(f"rendering unavailable: {e}")
+
+
+def test_ground_truth_stops_at_first_success(counting_env) -> None:
+    gt = ground_truth(lambda s: PickPlaceExpert(0.0, seed=s), 3, 250, 2, counting_env)
+    assert gt["success"] and gt["first_success"] is not None
+    assert counting_env.calls == gt["steps"] == gt["first_success"]
+
+
+@pytest.mark.parametrize("name", ["hold", "random", "push_only"])
+def test_non_placing_policies_never_succeed(counting_env, name) -> None:
+    pool = benchmark_policies()
+    for s in range(3):
+        gt = ground_truth(pool[name], 900 + s, 100, 2, counting_env)
+        assert not gt["success"]
+
+
+def test_v1_success_needs_open_fingers() -> None:
+    env = gym.make("ModoPickPlace-v1").unwrapped
+    obs, _ = env.reset(seed=4)
+    expert = PickPlaceExpert(0.0)
+    for _ in range(250):
+        obs, _, done, _, info = env.step(expert(obs["state"]))
+        if done:
+            break
+    assert info["is_success"] and obs["state"][3] >= RELEASE_WIDTH
+
+
+def test_imagined_rule_matches_physics_on_true_states() -> None:
+    """Applied to true states, the imagined success rule agrees with the environment's own success."""
+    env = gym.make("ModoPickPlace-v1").unwrapped
+    agree = 0
+    for s in range(10):
+        obs, _ = env.reset(seed=700 + s)
+        pol, prev, t_env, t_rule = PickPlaceExpert(0.0, seed=s), obs["state"], None, None
+        for t in range(100):
+            obs, _, done, _, _ = env.step(pol(obs["state"]))
+            if t_rule is None and imagined_success(obs["state"], prev):
+                t_rule = t
+            prev = obs["state"]
+            if done:
+                t_env = t
+                break
+        agree += (t_env is None) == (t_rule is None)
+    assert agree >= 9
+
+
+def test_imagined_rule_rejects_a_held_cube() -> None:
+    state = np.zeros(13, np.float32)
+    state[4:7] = [0.1, 0.1, 0.05]
+    state[11:13] = [0.1, 0.1]
+    state[3] = 0.02  # fingers closed on the cube
+    assert not imagined_success(state, state)
+    state[3] = 0.04
+    assert imagined_success(state, state)
+
+
+def test_kendall_matches_scipy_with_ties() -> None:
+    scipy_stats = pytest.importorskip("scipy.stats")
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        x, y = rng.integers(0, 4, 8).astype(float), rng.integers(0, 4, 8).astype(float)
+        ours, ref = kendall_tau_b(x, y), scipy_stats.kendalltau(x, y).statistic
+        assert (np.isnan(ours) and np.isnan(ref)) or ours == pytest.approx(ref)
+
+
+def test_constant_scores_give_nan_without_warnings() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert np.isnan(pearson([0.3, 0.3, 0.3], [0.1, 0.5, 0.9]))
+        assert np.isnan(spearman([0.3, 0.3, 0.3], [0.1, 0.5, 0.9]))
+        assert np.isnan(kendall_tau_b([0.3, 0.3, 0.3], [0.1, 0.5, 0.9]))
+
+
+def test_mmrv_tie_rule() -> None:
+    # true ties never count; a predicted tie between different true scores counts for the worse policy
+    assert mmrv([0.5, 0.5], [0.2, 0.9]) == 0.0
+    assert mmrv([0.2, 0.9], [0.5, 0.5]) == pytest.approx(0.35)
+    assert mmrv([0.1, 0.5, 0.9], [0.1, 0.5, 0.9]) == 0.0
+
+
+def test_pairwise_agreement_ignores_near_ties() -> None:
+    true, pred = [0.10, 0.11, 0.90], [0.11, 0.10, 0.90]
+    assert pairwise_agreement(true, pred) == pytest.approx(2 / 3)
+    assert pairwise_agreement(true, pred, tol=0.02) == 1.0
+
+
+def _train_module():
+    path = Path(__file__).resolve().parents[1] / "examples" / "train_world_model.py"
+    spec = importlib.util.spec_from_file_location("train_world_model", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _fake_episodes(root: Path, n: int, offset: float) -> None:
+    for i in range(n):
+        p = root / "chunk_000" / f"episode_{i:06d}.npz"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        rgb = np.full((4, 64, 64, 3), int(offset * 100) % 255, np.uint8)
+        np.savez(p, rgb=rgb, state=np.full((4, 11), offset, np.float32), action=np.zeros((3, 2), np.float32),
+                 coverage=np.zeros(3, np.float32), success=np.asarray(False), seed=np.asarray(i))
+
+
+def test_cache_rebuilds_when_the_data_mixture_changes(tmp_path) -> None:
+    pytest.importorskip("torch")
+    tw = _train_module()
+    rand, expert = tmp_path / "random", tmp_path / "expert"
+    _fake_episodes(rand, 6, 0.1)
+    _fake_episodes(expert, 6, 0.7)
+    cache = tmp_path / "cache_64.npz"
+    a = tw.build_cache(rand, 6, 64, cache)
+    b = tw.build_cache(rand, 4, 64, cache, expert, 2)  # same total, other mixture
+    assert int(b["n_episodes"]) == 6
+    assert str(a["manifest"]) != str(b["manifest"])
+    assert np.isclose(b["states"][0, 0], 0.7)  # expert episodes come first, so the cache was rebuilt
+    c = tw.build_cache(rand, 4, 64, cache, expert, 2)
+    assert str(c["manifest"]) == str(b["manifest"])
+    assert (tmp_path / "cache_64_manifest.json").exists()

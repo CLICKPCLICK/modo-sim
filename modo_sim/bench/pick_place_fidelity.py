@@ -9,8 +9,12 @@ For each policy in the pool (``modo_sim.env.pick_place.benchmark_policies``) and
   then run the same policy closed-loop inside it. The policy sees the state read out of the imagined latents
   by the world model's probe (hand, finger opening, cube pose) plus the platform position, which never moves.
 
-Both are scored with the same ``progress`` function, so the world model is judged exactly (Spearman, MMRV,
-mean gap, bootstrap intervals over start states).
+Protocol ``pick_place_v1`` (from 0.8.1): both rollouts stop at the first success, as a Gymnasium episode does.
+Success in physics is the environment's own ``is_success`` (cube resting on the platform, gripper open). Inside
+the world model the same rule is applied to the imagined state: cube over the platform at resting height,
+fingers open wider than the cube, and the cube still between two imagined steps. The primary score is the
+success rate; ``progress`` (how far the cube got towards its resting place) is kept as a secondary diagnostic.
+Version 0.8.0 scored progress only, over a fixed 100 steps, and kept stepping after a success.
 
     python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt --seeds 30 --out fid_pick_place.json
 """
@@ -25,11 +29,27 @@ import time
 import numpy as np
 import torch
 
-from modo_sim.bench.fidelity import mmrv, spearman
-from modo_sim.env.pick_place import ModoPickPlaceEnv, benchmark_policies, progress
+from modo_sim.bench.fidelity import kendall_tau_b, mmrv, pairwise_agreement, spearman
+from modo_sim.env.pick_place import (
+    GOAL_Z,
+    PAD_HALF,
+    ModoPickPlaceEnv,
+    benchmark_policies,
+    progress,
+)
 from modo_sim.neural.world_model import ModoWorldModel, preprocess_frames, to_tensor
 
 FIRST_SEED = 100_000  # start states the training data never used (data seeds start at 0)
+PROTOCOL = "pick_place_v1"
+
+
+def imagined_success(state: np.ndarray, prev: np.ndarray) -> bool:
+    """The environment's success rule applied to an imagined state (see the module docstring)."""
+    cube, target = state[4:7], state[11:13]
+    on_pad = np.linalg.norm(cube[:2] - target) < PAD_HALF - 0.005 and abs(cube[2] - GOAL_Z) < 0.006
+    released = state[3] > 0.03  # fingers 3 cm open: grasping holds them at 1.8-2.6 cm, release opens them to 3.7+
+    still = np.linalg.norm(cube - prev[4:7]) < 0.008  # under 8 mm between steps (the settling cube moves about 6)
+    return bool(on_pad and released and still)
 
 
 def _new_policy(make, seed):
@@ -44,16 +64,22 @@ def ground_truth(make, seed: int, horizon: int, context: int, env: ModoPickPlace
     pol = _new_policy(make, seed)
     start = obs["state"].copy()
     frames, states, actions = [obs["rgb"]], [obs["state"]], []
+    first_success, steps = None, 0
     for t in range(horizon):
         a = pol(obs["state"])
-        obs, _, _, _, info = env.step(a)
+        obs, _, terminated, _, info = env.step(a)
+        steps += 1
         actions.append(a)
         if t < context - 1:
             frames.append(obs["rgb"])
             states.append(obs["state"])
+        if terminated:  # stop at the first success, as a Gymnasium episode does
+            first_success = t + 1
+            break
     return {"start": start, "frames": np.stack(frames[:context]), "states": np.stack(states[:context]),
             "actions": np.stack(actions[: context - 1]), "progress": info["progress"],
-            "success": info["is_success"], "final_state": obs["state"]}
+            "success": bool(info["is_success"]), "first_success": first_success, "steps": steps,
+            "lifted": bool(info["lifted"]), "final_state": obs["state"]}
 
 
 @torch.no_grad()
@@ -66,7 +92,8 @@ def imagined(make, seed: int, gt: dict, wm: ModoWorldModel, horizon: int, device
     acts = torch.from_numpy(gt["actions"]).float().to(device)[None]  # (1, K-1, 4)
     target = gt["start"][11:13]
     state = gt["states"][-1].copy()
-    for _ in range(horizon - (K - 1)):
+    first_success = None
+    for t in range(K - 1, horizon):
         a = torch.from_numpy(pol(state)).float().to(device)[None, None]
         acts_full = torch.cat([acts, a], 1)[:, -K:]
         z_next = wm.dynamics(z[:, -K:], acts_full)
@@ -74,11 +101,16 @@ def imagined(make, seed: int, gt: dict, wm: ModoWorldModel, horizon: int, device
         acts = acts_full[:, 1:]
         pose = wm.read_pose(z_next)[0].cpu().numpy()
         q = pose[7:11] / max(np.linalg.norm(pose[7:11]), 1e-6)
-        state = np.concatenate([pose[:7], q, target]).astype(np.float32)
-    return {"progress": progress(state, gt["start"]), "final_state": state}
+        prev, state = state, np.concatenate([pose[:7], q, target]).astype(np.float32)
+        if imagined_success(state, prev):
+            first_success = t + 1
+            break
+    return {"progress": progress(state, gt["start"]), "success": first_success is not None,
+            "first_success": first_success, "final_state": state}
 
 
 def bootstrap(G: np.ndarray, W: np.ndarray, n_boot: int = 1000, seed: int = 0) -> dict:
+    """95% intervals over start states, resampled jointly for all policies (paired design)."""
     rng = np.random.default_rng(seed)
     out = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
     for _ in range(n_boot):
@@ -100,26 +132,45 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
     names = policies or list(pool)
     rows, t0 = [], time.perf_counter()
     for name in names:
-        gp, wp, cube_err = [], [], []
+        gp, wp, gs, ws, cube_err, g_first, w_first = [], [], [], [], [], [], []
         for s in range(first_seed, first_seed + seeds):
             gt = ground_truth(pool[name], s, horizon, wm.cfg.context, env)
             im = imagined(pool[name], s, gt, wm, horizon, device)
             gp.append(gt["progress"])
             wp.append(im["progress"])
+            gs.append(float(gt["success"]))
+            ws.append(float(im["success"]))
+            g_first.append(gt["first_success"])
+            w_first.append(im["first_success"])
             cube_err.append(float(np.linalg.norm(gt["final_state"][4:7] - im["final_state"][4:7]) * 100))
-        rows.append({"policy": name, "gt_progress": float(np.mean(gp)), "wm_progress": float(np.mean(wp)),
+        rows.append({"policy": name, "gt_success": float(np.mean(gs)), "wm_success": float(np.mean(ws)),
+                     "gt_progress": float(np.mean(gp)), "wm_progress": float(np.mean(wp)),
                      "final_cube_err_cm": float(np.mean(cube_err)),
+                     "gt_success_per_seed": gs, "wm_success_per_seed": ws,
+                     "gt_first_success_step_per_seed": g_first, "wm_first_success_step_per_seed": w_first,
                      "gt_progress_per_seed": gp, "wm_progress_per_seed": wp})
-        log(f"{name:15s} true {np.mean(gp):.3f}  imagined {np.mean(wp):.3f}  ({time.perf_counter() - t0:.0f} s)")
+        log(f"{name:15s} success true {np.mean(gs):.2f} imagined {np.mean(ws):.2f}   "
+            f"progress true {np.mean(gp):.3f} imagined {np.mean(wp):.3f}  ({time.perf_counter() - t0:.0f} s)")
     env.close()
-    g = np.array([r["gt_progress"] for r in rows])
-    w = np.array([r["wm_progress"] for r in rows])
-    G = np.array([r["gt_progress_per_seed"] for r in rows])
-    W = np.array([r["wm_progress_per_seed"] for r in rows])
-    summary = {"world_model": world_model, "env_id": "ModoPickPlace-v0", "n_policies": len(rows), "seeds": seeds,
-               "first_seed": first_seed, "horizon": horizon, "context": wm.cfg.context,
-               "spearman": spearman(g, w), "mmrv": mmrv(g, w), "mean_abs_gap": float(np.abs(g - w).mean()),
-               "ci95": bootstrap(G, W), "seconds": time.perf_counter() - t0}
+
+    def scores(key):
+        g = np.array([r[f"gt_{key}"] for r in rows])
+        w = np.array([r[f"wm_{key}"] for r in rows])
+        G = np.array([r[f"gt_{key}_per_seed"] for r in rows])
+        W = np.array([r[f"wm_{key}_per_seed"] for r in rows])
+        return {"spearman": spearman(g, w), "kendall_tau_b": kendall_tau_b(g, w),
+                "pairwise_agreement": pairwise_agreement(g, w), "mmrv": mmrv(g, w),
+                "mean_abs_gap": float(np.abs(g - w).mean()), "ci95": bootstrap(G, W)}
+
+    succ, prog = scores("success"), scores("progress")
+    summary = {"world_model": world_model, "env_id": "ModoPickPlace-v1", "protocol": PROTOCOL,
+               "termination": "stop at first success in physics and in imagination",
+               "n_policies": len(rows), "seeds": seeds, "first_seed": first_seed, "horizon": horizon,
+               "context": wm.cfg.context, "primary_score": "success",
+               "success": succ, "progress": prog,
+               # top-level copies of the primary score, for tools that read summary["spearman"]
+               "spearman": succ["spearman"], "mmrv": succ["mmrv"], "mean_abs_gap": succ["mean_abs_gap"],
+               "ci95": succ["ci95"], "seconds": time.perf_counter() - t0}
     return {"summary": summary, "policies": rows}
 
 
@@ -136,7 +187,11 @@ def main() -> None:
     res = run(a.world_model, a.seeds, a.horizon, a.first_seed, a.device, a.policies)
     a.out.write_text(json.dumps(res, indent=1))
     s = res["summary"]
-    print(f"Spearman {s['spearman']:.3f}  MMRV {s['mmrv']:.4f}  mean gap {s['mean_abs_gap']:.3f}  -> {a.out}")
+    for key in ("success", "progress"):
+        m = s[key]
+        print(f"{key:8s} Spearman {m['spearman']:.3f}  Kendall {m['kendall_tau_b']:.3f}  MMRV {m['mmrv']:.4f}  "
+              f"mean gap {m['mean_abs_gap']:.3f}")
+    print(f"-> {a.out}")
 
 
 if __name__ == "__main__":

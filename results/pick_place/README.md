@@ -1,5 +1,7 @@
 # Pick-and-place results (ModoPickPlace-v0)
 
+**Exploratory.** Everything on this page used the 0.8.0 protocol: the score was `progress` only (how far the cube got towards its resting place), over a fixed 100 steps, and the physics rollout kept stepping after a success. Progress is not task success: a model can rank policies well on progress while misjudging which ones place the cube. From 0.8.1 the benchmark (`pick_place_v1`, on `ModoPickPlace-v1`) ranks by success rate, stops both rollouts at the first success, and keeps progress as a secondary diagnostic. These three checkpoints will be re-scored under `pick_place_v1`.
+
 Run 70 (Kaggle GPU): 2,000 random-play and 500 expert episodes, three World Model v0 variants, Fidelity Benchmark with 8 policies, 30 start states the training data never used, horizon 100.
 
 | World model | Spearman (95% interval) | MMRV | Mean gap |

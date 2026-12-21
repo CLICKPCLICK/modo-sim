@@ -10,13 +10,13 @@ from modo_sim.env.pick_place import CUBE_HALF, PickPlaceExpert
 
 
 def test_check_env_state() -> None:
-    env = gym.make("ModoPickPlace-v0")
+    env = gym.make("ModoPickPlace-v1")
     check_env(env.unwrapped)
 
 
 def test_check_env_rgb() -> None:
     try:
-        env = gym.make("ModoPickPlace-v0", obs_mode="rgb_state", width=64, height=64)
+        env = gym.make("ModoPickPlace-v1", obs_mode="rgb_state", width=64, height=64)
         obs, _ = env.reset(seed=0)
     except Exception as e:  # no OpenGL on this machine
         pytest.skip(f"rendering unavailable: {e}")
@@ -24,7 +24,7 @@ def test_check_env_rgb() -> None:
 
 
 def _run(eps: float, seeds: range) -> float:
-    env = gym.make("ModoPickPlace-v0")
+    env = gym.make("ModoPickPlace-v1")
     wins = 0
     for s in seeds:
         obs, _ = env.reset(seed=s)
@@ -47,7 +47,7 @@ def test_noise_lowers_success() -> None:
 
 def test_pushing_alone_cannot_succeed() -> None:
     """The platform is 3 cm tall: a cube that is never lifted never counts as placed."""
-    env = gym.make("ModoPickPlace-v0")
+    env = gym.make("ModoPickPlace-v1")
     obs, info = env.reset(seed=3)
     for _ in range(100):
         obs, _, _, _, info = env.step(np.array([0.0, 0.0, -1.0, -1.0], np.float32))
@@ -58,7 +58,7 @@ def test_pushing_alone_cannot_succeed() -> None:
 def test_progress_is_zero_at_start_and_one_when_placed() -> None:
     from modo_sim.env.pick_place import GOAL_Z, progress
 
-    env = gym.make("ModoPickPlace-v0")
+    env = gym.make("ModoPickPlace-v1")
     obs, info = env.reset(seed=5)
     start = obs["state"]
     assert info["progress"] == pytest.approx(0.0, abs=1e-3)
@@ -71,7 +71,7 @@ def test_policy_pool_spreads_out() -> None:
     """The pool must not be tied: the clean expert beats push_only, which beats hold."""
     from modo_sim.env.pick_place import benchmark_policies
 
-    env = gym.make("ModoPickPlace-v0")
+    env = gym.make("ModoPickPlace-v1")
     pool, score = benchmark_policies(), {}
     for name in ("expert_eps0", "push_only", "hold"):
         vals = []
@@ -95,3 +95,12 @@ def test_world_model_config_knows_the_task() -> None:
     assert m.read_pose(z).shape == (2, 11)
     old = ModoWorldModel(WorldModelConfig())  # Push-T checkpoints keep their 6-D pose
     assert old.read_pose(z).shape == (2, 6)
+
+
+def test_v0_keeps_the_0_8_0_success_rule() -> None:
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        env = gym.make("ModoPickPlace-v0")
+    assert env.unwrapped.release_width is None

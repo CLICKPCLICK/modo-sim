@@ -12,6 +12,12 @@ verdict, writes the result JSON and prints a link to the leaderboard's submit fo
 
 ``--world-model`` takes a ``package.module:Class`` (built with no arguments), a World Model v0
 ``wm.pt`` path, ``kit`` (the reference world model in the kit), ``oracle`` or ``frozen``.
+
+Tasks: the tracks are Push-T (``ModoPushT-v0``) only. Push-L, posts and pick-and-place have their own
+scripts (``benchmarks/fidelity.py --env-id ...`` and ``python -m modo_sim.bench.pick_place_fidelity``).
+
+Security: a ``package.module:Class`` is imported and a ``.pt`` checkpoint is unpickled, so both can run
+code. Score only world models whose source you trust.
 """
 
 from __future__ import annotations

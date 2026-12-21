@@ -49,7 +49,8 @@ class BaseWorldModel(ABC):
 
 
 class ConsistencyWorldModel(BaseWorldModel):
-    """Phase-2 Consistency World Model stub for fast few-step imagined rollouts."""
+    """Placeholder interface for a future consistency world model. Not implemented: both methods raise
+    ``NotImplementedError``. The working model is ``ModoWorldModel`` (World Model v0)."""
 
     def encode(self, obs: dict[str, np.ndarray]) -> np.ndarray:
         raise NotImplementedError(
