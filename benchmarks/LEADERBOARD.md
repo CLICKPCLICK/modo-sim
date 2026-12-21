@@ -11,7 +11,7 @@ Policies: the 10 Diffusion Policy checkpoints in [`clickpclick/modo-fidelity-kit
 | # | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | DP replay error 50 / 100 steps (cm) ↓ | Submitted |
 | --- | --- | --- | --- | --- | --- | --- |
 | ref | Physics oracle (privileged upper reference) | 0.80 | 0.023 | 0.025 | 0.0 / 0.0 | Modo |
-| 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit is seed 0; 3 dynamics seeds, mean ± std) | 0.79 ± 0.06 | 0.032 ± 0.011 | 0.055 ± 0.004 | 2.1 / 4.9 | Modo, 2026-12 |
+| 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit is seed 0; 3 dynamics seeds, mean ± std) | 0.79 ± 0.07 | 0.032 ± 0.011 | 0.055 ± 0.004 | 2.1 / 4.9 | Modo, 2026-12 |
 | ref | Frozen world (lower reference) | 0.05 | 0.180 | 0.577 | 8.0 / 11.7 | Modo |
 
 The kit's 10 checkpoints are close in quality (true coverage 0.70 to 0.91), so this track tests fine-grained ranking. Even exact physics reorders some of them, because a policy inside any world model observes velocities estimated from consecutive poses and Push-T contact amplifies small differences. Read Spearman and MMRV against the oracle row, and use the coverage gap and replay error to see bias.
@@ -40,7 +40,7 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 
 ## Mixed-family track (GPU, v0.1, 30 seeds)
 
-Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold` (10 policies, two families). Run with `--policies ... --expert-eps 0 0.25 0.5 --seeds 30`. Mean ± std over dynamics seeds (Kaggle runs 7 to 10, 15, 16, 18, 23, 30, 32, 35, 40, 46, 64a and 64b):
+Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold` (10 policies, two families). Run with `--policies ... --expert-eps 0 0.25 0.5 --seeds 30`. Mean ± std over dynamics seeds (Kaggle runs 7 to 10, 15, 16, 18, 23, 30, 32, 35, 40, 46, 64a, 64b and 72). From v0.8.0 Spearman gives tied scores their average rank; three rows moved by 0.01 (see the changelog):
 
 | World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.944) |
 | --- | --- | --- | --- | --- |
@@ -51,13 +51,16 @@ Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planne
 | World Model v0, GPU, random + 40% expert data (3 seeds) | 0.96 ± 0.03 | 0.017 ± 0.008 | 0.035 ± 0.004 | 0.914 |
 | World Model v0, GPU, random + 30% expert data (3 seeds) | 0.95 ± 0.03 | 0.020 ± 0.011 | 0.028 ± 0.005 | 0.899 |
 | World Model v0, GPU, random + 60% expert data (3 seeds) | 0.93 ± 0.02 | 0.024 ± 0.007 | 0.030 ± 0.005 | 0.937 |
-| World Model v0, GPU, random + 20% expert data (3 seeds) | 0.92 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
+| World Model v0, GPU, random + 20% expert data (3 seeds) | 0.93 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
 | World Model v0, GPU, random + 10% expert data (3 seeds) | 0.91 ± 0.01 | 0.033 ± 0.004 | 0.047 ± 0.006 | 0.853 |
+| World Model v0, GPU, large dynamics (256 wide), random + 2% expert data (2 seeds) | 0.93 ± 0.01 | 0.018 ± 0.005 | 0.023 ± 0.001 | 0.901 |
 | World Model v0, GPU, random + 2% expert data (2 seeds) | 0.93 ± 0.03 | 0.020 ± 0.011 | 0.046 ± 0.013 | 0.850 |
 | World Model v0, GPU, random + 4% expert data (2 seeds) | 0.93 ± 0.02 | 0.028 ± 0.000 | 0.049 ± 0.020 | 0.829 |
 | World Model v0, GPU, random + 80% expert data (3 seeds) | 0.89 ± 0.06 | 0.035 ± 0.010 | 0.034 ± 0.003 | 0.936 |
 | World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds) | 0.86 ± 0.07 | 0.043 ± 0.016 | 0.042 ± 0.008 | 0.814 |
-| World Model v0, GPU, random data (3 seeds) | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
+| World Model v0, GPU, random data (3 seeds) | 0.85 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
+
+**80 start states (Kaggle runs 68a to 68c).** On the same policies with 80 start states: random + 40% expert data 0.976 for both seeds (as on 30); random + 2% expert data 0.952 (as on 30); random + 4% expert data 0.903 (0.939 on 30); large dynamics with 40% expert data 0.952 and 0.939 (0.988 and 0.976 on 30). The large-model rows above are measured on 30 start states; on 80 the gap to the 128-wide models shrinks.
 
 ## Push-L mixed-family track (GPU, v0.1, 30 seeds)
 
@@ -84,6 +87,18 @@ The oracle scores below the world models here because four of the five Diffusion
 With posts the world models rank the same pool much worse than on Push-T or Push-L (best 0.73 against an oracle of 0.92), and the random-data models score the clean planner about 0.24 coverage below its true value. File: `results/fidelity_posts_kaggle_run28.json`.
 
 New entries go on the GPU track, whose policy set is public.
+
+## Outside world models (each in its own Push-T environment)
+
+Meta's pretrained DINO-WM and JEPA-WM ([facebookresearch/jepa-wms](https://github.com/facebookresearch/jepa-wms), CC BY-NC 4.0) run in their own pymunk Push-T, so they cannot use the MuJoCo kit. `benchmarks/external/jepa_wms_pusht.py` applies the same protocol there: 7 policies (planner at noise 0, 0.25, 0.5, 0.75, chase, random, hold), 50 start states, 150 steps, scored by coverage read from the latents with a trained readout. These rows are not comparable with the tracks above.
+
+| World model | Spearman ↑ | MMRV ↓ | Mean abs. coverage gap ↓ | Clean planner, imagined (true 0.436) |
+| --- | --- | --- | --- | --- |
+| Readout on real frames (upper reference) | 1.00 | 0.000 | | |
+| JEPA-WM (`jepa_wm_pusht`) | 1.00 | 0.000 | 0.049 | 0.260 |
+| DINO-WM (`dino_wm_pusht`) | 0.96 | 0.003 | 0.047 | 0.299 |
+
+Kaggle runs 69a and 69b. Both rank well but under-rate the best policy, as Modo's own world models do.
 
 ## How to submit
 
