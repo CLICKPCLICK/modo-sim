@@ -122,3 +122,4 @@ Notebooks that upload datasets and models to Hugging Face.
 | 75a | [kaggle_run75a_headline_big_mix20_s0_80seeds_cpu.ipynb](runs/kaggle_run75a_headline_big_mix20_s0_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 0, 80 start states (CPU) |
 | 75b | [kaggle_run75b_headline_big_mix20_s1_80seeds_cpu.ipynb](runs/kaggle_run75b_headline_big_mix20_s1_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 1, 80 start states (CPU) |
 | 75c | [kaggle_run75c_headline_big_mix20_s2_80seeds_cpu.ipynb](runs/kaggle_run75c_headline_big_mix20_s2_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 2, 80 start states (CPU) |
+| 76 | [kaggle_run76_pick_place_v1_rescore_gpu.ipynb](runs/kaggle_run76_pick_place_v1_rescore_gpu.ipynb) | Run-70 pick-place models re-scored under protocol pick_place_v1 (success primary, stop at first success), 80 start states |
