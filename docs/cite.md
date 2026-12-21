@@ -2,7 +2,7 @@
 
 ## Citation
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; v0.8.0 itself is [10.5281/zenodo.25477944](https://doi.org/10.5281/zenodo.25477944) (v0.6.0: [10.5281/zenodo.25152666](https://doi.org/10.5281/zenodo.25152666); v0.5.0: [10.5281/zenodo.25136369](https://doi.org/10.5281/zenodo.25136369); v0.4.0: [10.5281/zenodo.25065102](https://doi.org/10.5281/zenodo.25065102); v0.3.0: [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993)). GitHub's "Cite this repository" button uses [`CITATION.cff`](https://github.com/CLICKPCLICK/modo-sim/blob/main/CITATION.cff); in BibTeX:
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; v0.8.0 itself is [10.5281/zenodo.25477944](https://doi.org/10.5281/zenodo.25477944) (v0.7.0: [10.5281/zenodo.25272702](https://doi.org/10.5281/zenodo.25272702); v0.6.0: [10.5281/zenodo.25152666](https://doi.org/10.5281/zenodo.25152666); v0.5.0: [10.5281/zenodo.25136369](https://doi.org/10.5281/zenodo.25136369); v0.4.0: [10.5281/zenodo.25065102](https://doi.org/10.5281/zenodo.25065102); v0.3.0: [10.5281/zenodo.24980993](https://doi.org/10.5281/zenodo.24980993)). GitHub's "Cite this repository" button uses [`CITATION.cff`](https://github.com/CLICKPCLICK/modo-sim/blob/main/CITATION.cff); in BibTeX:
 
 === "BibTeX"
 
