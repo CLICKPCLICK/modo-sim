@@ -1,0 +1,18 @@
+# Pick-and-place results (ModoPickPlace-v0)
+
+Run 70 (Kaggle GPU): 2,000 random-play and 500 expert episodes, three World Model v0 variants, Fidelity Benchmark with 8 policies, 30 start states the training data never used, horizon 100.
+
+| World model | Spearman (95% interval) | MMRV | Mean gap |
+| --- | --- | --- | --- |
+| `pp_random_s0`, random play only | 0.881 (0.62 to 0.95) | 0.049 | 0.181 |
+| `pp_mix20_s0`, 20% expert | 0.762 (0.64 to 0.83) | 0.149 | 0.161 |
+| `pp_big_mix20_s0`, 20% expert, 256-wide dynamics | 0.857 (0.76 to 0.90) | 0.051 | 0.131 |
+
+What the per-policy rows show:
+
+- Expert data makes the imagined clean expert accurate (0.91 against 0.98 true, final cube error 1.4 to 1.5 cm, against 0.79 and 3.7 cm with random data only), but it does not fix the ranking.
+- All three models imagine progress that did not happen: `hold` never touches the cube (true 0.00), yet the models give it 0.28 to 0.38. Random play scores 0.22 to 0.24 against 0.03. On Push-T this kind of drift was small; on a 3-D task with a gripper it is the main error.
+- `push_only` breaks the probe: its imagined final cube position is about 1 m from the truth on average, outside the table. The pusher's contact with the cube at table height is rare in the training data.
+- The 20% expert model ranks `push_only` (true 0.47) below the noisy experts, which is where its lower Spearman comes from. The larger dynamics network repairs most of this (0.40 imagined) and has the lowest mean gap.
+
+One seed per data setting and 30 start states: the intervals overlap, so these are first results, not a ranking of the three models.
