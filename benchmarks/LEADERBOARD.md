@@ -110,7 +110,7 @@ Kaggle runs 69a and 69b. Both rank well but under-rate the best policy, as Modo'
    ```bash
    hf download clickpclick/modo-fidelity-kit --local-dir fidelity_kit
    python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel \
-       --policies cards/policies/dp_pusht_state_step*.pt \
+       --policies fidelity_kit/policies/dp_pusht_state_step*.pt \
        --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
    ```
 

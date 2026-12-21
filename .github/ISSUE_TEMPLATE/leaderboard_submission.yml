@@ -30,7 +30,7 @@ body:
       render: bash
       value: |
         python benchmarks/fidelity.py --world-model ... \
-            --policies cards/policies/dp_pusht_state_step*.pt \
+            --policies fidelity_kit/policies/dp_pusht_state_step*.pt \
             --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
     validations:
       required: true

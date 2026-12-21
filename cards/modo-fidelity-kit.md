@@ -29,7 +29,7 @@ The two reference policies (`random` and `hold`) are built into `benchmarks/fide
 pip install "modo-sim @ git+https://github.com/CLICKPCLICK/modo-sim"
 hf download clickpclick/modo-fidelity-kit --local-dir fidelity_kit
 python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel \
-    --policies cards/policies/dp_pusht_state_step*.pt --seeds 50 --horizon 150 --gt-cache gt_cache
+    --policies fidelity_kit/policies/dp_pusht_state_step*.pt --seeds 50 --horizon 150 --gt-cache gt_cache
 ```
 
 Reference results with these files (v0.1 matched-action protocol, 50 seeds):
