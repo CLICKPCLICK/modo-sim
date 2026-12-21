@@ -1,11 +1,11 @@
 # What is in Modo
 
-## Status (v0.7.0)
+## Status (v0.8.0)
 
 | What | Result |
 | --- | --- |
-| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0`, same API, actions, state and success rule |
-| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all three tasks; 38 tests pass |
+| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0` (same API, actions, state and success rule), plus `ModoPickPlace-v0` (4-D actions with a gripper; see [tasks](tasks.md)) |
+| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all four tasks; 67 tests pass |
 | Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |

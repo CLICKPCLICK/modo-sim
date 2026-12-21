@@ -1,7 +1,14 @@
 # Changelog
 
-**Unreleased**
+**0.8.0** (21 December 2026)
 
+Highlights:
+- New task `ModoPickPlace-v0`: a two-finger gripper lifts a cube onto a raised platform, so pushing is not enough. Scripted expert (100% success), a `progress` score, an 8-policy benchmark pool with three behaviours, a data collector, and `python -m modo_sim.bench.pick_place_fidelity`. World Model v0 takes `--task pick_place` (4-D actions, hand, finger and cube pose); Push-T checkpoints load unchanged. First world models: Spearman 0.76 to 0.88 on 30 start states; they imagine progress for policies that never touch the cube (Kaggle run 70).
+- `modo-eval`: score your own world model in one command.
+- Outside world models: `benchmarks/external/jepa_wms_pusht.py` scores Meta's DINO-WM and JEPA-WM in their own Push-T with the same protocol (50 start states: Spearman 0.96 and 1.00; both under-rate the best policy, Kaggle runs 67 and 69).
+- Spearman now handles tied scores (see below); three leaderboard rows moved by 0.01.
+
+Also in this release:
 - `FrozenWorld` and the random policy take the action scale and workspace limit from the simulator instead of repeating 0.02 and 0.315.
 - `load_world_model("oracle", env_id=...)` gives a clear error for an unknown task; new tests for bad world-model specs.
 - README: MuJoCo needs no license or extra setup; every headline number points to its file in `results/`.
@@ -16,6 +23,7 @@
 - `benchmarks/real_pusht_track.py` and `scripts/real2sim/dynamics/export_track.py`: score any world model on real Push-T data in one command.
 - `benchmarks/cross_data_agreement.py`: does disagreement between world models trained on different data flag wrong scores?
 - Results of Kaggle runs 54b to 58: posts track with 80 start states, behaviour cloning with true velocities, real whole-episode test with world models.
+- Results of Kaggle runs 63 to 72: 2% expert data is enough for Spearman 0.95 (80 start states); learned start velocity stays opt-in (it lowers six of seven models); all 11 world models on the real Push-T track (1.0 s ahead: 2.8 to 3.3 cm, Modo physics 1.1 cm); the 40% and 2% expert-data results hold on 80 start states, the large-model advantage shrinks there; large dynamics on the posts task lowers the long-horizon block error from 2.0-2.3 cm to 1.7-1.8 cm.
 
 **0.7.0** (16 December 2026)
 - Phase 2 gate passed: `examples/imagined_demos.py` collects expert demos inside a world model; a Diffusion Policy trained on them reaches 81% success in MuJoCo (Kaggle run 36).

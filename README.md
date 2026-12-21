@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![PyPI](https://img.shields.io/pypi/v/modo-sim)](https://pypi.org/project/modo-sim/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-world%20model%20vs%20physics-yellow)](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)
 
-**Does a learned world model rank robot policies the way physics does?** Modo is a free, open-source MuJoCo simulator for robot learning that answers this question. It ships three pushing tasks behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
+**Does a learned world model rank robot policies the way physics does?** Modo is a free, open-source MuJoCo simulator for robot learning that answers this question. It ships three pushing tasks and a pick-and-place task behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
 **[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Explore the results](https://clickpclick.github.io/modo-website/explore/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart_pushl.ipynb)**
 
@@ -14,7 +14,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 | What | Result |
 | --- | --- |
-| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0`; Gymnasium `check_env` passes for all three |
+| Tasks | `ModoPushT-v0`, `ModoPushL-v0`, `ModoPushTPosts-v0` and the new grasping task `ModoPickPlace-v0`; Gymnasium `check_env` passes for all four |
 | Best learned world model (Push-T, mixed-family track) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds |
 | Harder contact (Push-T with posts, 80 start states) | the best world model ranks policies with Spearman 0.84 [0.52, 0.95], against 0.95 [0.75, 0.99] for the physics oracle |
 | Real robot data (real Push-T, held-out episodes) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm; a pose network trained only on simulated images of the real camera (with the real arm cut into them) reads the real T to 0.8 cm, and to 1.4 cm when the arm partly hides it |
@@ -46,7 +46,7 @@ pytest
 
 ```python
 import gymnasium as gym
-import modo_sim  # registers ModoPushT-v0, ModoPushL-v0, ModoPushTPosts-v0
+import modo_sim  # registers ModoPushT-v0, ModoPushL-v0, ModoPushTPosts-v0, ModoPickPlace-v0
 
 env = gym.make("ModoPushT-v0", obs_mode="state")      # or "rgb_state" for 128x128 images
 obs, info = env.reset(seed=42)
@@ -128,7 +128,7 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
   author  = {Yadav, Priyanshu},
   title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
   year    = {2026},
-  version = {0.7.0},
+  version = {0.8.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }

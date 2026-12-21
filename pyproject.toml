@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modo-sim"
-version = "0.7.0"
+version = "0.8.0"
 description = "Open-source MuJoCo simulator and benchmark that tests whether learned robot world models rank policies like physics."
 readme = "README.md"
 license = "Apache-2.0"
