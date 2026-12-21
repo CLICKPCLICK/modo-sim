@@ -119,3 +119,6 @@ Notebooks that upload datasets and models to Hugging Face.
 | 74a | [kaggle_run74a_pick_place_pp_random_s0_80seeds_cpu.ipynb](runs/kaggle_run74a_pick_place_pp_random_s0_80seeds_cpu.ipynb) | Pick-and-place world model pp_random_s0 on 80 start states (CPU) |
 | 74b | [kaggle_run74b_pick_place_pp_mix20_s0_80seeds_cpu.ipynb](runs/kaggle_run74b_pick_place_pp_mix20_s0_80seeds_cpu.ipynb) | Pick-and-place world model pp_mix20_s0 on 80 start states (CPU) |
 | 74c | [kaggle_run74c_pick_place_pp_big_mix20_s0_80seeds_cpu.ipynb](runs/kaggle_run74c_pick_place_pp_big_mix20_s0_80seeds_cpu.ipynb) | Pick-and-place world model pp_big_mix20_s0 on 80 start states (CPU) |
+| 75a | [kaggle_run75a_headline_big_mix20_s0_80seeds_cpu.ipynb](runs/kaggle_run75a_headline_big_mix20_s0_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 0, 80 start states (CPU) |
+| 75b | [kaggle_run75b_headline_big_mix20_s1_80seeds_cpu.ipynb](runs/kaggle_run75b_headline_big_mix20_s1_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 1, 80 start states (CPU) |
+| 75c | [kaggle_run75c_headline_big_mix20_s2_80seeds_cpu.ipynb](runs/kaggle_run75c_headline_big_mix20_s2_80seeds_cpu.ipynb) | Headline 256-wide model with 20% expert data, seed 2, 80 start states (CPU) |
