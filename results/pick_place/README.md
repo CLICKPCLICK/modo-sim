@@ -35,7 +35,8 @@ The 30-state picture holds. The 20% expert model ranks worst: it imagines `push_
 
 Inside a world model, `pick_place_v1` judges success with `imagined_success`: the environment's rule rewritten for states alone (cube still between two steps instead of the simulator's cube velocity). `benchmarks/validate_pick_place_success.py` applies both rules to every step of true rollouts: 8 policies x 100 start states x 100 steps (episodes keep running after success, so states around the thresholds are tested too).
 
-- Episodes: same outcome (succeeded or not) in 800 of 800; first-success step identical in the median (range -5 to +1 steps).
-- States: 99.91% agreement over 80,000 states (69 false positives, 2 false negatives); 99.85% over the 15,703 states near a threshold (cube speed 0.02-0.08 m/s or fingers 2.6-3.6 cm open).
+- Episodes: same outcome (succeeded or not) in 800 of 800. In the 233 episodes where both rules see a success, the first-success step is the same in 206; the imagined rule is 1 to 5 steps early in 25 and 1 step late in 2.
+- States: 99.91% agreement over 80,000 states (69 false positives, 2 false negatives); 99.85% over the 15,703 states near a threshold (cube speed 0.02-0.08 m/s or fingers 2.6-3.6 cm open). The states of one episode are correlated, so the interval comes from resampling whole episodes within each policy: agreement 99.88% to 99.94%, false-positive rate 0.07% to 0.13% (95%).
+- This is agreement on true trajectories. A world model can produce states and transitions these rollouts never contain, so the rule still has to be checked on generated states.
 - The imagined rule is slightly more lenient than physics: most of its 69 extra successes come from the 10%-noise expert, whose random actions move a released cube on the platform.
 

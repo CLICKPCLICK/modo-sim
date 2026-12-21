@@ -153,6 +153,33 @@ def bootstrap(G: np.ndarray, W: np.ndarray, n_boot: int = 1000, seed: int = 0) -
     return {k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))] for k, v in out.items()}
 
 
+def imagined_only(rows: list[dict]) -> dict:
+    """Scores over the start states the world model actually had to imagine.
+
+    A start solved inside the context window counts as a shared success in the main score; that outcome was
+    observed, not predicted. This drops such starts (per policy) and recomputes success and progress
+    metrics, plus the share of starts solved in context. Works on rows from any ``pick_place_v1`` result.
+    """
+    def per_policy(r, key):
+        keep = [not c for c in r.get("success_in_context_per_seed", [False] * len(r[f"gt_{key}_per_seed"]))]
+        g = [v for v, k in zip(r[f"gt_{key}_per_seed"], keep) if k]
+        w = [v for v, k in zip(r[f"wm_{key}_per_seed"], keep) if k]
+        return (float(np.mean(g)) if g else float("nan"), float(np.mean(w)) if w else float("nan"), len(g))
+
+    out = {"in_context_fraction": {r["policy"]: float(np.mean(r.get("success_in_context_per_seed", [0])))
+                                   for r in rows}}
+    for key in ("success", "progress"):
+        pairs = [per_policy(r, key) for r in rows]
+        g = np.array([p[0] for p in pairs])
+        w = np.array([p[1] for p in pairs])
+        ok = ~(np.isnan(g) | np.isnan(w))
+        out[key] = {"spearman": spearman(g[ok], w[ok]), "kendall_tau_b": kendall_tau_b(g[ok], w[ok]),
+                    "pairwise_agreement": pairwise_agreement(g[ok], w[ok]), "mmrv": mmrv(g[ok], w[ok]),
+                    "mean_abs_gap": float(np.abs(g[ok] - w[ok]).mean()) if ok.any() else float("nan"),
+                    "starts_used": {r["policy"]: p[2] for r, p in zip(rows, pairs)}}
+    return out
+
+
 def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int = FIRST_SEED,
         device: str = "cpu", policies: list[str] | None = None, log=print) -> dict:
     wm = ModoWorldModel.load(world_model, device)
@@ -204,6 +231,7 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
                # top-level copies of the primary score, for tools that read summary["spearman"]
                "spearman": succ["spearman"], "mmrv": succ["mmrv"], "mean_abs_gap": succ["mean_abs_gap"],
                "ci95": succ["ci95"], "seconds": time.perf_counter() - t0}
+    summary["imagined_only"] = imagined_only(rows)
     summary.update(provenance(world_model))
     return {"summary": summary, "policies": rows}
 

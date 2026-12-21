@@ -391,6 +391,17 @@ def kendall_tau_b(x, y) -> float:
     return float((conc - disc) / denom) if denom > 0 else float("nan")
 
 
+def auroc(score, label) -> float:
+    """Area under the ROC curve for ``score`` separating ``label`` True from False, ties counted as half
+    (the Mann-Whitney statistic, as sklearn.metrics.roc_auc_score). NaN if either class is empty."""
+    score, label = np.asarray(score, dtype=float), np.asarray(label, dtype=bool)
+    n_pos, n_neg = int(label.sum()), int((~label).sum())
+    if n_pos == 0 or n_neg == 0:
+        return float("nan")
+    r = _average_ranks(score) + 1
+    return float((r[label].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
+
+
 def pairwise_agreement(true, pred, tol: float = 0.0) -> float:
     """Share of policy pairs that the prediction orders like the truth.
 

@@ -192,3 +192,40 @@ def test_pick_place_results_carry_provenance(tmp_path) -> None:
     p = provenance(str(ckpt))
     assert set(p) >= {"modo_version", "git_commit", "command", "world_model_sha256", "metrics_version"}
     assert len(p["world_model_sha256"]) == 64
+
+
+def test_auroc_matches_sklearn_with_ties() -> None:
+    sk = pytest.importorskip("sklearn.metrics")
+    from modo_sim.bench.fidelity import auroc
+
+    rng = np.random.default_rng(1)
+    for _ in range(50):
+        score = rng.integers(0, 5, 30).astype(float)  # many ties
+        label = rng.random(30) < 0.4
+        if label.all() or not label.any():
+            continue
+        assert auroc(score, label) == pytest.approx(sk.roc_auc_score(label, score))
+    assert np.isnan(auroc([0.1, 0.2], [True, True]))
+
+
+def test_scripts_use_the_shared_metrics() -> None:
+    root = Path(__file__).resolve().parents[1] / "benchmarks"
+    for name in ("eval_hallucination.py", "cross_data_agreement.py", "policy_uncertainty.py"):
+        src = (root / name).read_text()
+        assert "argsort(np.argsort" not in src and "argsort().argsort()" not in src, name
+
+
+def test_imagined_only_drops_starts_solved_in_context() -> None:
+    from modo_sim.bench.pick_place_fidelity import imagined_only
+
+    rows = [
+        {"policy": "a", "gt_success_per_seed": [1, 1, 0], "wm_success_per_seed": [1, 0, 0],
+         "gt_progress_per_seed": [1, 1, 0.2], "wm_progress_per_seed": [1, 0.5, 0.1],
+         "success_in_context_per_seed": [True, False, False]},
+        {"policy": "b", "gt_success_per_seed": [0, 0, 0], "wm_success_per_seed": [0, 0, 1],
+         "gt_progress_per_seed": [0, 0.1, 0], "wm_progress_per_seed": [0.3, 0, 0.9],
+         "success_in_context_per_seed": [False, False, False]},
+    ]
+    out = imagined_only(rows)
+    assert out["in_context_fraction"]["a"] == pytest.approx(1 / 3)
+    assert out["success"]["starts_used"] == {"a": 2, "b": 3}

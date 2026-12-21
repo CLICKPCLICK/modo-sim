@@ -43,9 +43,7 @@ from modo_sim.env import scene_path  # noqa: E402
 from modo_sim.physics.mujoco_backend import MujocoBackend  # noqa: E402
 
 
-def spearman(x, y) -> float:
-    rx, ry = np.argsort(np.argsort(x)), np.argsort(np.argsort(y))
-    return float(np.corrcoef(rx, ry)[0, 1])
+from modo_sim.bench.fidelity import spearman  # noqa: E402,F401  shared tie-aware implementation
 
 
 def replay(wm, z) -> np.ndarray:

@@ -1,11 +1,11 @@
 # What is in Modo
 
-## Status (v0.8.0)
+## Status (v0.8.0, with unreleased 0.8.1 fixes on main)
 
 | What | Result |
 | --- | --- |
-| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0` (same API, actions, state and success rule), plus `ModoPickPlace-v0` (4-D actions with a gripper; see [tasks](tasks.md)) |
-| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all four tasks; 67 tests pass |
+| Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0` (same API, actions, state and success rule), plus `ModoPickPlace-v1` (a simplified gripper on a moving carriage, not an articulated arm; 4-D actions; see [tasks](tasks.md)) |
+| Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all four tasks; the test suite runs on Python 3.10 to 3.12 in CI (see the Tests badge for the current count) |
 | Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
@@ -13,10 +13,26 @@
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.07 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
 | Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](world-model.md#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
-| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
+| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01 on 30 start states (an 80-start-state recheck is running), MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
+
+## How mature each part is
+
+| Part | Label | Meaning |
+| --- | --- | --- |
+| Push-T, Push-L and posts environments, data tools, Diffusion Policy and BC baselines | Supported | Installed with the package, documented, tested in CI |
+| Fidelity Benchmark on Push-T (`modo-eval`, `benchmarks/fidelity.py`) | Supported | Stable API and frozen tracks (see CONTRIBUTING) |
+| World Model v0 | Demonstrated | A deterministic latent baseline; results are for the stated tasks, data and seeds |
+| Pick-and-place task and its benchmark (`pick_place_v1`) | Experimental | Simplified gripper; first results pending (run 76); a world-model checkpoint per data setting |
+| Outside world models (DINO-WM, JEPA-WM) | Demonstrated | Run in their own pymunk Push-T; not comparable with the MuJoCo tracks |
+| Real Push-T track | Demonstrated | Offline check on recorded public data; not a hardware policy-ranking test |
+| Uncertainty signals (ensembles, cross-data agreement) | Experimental | Correlate with some errors; not calibrated, and near chance at detecting changed physics |
+| 3D Gaussian Splatting renderer | Experimental | Optional visual backend; does not change the physics |
+| RPC server | Experimental | Not for network use |
+| `ConsistencyWorldModel` | Planned | Placeholder interface only |
+| Articulated robot arms, real-robot policy ranking | Planned | Not in Modo yet |
 
 ## Architecture
 

@@ -77,17 +77,8 @@ def train_inverse(z: torch.Tensor, actions: torch.Tensor, starts: np.ndarray, ep
     return inv.eval()
 
 
-def spearman(x: np.ndarray, y: np.ndarray) -> float:
-    rx, ry = np.argsort(np.argsort(x)), np.argsort(np.argsort(y))
-    return float(np.corrcoef(rx, ry)[0, 1])
-
-
-def auroc(score: np.ndarray, label: np.ndarray) -> float:
-    pos, neg = score[label], score[~label]
-    if len(pos) == 0 or len(neg) == 0:
-        return float("nan")
-    ranks = np.argsort(np.argsort(np.concatenate([pos, neg]))) + 1
-    return float((ranks[: len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+# Shared, tie-aware implementations (checked against SciPy and scikit-learn in the tests).
+from modo_sim.bench.fidelity import auroc, spearman  # noqa: E402,F401
 
 
 @torch.no_grad()

@@ -53,7 +53,7 @@
         0.0165,
         0.0205
       ],
-      "spearman_signal_vs_error_mixed": -0.297,
+      "spearman_signal_vs_error_mixed": -0.316,
       "auroc_signal_error_gt_0.05_mixed": 0.42857142857142855,
       "spearman_within_family_seed_spread_vs_error": -0.079,
       "spearman_cross_data_signal_vs_error": 0.576

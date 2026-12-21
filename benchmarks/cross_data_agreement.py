@@ -18,19 +18,13 @@ import numpy as np
 R = Path(__file__).resolve().parents[1] / 'results'
 
 
-def rank(x):
-    return np.argsort(np.argsort(x)).astype(float)
-
-
-def spearman(a, b):
-    return float(np.corrcoef(rank(a), rank(b))[0, 1])
+from modo_sim.bench.fidelity import auroc as _auroc  # noqa: E402
+from modo_sim.bench.fidelity import spearman  # noqa: E402,F401
 
 
 def auroc(score, label):
-    pos, neg = score[label], score[~label]
-    if len(pos) == 0 or len(neg) == 0:
-        return None
-    return float(np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg]))
+    v = _auroc(score, label)
+    return None if np.isnan(v) else v
 
 
 def scores(d):
