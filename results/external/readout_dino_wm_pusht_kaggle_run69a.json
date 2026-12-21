@@ -1,0 +1,11 @@
+{
+  "model": "dino_wm_pusht",
+  "train_frames": 11000,
+  "test_frames": 550,
+  "block_px_median": 8.710733413696289,
+  "block_px_p90": 17.088199615478516,
+  "angle_deg_median": 2.7884554862976074,
+  "angle_deg_p90": 8.175352096557617,
+  "agent_px_median": 13.610370635986328,
+  "seconds": 1756
+}

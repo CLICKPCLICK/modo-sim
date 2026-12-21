@@ -188,4 +188,24 @@ Explained in: [`benchmarks/external/README.md`](../benchmarks/external/README.md
 - `external/readout_*_kaggle_run67*.json`: readout error on held-out real frames, block 8.7 px and 2.8 degrees median for both models.
 
 One seed of 20 start states, 7 policies: the intervals are wide, so these show the benchmark works on outside world models rather than which of the two is better.
+
+With 50 start states (runs 69a, 69b):
+
+- [`external/fidelity_dino_wm_pusht_own_env_50seeds_kaggle_run69a.json`](external/fidelity_dino_wm_pusht_own_env_50seeds_kaggle_run69a.json): DINO-WM, Spearman 0.964, MMRV 0.003, mean gap 0.047.
+- [`external/fidelity_jepa_wm_pusht_own_env_50seeds_kaggle_run69b.json`](external/fidelity_jepa_wm_pusht_own_env_50seeds_kaggle_run69b.json): JEPA-WM, Spearman 1.00, MMRV 0.000, mean gap 0.049.
+- The readout on real frames ranks all 7 policies correctly in both runs (Spearman 1.00), so the remaining DINO-WM error comes from its imagination.
+- Both models under-rate the best policy: the clean planner reaches coverage 0.436, DINO-WM imagines 0.299 and JEPA-WM 0.260. Modo's own world models show the same bias against the planner.
 - [`posts_big_world_models_open_loop_kaggle_run71.json`](posts_big_world_models_open_loop_kaggle_run71.json): 256-wide dynamics on the posts task (run 71, two seeds). At the longest evaluated horizon the block error falls from 2.27 and 2.04 cm (128-wide) to 1.68 and 1.83 cm, and it is lower at every horizon. Fidelity Benchmark scores for these models follow in a CPU run.
+
+## Headline models on 80 start states (runs 68a-c)
+
+Same mixed-family Push-T track as the 30-seed results (5 kit Diffusion Policy checkpoints, planner at noise 0, 0.25, 0.5; horizon 150), with 80 start states.
+
+- [`fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json`](fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json), [`..._s1_...`](fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json): 40% expert data, Spearman 0.976 for both seeds (95% interval 0.88 to 0.99 and 0.87 to 0.99), the same as on 30 start states.
+- [`fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json`](fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json), [`..._s2_...`](fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json): 256-wide dynamics, 40% expert data: 0.952 and 0.939 (0.988 and 0.976 on 30 start states). With more start states the large models fall back to the level of the 128-wide ones.
+- [`fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json`](fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json), [`fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json`](fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json): 2% and 4% expert data: 0.952 (as on 30 start states) and 0.903 (0.939 on 30).
+
+## Large world model with 2% expert data (run 72)
+
+- [`fidelity_wm_big_mix2_s0_kaggle_run72.json`](fidelity_wm_big_mix2_s0_kaggle_run72.json), [`fidelity_wm_big_mix2_s1_kaggle_run72.json`](fidelity_wm_big_mix2_s1_kaggle_run72.json): 256-wide dynamics on the kit autoencoder with 2% expert data, 30 start states: Spearman 0.915 and 0.939 (128-wide with the same data: 0.952). The larger dynamics network does not help when expert data is this scarce.
+
