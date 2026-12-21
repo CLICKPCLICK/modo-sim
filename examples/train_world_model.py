@@ -37,13 +37,27 @@ from modo_sim.neural.world_model import (
 )
 
 
-def cache_manifest(paths: list[Path], size: int) -> dict:
-    """What a cache was built from: every episode file (name and size, in order) and the frame size.
+CACHE_SCHEMA = 2  # bump when the cache layout or the preprocessing changes
 
-    Two different data mixtures, or the same files in another order, give different manifests.
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def cache_manifest(paths: list[Path], size: int) -> dict:
+    """What a cache was built from: every episode file in order, with its SHA-256, plus the preprocessing.
+
+    Two different data mixtures, the same files in another order, or a file whose content changed (even at
+    the same size) give different manifests.
     """
-    return {"schema": 1, "image_size": int(size),
-            "episodes": [[f"{p.parent.parent.name}/{p.parent.name}/{p.name}", p.stat().st_size] for p in paths]}
+    return {"schema": CACHE_SCHEMA, "image_size": int(size), "preprocess": "preprocess_frames, uint8",
+            "episodes": [[f"{p.parent.parent.name}/{p.parent.name}/{p.name}", _sha256(p)] for p in paths]}
 
 
 def build_cache(data_dir: Path, n_episodes: int, size: int, cache: Path,

@@ -623,6 +623,12 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
     summary["git_commit"] = _git_commit()
+    try:
+        import hashlib
+
+        summary["world_model_sha256"] = hashlib.sha256(Path(world_model).read_bytes()).hexdigest()
+    except (OSError, TypeError):  # "oracle", "frozen" or a package.module:Class
+        summary["world_model_sha256"] = None
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci

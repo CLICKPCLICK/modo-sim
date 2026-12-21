@@ -1,0 +1,88 @@
+{
+ "env_id": "ModoPickPlace-v1",
+ "rule": "modo_sim.bench.pick_place_fidelity.imagined_success",
+ "seeds": 100,
+ "first_seed": 300000,
+ "horizon": 100,
+ "states": {
+  "total": 80000,
+  "agreement": 0.9991125,
+  "true_positive": 7916,
+  "false_positive": 69,
+  "false_negative": 2,
+  "true_negative": 72013
+ },
+ "near_threshold_states": {
+  "total": 15703,
+  "agreement": 0.9985353117238744,
+  "false_positive": 22,
+  "false_negative": 1
+ },
+ "episodes": {
+  "same_outcome": 800,
+  "total": 800,
+  "first_success_lag_steps": {
+   "median": 0.0,
+   "min": -5,
+   "max": 1
+  }
+ },
+ "per_policy": {
+  "expert_eps0": {
+   "states": 10000,
+   "agree": 0.9999,
+   "false_positive": 1,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "expert_eps0.1": {
+   "states": 10000,
+   "agree": 0.9945,
+   "false_positive": 53,
+   "false_negative": 2,
+   "episodes_same_outcome": "100/100"
+  },
+  "expert_eps0.25": {
+   "states": 10000,
+   "agree": 0.9986,
+   "false_positive": 14,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "expert_eps0.5": {
+   "states": 10000,
+   "agree": 1.0,
+   "false_positive": 0,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "early_drop": {
+   "states": 10000,
+   "agree": 0.9999,
+   "false_positive": 1,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "push_only": {
+   "states": 10000,
+   "agree": 1.0,
+   "false_positive": 0,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "random": {
+   "states": 10000,
+   "agree": 1.0,
+   "false_positive": 0,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  },
+  "hold": {
+   "states": 10000,
+   "agree": 1.0,
+   "false_positive": 0,
+   "false_negative": 0,
+   "episodes_same_outcome": "100/100"
+  }
+ }
+}

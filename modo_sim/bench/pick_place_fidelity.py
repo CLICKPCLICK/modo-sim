@@ -82,6 +82,15 @@ def ground_truth(make, seed: int, horizon: int, context: int, env: ModoPickPlace
             "lifted": bool(info["lifted"]), "final_state": obs["state"]}
 
 
+def success_in_context(gt: dict, context: int) -> dict | None:
+    """If physics succeeded before the world model's context was complete, there is nothing to imagine: the
+    world model is never asked, and the start counts as a shared success (flagged ``in_context``)."""
+    if gt["first_success"] is not None and gt["first_success"] < context:
+        return {"progress": gt["progress"], "success": True, "first_success": gt["first_success"],
+                "final_state": gt["final_state"], "in_context": True}
+    return None
+
+
 @torch.no_grad()
 def imagined(make, seed: int, gt: dict, wm: ModoWorldModel, horizon: int, device: str) -> dict:
     K = wm.cfg.context
@@ -109,6 +118,28 @@ def imagined(make, seed: int, gt: dict, wm: ModoWorldModel, horizon: int, device
             "first_success": first_success, "final_state": state}
 
 
+def provenance(world_model: str) -> dict:
+    """Code version, commit, command and the checkpoint's SHA-256, as in benchmarks/fidelity.py."""
+    import hashlib
+    import sys
+
+    from modo_sim.bench.fidelity import _git_commit
+
+    try:
+        from importlib.metadata import version
+
+        modo_version = version("modo-sim")
+    except Exception:
+        modo_version = "unknown"
+    try:
+        h = hashlib.sha256(Path(world_model).read_bytes()).hexdigest()
+    except OSError:
+        h = None
+    return {"modo_version": modo_version, "git_commit": _git_commit(), "command": " ".join(sys.argv),
+            "world_model_sha256": h,
+            "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as in fidelity.mmrv()"}
+
+
 def bootstrap(G: np.ndarray, W: np.ndarray, n_boot: int = 1000, seed: int = 0) -> dict:
     """95% intervals over start states, resampled jointly for all policies (paired design)."""
     rng = np.random.default_rng(seed)
@@ -132,10 +163,11 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
     names = policies or list(pool)
     rows, t0 = [], time.perf_counter()
     for name in names:
-        gp, wp, gs, ws, cube_err, g_first, w_first = [], [], [], [], [], [], []
+        gp, wp, gs, ws, cube_err, g_first, w_first, in_context = [], [], [], [], [], [], [], []
         for s in range(first_seed, first_seed + seeds):
             gt = ground_truth(pool[name], s, horizon, wm.cfg.context, env)
-            im = imagined(pool[name], s, gt, wm, horizon, device)
+            im = success_in_context(gt, wm.cfg.context) or imagined(pool[name], s, gt, wm, horizon, device)
+            in_context.append(bool(im.get("in_context")))
             gp.append(gt["progress"])
             wp.append(im["progress"])
             gs.append(float(gt["success"]))
@@ -148,7 +180,8 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
                      "final_cube_err_cm": float(np.mean(cube_err)),
                      "gt_success_per_seed": gs, "wm_success_per_seed": ws,
                      "gt_first_success_step_per_seed": g_first, "wm_first_success_step_per_seed": w_first,
-                     "gt_progress_per_seed": gp, "wm_progress_per_seed": wp})
+                     "gt_progress_per_seed": gp, "wm_progress_per_seed": wp,
+                     "success_in_context_per_seed": in_context})
         log(f"{name:15s} success true {np.mean(gs):.2f} imagined {np.mean(ws):.2f}   "
             f"progress true {np.mean(gp):.3f} imagined {np.mean(wp):.3f}  ({time.perf_counter() - t0:.0f} s)")
     env.close()
@@ -171,6 +204,7 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
                # top-level copies of the primary score, for tools that read summary["spearman"]
                "spearman": succ["spearman"], "mmrv": succ["mmrv"], "mean_abs_gap": succ["mean_abs_gap"],
                "ci95": succ["ci95"], "seconds": time.perf_counter() - t0}
+    summary.update(provenance(world_model))
     return {"summary": summary, "policies": rows}
 
 

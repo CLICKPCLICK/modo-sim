@@ -31,3 +31,11 @@ The same three models on 80 unseen start states:
 
 The 30-state picture holds. The 20% expert model ranks worst: it imagines `push_only` at 0.20 against 0.53 true, below the noisier pickers. The random-data model keeps the order better but misjudges the clean picker most (0.81 against 0.98). The wide network has the smallest gap. All three still imagine progress for `hold` and `random`.
 
+## Is the imagined success rule the same as physics? (`success_rule_validation.json`)
+
+Inside a world model, `pick_place_v1` judges success with `imagined_success`: the environment's rule rewritten for states alone (cube still between two steps instead of the simulator's cube velocity). `benchmarks/validate_pick_place_success.py` applies both rules to every step of true rollouts: 8 policies x 100 start states x 100 steps (episodes keep running after success, so states around the thresholds are tested too).
+
+- Episodes: same outcome (succeeded or not) in 800 of 800; first-success step identical in the median (range -5 to +1 steps).
+- States: 99.91% agreement over 80,000 states (69 false positives, 2 false negatives); 99.85% over the 15,703 states near a threshold (cube speed 0.02-0.08 m/s or fingers 2.6-3.6 cm open).
+- The imagined rule is slightly more lenient than physics: most of its 69 extra successes come from the 10%-noise expert, whose random actions move a released cube on the platform.
+

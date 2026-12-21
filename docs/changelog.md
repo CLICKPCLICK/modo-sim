@@ -8,7 +8,9 @@ Fixes from an independent audit of 0.8.0, all about whether the numbers mean wha
 - New `ModoPickPlace-v1`: success also needs the fingers at least 3 cm open, so a cube that is still loosely held no longer counts. `ModoPickPlace-v0` stays registered with the 0.8.0 rule. The pick-place state space now has finite physical bounds (no Gymnasium warnings).
 - Training cache: `examples/train_world_model.py` reuses a frame cache only if its manifest (every episode file, in order, and the frame size) matches, and writes caches atomically. Before, a cache holding at least as many episodes was reused even if it came from another data mixture. `--rebuild-cache` forces a rebuild.
 - Metrics: `pearson()` returns NaN for constant scores without a NumPy warning; new `kendall_tau_b()` (tie-corrected, checked against SciPy) and `pairwise_agreement(tol=...)`, which leaves near-tied pairs out. The MMRV tie rule is now documented and tested and unchanged, so stored MMRV values stay comparable. Fidelity results also record `metrics_version`, the command and the git commit.
-- The test suite runs without warnings (80 tests).
+- Follow-up review: the training-cache manifest now stores each episode's SHA-256 (a file changed at the same size triggers a rebuild) and a schema version; pick-place results record the code version, commit, command and the checkpoint's SHA-256 (main Fidelity results now record the checkpoint hash too); a success inside the world model's context frames is counted as a shared success and flagged instead of failing.
+- `benchmarks/validate_pick_place_success.py`: the imagined success rule against the physics rule on 80,000 true states (99.91% agreement; 800 of 800 episodes with the same outcome).
+- The test suite runs without warnings (83 tests).
 - Scope labels: `modo-eval` says its tracks are Push-T only and warns that model classes and checkpoints run code; the RPC server is labelled experimental and not for network use; `ConsistencyWorldModel` is labelled a placeholder.
 
 **0.8.0** (21 December 2026)

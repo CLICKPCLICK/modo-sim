@@ -153,3 +153,42 @@ def test_cache_rebuilds_when_the_data_mixture_changes(tmp_path) -> None:
     c = tw.build_cache(rand, 4, 64, cache, expert, 2)
     assert str(c["manifest"]) == str(b["manifest"])
     assert (tmp_path / "cache_64_manifest.json").exists()
+
+
+def test_cache_rebuilds_when_a_file_changes_at_the_same_size(tmp_path) -> None:
+    pytest.importorskip("torch")
+    tw = _train_module()
+    rand = tmp_path / "random"
+    _fake_episodes(rand, 3, 0.1)
+    cache = tmp_path / "cache_64.npz"
+    a = tw.build_cache(rand, 3, 64, cache)
+    target = rand / "chunk_000" / "episode_000001.npz"
+    size = target.stat().st_size
+    with np.load(target) as ep:
+        data = dict(ep)
+    data["state"] = data["state"] + 0.5  # same shape and dtype, so the file keeps its size
+    np.savez(target, **data)
+    assert target.stat().st_size == size
+    b = tw.build_cache(rand, 3, 64, cache)
+    assert str(a["manifest"]) != str(b["manifest"])
+    assert np.isclose(b["states"][4, 0], 0.6)  # episode 1 starts at frame 4
+
+
+def test_success_inside_the_context_is_not_imagined() -> None:
+    from modo_sim.bench.pick_place_fidelity import success_in_context
+
+    gt = {"first_success": 1, "progress": 1.0, "final_state": np.zeros(13, np.float32)}
+    im = success_in_context(gt, context=2)
+    assert im["success"] and im["in_context"] and im["first_success"] == 1
+    assert success_in_context({**gt, "first_success": 2}, context=2) is None
+    assert success_in_context({**gt, "first_success": None}, context=2) is None
+
+
+def test_pick_place_results_carry_provenance(tmp_path) -> None:
+    from modo_sim.bench.pick_place_fidelity import provenance
+
+    ckpt = tmp_path / "wm.pt"
+    ckpt.write_bytes(b"weights")
+    p = provenance(str(ckpt))
+    assert set(p) >= {"modo_version", "git_commit", "command", "world_model_sha256", "metrics_version"}
+    assert len(p["world_model_sha256"]) == 64
