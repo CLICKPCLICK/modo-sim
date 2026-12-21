@@ -8,7 +8,7 @@ with both decoders, reporting PSNR (higher = closer to the true frame) and a sha
 ratio (mean image-gradient energy of the decoded frame divided by that of the true
 frame: 1.0 = as sharp as reality, well below 1 = blurred).
 
-    python examples/train_decoder.py --world-model runs/world_model/wm.pt \
+    python training/train_decoder.py --world-model runs/world_model/wm.pt \
         --cache runs/world_model/cache_64.npz --steps 60000 --device cuda
 """
 

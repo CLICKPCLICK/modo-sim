@@ -38,7 +38,7 @@ Train PPO with an off-the-shelf library:
 
 ```bash
 pip install -e ".[train]"
-python examples/train_ppo.py --timesteps 100000
+python training/train_ppo.py --timesteps 100000
 ```
 
 ## Vectorized environments

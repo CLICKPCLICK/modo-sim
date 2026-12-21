@@ -2,14 +2,14 @@
 
 Recorded datasets are published at [huggingface.co/datasets/clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht).
 
-`scripts/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (1,000 per `chunk_XXX` folder) (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
+`training/generate_dataset.py` records episodes in parallel, one compressed `.npz` file per episode (1,000 per `chunk_XXX` folder) (`rgb`, `state`, `action`, `reward`, `coverage`, `success`, `seed`) plus a `metadata.json`:
 
 ```bash
 # World-model training data: 10,000 random-interaction episodes of 200 steps
-python scripts/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
+python training/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
 
 # Imitation-learning data: solved expert demonstrations
-python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
+python training/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
 ```
 
 | Policy | What it does | Pilot run (2 CPU cores) |

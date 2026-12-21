@@ -54,9 +54,9 @@ CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull re
 
 ## Project rules
 
-- **Numbers come from files.** New result numbers go in `results/` as JSON, and any number in the README or the
-  docs must come from such a file. If a result came from a notebook run, add the notebook to `notebooks/runs/`
-  and a line to `notebooks/README.md`.
+- **Numbers come from files.** New result numbers go in `research/results/` as JSON, and any number in the README or the
+  docs must come from such a file. If a result came from a notebook run, add the notebook to `research/notebooks/runs/`
+  and a line to `research/notebooks/README.md`.
 - **Licence header.** New source files start with the same two lines as the existing ones, ending in
   `# SPDX-License-Identifier: Apache-2.0`.
 - **Licence of contributions.** By contributing you agree that your contribution is released under the

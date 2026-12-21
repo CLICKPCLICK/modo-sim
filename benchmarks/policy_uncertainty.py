@@ -18,7 +18,7 @@ and correlates per-policy disagreement with the per-policy scoring gap from fide
 
     python benchmarks/policy_uncertainty.py --env-id ModoPushL-v0 --gt-cache runs/pushl_gt \
         --models runs/pushl_wm/wm.pt runs/pushl_wm_s1/wm.pt runs/pushl_wm_s2/wm.pt \
-        --fidelity runs/pushl_mixed_wm.json --out results/policy_uncertainty_pushl.json
+        --fidelity runs/pushl_mixed_wm.json --out research/results/policy_uncertainty_pushl.json
 
 Copyright 2026 Priyanshu Yadav. Apache-2.0.
 """

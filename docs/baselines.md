@@ -1,6 +1,6 @@
 # Baselines
 
-Behaviour cloning (`examples/train_bc.py`): a 3-layer MLP (512 units) learns state to action from the 1,000 expert demonstrations on Hugging Face (`pusht_expert`, 958 successful episodes, 90/10 train/validation split), then is tested on 50 seeds that are not in the dataset (100000 to 100049).
+Behaviour cloning (`training/train_bc.py`): a 3-layer MLP (512 units) learns state to action from the 1,000 expert demonstrations on Hugging Face (`pusht_expert`, 958 successful episodes, 90/10 train/validation split), then is tested on 50 seeds that are not in the dataset (100000 to 100049).
 
 | Policy | Success (95% coverage) | Mean final coverage |
 | --- | --- | --- |
@@ -16,12 +16,12 @@ The simple MLP gets the block close to the target but rarely finishes the last p
 ```bash
 pip install -e ".[train]"
 hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
-python examples/train_bc.py --data data/pusht_expert --epochs 120
+python training/train_bc.py --data data/pusht_expert --epochs 120
 ```
 
 ## Diffusion Policy
 
-`examples/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`, and the network predicts targets relative to the current pusher position.
+`training/train_diffusion.py` is a compact, dependency-free re-implementation of the CNN Diffusion Policy (Chi et al., 2023) with the paper's Push-T settings: observation horizon 2, 16 predicted actions, 8 executed, 100 DDPM steps for training and 16 DDIM steps at test time, EMA weights. It uses **position actions** (`ModoPushT-v0(action_mode="position")`), which the paper found far better than velocity control; the expert's delta actions are converted exactly with `MujocoBackend.delta_to_position`, and the network predicts targets relative to the current pusher position.
 
 | Policy (unseen seeds) | Success (coverage at least 0.95) | Final coverage | Max coverage |
 | --- | --- | --- | --- |
@@ -30,9 +30,9 @@ python examples/train_bc.py --data data/pusht_expert --epochs 120
 | Diffusion Policy, 4.5M params, 30k steps, 2-core CPU (2.5 h), 50 seeds | 48% | 0.93 | 0.95 |
 | Behaviour cloning MLP, 250 epochs | 34% | 0.81 | |
 
-The GPU model is the paper-size network (U-Net widths 128/256/512, batch 256) trained for 100k steps with `notebooks/kaggle_full_pipeline.ipynb` on one free Kaggle T4; it nearly closes the gap to the privileged scripted expert. The CPU model (widths 64/128/256, batch 128, 30k steps) shows what a laptop-class machine reaches. The paper reports 0.95 maximum coverage for state-based Diffusion Policy on its own 2-D Push-T with 200 human demos; the tasks differ, so treat that as a sanity check, not a benchmark comparison.
+The GPU model is the paper-size network (U-Net widths 128/256/512, batch 256) trained for 100k steps with `research/notebooks/kaggle_full_pipeline.ipynb` on one free Kaggle T4; it nearly closes the gap to the privileged scripted expert. The CPU model (widths 64/128/256, batch 128, 30k steps) shows what a laptop-class machine reaches. The paper reports 0.95 maximum coverage for state-based Diffusion Policy on its own 2-D Push-T with 200 human demos; the tasks differ, so treat that as a sanity check, not a benchmark comparison.
 
 ```bash
-python examples/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000
-python examples/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
+python training/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000
+python training/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
 ```

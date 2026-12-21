@@ -38,7 +38,7 @@ Score it with the Modo Fidelity Benchmark:
 python benchmarks/fidelity.py --env-id ModoPushTPosts-v0 --world-model posts_random_s0/wm.pt --expert-eps 0 0.25 0.5
 ```
 
-Seed 0 was trained in Kaggle run 26b (`notebooks/runs/kaggle_run26b_posts_gpu_world_models_upload.ipynb`), seed 1 in Kaggle run 27 (`notebooks/runs/kaggle_run27_posts_policy_and_seed1_gpu.ipynb`). Code, results and the benchmark: https://github.com/CLICKPCLICK/modo-sim
+Seed 0 was trained in Kaggle run 26b (`research/notebooks/runs/kaggle_run26b_posts_gpu_world_models_upload.ipynb`), seed 1 in Kaggle run 27 (`research/notebooks/runs/kaggle_run27_posts_policy_and_seed1_gpu.ipynb`). Code, results and the benchmark: https://github.com/CLICKPCLICK/modo-sim
 
 ## Citation
 

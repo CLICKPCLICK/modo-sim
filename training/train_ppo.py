@@ -8,8 +8,8 @@ the script reports how the trained policy compares with random actions.
 
 Usage:
     pip install "stable-baselines3>=2.3"
-    python examples/train_ppo.py --timesteps 100000 --n-envs 8
-    python examples/train_ppo.py --env-id ModoPushL-v0 --timesteps 2000 --eval-episodes 2
+    python training/train_ppo.py --timesteps 100000 --n-envs 8
+    python training/train_ppo.py --env-id ModoPushL-v0 --timesteps 2000 --eval-episodes 2
 """
 
 from __future__ import annotations

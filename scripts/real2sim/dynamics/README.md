@@ -42,4 +42,4 @@ T pose is measured from the fixed camera:
 What this cannot measure: no new robot runs exist, so how real policies rank in the real world is not tested here.
 
 Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 4 hours, 7 GB of disk; 8 GB RAM is enough with one pose network per process).
-Results: `results/real_pusht_dynamics.json`.
+Results: `research/results/real/real_pusht_dynamics.json`.

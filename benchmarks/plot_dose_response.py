@@ -10,8 +10,17 @@ import argparse
 import json
 from pathlib import Path
 
+
 import numpy as np
 from matplotlib.figure import Figure
+
+
+def find_result(root, name: str) -> Path:
+    """A result file by name anywhere under ``root`` (results are grouped by track in subfolders)."""
+    hits = sorted(Path(root).rglob(name))
+    if not hits:
+        raise FileNotFoundError(f"{name} not found under {root}")
+    return hits[0]
 
 LABELS = {
     "spearman": "Spearman rank correlation",
@@ -23,12 +32,12 @@ LABELS = {
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--metric", choices=LABELS, default="spearman")
-    parser.add_argument("--results", type=Path, default=Path("results"), help="directory with the summary JSON")
+    parser.add_argument("--results", type=Path, default=Path("research/results"), help="directory with the summary JSON")
     parser.add_argument("--out", type=Path, help="PNG path (default: paper/figures/dose_response_<metric>.png)")
     args = parser.parse_args()
 
     metric = args.metric
-    data = json.loads((args.results / "expert_dose_response_summary.json").read_text())
+    data = json.loads(find_result(args.results, "expert_dose_response_summary.json").read_text())
     rows = sorted(data["rows"], key=lambda row: row["expert_share_pct"])
     shares = [row["expert_share_pct"] for row in rows]
     mean = np.array([row[metric]["mean"] for row in rows])

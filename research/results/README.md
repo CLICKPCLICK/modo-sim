@@ -1,0 +1,213 @@
+# Results
+
+Files are grouped by task in subfolders (`push_t/`, `push_l/`, `posts/`, `pick_place/`, `external/`, `real/`, `render/`, `analysis/`). [`registry.json`](registry.json) lists every file with its Kaggle run, protocol and status (current, exploratory, legacy or validation).
+
+Every JSON here is the raw output of one run. The notebook that produced it is in [`research/notebooks/runs/`](../notebooks/runs/) (see the [notebook index](../notebooks/README.md)), and the README or the [website](https://clickpclick.github.io/modo-website/) explains what the numbers mean. File names follow `<experiment>_<world model>_<data>_s<training seed>`.
+
+## Fidelity Benchmark, Push-T GPU track and protocol v0.1
+
+Explained in: README: Fidelity Benchmark; leaderboard GPU and CPU tracks.
+
+- [`fidelity_v01_cpu_frozen.json`](push_t/fidelity_v01_cpu_frozen.json)
+- [`fidelity_v01_cpu_mix_s0.json`](push_t/fidelity_v01_cpu_mix_s0.json)
+- [`fidelity_v01_cpu_mix_s1.json`](push_t/fidelity_v01_cpu_mix_s1.json)
+- [`fidelity_v01_cpu_mix_s2.json`](push_t/fidelity_v01_cpu_mix_s2.json)
+- [`fidelity_v01_cpu_oracle.json`](push_t/fidelity_v01_cpu_oracle.json)
+- [`fidelity_v01_cpu_rand_s0.json`](push_t/fidelity_v01_cpu_rand_s0.json)
+- [`fidelity_v01_cpu_rand_s1.json`](push_t/fidelity_v01_cpu_rand_s1.json)
+- [`fidelity_v01_cpu_rand_s2.json`](push_t/fidelity_v01_cpu_rand_s2.json)
+- [`fidelity_v01_cpu_summary.json`](push_t/fidelity_v01_cpu_summary.json)
+- [`fidelity_v01_wm_gpu_s1.json`](push_t/fidelity_v01_wm_gpu_s1.json)
+- [`fidelity_v01_wm_gpu_s2.json`](push_t/fidelity_v01_wm_gpu_s2.json)
+- [`fidelity_v0_cpu.json`](push_t/fidelity_v0_cpu.json)
+- [`fidelity_v0_cpu_mixed_data.json`](push_t/fidelity_v0_cpu_mixed_data.json)
+- [`kaggle_run1_gpu.json`](push_t/kaggle_run1_gpu.json)
+- [`kaggle_run2_gpu.json`](push_t/kaggle_run2_gpu.json)
+
+## Policy families and family bias
+
+Explained in: Benchmark results: second policy family, varied training data.
+
+- [`datamix_family_bias_summary.json`](push_t/datamix_family_bias_summary.json)
+- [`fidelity_datamix_oracle.json`](push_t/fidelity_datamix_oracle.json)
+- [`fidelity_datamix_wm_expert20_s0.json`](push_t/fidelity_datamix_wm_expert20_s0.json)
+- [`fidelity_datamix_wm_expert20_s1.json`](push_t/fidelity_datamix_wm_expert20_s1.json)
+- [`fidelity_datamix_wm_random_s0.json`](push_t/fidelity_datamix_wm_random_s0.json)
+- [`fidelity_datamix_wm_random_s1.json`](push_t/fidelity_datamix_wm_random_s1.json)
+- [`fidelity_datamix_wm_random_s2.json`](push_t/fidelity_datamix_wm_random_s2.json)
+- [`fidelity_expert_family_frozen.json`](push_t/fidelity_expert_family_frozen.json)
+- [`fidelity_expert_family_oracle.json`](push_t/fidelity_expert_family_oracle.json)
+- [`fidelity_expert_family_wm_gpu.json`](push_t/fidelity_expert_family_wm_gpu.json)
+- [`fidelity_mixed_families_oracle.json`](push_t/fidelity_mixed_families_oracle.json)
+- [`fidelity_mixed_families_wm_gpu.json`](push_t/fidelity_mixed_families_wm_gpu.json)
+- [`fidelity_bc_family_oracle_true_velocity_kaggle_run57.json`](push_t/fidelity_bc_family_oracle_true_velocity_kaggle_run57.json): run 47's pool scored by the oracle with true velocities; the bias against BC mostly comes from estimated velocities (bc_pusht_ep150 0.67 vs true 0.72; run 47 oracle 0.49).
+- [`fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json`](push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json): the same pool, oracle with the learned velocity estimator; recovers BC fully (bc_pusht_ep150 0.70 vs true 0.70), MMRV 0.001.
+- [`fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json`](push_t/fidelity_bc_family_wm_learned_velocity_kaggle_run61b.json): kit world model and wm_mix40_s0 with learned velocities; wm_mix40_s0 mean gap 0.057 to 0.039, kit model mean gap unchanged (0.070).
+- [`fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json`](push_t/fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json): GPU track, 80 start states, oracle with true velocities; Spearman 0.86 vs 0.94 with estimated velocities, so the ceiling comes from near-tied checkpoints.
+- [`gpu_track_near_ties_analysis.json`](push_t/gpu_track_near_ties_analysis.json): runs 51, 52 and 60 re-scored on policy subsets (`scripts/near_ties.py`, no new rollouts); on well-separated policies both oracles rank perfectly, so the GPU track's ceiling comes from near-tied checkpoints.
+- [`targeted_data_wm_training_kaggle_run63.json`](push_t/targeted_data_wm_training_kaggle_run63.json): open-loop evaluation of the 2% and 4% planner-data world models (run 63).
+- [`targeted_data_summary_kaggle_run64.json`](push_t/targeted_data_summary_kaggle_run64.json) and the four `fidelity_targeted_wm_mix*_kaggle_run64*.json` files: 2% planner data already lifts Spearman from 0.84 to 0.93 and the planner from 0.81 to 0.85; 4% is no better.
+- [`learned_velocity_summary_kaggle_run65.json`](push_t/learned_velocity_summary_kaggle_run65.json) and the eight `fidelity_learned_velocity_*_kaggle_run65*.json` files: learned start velocity (`--velocity learned`) on the 30-seed Push-T track (runs 65a-d). It does not help: the oracle drops from 1.00 to 0.96, and five of six world models score lower than with the default (for example 0.98 to 0.89 and 0.94 to 0.76). The default stays; learned velocity remains an option.
+
+## How much expert data (dose response)
+
+Explained in: Benchmark results: how much expert data?.
+
+- [`dose_family_bias_summary.json`](push_t/dose_family_bias_summary.json)
+- [`expert_dose_response_summary.json`](push_t/expert_dose_response_summary.json)
+- [`fidelity_dose_wm_mix10_s0.json`](push_t/fidelity_dose_wm_mix10_s0.json)
+- [`fidelity_dose_wm_mix10_s1.json`](push_t/fidelity_dose_wm_mix10_s1.json)
+- [`fidelity_dose_wm_mix10_s2.json`](push_t/fidelity_dose_wm_mix10_s2.json)
+- [`fidelity_dose_wm_mix20_s2.json`](push_t/fidelity_dose_wm_mix20_s2.json)
+- [`fidelity_dose_wm_mix30_s0.json`](push_t/fidelity_dose_wm_mix30_s0.json)
+- [`fidelity_dose_wm_mix30_s1.json`](push_t/fidelity_dose_wm_mix30_s1.json)
+- [`fidelity_dose_wm_mix30_s2.json`](push_t/fidelity_dose_wm_mix30_s2.json)
+- [`fidelity_dose_wm_mix40_s0.json`](push_t/fidelity_dose_wm_mix40_s0.json)
+- [`fidelity_dose_wm_mix40_s1.json`](push_t/fidelity_dose_wm_mix40_s1.json)
+- [`fidelity_dose_wm_mix40_s2.json`](push_t/fidelity_dose_wm_mix40_s2.json)
+- [`fidelity_dose_wm_mix60_s0.json`](push_t/fidelity_dose_wm_mix60_s0.json)
+- [`fidelity_dose_wm_mix60_s1.json`](push_t/fidelity_dose_wm_mix60_s1.json)
+- [`fidelity_dose_wm_mix60_s2.json`](push_t/fidelity_dose_wm_mix60_s2.json)
+- [`fidelity_dose_wm_mix80_s0.json`](push_t/fidelity_dose_wm_mix80_s0.json)
+- [`fidelity_dose_wm_mix80_s1.json`](push_t/fidelity_dose_wm_mix80_s1.json)
+- [`fidelity_dose_wm_mix80_s2.json`](push_t/fidelity_dose_wm_mix80_s2.json)
+- [`kaggle_run20_wm_eval.json`](push_t/kaggle_run20_wm_eval.json)
+- [`kaggle_run24_wm_eval.json`](push_t/kaggle_run24_wm_eval.json)
+- [`world_model_expert_dose_gpu_training.json`](push_t/world_model_expert_dose_gpu_training.json)
+
+## Model capacity (large dynamics network)
+
+Explained in: Leaderboard: 10-policy mixed pool.
+
+- [`fidelity_capacity_wm_big_mix20_s0.json`](push_t/fidelity_capacity_wm_big_mix20_s0.json)
+- [`fidelity_capacity_wm_big_mix20_s1.json`](push_t/fidelity_capacity_wm_big_mix20_s1.json)
+- [`fidelity_capacity_wm_big_mix20_s2.json`](push_t/fidelity_capacity_wm_big_mix20_s2.json)
+- [`fidelity_capacity_wm_big_mix40_s0.json`](push_t/fidelity_capacity_wm_big_mix40_s0.json)
+- [`fidelity_capacity_wm_big_mix40_s1.json`](push_t/fidelity_capacity_wm_big_mix40_s1.json), [`fidelity_capacity_wm_big_mix40_s2.json`](push_t/fidelity_capacity_wm_big_mix40_s2.json): seeds 1 and 2 (Kaggle run 40)
+- [`fidelity_capacity_wm_big_mix80_s0.json`](push_t/fidelity_capacity_wm_big_mix80_s0.json), [`fidelity_capacity_wm_big_mix80_s1.json`](push_t/fidelity_capacity_wm_big_mix80_s1.json): large model, 80% expert data (Kaggle run 46)
+- [`fidelity_capacity_wm_big_random_s0.json`](push_t/fidelity_capacity_wm_big_random_s0.json)
+- [`fidelity_capacity_wm_big_random_s1.json`](push_t/fidelity_capacity_wm_big_random_s1.json)
+- [`kaggle_run32_wm_eval.json`](push_t/kaggle_run32_wm_eval.json)
+
+## Push-L (second task)
+
+Explained in: Tasks: second task; leaderboard Push-L track.
+
+- [`kaggle_run22_wm_eval.json`](push_t/kaggle_run22_wm_eval.json)
+- [`kaggle_run31_wm_eval.json`](push_t/kaggle_run31_wm_eval.json)
+- [`diffusion_policy_pushl_cpu_eval.json`](push_l/diffusion_policy_pushl_cpu_eval.json)
+- [`ensemble_score_spread_pushl_cpu.json`](push_l/ensemble_score_spread_pushl_cpu.json)
+- [`fidelity_pushl_cpu_frozen.json`](push_l/fidelity_pushl_cpu_frozen.json)
+- [`fidelity_pushl_cpu_oracle.json`](push_l/fidelity_pushl_cpu_oracle.json)
+- [`fidelity_pushl_cpu_wm.json`](push_l/fidelity_pushl_cpu_wm.json)
+- [`fidelity_pushl_cpu_wm_mix.json`](push_l/fidelity_pushl_cpu_wm_mix.json)
+- [`fidelity_pushl_cpu_wm_s1.json`](push_l/fidelity_pushl_cpu_wm_s1.json)
+- [`fidelity_pushl_cpu_wm_s2.json`](push_l/fidelity_pushl_cpu_wm_s2.json)
+- [`fidelity_pushl_gpu_oracle.json`](push_l/fidelity_pushl_gpu_oracle.json)
+- [`fidelity_pushl_gpu_wm_mix20_s0.json`](push_l/fidelity_pushl_gpu_wm_mix20_s0.json)
+- [`fidelity_pushl_gpu_wm_mix20_s1.json`](push_l/fidelity_pushl_gpu_wm_mix20_s1.json)
+- [`fidelity_pushl_gpu_wm_mix20_s2.json`](push_l/fidelity_pushl_gpu_wm_mix20_s2.json)
+- [`fidelity_pushl_gpu_wm_random_s0.json`](push_l/fidelity_pushl_gpu_wm_random_s0.json)
+- [`fidelity_pushl_gpu_wm_random_s1.json`](push_l/fidelity_pushl_gpu_wm_random_s1.json)
+- [`fidelity_pushl_gpu_wm_random_s2.json`](push_l/fidelity_pushl_gpu_wm_random_s2.json)
+- [`fidelity_pushl_mixed_families_oracle.json`](push_l/fidelity_pushl_mixed_families_oracle.json)
+- [`fidelity_pushl_mixed_families_wm.json`](push_l/fidelity_pushl_mixed_families_wm.json)
+- [`policy_uncertainty_pushl_cpu.json`](push_l/policy_uncertainty_pushl_cpu.json)
+- [`world_model_pushl_cpu_eval.json`](push_l/world_model_pushl_cpu_eval.json)
+- [`world_model_pushl_cpu_mixed_data_eval.json`](push_l/world_model_pushl_cpu_mixed_data_eval.json)
+
+## Push-T with posts (third task)
+
+Explained in: Tasks: third task.
+
+- [`posts_datasets_kaggle_run25.json`](posts/posts_datasets_kaggle_run25.json)
+- [`posts_policy_and_world_models_seed1_kaggle_run27.json`](posts/posts_policy_and_world_models_seed1_kaggle_run27.json)
+- [`posts_world_models_seed0_kaggle_run26b.json`](posts/posts_world_models_seed0_kaggle_run26b.json)
+- [`pusht_posts_expert_eval.json`](posts/pusht_posts_expert_eval.json)
+
+## World Model v0 and Phase 2
+
+Explained in: World Model v0; Phase 2 gate.
+
+- [`dynamics_shift_cpu.json`](push_t/dynamics_shift_cpu.json)
+- [`dynamics_shift_gpu_kaggle_run44.json`](push_t/dynamics_shift_gpu_kaggle_run44.json): the same test on GPU-scale ensembles (10% and 40% expert data, 3 seeds each); ensemble disagreement still does not notice shifted physics (shift-detection AUROC 0.51–0.56, against 0.58–0.78 for the true error).
+- [`fidelity_seed_count_kaggle_run41_42.json`](push_t/fidelity_seed_count_kaggle_run41_42.json): how many start states the mixed-family track needs (80 seeds, runs 41 and 42). At 80 seeds: oracle Spearman 0.96 [0.88, 1.00], kit World Model v0 0.92 [0.72, 0.96]. With 30 seeds the true ranking already agrees with the 80-seed ranking at 0.98 (5th percentile 0.95), and the world model's Spearman averages 0.86 (0.73 to 0.96); with 10 seeds it averages 0.81 (0.64 to 0.95).
+- [`fidelity_posts_ci_kaggle_run43.json`](posts/fidelity_posts_ci_kaggle_run43.json): the posts track again, with bootstrap 95% intervals: oracle Spearman 0.93 [0.64, 0.96], 20%-expert world models 0.81 [0.60, 0.93] and 0.70 [0.41, 0.92]. With 30 start states and 10 policies, the intervals overlap.
+- [`phase2_policy_in_world_model.json`](push_t/phase2_policy_in_world_model.json)
+- [`world_model_v0_cpu_eval.json`](push_t/world_model_v0_cpu_eval.json)
+- [`world_model_v0_cpu_mixed_data_eval.json`](push_t/world_model_v0_cpu_mixed_data_eval.json)
+- [`world_model_v0_rollouts.gif`](push_t/world_model_v0_rollouts.gif)
+
+## Hallucination signals and uncertainty
+
+Explained in: Benchmark results: can a world model tell when it is wrong?.
+
+- [`hallucination_signals_cpu.json`](push_t/hallucination_signals_cpu.json)
+- [`hallucination_signals_gpu_ensembles.json`](push_t/hallucination_signals_gpu_ensembles.json)
+- [`cross_data_agreement.json`](analysis/cross_data_agreement.json): from `benchmarks/cross_data_agreement.py` (existing result files only). The gap between the scores of random-data and 20%-expert world models, which needs no ground truth, tracks the random-data models' scoring error (Spearman 0.70 on Push-T mixed families, 0.84 on posts; AUROC 0.96 and 0.92 for errors above 0.05), where seed spread does not on Push-T (-0.08). It does not say which of the two models is wrong: on Push-T it does not track the mixed-data models' own, smaller errors (-0.30).
+
+## Baselines
+
+Explained in: Baselines.
+
+- [`diffusion_policy_cpu_eval.json`](push_t/diffusion_policy_cpu_eval.json)
+
+## Posts task Fidelity Benchmark
+
+Explained in: leaderboard, posts mixed-family track.
+
+- [`fidelity_posts_kaggle_run28.json`](posts/fidelity_posts_kaggle_run28.json)
+- [`fidelity_posts_wm_random_80seeds_kaggle_run55_56.json`](posts/fidelity_posts_wm_random_80seeds_kaggle_run55_56.json): random-data world models, 80 start states; Spearman 0.70 and 0.49.
+- [`fidelity_posts_oracle_true_velocity_kaggle_run58.json`](posts/fidelity_posts_oracle_true_velocity_kaggle_run58.json): oracle with true velocities, 30 start states; Spearman 0.92.
+- [`fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json`](posts/fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json): runs 58, 59a and 59b merged to 80 start states; Spearman 0.95, the same as run 48, and the planner at 25% noise is still over-rated.
+
+## Real Push-T dynamics check
+
+Explained in: [`scripts/real2sim/dynamics/README.md`](../../scripts/real2sim/dynamics/README.md). Real pusher paths replayed in Modo's physics and in World Model v0, compared with the real T tracked from the camera; the image twin of the real camera (v1 and v2), the finer calibration, and the sim-to-real pose network with the real arm in the twin (`step_d_*` keys).
+
+- [`real_pusht_dynamics.json`](real/real_pusht_dynamics.json)
+- [`real_pusht_episode_outcomes_wm_kaggle_run54b.json`](real/real_pusht_episode_outcomes_wm_kaggle_run54b.json): real episodes ranked on 3 s windows near the pusher; fitted physics Spearman 0.57, world models 0.17 and 0.15.
+- [`real_pusht_track_kaggle_run62.json`](real/real_pusht_track_kaggle_run62.json): the real Push-T track; T error after 1 s: world models 2.9 cm, default physics 1.1 cm, fitted physics 0.5 cm.
+- [`real_track_all_world_models_kaggle_run66.json`](real/real_track_all_world_models_kaggle_run66.json): all 11 world models on the real Push-T track (run 66). Median block error 1 s ahead is 2.8 to 3.3 cm for every model, against 1.1 cm for Modo physics and 4.2 cm for a block that never moves. Training data barely matters at 1 s; at 3 s the large models with 40-80% expert data are best (3.2 to 3.8 cm vs 4.4 cm for the kit model).
+
+## Real-to-sim and 3D Gaussian splatting (early)
+
+Explained in: Roadmap.
+
+- [`gs_fitted_eval.json`](render/gs_fitted_eval.json)
+- [`gs_fitted_vs_mujoco.png`](render/gs_fitted_vs_mujoco.png)
+- [`gs_real_t_in_modo.png`](render/gs_real_t_in_modo.png)
+- [`gs_vs_mujoco_drift.json`](render/gs_vs_mujoco_drift.json)
+- [`real_t_appearance_eval.json`](real/real_t_appearance_eval.json)
+- [`real_t_rerender.png`](real/real_t_rerender.png)
+
+## Outside world models (DINO-WM and JEPA-WM)
+
+Explained in: [`benchmarks/external/README.md`](../../benchmarks/external/README.md). Meta's pretrained Push-T world models from facebookresearch/jepa-wms (CC BY-NC 4.0), scored in their own pymunk Push-T environment: 7 policies (planner at noise 0, 0.25, 0.5, 0.75, chase, random, hold), 20 start states, 150 steps. A small readout network reads the block pose from each model's latent.
+
+- [`external/fidelity_dino_wm_pusht_own_env_kaggle_run67a.json`](external/fidelity_dino_wm_pusht_own_env_kaggle_run67a.json): DINO-WM ranks the policies with Spearman 0.89, MMRV 0.004 (0.96 on pose cost). The readout alone on real frames gives 0.96, so most of the remaining error comes from the readout and from three near-tied weak policies (true coverage 0.084 to 0.093). Like Modo's own models, it under-rates the best policy: 0.26 imagined vs 0.52 true coverage.
+- [`external/fidelity_jepa_wm_pusht_own_env_kaggle_run67b.json`](external/fidelity_jepa_wm_pusht_own_env_kaggle_run67b.json): JEPA-WM ranks all 7 policies in the true order (Spearman 1.00, MMRV 0.000), and also under-rates the best policy (0.30 vs 0.52).
+- `external/readout_*_kaggle_run67*.json`: readout error on held-out real frames, block 8.7 px and 2.8 degrees median for both models.
+
+One seed of 20 start states, 7 policies: the intervals are wide, so these show the benchmark works on outside world models rather than which of the two is better.
+
+With 50 start states (runs 69a, 69b):
+
+- [`external/fidelity_dino_wm_pusht_own_env_50seeds_kaggle_run69a.json`](external/fidelity_dino_wm_pusht_own_env_50seeds_kaggle_run69a.json): DINO-WM, Spearman 0.964, MMRV 0.003, mean gap 0.047.
+- [`external/fidelity_jepa_wm_pusht_own_env_50seeds_kaggle_run69b.json`](external/fidelity_jepa_wm_pusht_own_env_50seeds_kaggle_run69b.json): JEPA-WM, Spearman 1.00, MMRV 0.000, mean gap 0.049.
+- The readout on real frames ranks all 7 policies correctly in both runs (Spearman 1.00), so the remaining DINO-WM error comes from its imagination.
+- Both models under-rate the best policy: the clean planner reaches coverage 0.436, DINO-WM imagines 0.299 and JEPA-WM 0.260. Modo's own world models show the same bias against the planner.
+- [`posts_big_world_models_open_loop_kaggle_run71.json`](posts/posts_big_world_models_open_loop_kaggle_run71.json): 256-wide dynamics on the posts task (run 71, two seeds). At the longest evaluated horizon the block error falls from 2.27 and 2.04 cm (128-wide) to 1.68 and 1.83 cm, and it is lower at every horizon. Fidelity Benchmark scores for these models follow in a CPU run.
+
+## Headline models on 80 start states (runs 68a-c)
+
+Same mixed-family Push-T track as the 30-seed results (5 kit Diffusion Policy checkpoints, planner at noise 0, 0.25, 0.5; horizon 150), with 80 start states.
+
+- [`fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json`](push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json), [`..._s1_...`](push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json): 40% expert data, Spearman 0.976 for both seeds (95% interval 0.88 to 0.99 and 0.87 to 0.99), the same as on 30 start states.
+- [`fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json`](push_t/fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json), [`..._s2_...`](push_t/fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json): 256-wide dynamics, 40% expert data: 0.952 and 0.939 (0.988 and 0.976 on 30 start states). With more start states the large models fall back to the level of the 128-wide ones.
+- [`fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json`](push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json), [`fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json`](push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json): 2% and 4% expert data: 0.952 (as on 30 start states) and 0.903 (0.939 on 30).
+
+## Large world model with 2% expert data (run 72)
+
+- [`fidelity_wm_big_mix2_s0_kaggle_run72.json`](push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json), [`fidelity_wm_big_mix2_s1_kaggle_run72.json`](push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json): 256-wide dynamics on the kit autoencoder with 2% expert data, 30 start states: Spearman 0.915 and 0.939 (128-wide with the same data: 0.952). The larger dynamics network does not help when expert data is this scarce.
+

@@ -7,7 +7,7 @@ velocities. A one-step finite difference gives the average velocity over the las
 simulator reports the instantaneous velocity at its end; for the position-controlled pusher the two differ by
 about 40% of the velocity's spread. ``LinearVelocityEstimator`` maps the last three finite differences and the
 last two executed delta actions linearly to the instantaneous velocity. Its weights are fitted on MuJoCo
-rollouts by ``scripts/fit_velocity_estimator.py`` and stored in ``velocity_estimator.json``.
+rollouts by ``training/fit_velocity_estimator.py`` and stored in ``velocity_estimator.json``.
 """
 import json
 from pathlib import Path

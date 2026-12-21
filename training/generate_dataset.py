@@ -4,10 +4,10 @@
 
 Examples:
     # 10,000 random-interaction episodes of 200 steps (world-model training data)
-    python scripts/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
+    python training/generate_dataset.py --policy random --episodes 10000 --workers 8 --out data/pusht_random
 
     # 1,000 solved expert demonstrations (imitation-learning data)
-    python scripts/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
+    python training/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
 
 Each episode is one compressed .npz file, 1,000 per chunk_XXX sub-folder (see
 modo_sim/data.py for the arrays).

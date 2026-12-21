@@ -14,8 +14,8 @@ after the start:
 * the episode ends when the *imagined* T-block covers the target (coverage >= 0.95)
   or after ``--max-steps``.
 
-Each episode is saved in the same format as ``scripts/generate_dataset.py`` (``state``,
-``action`` (delta), ``success``), so ``examples/train_diffusion.py --data <out>``
+Each episode is saved in the same format as ``training/generate_dataset.py`` (``state``,
+``action`` (delta), ``success``), so ``training/train_diffusion.py --data <out>``
 trains a Diffusion Policy on imagined states only. ``success`` is the imagined
 success. As a diagnostic (never used for training) the same delta actions are also
 replayed open-loop in MuJoCo from the same start, and the real outcome is stored as

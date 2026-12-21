@@ -83,7 +83,7 @@ class DiffusionPolicyWrapper(Policy):
 
 
 class BCPolicyWrapper(Policy):
-    """A behaviour-cloning MLP from ``examples/train_bc.py`` (state -> delta action) as a policy family.
+    """A behaviour-cloning MLP from ``training/train_bc.py`` (state -> delta action) as a policy family.
 
     It predicts delta actions; they are turned into the position target they command, like the
     scripted expert, so physics and the world model execute the same move.
@@ -551,7 +551,7 @@ def main() -> None:
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
-                   help="Behaviour-cloning checkpoints from examples/train_bc.py (a third policy family).")
+                   help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
@@ -561,7 +561,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=Path("fidelity_results.json"))
     p.add_argument("--protocol", choices=["matched", "v0"], default="matched",
                    help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
-                        "receives; v0: physics executes raw position targets (results in results/*_v0_* files)")
+                        "receives; v0: physics executes raw position targets (results in research/results/*_v0_* files)")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")

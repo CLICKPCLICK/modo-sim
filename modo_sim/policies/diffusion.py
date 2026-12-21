@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The CNN Diffusion Policy of Chi et al. (2023, arXiv:2303.04137) used by Modo's baselines.
 
-``examples/train_diffusion.py`` trains it; ``load_policy`` rebuilds a saved checkpoint for evaluation.
+``training/train_diffusion.py`` trains it; ``load_policy`` rebuilds a saved checkpoint for evaluation.
 """
 
 from __future__ import annotations

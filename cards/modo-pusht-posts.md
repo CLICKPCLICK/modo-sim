@@ -26,8 +26,8 @@ Regenerate locally (deterministic per seed):
 
 ```bash
 pip install "modo-sim @ git+https://github.com/CLICKPCLICK/modo-sim"
-python scripts/generate_dataset.py --env-id ModoPushTPosts-v0 --policy expert --episodes 600 --out data/posts_expert
-python scripts/generate_dataset.py --env-id ModoPushTPosts-v0 --policy random --episodes 2500 --out data/posts_random
+python training/generate_dataset.py --env-id ModoPushTPosts-v0 --policy expert --episodes 600 --out data/posts_expert
+python training/generate_dataset.py --env-id ModoPushTPosts-v0 --policy random --episodes 2500 --out data/posts_random
 ```
 
 Created by Priyanshu Yadav. Code and results: https://github.com/CLICKPCLICK/modo-sim

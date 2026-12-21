@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Fit ``modo_sim/neural/velocity_estimator.json`` on MuJoCo rollouts (CPU, a few minutes).
 
-    MUJOCO_GL=egl python scripts/fit_velocity_estimator.py --expert 12 --random 6 --test 6
+    MUJOCO_GL=egl python training/fit_velocity_estimator.py --expert 12 --random 6 --test 6
 
 Rollouts use the scripted planner (noise 0, 0.25, 0.5) and random actions; the test episodes are separate
 planner rollouts. Prints the RMSE of the finite difference and of the fitted estimator per velocity.

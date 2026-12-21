@@ -1,10 +1,10 @@
 """Write the procedural 3D Gaussian Splatting scene of a Modo task to a standard 3DGS .ply.
 
-    python scripts/make_gs_scene.py --env-id ModoPushT-v0 --out scenes/push_t.ply
+    python scripts/make_gs_scene.py --env-id ModoPushT-v0 --out research/scenes/push_t.ply
 
 The file uses the usual 3DGS fields (x, y, z, f_dc_*, opacity, scale_*, rot_*) plus an integer
 ``body`` field; body names and static poses are stored as header comments. Load it with
-``gym.make(env_id, render_backend="3dgs", renderer_kwargs={"scene_path": "scenes/push_t.ply"})``,
+``gym.make(env_id, render_backend="3dgs", renderer_kwargs={"scene_path": "research/scenes/push_t.ply"})``,
 or replace it with a trained splat scene in the same layout.
 
 Copyright 2026 Priyanshu Yadav. Apache-2.0.

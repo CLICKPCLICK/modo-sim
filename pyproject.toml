@@ -66,8 +66,8 @@ addopts = "-v"
 [tool.ruff]
 target-version = "py310"
 line-length = 120
-# notebooks/ hold the exact code of past Kaggle and Colab runs, kept as run records
-extend-exclude = ["notebooks", "runs", "data"]
+# research/notebooks/ hold the exact code of past Kaggle and Colab runs, kept as run records
+extend-exclude = ["research/notebooks", "runs", "data"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]

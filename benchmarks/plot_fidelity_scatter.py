@@ -4,8 +4,8 @@ Takes one or more Fidelity Benchmark result files and draws one panel per file: 
 policy, coloured by family, with the y = x line. Points below the line are policies the world
 model under-rates.
 
-    python benchmarks/plot_fidelity_scatter.py results/fidelity_datamix_wm_random_s0.json \
-        results/fidelity_dose_wm_mix40_s0.json --out fidelity_scatter.png
+    python benchmarks/plot_fidelity_scatter.py research/results/push_t/fidelity_datamix_wm_random_s0.json \
+        research/results/push_t/fidelity_dose_wm_mix40_s0.json --out fidelity_scatter.png
 
 Understands the standard output of ``benchmarks/fidelity.py`` (``policies`` with
 ``gt_final_coverage`` and ``wm_final_coverage``, as numbers or per-start-state lists) and the

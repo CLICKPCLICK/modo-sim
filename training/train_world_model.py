@@ -12,7 +12,7 @@ Stages:
 
 Usage (Kaggle T4 for the full run; a CPU works with small --episodes/--steps):
     hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_random/*" --local-dir data
-    python examples/train_world_model.py --data data/pusht_random --episodes 3000
+    python training/train_world_model.py --data data/pusht_random --episodes 3000
 """
 
 from __future__ import annotations

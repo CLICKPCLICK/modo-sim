@@ -13,9 +13,18 @@ with each model family's true scoring error |imagined - physics|. Reads only exi
 import json
 from pathlib import Path
 
+
 import numpy as np
 
-R = Path(__file__).resolve().parents[1] / 'results'
+
+def find_result(root, name: str) -> Path:
+    """A result file by name anywhere under ``root`` (results are grouped by track in subfolders)."""
+    hits = sorted(Path(root).rglob(name))
+    if not hits:
+        raise FileNotFoundError(f"{name} not found under {root}")
+    return hits[0]
+
+R = Path(__file__).resolve().parents[1] / 'research' / 'results'
 
 
 from modo_sim.bench.fidelity import auroc as _auroc  # noqa: E402
@@ -54,7 +63,7 @@ def track(name, random_runs, mixed_runs, thr=0.05):
 
 
 def main():
-    j = lambda f: json.load(open(R / f))  # noqa: E731
+    j = lambda f: json.load(open(find_result(R, f)))  # noqa: E731
     res = {}
     res['pusht_mixed_families'] = track(
         'Push-T mixed families', [j(f'fidelity_datamix_wm_random_s{i}.json') for i in range(3)],
@@ -65,7 +74,7 @@ def main():
         'Posts, 80 start states', [p5556['posts_random_s0'], p5556['posts_random_s1']],
         [p4950['posts_mix20_s0'], p4950['posts_mix20_s1']])
     out = {'description': __doc__.strip().splitlines()[0], 'tracks': res}
-    (R / 'cross_data_agreement.json').write_text(json.dumps(out, indent=2))
+    (R / 'analysis' / 'cross_data_agreement.json').write_text(json.dumps(out, indent=2))
 
 
 if __name__ == '__main__':

@@ -4,10 +4,10 @@ Each object (the static table scene, the T-block, the pusher) is photographed fr
 cameras with the others hidden, fitted with Gaussians from random points (no geometry is
 read from the simulator), moved into its body frame and composed into one scene:
 
-    python scripts/fit_gs_scene.py --out scenes/push_t_fitted.ply --eval results/gs_fitted_eval.json
+    python scripts/fit_gs_scene.py --out research/scenes/push_t_fitted.ply --eval research/results/render/gs_fitted_eval.json
 
 The .ply loads with ``gym.make("ModoPushT-v0", render_backend="3dgs",
-renderer_kwargs={"scene_path": "scenes/push_t_fitted.ply"})``. With ``--eval`` the script
+renderer_kwargs={"scene_path": "research/scenes/push_t_fitted.ply"})``. With ``--eval`` the script
 compares it with MuJoCo's own camera over scripted-expert episodes (PSNR, T-block mask IoU)
 and with the procedural scene, and reports PSNR on held-out views of each object.
 

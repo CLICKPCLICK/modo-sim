@@ -6,8 +6,8 @@ for each policy family: Diffusion Policy checkpoints (``dp_*``), the scripted pl
 (``expert_eps*``) and the references (``random``, ``hold``). A model whose bias is the same
 for every family ranks families fairly; a gap between families is the family-dependent bias.
 
-    python benchmarks/compare_family_bias.py results/fid_oracle.json results/fid_wm_*.json \
-        --markdown --out results/family_bias_summary.json
+    python benchmarks/compare_family_bias.py research/results/fid_oracle.json research/results/fid_wm_*.json \
+        --markdown --out research/results/family_bias_summary.json
 
 Copyright 2026 Priyanshu Yadav. Apache-2.0.
 """

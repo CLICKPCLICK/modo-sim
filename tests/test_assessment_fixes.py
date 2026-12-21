@@ -122,7 +122,7 @@ def test_pairwise_agreement_ignores_near_ties() -> None:
 
 
 def _train_module():
-    path = Path(__file__).resolve().parents[1] / "examples" / "train_world_model.py"
+    path = Path(__file__).resolve().parents[1] / "training" / "train_world_model.py"
     spec = importlib.util.spec_from_file_location("train_world_model", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -229,3 +229,13 @@ def test_imagined_only_drops_starts_solved_in_context() -> None:
     out = imagined_only(rows)
     assert out["in_context_fraction"]["a"] == pytest.approx(1 / 3)
     assert out["success"]["starts_used"] == {"a": 2, "b": 3}
+
+
+def test_results_registry_is_current() -> None:
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, str(root / "scripts" / "build_results_registry.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

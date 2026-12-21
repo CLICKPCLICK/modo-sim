@@ -13,7 +13,7 @@ changes), rolls the ensemble out open-loop on them and reports the true T-block 
 to two signals that need no ground truth: ensemble disagreement and round-trip probe error.
 
     python benchmarks/dynamics_shift.py --models runs/wm_cpu/wm.pt runs/wm_rand_s1/wm.pt runs/wm_rand_s2/wm.pt \
-        --episodes 30 --out results/dynamics_shift_cpu.json
+        --episodes 30 --out research/results/push_t/dynamics_shift_cpu.json
 
 Copyright 2026 Priyanshu Yadav. Apache-2.0.
 """

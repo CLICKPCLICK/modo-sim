@@ -16,7 +16,7 @@
 | Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01 on 30 start states (an 80-start-state recheck is running), MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
-Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.py`. Speeds will differ on other machines.
+Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.py`. Speeds will differ on other machines.
 
 ## How mature each part is
 
@@ -38,32 +38,31 @@ Numbers come from `examples/demo_rollout.py --eval 50` and `examples/train_ppo.p
 
 ```text
 modo-sim/
-├── modo_sim/
-│   ├── env/
-│   │   ├── base_env.py          # ModoEnv / ModoPushTEnv ("ModoPushT-v0")
-│   │   └── rpc_server.py        # JSON-over-HTTP RPC stub for remote rollouts
-│   ├── physics/
-│   │   ├── mujoco_backend.py    # Deterministic MuJoCo wrapper, pose contract, coverage/IoU
-│   │   └── assets/push_t.xml    # Self-contained Push-T scene (primitives only)
-│   ├── render/
-│   │   └── gs_renderer.py       # BaseRenderer, MuJoCoRenderer, GaussianSplatRenderer (3DGS)
-│   ├── neural/
-│   │   └── __init__.py          # ConsistencyWorldModel stub (Phase 2)
-│   ├── experts.py               # PushTExpert: privileged push-primitive planner
-│   ├── data.py                  # RandomInteractionPolicy, collect_episode, load_episode
-│   └── vector.py                # make_vec: batched environments
-├── examples/
-│   ├── demo_rollout.py          # FPS benchmark, solved-episode GIF, expert success rate
-│   ├── train_ppo.py             # Stable-Baselines3 PPO, no Modo-specific glue
-│   └── train_bc.py              # Behaviour cloning baseline on the expert demos
-├── scripts/
-│   └── generate_dataset.py      # Parallel dataset generation
+├── modo_sim/                    # the package (pip install modo-sim)
+│   ├── env/                     # Push-T, Push-L, posts (base_env.py), pick-and-place (pick_place.py), RPC stub
+│   ├── physics/                 # MuJoCo wrapper, pose contract, coverage/IoU; scene XMLs in assets/
+│   ├── render/                  # MuJoCo and 3D Gaussian Splatting renderers
+│   ├── neural/                  # World Model v0, velocity estimator, diffusion decoder
+│   ├── policies/                # Diffusion Policy and behaviour-cloning policy classes
+│   ├── bench/                   # Fidelity Benchmark, world-model API and checker, pick-and-place benchmark
+│   ├── integrations/lerobot/    # LeRobot environment wrapper
+│   ├── experts.py, data.py, vector.py, cli.py (modo-eval)
+├── benchmarks/                  # benchmark runners, analyses (uncertainty, family bias, real track), leaderboard
+├── training/                    # data collection and training: PPO, BC, Diffusion Policy, world models
+├── examples/                    # demo_rollout.py, imagined_demos.py
+├── scripts/                     # LeRobot export, 3DGS scenes, real2sim/, result summaries
+├── research/
+│   ├── results/                 # raw result of every run, by task: push_t, push_l, posts, pick_place, external, real, render, analysis
+│   ├── notebooks/               # quickstarts and runs/ (the exact notebook of every run, pinned to its commit)
+│   ├── paper/                   # technical report
+│   └── scenes/                  # fitted 3DGS scenes (.ply)
+├── cards/                       # Hugging Face dataset, model and policy-kit cards
+├── docs/                        # documentation and website pages
 └── tests/
-    └── test_env.py
 ```
 
 **Key contracts**
 
 - **Pose contract:** `env.unwrapped.get_object_poses()` returns `{"pusher": {...}, "t_block": {...}}`, each with `position` (3,) and `quaternion` (4,) as `[w, x, y, z]`. A 3DGS renderer binds Gaussian clouds to these poses.
-- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="3dgs")` renders the same scene with 3D Gaussian Splatting instead of MuJoCo, with no API change. The Gaussians are built from the MuJoCo geoms (or loaded from a standard 3DGS `.ply`, see `scripts/make_gs_scene.py`) and move with the pose contract; about 0.045 s per 128×128 frame on one CPU thread. Over three 106 to 299-step expert episodes the T-block in the 3DGS frame overlaps the MuJoCo one at IoU 0.82 to 0.83 with no drift (first vs last 20 steps: 0.81 to 0.84 both) and its centre stays within 1.1 px (`results/gs_vs_mujoco_drift.json`). **Splats learned from 2D images:** `scripts/fit_gs_scene.py` does the actual 3DGS training step. It photographs the static table scene, the T-block and the pusher each from 36 viewpoints (96×96, other movable objects hidden, segmentation masks as mattes), fits Gaussians to the photos from random points with a differentiable rasterizer (`modo_sim/render/gs_fit.py`, CPU, no geometry read from the simulator), moves each object's Gaussians into its body frame and writes one `.ply` (`scenes/push_t_fitted.ply`, 8,430 Gaussians, 12 minutes on two CPU cores). Held-out views: 25.6 dB (table scene), 31.0 dB (T-block), 34.1 dB (pusher). Against MuJoCo's own camera over three expert episodes the learned scene scores 18.1 dB PSNR and 0.914 T-block mask IoU, against 13.6 dB and 0.829 for the procedural scene, with no drift (IoU 0.89 to 0.92 in the first 20 steps, 0.92 to 0.95 in the last 20). It misses the table's checker texture at this resolution and the moving shadows, since splats are unlit (`results/gs_fitted_eval.json`, `results/gs_fitted_vs_mujoco.png`: MuJoCo, procedural, learned). **A real T from public robot videos (real-to-sim, no capture needed):** `scripts/real2sim/` takes the real Push-T demonstrations recorded for Diffusion Policy (UR5 robot, 3D-printed red T, one fixed camera; the Open X-Embodiment copy on Google Cloud), with no camera calibration given. It segments the red T, then jointly fits the camera (position, angle, focal length) and the T's planar pose in every frame by matching rendered silhouettes of Modo's T to the masks (87 frames, silhouette IoU 0.62 at 80×60), fits a colour to each of 4,667 surface points from 44 frames, and checks on 43 held-out frames: re-rendered T pixels match the real ones at 28.2 dB PSNR, with silhouette IoU 0.53 at full 320×240 resolution (`results/real_t_appearance_eval.json`, `results/real_t_rerender.png`: real frame and re-rendered T). The real T's splats then replace Modo's T in `scenes/push_t_real_t.ply`, so `render_backend="3dgs"` shows the real 3D-printed T moving under MuJoCo physics (`results/gs_real_t_in_modo.png`: MuJoCo, learned scene, real T). Limits: the T is a uniform matte red, so learned colours beat one flat colour by only 0.1 dB; poses come from 4-pixel-coarse silhouettes; and the camera only sees the T from one elevation.
+- **Swappable renderer:** `gym.make("ModoPushT-v0", render_backend="3dgs")` renders the same scene with 3D Gaussian Splatting instead of MuJoCo, with no API change. The Gaussians are built from the MuJoCo geoms (or loaded from a standard 3DGS `.ply`, see `scripts/make_gs_scene.py`) and move with the pose contract; about 0.045 s per 128×128 frame on one CPU thread. Over three 106 to 299-step expert episodes the T-block in the 3DGS frame overlaps the MuJoCo one at IoU 0.82 to 0.83 with no drift (first vs last 20 steps: 0.81 to 0.84 both) and its centre stays within 1.1 px (`research/results/render/gs_vs_mujoco_drift.json`). **Splats learned from 2D images:** `scripts/fit_gs_scene.py` does the actual 3DGS training step. It photographs the static table scene, the T-block and the pusher each from 36 viewpoints (96×96, other movable objects hidden, segmentation masks as mattes), fits Gaussians to the photos from random points with a differentiable rasterizer (`modo_sim/render/gs_fit.py`, CPU, no geometry read from the simulator), moves each object's Gaussians into its body frame and writes one `.ply` (`research/scenes/push_t_fitted.ply`, 8,430 Gaussians, 12 minutes on two CPU cores). Held-out views: 25.6 dB (table scene), 31.0 dB (T-block), 34.1 dB (pusher). Against MuJoCo's own camera over three expert episodes the learned scene scores 18.1 dB PSNR and 0.914 T-block mask IoU, against 13.6 dB and 0.829 for the procedural scene, with no drift (IoU 0.89 to 0.92 in the first 20 steps, 0.92 to 0.95 in the last 20). It misses the table's checker texture at this resolution and the moving shadows, since splats are unlit (`research/results/render/gs_fitted_eval.json`, `research/results/render/gs_fitted_vs_mujoco.png`: MuJoCo, procedural, learned). **A real T from public robot videos (real-to-sim, no capture needed):** `scripts/real2sim/` takes the real Push-T demonstrations recorded for Diffusion Policy (UR5 robot, 3D-printed red T, one fixed camera; the Open X-Embodiment copy on Google Cloud), with no camera calibration given. It segments the red T, then jointly fits the camera (position, angle, focal length) and the T's planar pose in every frame by matching rendered silhouettes of Modo's T to the masks (87 frames, silhouette IoU 0.62 at 80×60), fits a colour to each of 4,667 surface points from 44 frames, and checks on 43 held-out frames: re-rendered T pixels match the real ones at 28.2 dB PSNR, with silhouette IoU 0.53 at full 320×240 resolution (`research/results/real/real_t_appearance_eval.json`, `research/results/real/real_t_rerender.png`: real frame and re-rendered T). The real T's splats then replace Modo's T in `research/scenes/push_t_real_t.ply`, so `render_backend="3dgs"` shows the real 3D-printed T moving under MuJoCo physics (`research/results/render/gs_real_t_in_modo.png`: MuJoCo, learned scene, real T). Limits: the T is a uniform matte red, so learned colours beat one flat colour by only 0.1 dB; poses come from 4-pixel-coarse silhouettes; and the camera only sees the T from one elevation.
 - **Scripted expert:** `PushTExpert(env.unwrapped.backend)` reads true simulator state and plans pushes in a scratch copy of the simulation. Use it for demos and demonstration datasets, not as a learned baseline.

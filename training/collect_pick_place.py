@@ -7,7 +7,7 @@ sometimes grabs it). ``--policy expert``: the scripted picker at random-action s
 Episodes are saved in the same format as the Push-T data (``rgb``, ``state``, ``action``, ...), with
 ``progress`` in place of ``coverage``.
 
-    python examples/collect_pick_place.py --policy random --episodes 2500 --out data/pick_place_random
+    python training/collect_pick_place.py --policy random --episodes 2500 --out data/pick_place_random
 """
 
 from __future__ import annotations

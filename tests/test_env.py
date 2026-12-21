@@ -499,7 +499,7 @@ def test_ppo_env_id(tmp_path, monkeypatch) -> None:
     from unittest.mock import patch
 
     pytest.importorskip("stable_baselines3")
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "training"))
     import train_ppo
 
     env_id = "ModoPushTPosts-v0"

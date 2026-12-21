@@ -7,7 +7,7 @@ coverage lies within 0.04 of each other. This script recomputes Spearman on (a) 
 (b) only well-separated policies (10k, 30k and 100k steps plus the references), and (c) only the
 near-tied late checkpoints, for the 80-start-state results of runs 51, 52 and 60. No new rollouts.
 
-    python scripts/near_ties.py --out results/gpu_track_near_ties_analysis.json
+    python scripts/near_ties.py --out research/results/push_t/gpu_track_near_ties_analysis.json
 """
 
 from __future__ import annotations
@@ -16,7 +16,16 @@ import argparse
 import json
 from pathlib import Path
 
+
 from scipy.stats import spearmanr
+
+
+def find_result(root, name: str) -> Path:
+    """A result file by name anywhere under ``root`` (results are grouped by track in subfolders)."""
+    hits = sorted(Path(root).rglob(name))
+    if not hits:
+        raise FileNotFoundError(f"{name} not found under {root}")
+    return hits[0]
 
 FILES = {
     "oracle (run 51)": "fidelity_gpu_track_oracle_80seeds_kaggle_run51.json",
@@ -33,7 +42,7 @@ def step(name: str) -> int | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default=str(Path(__file__).resolve().parent.parent / "results"))
+    ap.add_argument("--results", default=str(Path(__file__).resolve().parent.parent / "research" / "results"))
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -44,7 +53,7 @@ def main() -> None:
         "models": {},
     }
     for label, fname in FILES.items():
-        d = json.loads((Path(args.results) / fname).read_text())
+        d = json.loads(find_result(args.results, fname).read_text())
         pol = {p["policy"]: p for p in d["policies"]}
 
         def rho(names: list[str]) -> float:

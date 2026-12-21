@@ -4,7 +4,7 @@
 
     python scripts/summarize_fidelity.py --group "Random data" runs/fid01_rand_s*.json \
         --group "Random + 20% expert" runs/fid01_mix_s*.json \
-        --ref Oracle runs/fid01_oracle.json --ref Frozen runs/fid01_frozen.json --out results/fidelity_v01_summary.json
+        --ref Oracle runs/fid01_oracle.json --ref Frozen runs/fid01_frozen.json --out research/results/fidelity_v01_summary.json
 
 Prints a Markdown table (mean +- standard deviation over files in a group).
 """

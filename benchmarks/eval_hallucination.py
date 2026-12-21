@@ -17,7 +17,7 @@ exceeds a threshold. Two evaluation sets: held-out random-interaction windows (t
 distribution) and scripted-expert windows (policy-visited states the models never saw).
 
     python benchmarks/eval_hallucination.py --models runs/wm_cpu/wm.pt runs/wm_rand_s1/wm.pt runs/wm_rand_s2/wm.pt \
-        --cache runs/wm_cpu/cache_64.npz --expert-data data/hf/pusht_expert --out results/hallucination_signals_cpu.json
+        --cache runs/wm_cpu/cache_64.npz --expert-data data/hf/pusht_expert --out research/results/push_t/hallucination_signals_cpu.json
 
 The first model is the one whose error is predicted; all of them form the ensemble.
 Copyright 2026 Priyanshu Yadav. Apache-2.0.
@@ -136,7 +136,7 @@ def main() -> None:
     p.add_argument("--inverse-steps", type=int, default=3000)
     p.add_argument("--threshold-cm", type=float, default=1.0)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--out", type=Path, default=Path("results/hallucination_signals.json"))
+    p.add_argument("--out", type=Path, default=Path("research/results/hallucination_signals.json"))
     a = p.parse_args()
     torch.manual_seed(a.seed)
     torch.set_grad_enabled(False)

@@ -86,7 +86,7 @@ The oracle scores below the world models here because four of the five Diffusion
 | World Model v0, GPU, random + 20% expert data | 0.73 / 0.61 | 0.043 / 0.085 | 0.061 / 0.049 | 0.598 / 0.502 |
 | World Model v0, GPU, random data | 0.52 / 0.54 | 0.083 / 0.100 | 0.067 / 0.128 | 0.385 / 0.389 |
 
-With posts the world models rank the same pool much worse than on Push-T or Push-L (best 0.73 against an oracle of 0.92), and the random-data models score the clean planner about 0.24 coverage below its true value. File: `results/fidelity_posts_kaggle_run28.json`.
+With posts the world models rank the same pool much worse than on Push-T or Push-L (best 0.73 against an oracle of 0.92), and the random-data models score the clean planner about 0.24 coverage below its true value. File: `research/results/posts/fidelity_posts_kaggle_run28.json`.
 
 New entries go on the GPU track, whose policy set is public.
 
@@ -110,7 +110,7 @@ Kaggle runs 69a and 69b. Both rank well but under-rate the best policy, as Modo'
    ```bash
    hf download clickpclick/modo-fidelity-kit --local-dir fidelity_kit
    python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel \
-       --policies fidelity_kit/policies/dp_pusht_state_step*.pt \
+       --policies cards/policies/dp_pusht_state_step*.pt \
        --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
    ```
 

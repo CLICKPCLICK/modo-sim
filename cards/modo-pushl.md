@@ -26,8 +26,8 @@ Regenerate locally (deterministic per seed):
 
 ```bash
 pip install "modo-sim @ git+https://github.com/CLICKPCLICK/modo-sim"
-python scripts/generate_dataset.py --env-id ModoPushL-v0 --policy expert --episodes 600 --out data/pushl_expert
-python scripts/generate_dataset.py --env-id ModoPushL-v0 --policy random --episodes 400 --out data/pushl_random
+python training/generate_dataset.py --env-id ModoPushL-v0 --policy expert --episodes 600 --out data/pushl_expert
+python training/generate_dataset.py --env-id ModoPushL-v0 --policy random --episodes 400 --out data/pushl_random
 ```
 
 Results on this task (Diffusion Policy, World Model v0, Fidelity Benchmark) are in the Modo README, section "Second task".

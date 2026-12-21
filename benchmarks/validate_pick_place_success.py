@@ -14,7 +14,7 @@ true rollouts from all eight benchmark policies and reports:
 States within one episode are not independent, so intervals come from an episode-cluster bootstrap
 (whole episodes resampled within each policy), not from a binomial over states.
 
-    python benchmarks/validate_pick_place_success.py --seeds 100 --out results/pick_place/success_rule_validation.json
+    python benchmarks/validate_pick_place_success.py --seeds 100 --out research/results/pick_place/success_rule_validation.json
 """
 
 from __future__ import annotations

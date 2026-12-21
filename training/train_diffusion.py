@@ -23,7 +23,7 @@ be compared with the literature.
 Usage:
     pip install -e ".[train]"
     hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
-    python examples/train_diffusion.py --data data/pusht_expert --steps 100000
+    python training/train_diffusion.py --data data/pusht_expert --steps 100000
 """
 
 from __future__ import annotations

@@ -1,10 +1,10 @@
 # Modo (`modo-sim`)
 
-[![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![PyPI](https://img.shields.io/pypi/v/modo-sim)](https://pypi.org/project/modo-sim/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-world%20model%20vs%20physics-yellow)](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)
+[![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![PyPI](https://img.shields.io/pypi/v/modo-sim)](https://pypi.org/project/modo-sim/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-world%20model%20vs%20physics-yellow)](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb)
 
 **Does a learned world model rank robot policies the way physics does?** Modo is a free, open-source MuJoCo simulator for robot learning that answers this question. It ships three pushing tasks and a pick-and-place task behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
-**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Explore the results](https://clickpclick.github.io/modo-website/explore/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/notebooks/colab_quickstart_pushl.ipynb)**
+**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Explore the results](https://clickpclick.github.io/modo-website/explore/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/)** · **[Submit a result](https://clickpclick.github.io/modo-website/benchmark/submit/)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart_pushl.ipynb)**
 
 ![Modo's three tasks: Push-T, Push-L and Push-T with posts](docs/assets/modo_three_tasks.gif)
 
@@ -22,7 +22,7 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core) | about 5,700 steps/s headless, about 60 steps/s with 128 x 128 images |
 
-Every number above comes from a file in [`results/`](results/); [`results/README.md`](results/README.md) says which file and which run.
+Every number above comes from a file in [`research/results/`](research/results/); [`research/results/README.md`](research/results/README.md) says which file and which run.
 
 Everything was trained on free compute: a laptop CPU and free Kaggle and Colab GPUs. Full numbers and how they were measured: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
 
@@ -57,7 +57,7 @@ env.close()
 
 ```bash
 python examples/demo_rollout.py --eval 20          # FPS, a GIF of a solved episode, expert success rate
-python examples/train_ppo.py --timesteps 100000     # any Gymnasium RL library works unchanged
+python training/train_ppo.py --timesteps 100000     # any Gymnasium RL library works unchanged
 ```
 
 More: [Get started](https://clickpclick.github.io/modo-website/getting-started/) (vectorised environments, headless rendering) and [Tasks](https://clickpclick.github.io/modo-website/tasks/).
@@ -110,13 +110,14 @@ Read [how the benchmark works](https://clickpclick.github.io/modo-website/benchm
 
 | Folder | What is in it |
 | --- | --- |
-| [`modo_sim/`](modo_sim/) | The package: environments, MuJoCo physics, scripted experts, World Model v0 |
-| [`benchmarks/`](benchmarks/) | The Fidelity Benchmark, the world-model interface and the [leaderboard](benchmarks/LEADERBOARD.md) |
-| [`examples/`](examples/) | Scripts to train PPO, behaviour cloning, Diffusion Policy and world models, and to generate data |
-| [`notebooks/`](notebooks/) | Quickstarts, and in [`notebooks/runs/`](notebooks/runs/) the exact notebook of every experiment ([index](notebooks/README.md)) |
-| [`results/`](results/) | Raw JSON output of every run ([index](results/README.md)) |
+| [`modo_sim/`](modo_sim/) | The package (`pip install modo-sim`): tasks, MuJoCo physics, scripted experts, World Model v0, the Fidelity Benchmark and `modo-eval` |
+| [`benchmarks/`](benchmarks/) | Scripts that score world models, analyses of the results, and the [leaderboard](benchmarks/LEADERBOARD.md) |
+| [`training/`](training/) | Collect data and train policies (PPO, behaviour cloning, Diffusion Policy) and world models |
+| [`examples/`](examples/) | Short examples: a rollout, and a policy trained on demos imagined in a world model |
+| [`scripts/`](scripts/) | Tools: LeRobot export, 3D Gaussian Splatting scenes, real-to-sim on public robot data, result summaries |
+| [`research/`](research/) | The research record: [`results/`](research/results/) (raw output of every run, grouped by task; [index](research/results/README.md)), [`notebooks/`](research/notebooks/) (the exact notebook of every run; [index](research/notebooks/README.md)), [`paper/`](research/paper/) (the technical report) and fitted 3D scenes |
+| [`cards/`](cards/) | Hugging Face cards for the published datasets, models and policy kit |
 | [`docs/`](docs/) | Documentation; the same pages make up the [website](https://clickpclick.github.io/modo-website/) (built from [modo-website](https://github.com/CLICKPCLICK/modo-website)) |
-| [`paper/`](paper/) | The technical report |
 | [`tests/`](tests/) | Test suite, run on Python 3.10 to 3.12 in CI |
 
 ## Citation

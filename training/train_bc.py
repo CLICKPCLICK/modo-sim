@@ -12,7 +12,7 @@ On this data chunking did not help (see README), so the default is one action.
 Usage:
     pip install -e ".[train]"
     hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
-    python examples/train_bc.py --data data/pusht_expert
+    python training/train_bc.py --data data/pusht_expert
 """
 
 from __future__ import annotations

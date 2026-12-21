@@ -1,6 +1,6 @@
-"""Paper figures for the Modo Fidelity Benchmark, drawn from the JSON files in results/.
+"""Paper figures for the Modo Fidelity Benchmark, drawn from the JSON files in research/results/.
 
-    python benchmarks/plot_paper_figures.py [--results results] [--out paper/figures]
+    python benchmarks/plot_paper_figures.py [--results research/results] [--out research/paper/figures]
 
 Writes PDF (for LaTeX) and PNG (for the README) versions of:
 
@@ -21,10 +21,19 @@ import argparse
 import json
 from pathlib import Path
 
+
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+
+def find_result(root, name: str) -> Path:
+    """A result file by name anywhere under ``root`` (results are grouped by track in subfolders)."""
+    hits = sorted(Path(root).rglob(name))
+    if not hits:
+        raise FileNotFoundError(f"{name} not found under {root}")
+    return hits[0]
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"  # categorical slots 1-3 (validated)
 GREY, INK, QUIET, GRID = "#9c9c9c", "#191919", "#666666", "#e6e6e6"
@@ -104,9 +113,9 @@ def fig_fidelity_summary(res: Path, out: Path) -> None:
     def s(f):
         return load(res / f)["summary"]
 
-    gpu = [load(res / "kaggle_run2_gpu.json")["world_models"]["wm_gpu"]["summary"],
+    gpu = [load(find_result(res, "kaggle_run2_gpu.json"))["world_models"]["wm_gpu"]["summary"],
            s("fidelity_v01_wm_gpu_s1.json"), s("fidelity_v01_wm_gpu_s2.json")]
-    gpu_or = load(res / "kaggle_run2_gpu.json")["world_models"]["oracle"]["summary"]
+    gpu_or = load(find_result(res, "kaggle_run2_gpu.json"))["world_models"]["oracle"]["summary"]
     rows.append(("Push-T GPU, DP family\n(12 policies, 3 seeds)", gpu, gpu_or))
     cpu = [s(f"fidelity_v01_cpu_rand_s{k}.json") for k in range(3)]
     rows.append(("Push-T CPU, DP family\n(12 policies, 3 seeds)", cpu, s("fidelity_v01_cpu_oracle.json")))
@@ -146,9 +155,9 @@ def fig_fidelity_summary(res: Path, out: Path) -> None:
 
 def fig_drift(res: Path, out: Path) -> None:
     curves = [
-        ("Push-T, GPU world model", load(res / "kaggle_run1_gpu.json")["world_model_eval"], BLUE, "o"),
-        ("Push-T, CPU world model", load(res / "world_model_v0_cpu_eval.json"), AQUA, "s"),
-        ("Push-L, CPU world model", load(res / "world_model_pushl_cpu_eval.json"), ORANGE, "^"),
+        ("Push-T, GPU world model", load(find_result(res, "kaggle_run1_gpu.json"))["world_model_eval"], BLUE, "o"),
+        ("Push-T, CPU world model", load(find_result(res, "world_model_v0_cpu_eval.json")), AQUA, "s"),
+        ("Push-L, CPU world model", load(find_result(res, "world_model_pushl_cpu_eval.json")), ORANGE, "^"),
     ]
     fig, ax = plt.subplots(figsize=(6.4, 3.9), constrained_layout=True)
     for name, ev, color, marker in curves:
@@ -175,8 +184,8 @@ def _save(fig, stem: Path) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--results", type=Path, default=Path("results"))
-    p.add_argument("--out", type=Path, default=Path("paper/figures"))
+    p.add_argument("--results", type=Path, default=Path("research/results"))
+    p.add_argument("--out", type=Path, default=Path("research/paper/figures"))
     a = p.parse_args()
     fig_family_scatter(a.results, a.out)
     fig_fidelity_summary(a.results, a.out)
