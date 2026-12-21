@@ -67,3 +67,32 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 **Posts datasets (Kaggle run 25).** 600 expert episodes (300 steps max, 128×128 images, 1.05 GB) with success rate 0.57 and mean contact fraction 0.175, and 2,500 random episodes (200 steps max, 3.7 GB, no successes, mean contact fraction 0.26). These are the training data for posts-task world models. File: `results/posts_datasets_kaggle_run25.json`.
 
 **First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. World models with the Push-L GPU recipe (about 100 to 107 minutes each on a T4) predict the T-block with 0.44 to 0.49 cm error after 10 steps and 2.0 to 2.6 cm after 50 steps: 0.44 and 2.3 cm (random data only) and 0.49 and 2.3 cm (20% expert episodes) for training seed 0 (Kaggle run 26b), 0.49 and 2.6 cm and 0.47 and 2.0 cm for seed 1 (run 27). All four models are on Hugging Face as [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models). On the posts mixed-family track (Kaggle run 28: 10 policies, 30 seeds) the physics oracle reaches Spearman 0.92, the 20%-expert world models 0.73 and 0.61, and the random-data models 0.52 and 0.54; see the [leaderboard](benchmark/leaderboard.md). Files: `results/fidelity_posts_kaggle_run28.json`, `results/posts_policy_and_world_models_seed1_kaggle_run27.json`, `results/posts_world_models_seed0_kaggle_run26b.json`.
+
+## Fourth task: ModoPickPlace-v0 (grasping, in development)
+
+A two-finger gripper must lift a 4 cm cube onto a 3 cm high platform. Because the platform is raised, pushing the cube is not enough: the gripper has to grasp, lift, carry and release it.
+
+| | |
+| --- | --- |
+| Action | `Box(-1, 1, (4,))`: hand moves `action[:3]` x 1 cm per step; `action[3]` sets the gripper (-1 closed, +1 open) |
+| State | 13 values: hand xyz, finger opening, cube xyz, cube quaternion, platform xy |
+| Episode | 250 steps (the benchmark scores 100) |
+| Success | the cube rests on the platform and the gripper has let go |
+| Score | `progress`: the share of the start distance between the cube and its resting place that is gone (0 at the start, 1 when placed) |
+
+```python
+import gymnasium as gym
+import modo_sim.env
+from modo_sim.env.pick_place import PickPlaceExpert
+
+env = gym.make("ModoPickPlace-v0")
+obs, info = env.reset(seed=0)
+expert = PickPlaceExpert()
+for _ in range(100):
+    obs, reward, done, truncated, info = env.step(expert(obs["state"]))
+print(info["is_success"], info["progress"])
+```
+
+The scripted expert places the cube on 30 of 30 start states. With a share of random actions its success drops (97% at 10%, 57% at 25%, 0% at 50%, within 250 steps), which gives the Fidelity Benchmark a spread of policies. The benchmark pool adds three other behaviours: `early_drop` (lets go while moving, above the platform edge), `push_only` (shoves the cube without lifting it) and `random` / `hold`.
+
+Training data: `examples/collect_pick_place.py` (random play pulled towards the cube, or the expert). World models: `examples/train_world_model.py --task pick_place`. Benchmark: `python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt`.

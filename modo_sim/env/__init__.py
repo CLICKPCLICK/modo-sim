@@ -5,6 +5,7 @@
 from gymnasium.envs.registration import register, registry
 
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
+from modo_sim.env.pick_place import ModoPickPlaceEnv, PickPlaceExpert
 from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
 from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH, PUSH_T_POSTS_SCENE_PATH
 
@@ -31,6 +32,12 @@ if "ModoPushTPosts-v0" not in registry:
         kwargs={"xml_path": str(PUSH_T_POSTS_SCENE_PATH)},
     )
 
+if "ModoPickPlace-v0" not in registry:
+    register(
+        id="ModoPickPlace-v0",
+        entry_point="modo_sim.env.pick_place:ModoPickPlaceEnv",
+        max_episode_steps=250,
+    )
 
 
 def scene_path(env_id: str):
@@ -44,6 +51,8 @@ __all__ = [
     "scene_path",
     "ModoEnv",
     "ModoPushTEnv",
+    "ModoPickPlaceEnv",
+    "PickPlaceExpert",
     "ModoRPCServer",
     "RPCConfig",
 ]
