@@ -16,3 +16,16 @@ What the per-policy rows show:
 - The 20% expert model ranks `push_only` (true 0.47) below the noisy experts, which is where its lower Spearman comes from. The larger dynamics network repairs most of this (0.40 imagined) and has the lowest mean gap.
 
 One seed per data setting and 30 start states: the intervals overlap, so these are first results, not a ranking of the three models.
+
+## 80 start states (runs 74a to 74c)
+
+The same three models on 80 unseen start states:
+
+| World model | Spearman (95% interval) | MMRV | Mean gap | `hold` imagined (true 0.00) |
+| --- | --- | --- | --- | --- |
+| `pp_random_s0` | 0.905 (0.71 to 0.95) | 0.055 | 0.180 | 0.31 |
+| `pp_mix20_s0` | 0.714 (0.64 to 0.81) | 0.225 | 0.151 | 0.34 |
+| `pp_big_mix20_s0` | 0.881 (0.79 to 0.88) | 0.062 | 0.117 | 0.32 |
+
+The 30-state picture holds. The 20% expert model ranks worst: it imagines `push_only` at 0.20 against 0.53 true, below the noisier pickers. The random-data model keeps the order better but misjudges the clean picker most (0.81 against 0.98). The wide network has the smallest gap. All three still imagine progress for `hold` and `random`.
+
