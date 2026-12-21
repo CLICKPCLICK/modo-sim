@@ -93,6 +93,6 @@ for _ in range(100):
 print(info["is_success"], info["progress"])
 ```
 
-The scripted expert places the cube on 30 of 30 start states. With a share of random actions its success drops (97% at 10%, 57% at 25%, 0% at 50%, within 250 steps), which gives the Fidelity Benchmark a spread of policies. The benchmark pool adds three other behaviours: `early_drop` (lets go while moving, above the platform edge), `push_only` (shoves the cube without lifting it) and `random` / `hold`.
+The scripted expert places the cube on 30 of 30 start states. With a share of random actions its success drops (100% at 10%, 47% at 25%, 0% at 50%, 30 start states, within 250 steps), which gives the Fidelity Benchmark a spread of policies. The benchmark pool adds three other behaviours: `early_drop` (lets go while moving, above the platform edge), `push_only` (shoves the cube without lifting it) and `random` / `hold`.
 
 Training data: `examples/collect_pick_place.py` (random play pulled towards the cube, or the expert). World models: `examples/train_world_model.py --task pick_place`. Benchmark: `python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt`.

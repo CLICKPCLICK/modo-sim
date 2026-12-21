@@ -4,6 +4,8 @@
 
 Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default): MuJoCo executes exactly the delta commands the world model receives.
 
+The frozen world never moves the block, so it gives every policy the same score. Its Spearman is undefined: the values printed before v0.8.0 (0.05, -0.38, -0.57) came from the order in which ties were broken. MMRV and the gap still show how far it is from physics.
+
 ## GPU track (v0.1, 50 seeds)
 
 Policies: the 10 Diffusion Policy checkpoints in [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), plus the built-in `random` and `hold` references. Seeds 200000 to 200049, horizon 150.
@@ -12,7 +14,7 @@ Policies: the 10 Diffusion Policy checkpoints in [`clickpclick/modo-fidelity-kit
 | --- | --- | --- | --- | --- | --- | --- |
 | ref | Physics oracle (privileged upper reference) | 0.80 | 0.023 | 0.025 | 0.0 / 0.0 | Modo |
 | 1 | Modo World Model v0, GPU (`world_model/wm.pt` in the kit is seed 0; 3 dynamics seeds, mean ± std) | 0.79 ± 0.07 | 0.032 ± 0.011 | 0.055 ± 0.004 | 2.1 / 4.9 | Modo, 2026-12 |
-| ref | Frozen world (lower reference) | 0.05 | 0.180 | 0.577 | 8.0 / 11.7 | Modo |
+| ref | Frozen world (lower reference) | undefined | 0.180 | 0.577 | 8.0 / 11.7 | Modo |
 
 The kit's 10 checkpoints are close in quality (true coverage 0.70 to 0.91), so this track tests fine-grained ranking. Even exact physics reorders some of them, because a policy inside any world model observes velocities estimated from consecutive poses and Push-T contact amplifies small differences. Read Spearman and MMRV against the oracle row, and use the coverage gap and replay error to see bias.
 
@@ -25,7 +27,7 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 | Physics oracle (upper reference) | 0.94 | 0.036 | 0.033 | 0.0 / 0.0 |
 | World Model v0, random + 20% expert data | 0.88 ± 0.02 | 0.071 ± 0.007 | 0.080 ± 0.012 | 3.5 / 6.4 |
 | World Model v0, random data | 0.87 ± 0.01 | 0.064 ± 0.009 | 0.125 ± 0.032 | 4.5 / 8.1 |
-| Frozen world (lower reference) | -0.38 | 0.304 | 0.397 | 10.1 / 12.7 |
+| Frozen world (lower reference) | undefined | 0.304 | 0.397 | 10.1 / 12.7 |
 
 ## Push-L track (second task, v0.1, 20 seeds)
 
@@ -36,7 +38,7 @@ Policies: 10 smaller Diffusion Policy checkpoints (3k to 30k steps, trained on a
 | Physics oracle (upper reference) | 0.98 | 0.007 | 0.013 | 0.0 / 0.1 |
 | World Model v0, random data | 0.88 ± 0.01 | 0.064 ± 0.013 | 0.102 ± 0.010 | 5.0 / 10.2 |
 | World Model v0, random + 25% expert data | 0.90 | 0.086 | 0.115 | 4.5 / 10.5 |
-| Frozen world (lower reference) | -0.57 | 0.230 | 0.197 | 10.0 / 14.3 |
+| Frozen world (lower reference) | undefined | 0.230 | 0.197 | 10.0 / 14.3 |
 
 ## Mixed-family track (GPU, v0.1, 30 seeds)
 

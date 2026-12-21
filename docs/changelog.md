@@ -6,7 +6,7 @@ Highlights:
 - New task `ModoPickPlace-v0`: a two-finger gripper lifts a cube onto a raised platform, so pushing is not enough. Scripted expert (100% success), a `progress` score, an 8-policy benchmark pool with three behaviours, a data collector, and `python -m modo_sim.bench.pick_place_fidelity`. World Model v0 takes `--task pick_place` (4-D actions, hand, finger and cube pose); Push-T checkpoints load unchanged. First world models: Spearman 0.76 to 0.88 on 30 start states; they imagine progress for policies that never touch the cube (Kaggle run 70).
 - `modo-eval`: score your own world model in one command.
 - Outside world models: `benchmarks/external/jepa_wms_pusht.py` scores Meta's DINO-WM and JEPA-WM in their own Push-T with the same protocol (50 start states: Spearman 0.96 and 1.00; both under-rate the best policy, Kaggle runs 67 and 69).
-- Spearman now handles tied scores (see below); three leaderboard rows moved by 0.01.
+- Spearman now handles tied scores (see below); three leaderboard rows moved by 0.01, and the frozen-world reference, which gives every policy the same score, now has an undefined Spearman instead of the tie-order artefacts 0.05, -0.38 and -0.57.
 
 Also in this release:
 - `FrozenWorld` and the random policy take the action scale and workspace limit from the simulator instead of repeating 0.02 and 0.315.

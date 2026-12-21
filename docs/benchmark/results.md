@@ -6,13 +6,13 @@ The GPU world model scored the ten GPU Diffusion Policy checkpoints (10k to 100k
 
 | Metric | GPU world model | Physics oracle (upper bound) | Frozen world (lower bound) |
 | --- | --- | --- | --- |
-| Spearman | 0.79 ± 0.06 (0.88, 0.75, 0.74) | 0.80 | 0.05 |
+| Spearman | 0.79 ± 0.07 (0.89, 0.75, 0.73) | 0.80 | undefined (all scores tied) |
 | Pearson | 0.995 ± 0.001 | 0.994 | n/a (constant) |
 | Mean absolute coverage gap | 0.055 ± 0.004 | **0.025** | 0.577 |
 | MMRV (lower is better) | 0.032 ± 0.011 | **0.023** | 0.180 |
 | Diffusion Policy replay error, 50 / 100 steps, cm | 2.1 / 4.9 | 0.0 / 0.0 | 8.0 / 11.7 |
 
-**At GPU scale the world model ranks these policies about as well as exact physics does** (Spearman 0.79 ± 0.06 vs 0.80), though with a somewhat higher worst-case rank violation (MMRV 0.032 ± 0.011 vs 0.023). The first training seed alone looked better than physics (Spearman 0.88, MMRV 0.018); the two extra seeds show that was partly luck, which is why every headline number here now comes with seeds. The GPU checkpoints are close to each other (true coverage 0.70 to 0.91), so their order is at the benchmark's noise floor: even physics started from the true state reorders them, because a policy inside a world model observes velocities estimated from poses and Push-T contact amplifies small differences. What still separates the world model from physics is **bias**: it scores good policies about 0.06 coverage too low (0.025 for the oracle), and its replay error on Diffusion Policy states is 2.1 cm after 1 s. Under the earlier v0 protocol (run 1) the same model gave Spearman 0.85, gap 0.049, MMRV 0.021. Files: `results/kaggle_run2_gpu.json`, `results/kaggle_run1_gpu.json`, `results/fidelity_v01_wm_gpu_s{1,2}.json`.
+**At GPU scale the world model ranks these policies about as well as exact physics does** (Spearman 0.79 ± 0.07 vs 0.80), though with a somewhat higher worst-case rank violation (MMRV 0.032 ± 0.011 vs 0.023). The first training seed alone looked better than physics (Spearman 0.89, MMRV 0.018); the two extra seeds show that was partly luck, which is why every headline number here now comes with seeds. The GPU checkpoints are close to each other (true coverage 0.70 to 0.91), so their order is at the benchmark's noise floor: even physics started from the true state reorders them, because a policy inside a world model observes velocities estimated from poses and Push-T contact amplifies small differences. What still separates the world model from physics is **bias**: it scores good policies about 0.06 coverage too low (0.025 for the oracle), and its replay error on Diffusion Policy states is 2.1 cm after 1 s. Under the earlier v0 protocol (run 1) the same model gave Spearman 0.85, gap 0.049, MMRV 0.021. Files: `results/kaggle_run2_gpu.json`, `results/kaggle_run1_gpu.json`, `results/fidelity_v01_wm_gpu_s{1,2}.json`.
 
 ## A second policy family, and both families at once (Kaggle runs 4 and 6)
 
@@ -38,8 +38,8 @@ The same test on a 10-policy mixed pool (5 Diffusion Policy checkpoints, the pla
 | World model | Spearman | MMRV | Mean abs. gap | Clean planner, imagined (true 0.944) | Planner-family bias |
 | --- | --- | --- | --- | --- | --- |
 | Physics oracle | 1.00 | 0.000 | 0.021 | 0.937 | −0.012 |
-| Random + 20% expert data | 0.92 ± 0.01 | 0.032 ± 0.004 | 0.032 ± 0.005 | 0.891, 0.863 | −0.025 |
-| Random data only | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.809, 0.796, 0.827 | −0.072 |
+| Random + 20% expert data | 0.93 ± 0.01 | 0.032 ± 0.004 | 0.032 ± 0.005 | 0.891, 0.863 | −0.025 |
+| Random data only | 0.85 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.809, 0.796, 0.827 | −0.072 |
 
 **Yes, at GPU scale it does.** Adding expert episodes roughly halves the under-rating of the clean planner (from about −0.13 to −0.07), cuts the scoring gap and MMRV by about 40%, and raises Spearman from 0.84 to 0.92, close to the oracle on this pool. The small CPU models did not show this (above), so the data-coverage effect appears once the model has the capacity to use the extra data. Together with the ensemble result below, this points to the same conclusion: the family bias comes from what the training data covers, not from which random seed was drawn, so the remedy is data and the check is ground truth. The two runs scored the same policies on different machines and their ground-truth coverages differ by up to 0.004; each model's gap is measured against its own run's ground truth. Files: `results/fidelity_datamix_*.json`, summary `results/datamix_family_bias_summary.json` (`benchmarks/compare_family_bias.py`).
 
@@ -49,9 +49,9 @@ The same 10-policy pool and protocol, now with dynamics trained on 10% to 80% sc
 
 | Expert share in training | Seeds | Spearman | MMRV | Mean abs. gap | Clean planner, imagined (true 0.944) |
 | --- | --- | --- | --- | --- | --- |
-| 0% (random only) | 3 | 0.84 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
+| 0% (random only) | 3 | 0.85 ± 0.06 | 0.057 ± 0.012 | 0.052 ± 0.004 | 0.811 |
 | 10% | 3 | 0.91 ± 0.01 | 0.033 ± 0.004 | 0.047 ± 0.006 | 0.853 |
-| 20% | 3 | 0.92 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
+| 20% | 3 | 0.93 ± 0.01 | 0.036 ± 0.007 | 0.034 ± 0.005 | 0.878 |
 | 30% | 3 | 0.95 ± 0.03 | 0.020 ± 0.011 | 0.028 ± 0.005 | 0.899 |
 | 40% | 3 | 0.96 ± 0.03 | 0.017 ± 0.008 | 0.035 ± 0.004 | 0.914 |
 | 60% | 3 | 0.93 ± 0.02 | 0.024 ± 0.007 | 0.030 ± 0.005 | 0.937 |
