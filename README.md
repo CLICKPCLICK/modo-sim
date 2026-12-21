@@ -121,7 +121,7 @@ Read [how the benchmark works](https://clickpclick.github.io/modo-website/benchm
 
 ## Citation
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version; GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.8.0 itself: [10.5281/zenodo.25477944](https://doi.org/10.5281/zenodo.25477944)); GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
 
 ```bibtex
 @software{yadav2026modo,
