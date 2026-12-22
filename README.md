@@ -123,14 +123,14 @@ Read [how the benchmark works](https://clickpclick.github.io/modo-website/benchm
 
 ## Citation
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.8.0 itself: [10.5281/zenodo.25477944](https://doi.org/10.5281/zenodo.25477944)); GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.8.1 itself: [10.5281/zenodo.25520704](https://doi.org/10.5281/zenodo.25520704)); GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
 
 ```bibtex
 @software{yadav2026modo,
   author  = {Yadav, Priyanshu},
   title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
   year    = {2026},
-  version = {0.8.0},
+  version = {0.8.1},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }
