@@ -1,4 +1,34 @@
-# Pick-and-place results (ModoPickPlace-v0)
+# Pick-and-place results
+
+## Success-based results (`pick_place_v1`, `ModoPickPlace-v1`, run 76)
+
+The three run-70 world models, re-scored by success rate on 80 unseen start states, horizon 100, both rollouts stopping at the first success. One seed per model. Files: `fidelity_pp_{random,mix20,big_mix20}_s0_v1_80seeds_kaggle_run76.json`.
+
+| World model | Success Spearman (95% interval) | Kendall tau-b | MMRV | Mean gap | Progress Spearman |
+| --- | --- | --- | --- | --- | --- |
+| `pp_random_s0` | 0.28 (0.09 to 0.28) | 0.30 | 0.863 | 0.267 | 0.90 |
+| `pp_mix20_s0` | 0.96 (0.96 to 1.00) | 0.94 | 0.000 | 0.098 | 0.71 |
+| `pp_big_mix20_s0` | 0.95 (0.94 to 1.00) | 0.92 | 0.000 | 0.039 | 0.88 |
+
+Success rate, true (MuJoCo) / imagined:
+
+| Policy | True | `pp_random_s0` | `pp_mix20_s0` | `pp_big_mix20_s0` |
+| --- | --- | --- | --- | --- |
+| expert, no noise | 1.00 | 0.00 | 0.76 | 0.96 |
+| expert, 10% noise | 0.70 | 0.00 | 0.41 | 0.53 |
+| expert, 25% noise | 0.16 | 0.01 | 0.06 | 0.09 |
+| expert, 50% noise | 0.00 | 0.00 | 0.00 | 0.01 |
+| `early_drop` | 0.31 | 0.03 | 0.16 | 0.31 |
+| `push_only`, `random`, `hold` | 0.00 | 0.00 | 0.00 to 0.01 | 0.00 to 0.01 |
+
+- The ranking reverses compared with the progress score. The random-data model, best on progress (0.905 in runs 74a to 74c), almost never imagines a successful place, so all pickers tie near zero and its success Spearman falls to 0.28.
+- Both 20% expert models order the policies correctly in every pair (pairwise agreement 1.00, MMRV 0). They under-rate the noisy experts; the 256-wide model is closest to the true rates (mean gap 0.039 against 0.098).
+- With 5 of 8 policies at a true success rate of 0, many scores tie. Intervals are bootstrap percentiles over start states; for the random-data model the point estimate sits at the upper end of its interval because resamples mostly add ties.
+- Run 76 used commit `822a59c`, before `imagined_only` was added, so these files carry no imagined-only split.
+
+The sections below used the older progress protocol and stay **exploratory**.
+
+## Progress-based results (`ModoPickPlace-v0`, runs 70 and 74)
 
 **Exploratory.** Everything on this page used the 0.8.0 protocol: the score was `progress` only (how far the cube got towards its resting place), over a fixed 100 steps, and the physics rollout kept stepping after a success. Progress is not task success: a model can rank policies well on progress while misjudging which ones place the cube. From 0.8.1 the benchmark (`pick_place_v1`, on `ModoPickPlace-v1`) ranks by success rate, stops both rollouts at the first success, and keeps progress as a secondary diagnostic. These three checkpoints will be re-scored under `pick_place_v1`.
 

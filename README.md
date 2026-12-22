@@ -14,9 +14,10 @@ Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com
 
 | What | Result |
 | --- | --- |
-| Tasks | `ModoPushT-v0`, `ModoPushL-v0`, `ModoPushTPosts-v0` and the new grasping task `ModoPickPlace-v0`; Gymnasium `check_env` passes for all four |
-| Best learned world model (Push-T, mixed-family track) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds |
+| Tasks | `ModoPushT-v0`, `ModoPushL-v0`, `ModoPushTPosts-v0` and the grasping task `ModoPickPlace-v1` (`v0` kept for 0.8.0 results); Gymnasium `check_env` passes for all of them |
+| Best learned world model (Push-T, mixed-family track) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds (30 start states); 0.97 ± 0.03 on 80 start states |
 | Harder contact (Push-T with posts, 80 start states) | the best world model ranks policies with Spearman 0.84 [0.52, 0.95], against 0.95 [0.75, 0.99] for the physics oracle |
+| Grasping (`ModoPickPlace-v1`, success rate, 80 start states, one seed per model) | world models with 20% expert data rank 8 policies with Spearman 0.95 to 0.96; a model trained on random play only reaches 0.28, because it never imagines a successful place |
 | Real robot data (real Push-T, held-out episodes) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm; a pose network trained only on simulated images of the real camera (with the real arm cut into them) reads the real T to 0.8 cm, and to 1.4 cm when the arm partly hides it |
 | Training a policy inside the world model | a Diffusion Policy trained only on imagined demos succeeds on 81% of unseen MuJoCo seeds, vs 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |

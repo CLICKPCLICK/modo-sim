@@ -68,7 +68,7 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 **First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. World models with the Push-L GPU recipe (about 100 to 107 minutes each on a T4) predict the T-block with 0.44 to 0.49 cm error after 10 steps and 2.0 to 2.6 cm after 50 steps: 0.44 and 2.3 cm (random data only) and 0.49 and 2.3 cm (20% expert episodes) for training seed 0 (Kaggle run 26b), 0.49 and 2.6 cm and 0.47 and 2.0 cm for seed 1 (run 27). All four models are on Hugging Face as [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models). On the posts mixed-family track (Kaggle run 28: 10 policies, 30 seeds) the physics oracle reaches Spearman 0.92, the 20%-expert world models 0.73 and 0.61, and the random-data models 0.52 and 0.54; see the [leaderboard](benchmark/leaderboard.md). Files: `research/results/posts/fidelity_posts_kaggle_run28.json`, `research/results/posts/posts_policy_and_world_models_seed1_kaggle_run27.json`, `research/results/posts/posts_world_models_seed0_kaggle_run26b.json`.
 
-## Fourth task: ModoPickPlace-v1 (grasping, in development)
+## Fourth task: ModoPickPlace-v1 (grasping)
 
 A two-finger gripper must lift a 4 cm cube onto a 3 cm high platform. Because the platform is raised, pushing the cube is not enough: the gripper has to grasp, lift, carry and release it.
 
@@ -96,5 +96,7 @@ print(info["is_success"], info["progress"])
 The scripted expert places the cube on 30 of 30 start states. With a share of random actions its success drops (100% at 10%, 47% at 25%, 0% at 50%, 30 start states, within 250 steps), which gives the Fidelity Benchmark a spread of policies. The benchmark pool adds three other behaviours: `early_drop` (lets go while moving, above the platform edge), `push_only` (shoves the cube without lifting it) and `random` / `hold`.
 
 Training data: `training/collect_pick_place.py` (random play pulled towards the cube, or the expert). World models: `training/train_world_model.py --task pick_place`. Benchmark: `python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt`.
+
+First success-based results (`pick_place_v1`, 80 start states, one seed per model, run 76): world models trained with 20% expert data rank the 8 policies with Spearman 0.96 and 0.95 (256-wide), MMRV 0; a model trained on random play only reaches 0.28, because it imagines almost no successful places. Tables: [`research/results/pick_place/README.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/pick_place/README.md).
 
 `ModoPickPlace-v0` (0.8.0) counted a cube as released as soon as both fingers stopped touching it, which also accepted a cube still loosely held. `ModoPickPlace-v1` adds the 3 cm opening rule; `v0` stays registered unchanged so 0.8.0 results can be reproduced. The pick-and-place benchmark protocol `pick_place_v1` uses `v1`, stops both the physics and the imagined rollout at the first success, and ranks policies by success rate. Results from 0.8.0 (runs 70 and 74) used progress only over a fixed 100 steps and are exploratory.

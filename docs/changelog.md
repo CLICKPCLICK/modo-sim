@@ -2,6 +2,7 @@
 
 **Unreleased (0.8.1)**
 
+- **New results.** Headline Push-T model (large dynamics, 20% expert data) on 80 start states: Spearman 0.97 ± 0.03 over three seeds (runs 75a to 75c). Large posts models on 80 start states: 0.77 and 0.93 (runs 73a, 73b). First success-based pick-and-place results under `pick_place_v1` (run 76): 0.96 and 0.95 for the 20% expert models, 0.28 for the random-data model.
 - **New repository layout.** Research material moved under `research/` (`results/` grouped by task, `notebooks/`, `paper/`, `scenes/`); training and data-collection scripts moved from `examples/` and `scripts/` to `training/`; Hugging Face cards to `cards/`. `research/results/registry.json` lists every result with its run, protocol and status. The `modo_sim` package and its imports are unchanged. Entries below keep the paths of their release.
 
 Fixes from an independent audit of 0.8.0, all about whether the numbers mean what they say:

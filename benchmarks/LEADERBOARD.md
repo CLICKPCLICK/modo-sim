@@ -64,6 +64,8 @@ Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planne
 
 **80 start states (Kaggle runs 68a to 68c).** On the same policies with 80 start states: random + 40% expert data 0.976 for both seeds (as on 30); random + 2% expert data 0.952 (as on 30); random + 4% expert data 0.903 (0.939 on 30); large dynamics with 40% expert data 0.952 and 0.939 (0.988 and 0.976 on 30). The large-model rows above are measured on 30 start states; on 80 the gap to the 128-wide models shrinks.
 
+**Headline model on 80 start states (Kaggle runs 75a to 75c).** Large dynamics with 20% expert data, all three seeds: Spearman 0.976, 0.939 and 0.988 (0.97 ± 0.03), MMRV 0.014, 0.019 and 0.002 (0.012 ± 0.009). The 30-state 0.98 ± 0.01 mostly holds; seed 1 is the weakest on both sets. Files: `research/results/push_t/fidelity_wm_big_mix20_s{0,1,2}_80seeds_kaggle_run75{a,b,c}.json`.
+
 ## Push-L mixed-family track (GPU, v0.1, 30 seeds)
 
 `--env-id ModoPushL-v0`. Policies: 5 Push-L Diffusion Policy checkpoints (20k to 100k steps), the scripted planner at eps = 0, 0.25, 0.5, plus `random` and `hold`. Three dynamics seeds per model, mean ± std (Kaggle runs 17, 21, 33 and 34):
@@ -87,6 +89,20 @@ The oracle scores below the world models here because four of the five Diffusion
 | World Model v0, GPU, random data | 0.52 / 0.54 | 0.083 / 0.100 | 0.067 / 0.128 | 0.385 / 0.389 |
 
 With posts the world models rank the same pool much worse than on Push-T or Push-L (best 0.73 against an oracle of 0.92), and the random-data models score the clean planner about 0.24 coverage below its true value. File: `research/results/posts/fidelity_posts_kaggle_run28.json`.
+
+**Large posts models on 80 start states (Kaggle runs 73a, 73b).** 256-wide dynamics with 20% expert data: Spearman 0.77 [0.52, 0.92] (seed 0) and 0.93 [0.55, 0.96] (seed 1), MMRV 0.067 and 0.014. The two seeds differ more than any gain over the best 128-wide model (0.84 [0.52, 0.95]), so capacity alone does not close the gap to the oracle (0.95) on posts. Files: `research/results/posts/fidelity_wm_posts_big_mix20_s{0,1}_80seeds_kaggle_run73{a,b}.json`.
+
+## Pick-and-place track (`pick_place_v1`, `ModoPickPlace-v1`, 80 start states)
+
+Policies are ranked by success rate; both rollouts stop at the first success. 8 policies (clean expert, expert with 10/25/50% noise, `early_drop`, `push_only`, `random`, `hold`). One seed per world model (Kaggle run 76); true success rates come from MuJoCo on the same start states.
+
+| World model | Spearman (95% interval) | MMRV | Mean gap | Clean expert imagined (true 1.00) |
+| --- | --- | --- | --- | --- |
+| `pp_random_s0`, random play only | 0.28 (0.09 to 0.28) | 0.863 | 0.267 | 0.00 |
+| `pp_mix20_s0`, 20% expert | 0.96 (0.96 to 1.00) | 0.000 | 0.098 | 0.76 |
+| `pp_big_mix20_s0`, 20% expert, 256-wide | 0.95 (0.94 to 1.00) | 0.000 | 0.039 | 0.96 |
+
+The random-data model never imagines a successful place for any expert, so it cannot rank the pickers; on the old progress score the same model ranked best (0.905, runs 74a to 74c). Details: `research/results/pick_place/README.md`.
 
 New entries go on the GPU track, whose policy set is public.
 
