@@ -66,7 +66,7 @@ Policies: 5 kit checkpoints (10k, 30k, 50k, 70k, 90k steps), the scripted planne
 
 **80 start states (Kaggle runs 68a to 68c).** On the same policies with 80 start states: random + 40% expert data 0.976 for both seeds (as on 30); random + 2% expert data 0.952 (as on 30); random + 4% expert data 0.903 (0.939 on 30); large dynamics with 40% expert data 0.952 and 0.939 (0.988 and 0.976 on 30). The large-model rows above are measured on 30 start states; on 80 the gap to the 128-wide models shrinks.
 
-**Headline model on 80 start states (Kaggle runs 75a to 75c).** Large dynamics with 20% expert data, all three seeds: Spearman 0.976, 0.939 and 0.988 (0.97 ± 0.03), MMRV 0.014, 0.019 and 0.002 (0.012 ± 0.009). The 30-state 0.98 ± 0.01 mostly holds; seed 1 is the weakest on both sets. Files: `research/results/push_t/fidelity_wm_big_mix20_s{0,1,2}_80seeds_kaggle_run75{a,b,c}.json`.
+**Headline model on 80 start states (Kaggle runs 75a to 75c).** Large dynamics with 20% expert data, all three seeds: Spearman 0.976, 0.939 and 0.988 (0.97 ± 0.03), MMRV 0.014, 0.019 and 0.002 (0.012 ± 0.009). The 30-state 0.98 ± 0.01 mostly holds; seed 1 is the weakest on both sets. Seed 0 on 80 other start states (run 78b, `--first-seed 300000`) gives 0.964 [0.879, 1.000], MMRV 0.003; with learned velocities (run 78a) 0.952, MMRV 0.018. Files: `research/results/push_t/fidelity_wm_big_mix20_s{0,1,2}_80seeds_kaggle_run75{a,b,c}.json`.
 
 ## Push-L mixed-family track (GPU, v0.1, 30 seeds)
 
@@ -96,7 +96,7 @@ With posts the world models rank the same pool much worse than on Push-T or Push
 
 ## Pick-and-place track (`pick_place_v1`, `ModoPickPlace-v1`, 80 start states)
 
-Policies are ranked by success rate; both rollouts stop at the first success. 8 policies (clean expert, expert with 10/25/50% noise, `early_drop`, `push_only`, `random`, `hold`). One seed per world model (Kaggle run 76); true success rates come from MuJoCo on the same start states.
+Policies are ranked by success rate; both rollouts stop at the first success. 8 policies (clean expert, expert with 10/25/50% noise, `early_drop`, `push_only`, `random`, `hold`). One seed per world model (Kaggle run 76; repeated on CPU in runs 77a to 77c with identical scores); true success rates come from MuJoCo on the same start states.
 
 | World model | Spearman (95% interval) | MMRV | Mean gap | Clean expert imagined (true 1.00) |
 | --- | --- | --- | --- | --- |
