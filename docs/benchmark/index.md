@@ -11,6 +11,26 @@ A world model is only useful for evaluating or training robot policies if it can
 
 The **physics oracle** (MuJoCo judging itself, with the world model's observation pipeline) is the upper reference, and a **frozen world** (nothing moves) is the lower one.
 
+### Episode verdicts
+
+Spearman and MMRV compare policy means, so a model can rank well while calling single episodes wrongly: errors in opposite directions cancel in a mean. Every result therefore also has `summary.verdicts`, which compares each (policy, start state) episode as pass or fail (Push-T tasks: final coverage at least 0.95, the environment's success rule; pick-and-place: the success flag). It reports raw agreement, the agreement expected by chance, Cohen's kappa, the false-pass rate (passes in imagination, fails in physics), the false-fail rate and the signed pass-rate bias. A rate with no cases to count (for example false passes when physics never fails) is `null`, not 0. `benchmarks/verdict_report.py` computes the same for saved result files.
+
+On the headline Push-T model (run 75a, protocol v0.1) Spearman is 0.98 but kappa is 0.24: the model ranks policies well, but its single-episode verdicts are only a little better than chance, and it fails 69% of the episodes that pass in physics. Use the benchmark to compare policies, not to judge single episodes.
+
+### Protocol versions
+
+| Protocol | Flag | What happens at the hand-over to the world model |
+| --- | --- | --- |
+| v0 | `--protocol v0` | MuJoCo executes raw position targets; kept for the record only |
+| v0.1 (default) | `--protocol matched` | Both sides execute the same delta actions, but the policy is restarted when imagination begins |
+| v0.2 | `--protocol v0.2` | As v0.1, and the policy is fed the context states it saw in physics, so imagination continues the same episode |
+
+Published scores use v0.1 and are being re-scored under v0.2. Scores from different protocols are not comparable.
+
+### Seeds
+
+A headline over several world-model training seeds should include seed variance. `benchmarks/seed_bootstrap.py` takes the result files of one run with different seeds and gives a two-level bootstrap interval (resample seeds, then start states). For runs 75a to 75c: Spearman 0.968, 95% interval [0.867, 0.988].
+
 ## Tracks
 
 | Track | Task | Policies | Seeds |

@@ -1,0 +1,58 @@
+{
+ "point": {
+  "spearman": 0.9676767676767676,
+  "mmrv": 0.011745818399044186,
+  "mean_abs_gap": 0.019844683393070495
+ },
+ "per_model": [
+  {
+   "spearman": 0.9757575757575757,
+   "mmrv": 0.014220430107526872,
+   "mean_abs_gap": 0.016440412186379944
+  },
+  {
+   "spearman": 0.9393939393939393,
+   "mmrv": 0.018844086021505346,
+   "mean_abs_gap": 0.019547491039426528
+  },
+  {
+   "spearman": 0.9878787878787878,
+   "mmrv": 0.0021729390681003435,
+   "mean_abs_gap": 0.02354614695340501
+  }
+ ],
+ "seed_sd": {
+  "spearman": 0.025232315145044027,
+  "mmrv": 0.00860665803412253,
+  "mean_abs_gap": 0.0035621775806556205
+ },
+ "ci": {
+  "spearman": [
+   0.8666666666666666,
+   0.9878787878787878
+  ],
+  "mmrv": [
+   0.0021189889486260436,
+   0.03311704749103933
+  ],
+  "mean_abs_gap": [
+   0.015963056302269997,
+   0.033598136947431204
+  ]
+ },
+ "n_dropped": {
+  "spearman": 0,
+  "mmrv": 0,
+  "mean_abs_gap": 0
+ },
+ "n_models": 3,
+ "n_starts": 80,
+ "n_policies": 10,
+ "n_boot": 2000,
+ "level": 0.95,
+ "files": [
+  "research/results/push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json",
+  "research/results/push_t/fidelity_wm_big_mix20_s1_80seeds_kaggle_run75b.json",
+  "research/results/push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json"
+ ]
+}

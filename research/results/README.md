@@ -144,6 +144,8 @@ Explained in: Benchmark results: can a world model tell when it is wrong?.
 
 - [`hallucination_signals_cpu.json`](push_t/hallucination_signals_cpu.json)
 - [`hallucination_signals_gpu_ensembles.json`](push_t/hallucination_signals_gpu_ensembles.json)
+- [`episode_verdicts.json`](analysis/episode_verdicts.json): from `benchmarks/verdict_report.py` (existing result files only). Single-episode pass or fail agreement with physics for every result file that keeps per-start-state values. Headline Push-T model, run 75a (protocol v0.1): Spearman 0.98, kappa 0.24, false-fail rate 0.69.
+- [`seed_bootstrap_run75.json`](analysis/seed_bootstrap_run75.json): from `benchmarks/seed_bootstrap.py` on runs 75a to 75c. Spearman 0.968 over three world-model seeds, two-level bootstrap 95% interval [0.867, 0.988].
 - [`cross_data_agreement.json`](analysis/cross_data_agreement.json): from `benchmarks/cross_data_agreement.py` (existing result files only). The gap between the scores of random-data and 20%-expert world models, which needs no ground truth, tracks the random-data models' scoring error (Spearman 0.70 on Push-T mixed families, 0.84 on posts; AUROC 0.96 and 0.92 for errors above 0.05), where seed spread does not on Push-T (-0.08). It does not say which of the two models is wrong: on Push-T it does not track the mixed-data models' own, smaller errors (-0.30).
 
 ## Baselines
