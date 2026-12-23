@@ -1,0 +1,93 @@
+[
+  {
+    "file": "research/results/push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json",
+    "protocol": "v0.2",
+    "coverage_pearson": 0.998159649314492,
+    "kappa_by_threshold": {
+      "0.5": 0.993959711274199,
+      "0.7": 0.9894286167344997,
+      "0.8": 0.9823837326353936,
+      "0.85": 0.9721871049304677,
+      "0.9": 0.9733727810650888,
+      "0.95": 0.953485667771382
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+    "protocol": "v0.2",
+    "coverage_pearson": 0.8825380571871156,
+    "kappa_by_threshold": {
+      "0.5": 0.8077861399021187,
+      "0.7": 0.7190937491795961,
+      "0.8": 0.6048419367747099,
+      "0.85": 0.5080922645597044,
+      "0.9": 0.35873605947955395,
+      "0.95": 0.39975594472477843
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json",
+    "protocol": "matched",
+    "coverage_pearson": 0.8823603160685667,
+    "kappa_by_threshold": {
+      "0.5": 0.7787279849295816,
+      "0.7": 0.6722343131342265,
+      "0.8": 0.5940256615878108,
+      "0.85": 0.5144855783051713,
+      "0.9": 0.4225967540574284,
+      "0.95": 0.3464662496498928
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+    "protocol": "v0.2",
+    "coverage_pearson": 0.8773840417930094,
+    "kappa_by_threshold": {
+      "0.5": 0.7891185153943483,
+      "0.7": 0.6788491652732437,
+      "0.8": 0.5979091274628067,
+      "0.85": 0.4849676519091716,
+      "0.9": 0.38902007083825274,
+      "0.95": 0.2662247572067211
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+    "protocol": "v0.2",
+    "coverage_pearson": 0.8702517669170386,
+    "kappa_by_threshold": {
+      "0.5": 0.793422451087526,
+      "0.7": 0.6690407477031428,
+      "0.8": 0.6313131313131313,
+      "0.85": 0.4913555499874717,
+      "0.9": 0.3574635241301908,
+      "0.95": 0.21121822962313763
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json",
+    "protocol": "matched",
+    "coverage_pearson": 0.85561445904638,
+    "kappa_by_threshold": {
+      "0.5": 0.7798054445366109,
+      "0.7": 0.6796314437766423,
+      "0.8": 0.6327967806841046,
+      "0.85": 0.4985510898324304,
+      "0.9": 0.3538011695906433,
+      "0.95": 0.24156004316324953
+    }
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json",
+    "protocol": "matched",
+    "coverage_pearson": 0.7938642472700728,
+    "kappa_by_threshold": {
+      "0.5": 0.687422403341951,
+      "0.7": 0.5370134825744085,
+      "0.8": 0.375122524995099,
+      "0.85": 0.2467394197498003,
+      "0.9": 0.08482142857142849,
+      "0.95": -0.0019562002003909182
+    }
+  }
+]

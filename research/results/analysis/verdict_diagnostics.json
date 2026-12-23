@@ -1,0 +1,1094 @@
+[
+  {
+    "file": "research/results/posts/fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 14,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.5302867383512545,
+      0.674731182795699,
+      0.8700716845878136,
+      0.9157706093189963,
+      0.9338709677419355
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.42857142857142855,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.2857142857142857,
+    "true_pass_wm_coverage_median": 0.9247311827956989,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.989247311827957,
+    "kappa": 0.32415519399249126,
+    "kappa_ci95": [
+      0.1286976747327396,
+      0.515322045651924
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.015795250896057357,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07897625448028678
+  },
+  {
+    "file": "research/results/posts/fidelity_posts_oracle_true_velocity_kaggle_run58.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 6,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.525089605734767,
+      0.7387992831541219,
+      0.8996415770609318,
+      0.928763440860215,
+      0.9327956989247311
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.3333333333333333,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5,
+    "true_pass_wm_coverage_median": 0.9301075268817204,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9874551971326165,
+    "kappa": 0.334140435835351,
+    "kappa_ci95": [
+      -0.016956989696753702,
+      0.6548436789736862
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.017556750298685864,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.08778375149342932
+  },
+  {
+    "file": "research/results/posts/fidelity_wm_posts_big_mix20_s0_80seeds_kaggle_run73a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 20,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.3935483870967742,
+      0.4946236559139785,
+      0.8324372759856631,
+      0.8888888888888888,
+      0.932258064516129
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.35,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.25,
+    "true_pass_wm_coverage_median": 0.8458781362007168,
+    "true_pass_wm_coverage_q90": 0.9354838709677419,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.00859888720283052,
+    "kappa_ci95": [
+      -0.03909623958190363,
+      0.10017003390493262
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.06709453405017911,
+    "deployment_regret": 0.08577508960573466,
+    "mmrv_regret_bound": 0.33547267025089555
+  },
+  {
+    "file": "research/results/posts/fidelity_wm_posts_big_mix20_s1_80seeds_kaggle_run73b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 21,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.36917562724014336,
+      0.5394265232974911,
+      0.7078853046594982,
+      0.8548387096774194,
+      0.921146953405018
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.6666666666666666,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.19047619047619047,
+    "true_pass_wm_coverage_median": 0.7078853046594982,
+    "true_pass_wm_coverage_q90": 0.921146953405018,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": -0.014695591322606305,
+    "kappa_ci95": [
+      -0.023279611153750348,
+      -0.006415901371240105
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.014368279569892473,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07184139784946236
+  },
+  {
+    "file": "research/results/push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json",
+    "protocol": "matched",
+    "n_policies": 14,
+    "n_starts": 30,
+    "n_false_fail": 22,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8408602150537635,
+      0.8745519713261649,
+      0.9059139784946236,
+      0.9341397849462365,
+      0.9424731182795699
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.045454545454545456,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5,
+    "true_pass_wm_coverage_median": 0.9453405017921147,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.3851659076122322,
+    "kappa_ci95": [
+      0.27288637690375517,
+      0.4819651393706558
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.0013099505034989134,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.009169653524492394
+  },
+  {
+    "file": "research/results/push_t/fidelity_bc_family_oracle_true_velocity_kaggle_run57.json",
+    "protocol": "matched",
+    "n_policies": 14,
+    "n_starts": 30,
+    "n_false_fail": 22,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6655913978494623,
+      0.8449820788530465,
+      0.8808243727598566,
+      0.9099462365591398,
+      0.9369175627240144
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.13636363636363635,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.36363636363636365,
+    "true_pass_wm_coverage_median": 0.9390681003584229,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9919354838709677,
+    "kappa": 0.39920159680638717,
+    "kappa_ci95": [
+      0.27015634534164507,
+      0.5241419087878066
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.01832650622973204,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.12828554360812428
+  },
+  {
+    "file": "research/results/push_t/fidelity_capacity_wm_big_mix80_s0.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 18,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7430107526881721,
+      0.8624551971326164,
+      0.9041218637992832,
+      0.9354838709677419,
+      0.9408602150537635
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.16666666666666666,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5,
+    "true_pass_wm_coverage_median": 0.96415770609319,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.34255757992437225,
+    "kappa_ci95": [
+      0.24174295248939667,
+      0.43126413823743187
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.015418160095579475,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07709080047789738
+  },
+  {
+    "file": "research/results/push_t/fidelity_capacity_wm_big_mix80_s1.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 25,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8480286738351254,
+      0.8745519713261649,
+      0.9229390681003584,
+      0.9354838709677419,
+      0.9415770609318996
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.08,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.64,
+    "true_pass_wm_coverage_median": 0.9363799283154122,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.26017262638717636,
+    "kappa_ci95": [
+      0.06779629410364778,
+      0.4239744158399502
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.012198327359617655,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.06099163679808828
+  },
+  {
+    "file": "research/results/push_t/fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json",
+    "protocol": "matched",
+    "n_policies": 12,
+    "n_starts": 80,
+    "n_false_fail": 70,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7594982078853046,
+      0.8431899641577061,
+      0.8862007168458781,
+      0.9301075268817205,
+      0.9374551971326165
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.12857142857142856,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4142857142857143,
+    "true_pass_wm_coverage_median": 0.9032258064516129,
+    "true_pass_wm_coverage_q90": 0.9648745519713261,
+    "true_pass_gt_coverage_median": 0.9713261648745519,
+    "kappa": 0.12052640025678049,
+    "kappa_ci95": [
+      0.043323599676571574,
+      0.19329255231218234
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.019171893667861466,
+    "deployment_regret": 0.03409498207885309,
+    "mmrv_regret_bound": 0.11503136200716879
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_kit_wm_kaggle_run65a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 37,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6591397849462365,
+      0.7598566308243727,
+      0.8261648745519713,
+      0.8673835125448028,
+      0.8913978494623656
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.43243243243243246,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.08108108108108109,
+    "true_pass_wm_coverage_median": 0.8306451612903225,
+    "true_pass_wm_coverage_q90": 0.9016129032258066,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.011299435028248131,
+    "kappa_ci95": [
+      -0.0472610096670244,
+      0.1121309682608187
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.02556152927120676,
+    "deployment_regret": 0.054599761051374096,
+    "mmrv_regret_bound": 0.1278076463560338
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_oracle_kaggle_run65a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 20,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8562724014336918,
+      0.8745519713261649,
+      0.9157706093189963,
+      0.9359318996415771,
+      0.9431899641577061
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.05,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.55,
+    "true_pass_wm_coverage_median": 0.9489247311827957,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.37329965021375827,
+    "kappa_ci95": [
+      0.26657313308423397,
+      0.47213172024416517
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.0018339307048984787,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.009169653524492394
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_big_mix40_s1_kaggle_run65c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 22,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8086021505376344,
+      0.8718637992831542,
+      0.9050179211469535,
+      0.9229390681003584,
+      0.9435483870967741
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.09090909090909091,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5454545454545454,
+    "true_pass_wm_coverage_median": 0.9399641577060931,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.20289855072463783,
+    "kappa_ci95": [
+      0.06429124199348839,
+      0.34153148725869154
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.014032258064516134,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07016129032258067
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_big_mix40_s2_kaggle_run65c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 27,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7688172043010753,
+      0.8548387096774193,
+      0.910394265232975,
+      0.9345878136200716,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.14814814814814814,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5555555555555556,
+    "true_pass_wm_coverage_median": 0.9318996415770608,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.14301511242167347,
+    "kappa_ci95": [
+      0.028663793110643085,
+      0.25491570674472064
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.029737156511350095,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.14868578255675047
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_mix2_s0_kaggle_run65d.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 33,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7186379928315412,
+      0.7992831541218638,
+      0.8835125448028673,
+      0.9050179211469535,
+      0.9340501792114695
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.2727272727272727,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.3333333333333333,
+    "true_pass_wm_coverage_median": 0.8853046594982079,
+    "true_pass_wm_coverage_q90": 0.9568100358422938,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.1560877091748412,
+    "kappa_ci95": [
+      0.012524084778420257,
+      0.30669550592920103
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.04204301075268816,
+    "deployment_regret": 0.04713261648745515,
+    "mmrv_regret_bound": 0.2102150537634408
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_mix40_s0_kaggle_run65b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 29,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7989247311827956,
+      0.8727598566308243,
+      0.9050179211469535,
+      0.9336917562724014,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.10344827586206896,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5172413793103449,
+    "true_pass_wm_coverage_median": 0.9220430107526882,
+    "true_pass_wm_coverage_q90": 0.9910394265232975,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.19188445667125228,
+    "kappa_ci95": [
+      0.08322054115523968,
+      0.29460199656837466
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.012198327359617655,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.06099163679808828
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_mix40_s1_kaggle_run65b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 31,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7544802867383512,
+      0.8817204301075269,
+      0.9086021505376344,
+      0.9354838709677419,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.12903225806451613,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5806451612903226,
+    "true_pass_wm_coverage_median": 0.9327956989247312,
+    "true_pass_wm_coverage_q90": 0.9813620071684589,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.061382598331347495,
+    "kappa_ci95": [
+      -0.04318052214138394,
+      0.1692588289048396
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.02716248506571084,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.1358124253285542
+  },
+  {
+    "file": "research/results/push_t/fidelity_learned_velocity_wm_mix4_s0_kaggle_run65d.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 38,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6326164874551972,
+      0.7692652329749105,
+      0.836021505376344,
+      0.8808243727598566,
+      0.9132616487455197
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.3684210526315789,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.18421052631578946,
+    "true_pass_wm_coverage_median": 0.836021505376344,
+    "true_pass_wm_coverage_q90": 0.9132616487455197,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": -0.0188866799204767,
+    "kappa_ci95": [
+      -0.04102405922270267,
+      0.0
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.060358422939068124,
+    "deployment_regret": 0.055734767025089726,
+    "mmrv_regret_bound": 0.3017921146953406
+  },
+  {
+    "file": "research/results/push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 60,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6736559139784946,
+      0.8436379928315412,
+      0.8924731182795699,
+      0.9354838709677419,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.16666666666666666,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.43333333333333335,
+    "true_pass_wm_coverage_median": 0.9363799283154122,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.3464662496498928,
+    "kappa_ci95": [
+      0.2535416860218932,
+      0.44137909526424896
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.006019265232974902,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.03009632616487451
+  },
+  {
+    "file": "research/results/push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+    "protocol": "v0.2",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 59,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7193548387096774,
+      0.8046594982078853,
+      0.8620071684587813,
+      0.9256272401433692,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.23728813559322035,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.3559322033898305,
+    "true_pass_wm_coverage_median": 0.9354838709677419,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.39975594472477843,
+    "kappa_ci95": [
+      0.31125155502504104,
+      0.4881039926362108
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.006019265232974902,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.03009632616487451
+  },
+  {
+    "file": "research/results/push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json",
+    "protocol": "v0.2",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 4,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.9369175627240143,
+      0.9417562724014337,
+      0.946236559139785,
+      0.9484767025089605,
+      0.9492831541218638
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.0,
+    "false_fail_near_miss_share_wm_0.9_plus": 1.0,
+    "true_pass_wm_coverage_median": 0.9991039426523298,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.953485667771382,
+    "kappa_ci95": [
+      0.9206323944586586,
+      0.9794089979025873
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.0,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.0
+  },
+  {
+    "file": "research/results/push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 36,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.739247311827957,
+      0.8243727598566308,
+      0.8709677419354839,
+      0.8947132616487455,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.19444444444444445,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.25,
+    "true_pass_wm_coverage_median": 0.8754480286738351,
+    "true_pass_wm_coverage_q90": 0.9378136200716846,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.03846153846153869,
+    "kappa_ci95": [
+      -0.0470889985512842,
+      0.15058977854119435
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.027903225806451614,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.13951612903225807
+  },
+  {
+    "file": "research/results/push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 36,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6908602150537635,
+      0.7450716845878136,
+      0.825268817204301,
+      0.8830645161290323,
+      0.9041218637992832
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.4166666666666667,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.1388888888888889,
+    "true_pass_wm_coverage_median": 0.836021505376344,
+    "true_pass_wm_coverage_q90": 0.9227598566308244,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.05838041431261757,
+    "kappa_ci95": [
+      -0.035502958579881005,
+      0.16852814207127495
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.012873357228195974,
+    "deployment_regret": 0.055734767025089726,
+    "mmrv_regret_bound": 0.06436678614097988
+  },
+  {
+    "file": "research/results/push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 38,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6783154121863799,
+      0.7737455197132617,
+      0.8261648745519714,
+      0.8781362007168458,
+      0.9342293906810035
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.3157894736842105,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.18421052631578946,
+    "true_pass_wm_coverage_median": 0.8261648745519714,
+    "true_pass_wm_coverage_q90": 0.9342293906810035,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": -0.012829169480079883,
+    "kappa_ci95": [
+      -0.029929577464789563,
+      0.0
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.028584229390681004,
+    "deployment_regret": 0.04713261648745515,
+    "mmrv_regret_bound": 0.14292114695340502
+  },
+  {
+    "file": "research/results/push_t/fidelity_targeted_wm_mix4_s1_kaggle_run64b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 35,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6946236559139786,
+      0.8198924731182796,
+      0.8655913978494624,
+      0.8924731182795699,
+      0.9293906810035842
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.2,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.22857142857142856,
+    "true_pass_wm_coverage_median": 0.8727598566308243,
+    "true_pass_wm_coverage_q90": 0.9354838709677419,
+    "true_pass_gt_coverage_median": 0.9964157706093191,
+    "kappa": 0.06953260242354303,
+    "kappa_ci95": [
+      -0.04947526236881511,
+      0.2048235171393625
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.02835722819593787,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.14178614097968933
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_80seeds_first300000_kaggle_run78b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 66,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8046594982078853,
+      0.8611111111111112,
+      0.9077060931899641,
+      0.9354838709677419,
+      0.9390681003584229
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.09090909090909091,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5757575757575758,
+    "true_pass_wm_coverage_median": 0.9354838709677419,
+    "true_pass_wm_coverage_q90": 0.9903225806451613,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.1878051329521192,
+    "kappa_ci95": [
+      0.09750308726076215,
+      0.27944884811747
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.003449820788530489,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.017249103942652444
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 68,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.6763440860215053,
+      0.8405017921146953,
+      0.8924731182795699,
+      0.9305555555555556,
+      0.9354838709677419
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.1323529411764706,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4264705882352941,
+    "true_pass_wm_coverage_median": 0.9292114695340501,
+    "true_pass_wm_coverage_q90": 0.9915770609318997,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.24156004316324953,
+    "kappa_ci95": [
+      0.1402457025689668,
+      0.3378016332468355
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.014220430107526872,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07110215053763436
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_80seeds_learned_velocity_kaggle_run78a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 67,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.703584229390681,
+      0.8163082437275986,
+      0.8942652329749103,
+      0.9354838709677419,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.22388059701492538,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4925373134328358,
+    "true_pass_wm_coverage_median": 0.9345878136200716,
+    "true_pass_wm_coverage_q90": 0.9987455197132616,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.2114736300782812,
+    "kappa_ci95": [
+      0.12709896705003484,
+      0.2935027346754761
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.01838933691756269,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09194668458781347
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+    "protocol": "v0.2",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 66,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8109318996415771,
+      0.8682795698924731,
+      0.8987455197132617,
+      0.9314516129032258,
+      0.9435483870967742
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.09090909090909091,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.48484848484848486,
+    "true_pass_wm_coverage_median": 0.9310035842293907,
+    "true_pass_wm_coverage_q90": 0.9931899641577061,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.2662247572067211,
+    "kappa_ci95": [
+      0.17597021972607457,
+      0.3540349441532879
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.006796594982078819,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.03398297491039409
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s1_80seeds_kaggle_run75b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 63,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7491039426523298,
+      0.8557347670250897,
+      0.8888888888888888,
+      0.9292114695340501,
+      0.9354838709677419
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.14285714285714285,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4603174603174603,
+    "true_pass_wm_coverage_median": 0.9310035842293907,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.23083217412650378,
+    "kappa_ci95": [
+      0.14972033650258007,
+      0.3188331798282892
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.018844086021505346,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09422043010752673
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+    "protocol": "v0.2",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 65,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7526881720430108,
+      0.8637992831541219,
+      0.9068100358422939,
+      0.9336917562724014,
+      0.9365591397849462
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.12307692307692308,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5538461538461539,
+    "true_pass_wm_coverage_median": 0.9336917562724014,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.21121822962313763,
+    "kappa_ci95": [
+      0.11674375623103607,
+      0.3092700823250539
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.01838933691756269,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09194668458781347
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 70,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7835125448028675,
+      0.8763440860215054,
+      0.9139784946236559,
+      0.9354838709677419,
+      0.939247311827957
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.14285714285714285,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.6,
+    "true_pass_wm_coverage_median": 0.9354838709677419,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.20457969267851808,
+    "kappa_ci95": [
+      0.11830271042866723,
+      0.2904340122544463
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.0021729390681003435,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.010864695340501718
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 28,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8023297491039426,
+      0.8575268817204301,
+      0.8790322580645161,
+      0.928763440860215,
+      0.9342293906810035
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.10714285714285714,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4642857142857143,
+    "true_pass_wm_coverage_median": 0.9238351254480286,
+    "true_pass_wm_coverage_q90": 0.9749103942652331,
+    "true_pass_gt_coverage_median": 0.9991039426523298,
+    "kappa": 0.21910366681756524,
+    "kappa_ci95": [
+      0.09010056728121454,
+      0.33061105489382725
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.023345280764635656,
+    "deployment_regret": 0.05418160095579472,
+    "mmrv_regret_bound": 0.11672640382317828
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 30,
+    "n_false_fail": 32,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.8534050179211469,
+      0.8758960573476703,
+      0.8996415770609318,
+      0.9175627240143369,
+      0.9354838709677419
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.0625,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5,
+    "true_pass_wm_coverage_median": 0.9077060931899641,
+    "true_pass_wm_coverage_q90": 0.9605734767025089,
+    "true_pass_gt_coverage_median": 0.9991039426523298,
+    "kappa": 0.12444113263785447,
+    "kappa_ci95": [
+      -0.024238102115982058,
+      0.28061404780457677
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.013297491039426535,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.06648745519713267
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 62,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.685483870967742,
+      0.8310931899641577,
+      0.9068100358422939,
+      0.9354838709677419,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.16129032258064516,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.532258064516129,
+    "true_pass_wm_coverage_median": 0.9354838709677419,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.2536482120975831,
+    "kappa_ci95": [
+      0.15834090221011196,
+      0.34170474297093856
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.01838933691756269,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09194668458781347
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 64,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7507168458781363,
+      0.8736559139784946,
+      0.9050179211469535,
+      0.931899641577061,
+      0.9385304659498208
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.109375,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.53125,
+    "true_pass_wm_coverage_median": 0.9327956989247312,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.2267329466998062,
+    "kappa_ci95": [
+      0.1487032323633372,
+      0.31042328079324616
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.018844086021505346,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09422043010752673
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 92,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7356630824372761,
+      0.8257168458781362,
+      0.8718637992831542,
+      0.899641577060932,
+      0.9354838709677419
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.18478260869565216,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.2391304347826087,
+    "true_pass_wm_coverage_median": 0.8745519713261649,
+    "true_pass_wm_coverage_q90": 0.9378136200716846,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.052704099207717195,
+    "kappa_ci95": [
+      -0.01259730397723076,
+      0.13194072247991787
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.018844086021505346,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.09422043010752673
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 74,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.7749103942652329,
+      0.8346774193548387,
+      0.8844086021505376,
+      0.9296594982078853,
+      0.9372759856630825
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.16216216216216217,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.4189189189189189,
+    "true_pass_wm_coverage_median": 0.9148745519713262,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.19926489892360266,
+    "kappa_ci95": [
+      0.11432826790660539,
+      0.2864187464052782
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.014220430107526872,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07110215053763436
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 72,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.671326164874552,
+      0.8646953405017921,
+      0.9112903225806452,
+      0.9354838709677419,
+      0.9390681003584229
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.18055555555555555,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.5555555555555556,
+    "true_pass_wm_coverage_median": 0.9292114695340501,
+    "true_pass_wm_coverage_q90": 1.0,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": 0.18278398256605863,
+    "kappa_ci95": [
+      0.09177445610498045,
+      0.2732107399890194
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.014220430107526872,
+    "deployment_regret": 0.0,
+    "mmrv_regret_bound": 0.07110215053763436
+  },
+  {
+    "file": "research/results/push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json",
+    "protocol": "matched",
+    "n_policies": 10,
+    "n_starts": 80,
+    "n_false_fail": 97,
+    "false_fail_wm_coverage_q10_25_50_75_90": [
+      0.5799283154121864,
+      0.7365591397849462,
+      0.8207885304659498,
+      0.8745519713261649,
+      0.9032258064516129
+    ],
+    "false_fail_clean_share_wm_below_0.8": 0.41237113402061853,
+    "false_fail_near_miss_share_wm_0.9_plus": 0.12371134020618557,
+    "true_pass_wm_coverage_median": 0.8207885304659498,
+    "true_pass_wm_coverage_q90": 0.9048387096774193,
+    "true_pass_gt_coverage_median": 1.0,
+    "kappa": -0.0019562002003909182,
+    "kappa_ci95": [
+      -0.029846298645253438,
+      0.040905796624171514
+    ],
+    "kappa_n_dropped": 0,
+    "mmrv": 0.0352777777777778,
+    "deployment_regret": 0.056496415770609376,
+    "mmrv_regret_bound": 0.17638888888888898
+  }
+]
