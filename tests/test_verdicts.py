@@ -61,3 +61,21 @@ def test_binary_rows():
     v = verdicts_from_rows(rows, "g", "w")
     assert v["false_pass"] == 1 and v["false_fail"] == 1 and "threshold" not in v
     assert np.isclose(v["agreement"], 1 / 3)
+
+
+def test_auroc_and_extra_metrics():
+    from modo_sim.bench.verdicts import _auroc, extra_verdict_metrics, verdict_agreement
+    assert _auroc([0.9, 0.8, 0.1, 0.2], [1, 1, 0, 0]) == 1.0
+    assert _auroc([0.5, 0.5], [1, 0]) == 0.5
+    assert _auroc([0.3], [1]) is None
+    v = verdict_agreement([1, 1, 0, 0], [1, 0, 0, 0])
+    e = extra_verdict_metrics(v)
+    assert abs(e["balanced_accuracy"] - 0.75) < 1e-12
+    assert abs(e["mcc"] - (1 / 3) ** 0.5) < 1e-9
+
+
+def test_deployment_regret_ties_against_model():
+    from modo_sim.bench.verdicts import deployment_regret
+    r = deployment_regret([0.9, 0.5, 0.7], [0.6, 0.6, 0.1])
+    assert r["picked"] == 1 and abs(r["regret"] - 0.4) < 1e-12
+    assert deployment_regret([0.9, 0.5], [0.8, 0.2])["regret"] == 0.0

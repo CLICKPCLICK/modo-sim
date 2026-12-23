@@ -46,6 +46,50 @@ def verdict_agreement(gt_pass, wm_pass) -> dict:
                   "gt_pass_rate": float(pg), "wm_pass_rate": float(pw), "pass_rate_bias": float(pw - pg)}
 
 
+def _auroc(scores, labels) -> float | None:
+    """Probability that a random physics pass scores above a random physics fail (ties count half)."""
+    s = np.asarray(scores, dtype=float).ravel()
+    y = np.asarray(labels, dtype=bool).ravel()
+    pos, neg = s[y], s[~y]
+    if pos.size == 0 or neg.size == 0:
+        return None
+    order = np.argsort(np.concatenate([pos, neg]), kind="mergesort")
+    allv = np.concatenate([pos, neg])[order]
+    ranks = np.empty(allv.size)
+    i = 0
+    while i < allv.size:  # average ranks over ties
+        j = i
+        while j + 1 < allv.size and allv[j + 1] == allv[i]:
+            j += 1
+        ranks[i:j + 1] = (i + j) / 2 + 1
+        i = j + 1
+    r = np.empty(allv.size)
+    r[order] = ranks
+    return float((r[:pos.size].sum() - pos.size * (pos.size + 1) / 2) / (pos.size * neg.size))
+
+
+def extra_verdict_metrics(v: dict) -> dict:
+    """Balanced accuracy and Matthews correlation from the confusion counts of ``verdict_agreement``."""
+    tp, tn, fp, fn = v["both_pass"], v["both_fail"], v["false_pass"], v["false_fail"]
+    fpr, ffr = v.get("false_pass_rate"), v.get("false_fail_rate")
+    bal = None if fpr is None or ffr is None else float(1 - (fpr + ffr) / 2)
+    den = float(np.sqrt(float(tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)))
+    mcc = float((tp * tn - fp * fn) / den) if den > 0 else None
+    return {"balanced_accuracy": bal, "mcc": mcc}
+
+
+def deployment_regret(gt_means, wm_means) -> dict:
+    """True-score loss from deploying the world model's top policy instead of the true best one.
+
+    Ties in the world model's scores are broken against it (the worse true policy), as in Viola (2026).
+    """
+    g = np.asarray(gt_means, dtype=float)
+    w = np.asarray(wm_means, dtype=float)
+    top = np.flatnonzero(w == w.max())
+    pick = top[np.argmin(g[top])]
+    return {"regret": float(g.max() - g[pick]), "picked": int(pick), "best": int(np.argmax(g))}
+
+
 def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: float | None = None) -> dict | None:
     """Verdict agreement over all episodes of all policies, plus one entry per policy.
 
@@ -68,7 +112,15 @@ def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: fl
         v = verdict_agreement(g, w)
         per_policy[r["policy"]] = {k: v[k] for k in ("agreement", "false_pass_rate", "false_fail_rate",
                                                       "pass_rate_bias")}
-    out = overall | {"per_policy": per_policy}
+    out = overall | extra_verdict_metrics(overall) | {"per_policy": per_policy}
     if threshold is not None:
         out["threshold"] = threshold
+        scores = np.concatenate([np.asarray(r[wm_key], dtype=float) for r in rows])
+        out["auroc"] = _auroc(scores, np.concatenate(G))
+    gm = [float(np.mean(np.asarray(r[gt_key], dtype=float))) for r in rows]
+    wmn = [float(np.mean(np.asarray(r[wm_key], dtype=float))) for r in rows]
+    dr = deployment_regret(gm, wmn)
+    out["deployment_regret"] = dr["regret"]
+    out["deployed_policy"] = rows[dr["picked"]]["policy"]
+    out["best_policy"] = rows[dr["best"]]["policy"]
     return out
