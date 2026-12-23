@@ -1,0 +1,662 @@
+{
+  "description": "Physics oracle under protocol v0.2 on the scripted planner (noise 0, 0.25, 0.5), 15 start states from 200000, horizon 150, run locally on CPU. Only the velocity handed to the policy inside imagination differs: simulator velocities, one-step finite differences of poses, or modo_sim.neural.velocity.LinearVelocityEstimator. Exploratory (45 episodes).",
+  "runs": {
+    "true_velocity": {
+      "verdicts": {
+        "n_episodes": 45,
+        "both_pass": 14,
+        "both_fail": 31,
+        "false_pass": 0,
+        "false_fail": 0,
+        "agreement": 1.0,
+        "chance_agreement": 0.571358024691358,
+        "kappa": 1.0,
+        "false_pass_rate": 0.0,
+        "false_fail_rate": 0.0,
+        "gt_pass_rate": 0.3111111111111111,
+        "wm_pass_rate": 0.3111111111111111,
+        "pass_rate_bias": 0.0
+      },
+      "summary": {
+        "world_model": "oracle_physics_true_velocity",
+        "env_id": "ModoPushT-v0",
+        "protocol": "v0.2",
+        "n_policies": 3,
+        "seeds": 15,
+        "horizon": 150,
+        "spearman": 1.0,
+        "pearson": 0.9998176123319559,
+        "mean_abs_gap": 0.0023496614894464494,
+        "mmrv": 0.0,
+        "kendall_tau_b": 1.0,
+        "pairwise_agreement": 1.0,
+        "pairwise_agreement_tol0.02": 1.0,
+        "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+        "command": "benchmarks/fidelity.py --world-model oracle-true-velocity --expert-eps 0 0.25 0.5 --no-references --seeds 15 --horizon 150 --protocol v0.2 --workers 1 --bootstrap 0 --gt-cache /tmp/vel/gt --out /tmp/vel/true.json",
+        "modo_version": "0.8.1",
+        "git_commit": "0291b1122c2477f381ae5701372fb2258315f304",
+        "world_model_sha256": null,
+        "verdicts": {
+          "n_episodes": 45,
+          "both_pass": 14,
+          "both_fail": 31,
+          "false_pass": 0,
+          "false_fail": 0,
+          "agreement": 1.0,
+          "chance_agreement": 0.571358024691358,
+          "kappa": 1.0,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": 0.0,
+          "gt_pass_rate": 0.3111111111111111,
+          "wm_pass_rate": 0.3111111111111111,
+          "pass_rate_bias": 0.0,
+          "balanced_accuracy": 1.0,
+          "mcc": 1.0,
+          "per_policy": {
+            "expert_eps0": {
+              "agreement": 1.0,
+              "false_pass_rate": 0.0,
+              "false_fail_rate": 0.0,
+              "pass_rate_bias": 0.0
+            },
+            "expert_eps0.25": {
+              "agreement": 1.0,
+              "false_pass_rate": 0.0,
+              "false_fail_rate": 0.0,
+              "pass_rate_bias": 0.0
+            },
+            "expert_eps0.5": {
+              "agreement": 1.0,
+              "false_pass_rate": 0.0,
+              "false_fail_rate": null,
+              "pass_rate_bias": 0.0
+            }
+          },
+          "threshold": 0.95,
+          "auroc": 1.0,
+          "deployment_regret": 0.0,
+          "deployed_policy": "expert_eps0",
+          "best_policy": "expert_eps0"
+        }
+      },
+      "policies": [
+        {
+          "policy": "expert_eps0",
+          "gt_final_coverage": 0.9762246117084827,
+          "wm_final_coverage": 0.9762246117084827,
+          "gt_max_coverage": 0.9770609318996416,
+          "wm_max_coverage": 0.9770609318996416,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            3.0096477985352976e-06,
+            8.608465691395395e-07
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9354838709677419,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.946236559139785,
+            0.9623655913978495,
+            1.0,
+            1.0,
+            0.9498207885304659,
+            1.0,
+            1.0,
+            0.8494623655913979,
+            1.0,
+            1.0
+          ],
+          "wm_final_coverage_per_seed": [
+            0.9354838709677419,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.946236559139785,
+            0.9623655913978495,
+            1.0,
+            1.0,
+            0.9498207885304659,
+            1.0,
+            1.0,
+            0.8494623655913979,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "policy": "expert_eps0.25",
+          "gt_final_coverage": 0.861768219832736,
+          "wm_final_coverage": 0.86857825567503,
+          "gt_max_coverage": 0.8881720430107527,
+          "wm_max_coverage": 0.891995221027479,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.01570776477456093,
+            0.004585756920278072
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9121863799283154,
+            1.0,
+            0.8745519713261649,
+            0.946236559139785,
+            0.9444444444444444,
+            0.6989247311827957,
+            0.7383512544802867,
+            0.7329749103942652,
+            0.8655913978494624,
+            1.0,
+            0.6917562724014337,
+            0.8243727598566308,
+            0.8709677419354839,
+            0.8709677419354839,
+            0.9551971326164874
+          ],
+          "wm_final_coverage_per_seed": [
+            0.9121863799283154,
+            1.0,
+            0.8745519713261649,
+            0.946236559139785,
+            0.9444444444444444,
+            0.6989247311827957,
+            0.9229390681003584,
+            0.7329749103942652,
+            0.8655913978494624,
+            1.0,
+            0.6917562724014337,
+            0.8243727598566308,
+            0.8709677419354839,
+            0.7437275985663082,
+            1.0
+          ]
+        },
+        {
+          "policy": "expert_eps0.5",
+          "gt_final_coverage": 0.5849462365591397,
+          "wm_final_coverage": 0.5847072879330943,
+          "gt_max_coverage": 0.6301075268817204,
+          "wm_max_coverage": 0.629868578255675,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.00010001363989431411,
+            0.0002882628177758306
+          ],
+          "gt_final_coverage_per_seed": [
+            0.6577060931899642,
+            0.6684587813620072,
+            0.8727598566308243,
+            0.3817204301075269,
+            0.589605734767025,
+            0.3279569892473118,
+            0.4444444444444444,
+            0.600358422939068,
+            0.2921146953405018,
+            0.7706093189964157,
+            0.7670250896057348,
+            0.6254480286738351,
+            0.25448028673835127,
+            0.6182795698924731,
+            0.9032258064516129
+          ],
+          "wm_final_coverage_per_seed": [
+            0.6577060931899642,
+            0.6684587813620072,
+            0.8727598566308243,
+            0.3817204301075269,
+            0.5878136200716846,
+            0.3279569892473118,
+            0.4444444444444444,
+            0.600358422939068,
+            0.2921146953405018,
+            0.7706093189964157,
+            0.7670250896057348,
+            0.6236559139784946,
+            0.25448028673835127,
+            0.6182795698924731,
+            0.9032258064516129
+          ]
+        }
+      ]
+    },
+    "finite_difference": {
+      "verdicts": {
+        "n_episodes": 45,
+        "both_pass": 10,
+        "both_fail": 30,
+        "false_pass": 1,
+        "false_fail": 4,
+        "agreement": 0.8888888888888888,
+        "chance_agreement": 0.5965432098765433,
+        "kappa": 0.7246022031823743,
+        "false_pass_rate": 0.03225806451612903,
+        "false_fail_rate": 0.2857142857142857,
+        "gt_pass_rate": 0.3111111111111111,
+        "wm_pass_rate": 0.24444444444444444,
+        "pass_rate_bias": -0.06666666666666668
+      },
+      "summary": {
+        "world_model": "oracle_physics",
+        "env_id": "ModoPushT-v0",
+        "protocol": "v0.2",
+        "n_policies": 3,
+        "seeds": 15,
+        "horizon": 150,
+        "spearman": 1.0,
+        "pearson": 0.9999755981559598,
+        "mean_abs_gap": 0.03146156909597764,
+        "mmrv": 0.0,
+        "kendall_tau_b": 1.0,
+        "pairwise_agreement": 1.0,
+        "pairwise_agreement_tol0.02": 1.0,
+        "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+        "command": "benchmarks/fidelity.py --world-model oracle --expert-eps 0 0.25 0.5 --no-references --seeds 15 --horizon 150 --protocol v0.2 --workers 1 --bootstrap 0 --gt-cache /tmp/vel/gt --out /tmp/vel/diff.json",
+        "modo_version": "0.8.1",
+        "git_commit": "0291b1122c2477f381ae5701372fb2258315f304",
+        "world_model_sha256": null,
+        "verdicts": {
+          "n_episodes": 45,
+          "both_pass": 10,
+          "both_fail": 30,
+          "false_pass": 1,
+          "false_fail": 4,
+          "agreement": 0.8888888888888888,
+          "chance_agreement": 0.5965432098765433,
+          "kappa": 0.7246022031823743,
+          "false_pass_rate": 0.03225806451612903,
+          "false_fail_rate": 0.2857142857142857,
+          "gt_pass_rate": 0.3111111111111111,
+          "wm_pass_rate": 0.24444444444444444,
+          "pass_rate_bias": -0.06666666666666668,
+          "balanced_accuracy": 0.8410138248847927,
+          "mcc": 0.7347017007755273,
+          "per_policy": {
+            "expert_eps0": {
+              "agreement": 0.8666666666666667,
+              "false_pass_rate": 0.25,
+              "false_fail_rate": 0.09090909090909091,
+              "pass_rate_bias": 0.0
+            },
+            "expert_eps0.25": {
+              "agreement": 0.8,
+              "false_pass_rate": 0.0,
+              "false_fail_rate": 1.0,
+              "pass_rate_bias": -0.2
+            },
+            "expert_eps0.5": {
+              "agreement": 1.0,
+              "false_pass_rate": 0.0,
+              "false_fail_rate": null,
+              "pass_rate_bias": 0.0
+            }
+          },
+          "threshold": 0.95,
+          "auroc": 0.9055299539170507,
+          "deployment_regret": 0.0,
+          "deployed_policy": "expert_eps0",
+          "best_policy": "expert_eps0"
+        }
+      },
+      "policies": [
+        {
+          "policy": "expert_eps0",
+          "gt_final_coverage": 0.9762246117084827,
+          "wm_final_coverage": 0.9700119474313024,
+          "gt_max_coverage": 0.9770609318996416,
+          "wm_max_coverage": 0.9750298685782557,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            3.0096477985352976e-06,
+            8.608465691395395e-07
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9354838709677419,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.946236559139785,
+            0.9623655913978495,
+            1.0,
+            1.0,
+            0.9498207885304659,
+            1.0,
+            1.0,
+            0.8494623655913979,
+            1.0,
+            1.0
+          ],
+          "wm_final_coverage_per_seed": [
+            0.9265232974910395,
+            0.9767025089605734,
+            1.0,
+            0.9372759856630825,
+            1.0,
+            0.931899641577061,
+            0.956989247311828,
+            1.0,
+            1.0,
+            1.0,
+            0.9659498207885304,
+            1.0,
+            0.9014336917562724,
+            0.953405017921147,
+            1.0
+          ]
+        },
+        {
+          "policy": "expert_eps0.25",
+          "gt_final_coverage": 0.861768219832736,
+          "wm_final_coverage": 0.8362007168458783,
+          "gt_max_coverage": 0.8881720430107527,
+          "wm_max_coverage": 0.8845878136200718,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.01570776477456093,
+            0.004585756920278072
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9121863799283154,
+            1.0,
+            0.8745519713261649,
+            0.946236559139785,
+            0.9444444444444444,
+            0.6989247311827957,
+            0.7383512544802867,
+            0.7329749103942652,
+            0.8655913978494624,
+            1.0,
+            0.6917562724014337,
+            0.8243727598566308,
+            0.8709677419354839,
+            0.8709677419354839,
+            0.9551971326164874
+          ],
+          "wm_final_coverage_per_seed": [
+            0.7777777777777778,
+            0.9157706093189965,
+            0.8637992831541219,
+            0.9283154121863799,
+            0.8530465949820788,
+            0.6989247311827957,
+            0.8333333333333334,
+            0.8440860215053764,
+            0.8422939068100358,
+            0.7258064516129032,
+            0.8494623655913979,
+            0.9283154121863799,
+            0.8225806451612904,
+            0.8010752688172043,
+            0.8584229390681004
+          ]
+        },
+        {
+          "policy": "expert_eps0.5",
+          "gt_final_coverage": 0.5849462365591397,
+          "wm_final_coverage": 0.5223416965352449,
+          "gt_max_coverage": 0.6301075268817204,
+          "wm_max_coverage": 0.5793309438470728,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.00010001363989431411,
+            0.0002882628177758306
+          ],
+          "gt_final_coverage_per_seed": [
+            0.6577060931899642,
+            0.6684587813620072,
+            0.8727598566308243,
+            0.3817204301075269,
+            0.589605734767025,
+            0.3279569892473118,
+            0.4444444444444444,
+            0.600358422939068,
+            0.2921146953405018,
+            0.7706093189964157,
+            0.7670250896057348,
+            0.6254480286738351,
+            0.25448028673835127,
+            0.6182795698924731,
+            0.9032258064516129
+          ],
+          "wm_final_coverage_per_seed": [
+            0.6756272401433692,
+            0.5931899641577061,
+            0.9444444444444444,
+            0.4874551971326165,
+            0.22043010752688172,
+            0.46236559139784944,
+            0.5698924731182796,
+            0.24014336917562723,
+            0.3655913978494624,
+            0.25806451612903225,
+            0.6917562724014337,
+            0.41935483870967744,
+            0.36379928315412186,
+            0.6827956989247311,
+            0.8602150537634409
+          ]
+        }
+      ]
+    },
+    "learned_estimator": {
+      "verdicts": {
+        "n_episodes": 45,
+        "both_pass": 11,
+        "both_fail": 26,
+        "false_pass": 5,
+        "false_fail": 3,
+        "agreement": 0.8222222222222222,
+        "chance_agreement": 0.5545679012345679,
+        "kappa": 0.6008869179600886,
+        "false_pass_rate": 0.16129032258064516,
+        "false_fail_rate": 0.21428571428571427,
+        "gt_pass_rate": 0.3111111111111111,
+        "wm_pass_rate": 0.35555555555555557,
+        "pass_rate_bias": 0.04444444444444445
+      },
+      "summary": {
+        "world_model": "oracle_physics+learned_velocity",
+        "env_id": "ModoPushT-v0",
+        "protocol": "v0.2",
+        "n_policies": 3,
+        "seeds": 15,
+        "horizon": 150,
+        "spearman": 1.0,
+        "pearson": 0.9975007547127768,
+        "mean_abs_gap": 0.014934289127837452,
+        "mmrv": 0.0,
+        "kendall_tau_b": 1.0,
+        "pairwise_agreement": 1.0,
+        "pairwise_agreement_tol0.02": 1.0,
+        "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+        "command": "benchmarks/fidelity.py --world-model oracle --velocity learned --expert-eps 0 0.25 0.5 --no-references --seeds 15 --horizon 150 --protocol v0.2 --workers 1 --bootstrap 0 --gt-cache /tmp/vel/gt --out /tmp/vel/learned.json",
+        "modo_version": "0.8.1",
+        "git_commit": "0291b1122c2477f381ae5701372fb2258315f304",
+        "world_model_sha256": null,
+        "verdicts": {
+          "n_episodes": 45,
+          "both_pass": 11,
+          "both_fail": 26,
+          "false_pass": 5,
+          "false_fail": 3,
+          "agreement": 0.8222222222222222,
+          "chance_agreement": 0.5545679012345679,
+          "kappa": 0.6008869179600886,
+          "false_pass_rate": 0.16129032258064516,
+          "false_fail_rate": 0.21428571428571427,
+          "gt_pass_rate": 0.3111111111111111,
+          "wm_pass_rate": 0.35555555555555557,
+          "pass_rate_bias": 0.04444444444444445,
+          "balanced_accuracy": 0.8122119815668203,
+          "mcc": 0.6039005648790557,
+          "per_policy": {
+            "expert_eps0": {
+              "agreement": 0.8666666666666667,
+              "false_pass_rate": 0.25,
+              "false_fail_rate": 0.09090909090909091,
+              "pass_rate_bias": 0.0
+            },
+            "expert_eps0.25": {
+              "agreement": 0.7333333333333333,
+              "false_pass_rate": 0.16666666666666666,
+              "false_fail_rate": 0.6666666666666666,
+              "pass_rate_bias": 0.0
+            },
+            "expert_eps0.5": {
+              "agreement": 0.8666666666666667,
+              "false_pass_rate": 0.13333333333333333,
+              "false_fail_rate": null,
+              "pass_rate_bias": 0.13333333333333333
+            }
+          },
+          "threshold": 0.95,
+          "auroc": 0.881336405529954,
+          "deployment_regret": 0.0,
+          "deployed_policy": "expert_eps0",
+          "best_policy": "expert_eps0"
+        }
+      },
+      "policies": [
+        {
+          "policy": "expert_eps0",
+          "gt_final_coverage": 0.9762246117084827,
+          "wm_final_coverage": 0.9735961768219833,
+          "gt_max_coverage": 0.9770609318996416,
+          "wm_max_coverage": 0.9750298685782557,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            3.0096477985352976e-06,
+            8.608465691395395e-07
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9354838709677419,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.946236559139785,
+            0.9623655913978495,
+            1.0,
+            1.0,
+            0.9498207885304659,
+            1.0,
+            1.0,
+            0.8494623655913979,
+            1.0,
+            1.0
+          ],
+          "wm_final_coverage_per_seed": [
+            0.9354838709677419,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.9444444444444444,
+            0.956989247311828,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.8494623655913979,
+            1.0,
+            0.9175627240143369
+          ]
+        },
+        {
+          "policy": "expert_eps0.25",
+          "gt_final_coverage": 0.861768219832736,
+          "wm_final_coverage": 0.8801672640382316,
+          "gt_max_coverage": 0.8881720430107527,
+          "wm_max_coverage": 0.9113500597371565,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.01570776477456093,
+            0.004585756920278072
+          ],
+          "gt_final_coverage_per_seed": [
+            0.9121863799283154,
+            1.0,
+            0.8745519713261649,
+            0.946236559139785,
+            0.9444444444444444,
+            0.6989247311827957,
+            0.7383512544802867,
+            0.7329749103942652,
+            0.8655913978494624,
+            1.0,
+            0.6917562724014337,
+            0.8243727598566308,
+            0.8709677419354839,
+            0.8709677419354839,
+            0.9551971326164874
+          ],
+          "wm_final_coverage_per_seed": [
+            0.8924731182795699,
+            0.8010752688172043,
+            0.8189964157706093,
+            0.9982078853046595,
+            0.8906810035842294,
+            0.7114695340501792,
+            0.9086021505376344,
+            0.96415770609319,
+            0.7652329749103942,
+            0.9659498207885304,
+            0.942652329749104,
+            0.8763440860215054,
+            0.942652329749104,
+            0.8154121863799283,
+            0.9086021505376344
+          ]
+        },
+        {
+          "policy": "expert_eps0.5",
+          "gt_final_coverage": 0.5849462365591397,
+          "wm_final_coverage": 0.5611708482676224,
+          "gt_max_coverage": 0.6301075268817204,
+          "wm_max_coverage": 0.5945041816009559,
+          "replay_t_err_cm@10/50/100": [
+            0.0,
+            0.00010001363989431411,
+            0.0002882628177758306
+          ],
+          "gt_final_coverage_per_seed": [
+            0.6577060931899642,
+            0.6684587813620072,
+            0.8727598566308243,
+            0.3817204301075269,
+            0.589605734767025,
+            0.3279569892473118,
+            0.4444444444444444,
+            0.600358422939068,
+            0.2921146953405018,
+            0.7706093189964157,
+            0.7670250896057348,
+            0.6254480286738351,
+            0.25448028673835127,
+            0.6182795698924731,
+            0.9032258064516129
+          ],
+          "wm_final_coverage_per_seed": [
+            0.7562724014336918,
+            1.0,
+            0.7437275985663082,
+            0.4551971326164875,
+            0.5716845878136201,
+            0.4659498207885305,
+            0.9551971326164874,
+            0.13620071684587814,
+            0.3064516129032258,
+            0.14336917562724014,
+            0.7455197132616488,
+            0.3709677419354839,
+            0.3924731182795699,
+            0.5017921146953405,
+            0.8727598566308243
+          ]
+        }
+      ]
+    }
+  }
+}
