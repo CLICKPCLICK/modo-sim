@@ -2136,6 +2136,96 @@
   }
  },
  {
+  "file": "research/results/push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+  "world_model": "oracle_physics",
+  "protocol": "v0.2",
+  "spearman": 0.9636363636363635,
+  "verdicts": {
+   "n_episodes": 800,
+   "both_pass": 39,
+   "both_fail": 670,
+   "false_pass": 32,
+   "false_fail": 59,
+   "agreement": 0.88625,
+   "chance_agreement": 0.8104937499999999,
+   "kappa": 0.39975594472477843,
+   "false_pass_rate": 0.045584045584045586,
+   "false_fail_rate": 0.6020408163265306,
+   "gt_pass_rate": 0.1225,
+   "wm_pass_rate": 0.08875,
+   "pass_rate_bias": -0.03375,
+   "balanced_accuracy": 0.6761875690447119,
+   "mcc": 0.4062505055765988,
+   "per_policy": {
+    "dp_pusht_state_step10000": {
+     "agreement": 0.9875,
+     "false_pass_rate": 0.0125,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0125
+    },
+    "dp_pusht_state_step30000": {
+     "agreement": 0.8875,
+     "false_pass_rate": 0.05333333333333334,
+     "false_fail_rate": 1.0,
+     "pass_rate_bias": -0.012499999999999997
+    },
+    "dp_pusht_state_step50000": {
+     "agreement": 0.8,
+     "false_pass_rate": 0.045454545454545456,
+     "false_fail_rate": 0.9285714285714286,
+     "pass_rate_bias": -0.12499999999999999
+    },
+    "dp_pusht_state_step70000": {
+     "agreement": 0.775,
+     "false_pass_rate": 0.11428571428571428,
+     "false_fail_rate": 1.0,
+     "pass_rate_bias": -0.024999999999999994
+    },
+    "dp_pusht_state_step90000": {
+     "agreement": 0.8,
+     "false_pass_rate": 0.06153846153846154,
+     "false_fail_rate": 0.8,
+     "pass_rate_bias": -0.1
+    },
+    "expert_eps0": {
+     "agreement": 0.8125,
+     "false_pass_rate": 0.2,
+     "false_fail_rate": 0.17142857142857143,
+     "pass_rate_bias": 0.03749999999999998
+    },
+    "expert_eps0.25": {
+     "agreement": 0.8,
+     "false_pass_rate": 0.04838709677419355,
+     "false_fail_rate": 0.7222222222222222,
+     "pass_rate_bias": -0.125
+    },
+    "expert_eps0.5": {
+     "agreement": 1.0,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": 0.0,
+     "pass_rate_bias": 0.0
+    },
+    "random": {
+     "agreement": 1.0,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0
+    },
+    "hold": {
+     "agreement": 1.0,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0
+    }
+   },
+   "threshold": 0.95,
+   "auroc": 0.8079030757602186,
+   "deployment_regret": 0.0,
+   "deployed_policy": "expert_eps0",
+   "best_policy": "expert_eps0"
+  }
+ },
+ {
   "file": "research/results/push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json",
   "world_model": "oracle_physics_true_velocity",
   "protocol": "v0.2",
@@ -3030,6 +3120,96 @@
    },
    "threshold": 0.95,
    "auroc": 0.7626170126170126,
+   "deployment_regret": 0.0,
+   "deployed_policy": "expert_eps0",
+   "best_policy": "expert_eps0"
+  }
+ },
+ {
+  "file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+  "world_model": "wm",
+  "protocol": "v0.2",
+  "spearman": 0.9515151515151514,
+  "verdicts": {
+   "n_episodes": 800,
+   "both_pass": 33,
+   "both_fail": 623,
+   "false_pass": 79,
+   "false_fail": 65,
+   "agreement": 0.82,
+   "chance_agreement": 0.7717999999999999,
+   "kappa": 0.21121822962313763,
+   "false_pass_rate": 0.11253561253561253,
+   "false_fail_rate": 0.6632653061224489,
+   "gt_pass_rate": 0.1225,
+   "wm_pass_rate": 0.14,
+   "pass_rate_bias": 0.017500000000000016,
+   "balanced_accuracy": 0.6120995406709693,
+   "mcc": 0.21184206060342134,
+   "per_policy": {
+    "dp_pusht_state_step10000": {
+     "agreement": 0.9625,
+     "false_pass_rate": 0.0375,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0375
+    },
+    "dp_pusht_state_step30000": {
+     "agreement": 0.85,
+     "false_pass_rate": 0.10666666666666667,
+     "false_fail_rate": 0.8,
+     "pass_rate_bias": 0.05
+    },
+    "dp_pusht_state_step50000": {
+     "agreement": 0.675,
+     "false_pass_rate": 0.19696969696969696,
+     "false_fail_rate": 0.9285714285714286,
+     "pass_rate_bias": 0.0
+    },
+    "dp_pusht_state_step70000": {
+     "agreement": 0.7,
+     "false_pass_rate": 0.2571428571428571,
+     "false_fail_rate": 0.6,
+     "pass_rate_bias": 0.15000000000000002
+    },
+    "dp_pusht_state_step90000": {
+     "agreement": 0.7,
+     "false_pass_rate": 0.2153846153846154,
+     "false_fail_rate": 0.6666666666666666,
+     "pass_rate_bias": 0.04999999999999999
+    },
+    "expert_eps0": {
+     "agreement": 0.6125,
+     "false_pass_rate": 0.3333333333333333,
+     "false_fail_rate": 0.45714285714285713,
+     "pass_rate_bias": -0.012500000000000011
+    },
+    "expert_eps0.25": {
+     "agreement": 0.7125,
+     "false_pass_rate": 0.12903225806451613,
+     "false_fail_rate": 0.8333333333333334,
+     "pass_rate_bias": -0.0875
+    },
+    "expert_eps0.5": {
+     "agreement": 0.9875,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": 1.0,
+     "pass_rate_bias": -0.0125
+    },
+    "random": {
+     "agreement": 1.0,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0
+    },
+    "hold": {
+     "agreement": 1.0,
+     "false_pass_rate": 0.0,
+     "false_fail_rate": null,
+     "pass_rate_bias": 0.0
+    }
+   },
+   "threshold": 0.95,
+   "auroc": 0.7651607651607651,
    "deployment_regret": 0.0,
    "deployed_policy": "expert_eps0",
    "best_policy": "expert_eps0"

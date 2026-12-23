@@ -217,3 +217,5 @@ Same mixed-family Push-T track as the 30-seed results (5 kit Diffusion Policy ch
 - `push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json`: physics oracle with true velocities, protocol v0.2, mixed families, 80 start states (Kaggle run 79a). Spearman 1.0, episode kappa 0.95.
 - `push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json`: physics oracle (finite-difference velocities), protocol v0.1, same policies and starts (run 79c). Spearman 0.96, kappa 0.35.
 - `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json`: headline world model (large, 20% expert, seed 0) under v0.2 (run 79d). Spearman 0.96, kappa 0.27, false-fail 0.67.
+- `push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json`: physics oracle (finite-difference velocities) under v0.2, same policies and starts as 79a (run 79b). Spearman 0.96, kappa 0.40: protocol v0.2 alone does not lift the oracle's verdict agreement; true velocities do.
+- `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json`: headline architecture, seed 1, under v0.2 (run 79e). Spearman 0.95, kappa 0.21.
