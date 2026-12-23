@@ -82,9 +82,12 @@ def test_deployment_regret_ties_against_model():
 
 
 def test_diagnose_shapes_and_bound():
-    import importlib.util, pathlib
+    import importlib.util
+    import pathlib
+
     spec = importlib.util.spec_from_file_location("vd", pathlib.Path(__file__).parents[1] / "benchmarks" / "verdict_diagnostics.py")
-    vd = importlib.util.module_from_spec(spec); spec.loader.exec_module(vd)
+    vd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vd)
     rows = [{"policy": "a", "gt_final_coverage_per_seed": [1.0, 0.96, 0.2, 0.97], "wm_final_coverage_per_seed": [0.92, 0.97, 0.1, 0.5]},
             {"policy": "b", "gt_final_coverage_per_seed": [0.1, 0.2, 0.3, 0.96], "wm_final_coverage_per_seed": [0.2, 0.1, 0.3, 0.96]}]
     r = vd.diagnose(rows, n_boot=50)
