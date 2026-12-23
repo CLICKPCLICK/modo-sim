@@ -528,8 +528,9 @@ def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: flo
         stats["mmrv"].append(mmrv(g, w))
         stats["mean_abs_gap"].append(float(np.abs(g - w).mean()))
     lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    dropped = {k: int(np.sum(np.isnan(v))) for k, v in stats.items()}  # undefined resamples, left out
     return {k: [float(np.nanpercentile(v, lo)), float(np.nanpercentile(v, hi))] for k, v in stats.items()} | {
-        "n_boot": n_boot, "level": level}
+        "n_boot": n_boot, "level": level, "n_dropped": dropped}
 
 
 @torch.no_grad()

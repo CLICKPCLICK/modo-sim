@@ -150,7 +150,8 @@ def bootstrap(G: np.ndarray, W: np.ndarray, n_boot: int = 1000, seed: int = 0) -
         out["spearman"].append(spearman(g, w))
         out["mmrv"].append(mmrv(g, w))
         out["mean_abs_gap"].append(float(np.abs(g - w).mean()))
-    return {k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))] for k, v in out.items()}
+    ci = {k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))] for k, v in out.items()}
+    return ci | {"n_dropped": {k: int(np.sum(np.isnan(v))) for k, v in out.items()}}
 
 
 def imagined_only(rows: list[dict]) -> dict:
