@@ -23,7 +23,7 @@ Success rate, true (MuJoCo) / imagined:
 
 - The ranking reverses compared with the progress score. The random-data model, best on progress (0.905 in runs 74a to 74c), almost never imagines a successful place, so all pickers tie near zero and its success Spearman falls to 0.28.
 - Both 20% expert models order the policies correctly in every pair (pairwise agreement 1.00, MMRV 0). They under-rate the noisy experts; the 256-wide model is closest to the true rates (mean gap 0.039 against 0.098).
-- With 5 of 8 policies at a true success rate of 0, many scores tie. Intervals are bootstrap percentiles over start states; for the random-data model the point estimate sits at the upper end of its interval because resamples mostly add ties.
+- With 4 of 8 policies at a true success rate of 0, many scores tie. Intervals are bootstrap percentiles over start states. For the random-data model the point estimate sits at the upper end of its interval because resamples mostly add ties, and 4% of resamples are left out because every imagined score is zero and Spearman is undefined.
 - Run 76 used commit `822a59c`, before `imagined_only` was added, so these files carry no imagined-only split.
 
 The sections below used the older progress protocol and stay **exploratory**.

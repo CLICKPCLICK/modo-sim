@@ -97,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
+    p.add_argument("--protocol", choices=["matched", "v0.2"], default="matched",
+                   help="matched (v0.1, default, used by the published leaderboard) or v0.2, which keeps each policy "
+                        "in step with its physics episode when imagination begins.")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
@@ -129,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]]
     result = run_benchmark(wm_spec, policies=policies, expert_eps=track["expert_eps"],
                            seeds=args.seeds or track["seeds"], workers=args.workers, batch=True,
-                           velocity=args.velocity, gt_cache=args.gt_cache)
+                           velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol)
     result["summary"]["track"] = args.track
     args.out.write_text(json.dumps(result, indent=2))
 

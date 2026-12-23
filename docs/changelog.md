@@ -1,5 +1,11 @@
 # Changelog
 
+**Unreleased**
+
+- **Fidelity Benchmark protocol v0.2** (`--protocol v0.2`, also in `modo-eval`). Protocol v0.1 restarts each policy when imagination begins, so action chunks, noise and planner memory start again while the physics episode kept them, and the physics oracle does not repeat physics. v0.2 feeds the policy the context states it saw in physics, so imagination continues the same episode. v0.1 stays the default and is unchanged, so published results remain comparable; they will be re-scored under v0.2. New tests check that the true-velocity oracle repeats physics exactly under v0.2, that batched and single rollouts agree, and that v0.1 still behaves as before.
+- **Physics cache key.** Cached physics rollouts are now keyed also by a hash of the policy checkpoint, the scene file and the modo-sim and MuJoCo versions. Before, a new checkpoint saved under an old file name reused the old rollouts. Old cache files are no longer read; delete them.
+- **Corrections to 0.8.1 text about run 76.** The random-data pick-and-place model imagines a successful place in 3 of 640 rollouts, not never; 4 of the 8 policies (not 5) have a true success rate of 0.
+
 **0.8.1 (22 December 2026)**
 
 - **New results.** Headline Push-T model (large dynamics, 20% expert data) on 80 start states: Spearman 0.97 ± 0.03 over three seeds (runs 75a to 75c). Large posts models on 80 start states: 0.77 and 0.93 (runs 73a, 73b). First success-based pick-and-place results under `pick_place_v1` (run 76): 0.96 and 0.95 for the 20% expert models, 0.28 for the random-data model.

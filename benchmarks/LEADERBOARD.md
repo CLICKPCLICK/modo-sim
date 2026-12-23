@@ -4,6 +4,8 @@
 
 Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default): MuJoCo executes exactly the delta commands the world model receives.
 
+**Known issue in v0.1.** When imagination begins, v0.1 restarts each policy, so a Diffusion Policy drops its current action chunk and noisy policies replay their random draws shifted in time. The imagined episode then follows a different policy sequence from the physics episode, and even the physics oracle does not repeat physics. Protocol v0.2 (`--protocol v0.2`) keeps each policy in step with its physics episode; with true velocities the oracle then repeats physics exactly (`tests/test_protocol_v02.py`). All tables below use v0.1 and stay as recorded. They will be re-scored under v0.2, and the new tables will be marked as such.
+
 The frozen world never moves the block, so it gives every policy the same score. Its Spearman is undefined: the values printed before v0.8.0 (0.05, -0.38, -0.57) came from the order in which ties were broken. MMRV and the gap still show how far it is from physics.
 
 ## GPU track (v0.1, 50 seeds)
@@ -102,7 +104,7 @@ Policies are ranked by success rate; both rollouts stop at the first success. 8 
 | `pp_mix20_s0`, 20% expert | 0.96 (0.96 to 1.00) | 0.000 | 0.098 | 0.76 |
 | `pp_big_mix20_s0`, 20% expert, 256-wide | 0.95 (0.94 to 1.00) | 0.000 | 0.039 | 0.96 |
 
-The random-data model never imagines a successful place for any expert, so it cannot rank the pickers; on the old progress score the same model ranked best (0.905, runs 74a to 74c). Details: `research/results/pick_place/README.md`.
+The random-data model almost never imagines a successful place (3 of 640 rollouts, none for the clean expert), so it cannot rank the pickers; on the old progress score the same model ranked best (0.905, runs 74a to 74c). Details: `research/results/pick_place/README.md`.
 
 New entries go on the GPU track, whose policy set is public.
 

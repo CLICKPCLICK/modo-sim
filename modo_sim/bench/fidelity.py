@@ -55,6 +55,11 @@ class Policy:
 
     name = "policy"
 
+    @property
+    def fingerprint(self) -> str:
+        """What makes this policy's actions unique; part of the ground-truth cache key."""
+        return getattr(self, "_fingerprint", self.name)
+
     def reset(self, seed: int) -> None:
         self.queue: list[np.ndarray] = []
 
@@ -67,6 +72,7 @@ class DiffusionPolicyWrapper(Policy):
         from modo_sim.policies.diffusion import DDPM, load_policy
 
         self.name = path.stem
+        self._fingerprint = _file_sha256(path)
         self.pol = load_policy(path)
         self.ddpm = DDPM(100)
 
@@ -99,6 +105,7 @@ class BCPolicyWrapper(Policy):
         self.model.load_state_dict(sd)
         self.model.eval()
         self.name = path.stem
+        self._fingerprint = _file_sha256(path)
         self.b = MujocoBackend()
 
     def reset(self, seed):
@@ -221,13 +228,37 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
     return np.array(states), np.array(frames), np.array(pos_actions), np.array(deltas), np.array(covs)
 
 
+def _file_sha256(path) -> str:
+    import hashlib
+
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _ground_truth_key(policy: Policy, env_id: str) -> str:
+    """Short hash of everything a physics rollout depends on besides seed, horizon and protocol.
+
+    Policy checkpoint content, the scene file, and the modo-sim and MuJoCo versions. A new
+    checkpoint saved under an old file name, an edited scene or an upgrade gives a new cache entry.
+    """
+    import hashlib
+
+    from modo_sim import __version__
+
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    scene = scene_path(env_id) or DEFAULT_SCENE_PATH
+    parts = [policy.fingerprint, _file_sha256(scene), __version__, mujoco.__version__]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
+
+
 def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
                         matched: bool, backend: MujocoBackend, keep_frames: int = 8, env_id: str = "ModoPushT-v0"):
     """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
     path = None
     if cache_dir is not None:
         task = "" if env_id == "ModoPushT-v0" else f"{env_id}__"
-        path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}.npz"
+        key = _ground_truth_key(policy, env_id)
+        path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}_{key}.npz"
         if path.exists():
             z = np.load(path)
             return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
@@ -241,11 +272,17 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
 
 @torch.no_grad()
 def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
-                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None, vel_est=None):
+                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None, vel_est=None,
+                 in_step: bool = False):
     """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
 
     With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
     delta actions MuJoCo executed.
+
+    ``in_step=False`` (protocol v0.1): the policy is reset when imagination starts, so action
+    chunks, noise and planner memory restart while physics kept them. ``in_step=True``
+    (protocol v0.2): the policy is fed the context states it saw in physics, so it continues
+    exactly where the physics episode was.
     """
     K = wm.context
     # The first K-1 steps happen in reality (the context); their actions are known.
@@ -256,6 +293,9 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
                          np.float32).reshape(K - 1, 2)
     poses = list(wm.reset(gt_frames[:K], a_ctx, gt_states[:K] if wm.privileged else None))
     policy.reset(seed)
+    if in_step and not replay:
+        for t in range(K - 1):  # the calls the policy made in physics during the context
+            policy(list(gt_states[:t + 1]))
     hist_states = list(gt_states[:K])
     acts = [np.asarray(x, np.float32) for x in a_ctx]
     covs = []
@@ -263,7 +303,7 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
         if replay:
             pos_a = gt_pos_actions[t]
         else:
-            if t == K - 1:  # warm the policy queue on the real context
+            if t == K - 1 and not in_step:  # v0.1: the policy restarts here
                 policy.reset(seed)
             pos_a = policy(hist_states)
         if replay and gt_deltas is not None:
@@ -286,7 +326,8 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
 
 @torch.no_grad()
 def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list, horizon: int,
-                       backend: MujocoBackend, replay: bool = False, matched: bool = True, vel_est=None):
+                       backend: MujocoBackend, replay: bool = False, matched: bool = True, vel_est=None,
+                       in_step: bool = False):
     """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
 
     ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
@@ -305,15 +346,18 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     hist = [list(S[b][:K]) for b in range(B)]
     exe = [list(a_ctx[b]) for b in range(B)]
     covs = [[] for _ in range(B)]
-    for pol, seed in zip(policies, seeds):
+    for b, (pol, seed) in enumerate(zip(policies, seeds)):
         pol.reset(seed)
+        if in_step and not replay:
+            for t in range(K - 1):
+                pol(list(S[b][:t + 1]))
     for t in range(K - 1, horizon):
         acts = []
         for b in range(B):
             if replay:
                 pos_a = A[b][t]
             else:
-                if t == K - 1:
+                if t == K - 1 and not in_step:
                     policies[b].reset(seeds[b])
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
@@ -499,7 +543,7 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     wm = load_world_model(cfg["world_model"], env_id=env_id)
     pol = make_policy(spec, xml)
     backend = MujocoBackend(xml_path=xml)
-    matched, horizon = cfg["matched"], cfg["horizon"]
+    matched, horizon, in_step = cfg["matched"], cfg["horizon"], cfg.get("in_step", False)
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
     vel_est = None
@@ -511,7 +555,8 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
         gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id) for sd in seeds]
         pols = [pol] + [clone_policy(spec, pol, xml) for _ in seeds[1:]]
-        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est)
+        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
+                                   in_step=in_step)
         poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched)
         for g, c_im, pr in zip(gts, ci, poses_r):
             s = g[0]
@@ -526,7 +571,8 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         seed = cfg["first_seed"] + k
         s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
         dl = d if matched else None
-        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est)
+        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est,
+                             in_step=in_step)
         poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl)
         gt_cov.append(c[-1])
         wm_cov.append(ci[-1])
@@ -559,9 +605,11 @@ def main() -> None:
     p.add_argument("--first-seed", type=int, default=200_000)
     p.add_argument("--horizon", type=int, default=150)
     p.add_argument("--out", type=Path, default=Path("fidelity_results.json"))
-    p.add_argument("--protocol", choices=["matched", "v0"], default="matched",
+    p.add_argument("--protocol", choices=list(PROTOCOLS), default="matched",
                    help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
-                        "receives; v0: physics executes raw position targets (results in research/results/*_v0_* files)")
+                        "receives, but the policy restarts when imagination begins; v0.2: as matched, and the policy "
+                        "continues from the physics context without restarting; v0: physics executes raw position "
+                        "targets (results in research/results/*_v0_* files)")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
@@ -582,19 +630,25 @@ def main() -> None:
     args.out.write_text(json.dumps(result, indent=2))
 
 
+# protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
+PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True)}
+
+
 def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), references: bool = True,
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "matched",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0") -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes)."""
-    matched = protocol == "matched"
+    if protocol not in PROTOCOLS:
+        raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
+    matched, in_step = PROTOCOLS[protocol]
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
     if references:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": world_model, "seeds": seeds, "first_seed": first_seed,
-           "horizon": horizon, "matched": matched, "gt_cache": str(gt_cache) if gt_cache else None,
+           "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,
            "velocity": velocity}
 
