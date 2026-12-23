@@ -83,6 +83,10 @@ def test_deployment_regret_ties_against_model():
 
 def test_diagnose_shapes_and_bound():
     import importlib.util
+
+    import pytest
+
+    pytest.importorskip("torch")  # the script imports the benchmark, which needs the [train] extra
     import pathlib
 
     spec = importlib.util.spec_from_file_location("vd", pathlib.Path(__file__).parents[1] / "benchmarks" / "verdict_diagnostics.py")
