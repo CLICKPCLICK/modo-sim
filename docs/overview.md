@@ -1,6 +1,6 @@
 # What is in Modo
 
-## Status (v0.8.0, with unreleased 0.8.1 fixes on main)
+## Status (v0.8.1)
 
 | What | Result |
 | --- | --- |
@@ -13,7 +13,8 @@
 | Diffusion Policy baseline | 92% success, 0.95 final coverage on 100 unseen seeds (free Kaggle T4, 100k steps; see Baselines) |
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.79 ± 0.07 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
 | Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](world-model.md#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
-| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01 on 30 start states (an 80-start-state recheck is running), MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); ranking peaks at about 40% expert data and drops again at 60 to 80% (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
+| Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01 on 30 start states and 0.97 ± 0.03 on 80 (Kaggle runs 75a to 75c), MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); expert data raises ranking from 0.85 with random play only; the curve is highest at 30 to 40% expert data, but with three seeds per setting the drop at 60 to 80% is not yet clear of seed noise (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
+| Benchmark protocol | v0.1 (`--protocol matched`, default) restarts each policy when imagination begins; v0.2 (`--protocol v0.2`, on `main`) keeps it in step with physics. Published scores use v0.1 and are being re-scored |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.py`. Speeds will differ on other machines.
@@ -25,7 +26,7 @@ Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.p
 | Push-T, Push-L and posts environments, data tools, Diffusion Policy and BC baselines | Supported | Installed with the package, documented, tested in CI |
 | Fidelity Benchmark on Push-T (`modo-eval`, `benchmarks/fidelity.py`) | Supported | Stable API and frozen tracks (see CONTRIBUTING) |
 | World Model v0 | Demonstrated | A deterministic latent baseline; results are for the stated tasks, data and seeds |
-| Pick-and-place task and its benchmark (`pick_place_v1`) | Experimental | Simplified gripper; first results pending (run 76); a world-model checkpoint per data setting |
+| Pick-and-place task and its benchmark (`pick_place_v1`) | Experimental | Simplified gripper; first success-based results in runs 76 and 77 with one training seed per world model |
 | Outside world models (DINO-WM, JEPA-WM) | Demonstrated | Run in their own pymunk Push-T; not comparable with the MuJoCo tracks |
 | Real Push-T track | Demonstrated | Offline check on recorded public data; not a hardware policy-ranking test |
 | Uncertainty signals (ensembles, cross-data agreement) | Experimental | Correlate with some errors; not calibrated, and near chance at detecting changed physics |
