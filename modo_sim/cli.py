@@ -73,6 +73,14 @@ def verdict(result: dict) -> list[str]:
         lines += [f"  {a}  vs  {b}" for a, b in swaps[:8]]
     else:
         lines.append("Same order as physics for every pair more than 0.02 apart.")
+    v = s.get("verdicts")
+    if v and v.get("agreement") is not None:
+        k = "undefined" if v["kappa"] is None else f"{v['kappa']:.2f}"
+        fp = "n/a" if v["false_pass_rate"] is None else f"{v['false_pass_rate']:.2f}"
+        ff = "n/a" if v["false_fail_rate"] is None else f"{v['false_fail_rate']:.2f}"
+        lines.append(f"Episode verdicts (pass = coverage >= {v.get('threshold', 0.95)}): agree {v['agreement']:.2f} "
+                     f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
+                     f"pass-rate bias {v['pass_rate_bias']:+.2f}")
     worst = max(rows, key=lambda r: abs(r["wm_final_coverage"] - r["gt_final_coverage"]))
     d = worst["wm_final_coverage"] - worst["gt_final_coverage"]
     lines.append(f"Largest scoring error: {worst['policy']}, {'over' if d > 0 else 'under'}-rated by {abs(d):.2f} "

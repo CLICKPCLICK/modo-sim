@@ -232,6 +232,9 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
                "spearman": succ["spearman"], "mmrv": succ["mmrv"], "mean_abs_gap": succ["mean_abs_gap"],
                "ci95": succ["ci95"], "seconds": time.perf_counter() - t0}
     summary["imagined_only"] = imagined_only(rows)
+    from modo_sim.bench.verdicts import verdicts_from_rows
+
+    summary["verdicts"] = verdicts_from_rows(rows, "gt_success_per_seed", "wm_success_per_seed")
     summary.update(provenance(world_model))
     return {"summary": summary, "policies": rows}
 

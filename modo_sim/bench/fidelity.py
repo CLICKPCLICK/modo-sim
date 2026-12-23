@@ -630,6 +630,9 @@ def main() -> None:
     args.out.write_text(json.dumps(result, indent=2))
 
 
+# an episode passes when its final coverage reaches the environment's success threshold
+SUCCESS_COVERAGE = 0.95
+
 # protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
 PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True)}
 
@@ -697,6 +700,11 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci
+    from modo_sim.bench.verdicts import verdicts_from_rows
+
+    v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
+    if v is not None:
+        summary["verdicts"] = v
     return {"summary": summary, "policies": rows}
 
 
