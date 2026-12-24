@@ -90,6 +90,16 @@ def _run_value(job) -> dict:
     return out
 
 
+def _versions() -> dict:
+    """Library versions and commit that produced the physics ground truth (MuJoCo builds can differ)."""
+    import mujoco
+    import torch
+
+    from modo_sim.bench.fidelity import _git_commit
+
+    return {"mujoco_version": mujoco.__version__, "torch_version": torch.__version__, "git_commit": _git_commit()}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True, help="As in modo_sim.bench.fidelity: wm.pt, oracle, ...")
@@ -101,6 +111,10 @@ def main() -> None:
     p.add_argument("--expert-eps", type=float, nargs="*", default=[0.0, 0.25, 0.5])
     p.add_argument("--seeds", type=int, default=40)
     p.add_argument("--first-seed", type=int, default=200_000)
+    p.add_argument("--split", choices=["dev", "test"], default=None,
+                   help="Start states: dev (from 200000, for tuning) or the locked test set (from 900000, for a paper "
+                        "run; needs --log-test-use). Without it, --first-seed decides, as before.")
+    p.add_argument("--log-test-use", default=None, help="Why the locked test start states are opened (logged).")
     p.add_argument("--horizon", type=int, default=150)
     p.add_argument("--protocol", default="v0.2")
     p.add_argument("--batch", action="store_true")
@@ -116,6 +130,9 @@ def main() -> None:
                         "policy is the same at every scan value and only the world changes.")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
+    from modo_sim.bench.splits import resolve_first_seed
+
+    a.first_seed = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out))
     args = {"world_model": a.world_model, "policies": [str(x) for x in a.policies],
             "bc_policies": [str(x) for x in a.bc_policies], "expert_eps": a.expert_eps, "seeds": a.seeds,
             "first_seed": a.first_seed, "horizon": a.horizon, "protocol": a.protocol, "batch": a.batch,
@@ -141,7 +158,8 @@ def main() -> None:
             keep(_run_value(j))
 
     result = {"world_model": a.world_model, "protocol": a.protocol, "seeds": a.seeds, "delta": a.delta,
-              "start_step": a.start_step, "planner_scene": a.planner_scene,
+              "start_step": a.start_step, "planner_scene": a.planner_scene, "first_seed": a.first_seed,
+              **({"split": a.split} if a.split else {}), **_versions(),
               "command": " ".join(sys.argv), "points": points, "boundary": {}}
     for f in sorted({q["factor"] for q in points}):
         pts = sorted((q for q in points if q["factor"] == f), key=lambda q: q["k"])

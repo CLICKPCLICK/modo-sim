@@ -535,6 +535,10 @@ def main() -> None:
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
     p.add_argument("--seeds", type=int, default=30)
     p.add_argument("--first-seed", type=int, default=200_000)
+    p.add_argument("--split", choices=["dev", "test"], default=None,
+                   help="Start states: dev (from 200000, for tuning) or the locked test set (from 900000, for a paper "
+                        "run; needs --log-test-use). Without it, --first-seed decides, as before.")
+    p.add_argument("--log-test-use", default=None, help="Why the locked test start states are opened (logged).")
     p.add_argument("--horizon", type=int, default=150)
     p.add_argument("--out", type=Path, default=Path("fidelity_results.json"))
     p.add_argument("--protocol", choices=list(PROTOCOLS), default="matched",
@@ -553,11 +557,16 @@ def main() -> None:
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
+    from modo_sim.bench.splits import resolve_first_seed
+
+    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out))
     result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                            expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
-                           first_seed=args.first_seed, horizon=args.horizon, protocol=args.protocol,
+                           first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                            gt_cache=args.gt_cache, env_id=args.env_id)
+    if args.split:
+        result["summary"]["split"] = args.split
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
 
