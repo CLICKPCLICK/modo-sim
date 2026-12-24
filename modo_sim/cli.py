@@ -13,8 +13,10 @@ verdict, writes the result JSON and prints a link to the leaderboard's submit fo
 ``--world-model`` takes a ``package.module:Class`` (built with no arguments), a World Model v0
 ``wm.pt`` path, ``kit`` (the reference world model in the kit), ``oracle`` or ``frozen``.
 
-Tasks: the tracks are Push-T (``ModoPushT-v0``) only. Push-L, posts and pick-and-place have their own
-scripts (``benchmarks/fidelity.py --env-id ...`` and ``python -m modo_sim.bench.pick_place_fidelity``).
+Tasks: ``--env-id`` picks the task. The leaderboard tracks are Push-T (``ModoPushT-v0``). Push-L
+(``ModoPushL-v0``) and Push-T with posts (``ModoPushTPosts-v0``) have ``quick`` and ``mixed`` tracks with a
+scripted-planner pool, because their Diffusion Policy checkpoints are not in the Fidelity Kit; these are not
+leaderboard tracks. Pick-and-place has its own script (``python -m modo_sim.bench.pick_place_fidelity``).
 
 Security: a ``package.module:Class`` is imported and a ``.pt`` checkpoint is unpickled, so both can run
 code. Score only world models whose source you trust.
@@ -44,12 +46,35 @@ TRACKS: dict[str, dict] = {
 }
 
 
+PUSHT = "ModoPushT-v0"
+
+# Tracks for the other push tasks: the scripted planner at graded noise, plus random and hold. They need no
+# download from the kit. Not leaderboard tracks: the Push-L and posts leaderboard rows use Diffusion Policy
+# checkpoints as well (see benchmarks/LEADERBOARD.md).
+PLANNER_TRACKS: dict[str, dict] = {
+    "quick": {"steps": (), "expert_eps": (0.0, 0.5), "seeds": 5,
+              "about": "scripted planner at noise 0 and 0.5 + random + hold, 5 start states. A smoke test."},
+    "mixed": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+              "about": "scripted planner at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states)."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0")
+
+
+def tracks_for(env_id: str) -> dict[str, dict]:
+    """The tracks ``modo-eval`` offers for a task: the leaderboard tracks for Push-T, planner pools otherwise."""
+    if env_id not in ENV_IDS:
+        raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
+    return TRACKS if env_id == PUSHT else PLANNER_TRACKS
+
+
 def kit_files(track: str, need_world_model: bool) -> list[str]:
+    """Files of the Push-T Fidelity Kit that a track needs (policy checkpoints, config, optionally the model)."""
     files = [f"policies/dp_pusht_state_step{s}.pt" for s in TRACKS[track]["steps"]] + ["config.json"]
     return files + (["world_model/wm.pt"] if need_world_model else [])
 
 
 def download_kit(track: str, need_world_model: bool, kit_dir: Path | None) -> Path:
+    """Download (or reuse from the cache) the Push-T kit files the track needs; return the local folder."""
     try:
         from huggingface_hub import snapshot_download
     except ImportError:
@@ -89,18 +114,25 @@ def verdict(result: dict) -> list[str]:
 
 
 def submit_link(result: dict) -> str:
+    """The leaderboard submit form's address with the model name, Spearman and MMRV filled in."""
     s = result["summary"]
     return SUBMIT_URL + "?" + urlencode({"model_name": s["world_model"], "spearman": f"{s['spearman']:.3f}",
                                           "mmrv": f"{s['mmrv']:.3f}"})
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command line entry point; returns the exit code."""
+    epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
+              + "\nPush-L and posts tracks (--env-id ModoPushL-v0 or ModoPushTPosts-v0, not leaderboard tracks):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items()))
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
-                                formatter_class=argparse.RawDescriptionHelpFormatter,
-                                epilog="Tracks:\n" + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items()))
+                                formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS), default="quick")
+    p.add_argument("--env-id", choices=list(ENV_IDS), default=PUSHT,
+                   help="Task (default ModoPushT-v0). Push-L and posts offer the quick and mixed planner tracks.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
@@ -119,16 +151,24 @@ def main(argv: list[str] | None = None) -> int:
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
-    track = TRACKS[args.track]
-    print(f"modo-eval: track '{args.track}': {track['about']}", flush=True)
+    tracks = tracks_for(args.env_id)
+    if args.track not in tracks:
+        p.error(f"--track {args.track} is not available for {args.env_id}; choose from {', '.join(tracks)}")
+    if args.env_id != PUSHT and args.world_model == "kit":
+        p.error("the kit's reference world model is trained on Push-T only; pass a model for this task")
+    track = tracks[args.track]
+    print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
     if args.seeds:
         print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
-    kit = download_kit(args.track, args.world_model == "kit", args.kit_dir)
+    if track["steps"] or args.world_model == "kit":
+        kit = download_kit(args.track, args.world_model == "kit", args.kit_dir)
+    else:
+        kit = None
     wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" else args.world_model
 
     if not args.skip_check:
         print("Checking the world model against the API...", flush=True)
-        rep = check(wm_spec, episodes=2, steps=20)
+        rep = check(wm_spec, env_id=args.env_id, episodes=2, steps=20)
         for w in rep.get("warnings", []):
             print("  warning:", w)
         if not rep.get("ok", False):
@@ -138,16 +178,19 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     t0 = time.time()
-    policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]]
+    policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]] if kit else []
     result = run_benchmark(wm_spec, policies=policies, expert_eps=track["expert_eps"],
                            seeds=args.seeds or track["seeds"], workers=args.workers, batch=True,
-                           velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol)
+                           velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
+                           env_id=args.env_id)
     result["summary"]["track"] = args.track
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
-    if args.track == "quick":
+    if args.env_id != PUSHT:
+        print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
+    elif args.track == "quick":
         print("\nThis was the quick check. For a leaderboard entry run --track mixed (or gpu).")
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")

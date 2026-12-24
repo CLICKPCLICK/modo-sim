@@ -116,6 +116,7 @@ pip install "modo-sim[train]"
 python -m modo_sim.bench.check --world-model my_wm:MyWorldModel     # checks shapes, units and angles
 modo-eval --world-model my_wm:MyWorldModel                          # quick run, a few minutes on CPU
 modo-eval --world-model my_wm:MyWorldModel --track mixed            # 10 policies, 30 start states
+modo-eval --world-model my_wm:MyWorldModel --env-id ModoPushL-v0  # Push-L (or ModoPushTPosts-v0), planner pool
 ```
 
 `modo-eval` downloads the policy kit from [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), runs the policies in physics and in your model, lists the policy pairs your model puts in the wrong order, and prints a link to submit your scores. Try `--world-model kit` (the reference world model) first. `benchmarks/fidelity.py` gives full control over policies, tasks and start states.

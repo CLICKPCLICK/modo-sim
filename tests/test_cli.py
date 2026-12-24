@@ -108,3 +108,22 @@ def test_frozen_world_uses_simulator_action_scale() -> None:
     wm.reset(None, None, states)
     pose = wm.step(np.array([1.0, 1.0], np.float32))
     assert pose[0] == pytest.approx(WORKSPACE_LIMIT) and pose[1] == pytest.approx(ACTION_SCALE)
+
+
+def test_planner_tracks_for_push_l_and_posts():
+    assert cli.tracks_for("ModoPushT-v0") is cli.TRACKS
+    for env_id in ("ModoPushL-v0", "ModoPushTPosts-v0"):
+        tracks = cli.tracks_for(env_id)
+        assert set(tracks) == {"quick", "mixed"} and all(not t["steps"] for t in tracks.values())
+    assert cli.PLANNER_TRACKS["mixed"]["expert_eps"] == (0.0, 0.25, 0.5, 0.75)
+    with pytest.raises(ValueError):
+        cli.tracks_for("ModoPickPlace-v1")
+
+
+def test_env_id_rejects_unavailable_track_and_push_t_kit_model(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--world-model", "oracle", "--env-id", "ModoPushL-v0", "--track", "gpu"])
+    assert "not available" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.main(["--world-model", "kit", "--env-id", "ModoPushTPosts-v0"])
+    assert "Push-T only" in capsys.readouterr().err
