@@ -1,0 +1,217 @@
+{
+  "world_model": "/kaggle/input/notebooks/priyanshuyadavs/notebooka53ebd6e1f/wm_big_mix20_s0/wm.pt",
+  "protocol": "v0.2",
+  "seeds": 20,
+  "delta": 0.3,
+  "command": "benchmarks/failure_boundary.py --world-model /kaggle/input/notebooks/priyanshuyadavs/notebooka53ebd6e1f/wm_big_mix20_s0/wm.pt --factor friction --values 0.25 1 4 12 --policies /kaggle/tmp/kit/policies/dp_pusht_state_step90000.pt --expert-eps 0 0.25 --seeds 20 --horizon 300 --protocol v0.2 --workers 4 --batch --out /kaggle/working/failure_boundary_wm_big_mix20_s0_friction_h300_v02_kaggle_run83b.json",
+  "points": [
+    {
+      "factor": "friction",
+      "k": 12.0,
+      "summary": {
+        "spearman": 0.5,
+        "mean_abs_gap": 0.345489844683393,
+        "mmrv": 0.1578255675029868,
+        "world_model": "wm",
+        "protocol": "v0.2"
+      },
+      "policies": {
+        "dp_pusht_state_step90000": {
+          "gt_success": 0.0,
+          "wm_success": 0.4,
+          "gt_coverage": 0.41729390681003586,
+          "wm_coverage": 0.9219534050179211
+        },
+        "expert_eps0": {
+          "gt_success": 0.1,
+          "wm_success": 0.0,
+          "gt_coverage": 0.40716845878136193,
+          "wm_coverage": 0.1466845878136201
+        },
+        "expert_eps0.25": {
+          "gt_success": 0.0,
+          "wm_success": 0.05,
+          "gt_coverage": 0.17043010752688173,
+          "wm_coverage": 0.4417562724014338
+        }
+      }
+    },
+    {
+      "factor": "friction",
+      "k": 0.25,
+      "summary": {
+        "spearman": -0.5,
+        "mean_abs_gap": 0.23267622461170845,
+        "mmrv": 0.5500298685782556,
+        "world_model": "wm",
+        "protocol": "v0.2"
+      },
+      "policies": {
+        "dp_pusht_state_step90000": {
+          "gt_success": 0.0,
+          "wm_success": 0.4,
+          "gt_coverage": 0.3767921146953405,
+          "wm_coverage": 0.9219534050179211
+        },
+        "expert_eps0": {
+          "gt_success": 1.0,
+          "wm_success": 0.2,
+          "gt_coverage": 1.0,
+          "wm_coverage": 0.875268817204301
+        },
+        "expert_eps0.25": {
+          "gt_success": 0.15,
+          "wm_success": 0.1,
+          "gt_coverage": 0.7804659498207887,
+          "wm_coverage": 0.8086021505376344
+        }
+      }
+    },
+    {
+      "factor": "friction",
+      "k": 4.0,
+      "summary": {
+        "spearman": -0.5,
+        "mean_abs_gap": 0.34074074074074073,
+        "mmrv": 0.12502986857825568,
+        "world_model": "wm",
+        "protocol": "v0.2"
+      },
+      "policies": {
+        "dp_pusht_state_step90000": {
+          "gt_success": 0.2,
+          "wm_success": 0.4,
+          "gt_coverage": 0.8939068100358423,
+          "wm_coverage": 0.9219534050179211
+        },
+        "expert_eps0": {
+          "gt_success": 1.0,
+          "wm_success": 0.0,
+          "gt_coverage": 1.0,
+          "wm_coverage": 0.14919354838709675
+        },
+        "expert_eps0.25": {
+          "gt_success": 0.45,
+          "wm_success": 0.25,
+          "gt_coverage": 0.8655017921146954,
+          "wm_coverage": 0.7221326164874552
+        }
+      }
+    },
+    {
+      "factor": "friction",
+      "k": 1.0,
+      "summary": {
+        "spearman": 0.5,
+        "mean_abs_gap": 0.02153524492234164,
+        "mmrv": 0.010155316606929329,
+        "world_model": "wm",
+        "protocol": "v0.2"
+      },
+      "policies": {
+        "dp_pusht_state_step90000": {
+          "gt_success": 0.4,
+          "wm_success": 0.4,
+          "gt_coverage": 0.9415770609318995,
+          "wm_coverage": 0.9219534050179211
+        },
+        "expert_eps0": {
+          "gt_success": 0.95,
+          "wm_success": 0.7,
+          "gt_coverage": 0.9967741935483871,
+          "wm_coverage": 0.9668458781362007
+        },
+        "expert_eps0.25": {
+          "gt_success": 0.4,
+          "wm_success": 0.4,
+          "gt_coverage": 0.9263440860215055,
+          "wm_coverage": 0.9413978494623656
+        }
+      }
+    }
+  ],
+  "boundary": {
+    "friction": {
+      "pooled": {
+        "n_pairs": 3,
+        "order_accuracy": 0.3333333333333333,
+        "gap_error": 0.5166666666666667,
+        "understated": 1.0
+      },
+      "per_policy": {
+        "dp_pusht_state_step90000": {
+          "n_pairs": 1,
+          "order_accuracy": 0.0,
+          "gap_error": 0.4,
+          "understated": 1.0,
+          "values": [
+            0.25,
+            1.0,
+            4.0,
+            12.0
+          ],
+          "gt_success": [
+            0.0,
+            0.4,
+            0.2,
+            0.0
+          ],
+          "wm_success": [
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ]
+        },
+        "expert_eps0": {
+          "n_pairs": 1,
+          "order_accuracy": 0.0,
+          "gap_error": 0.9,
+          "understated": 1.0,
+          "values": [
+            0.25,
+            1.0,
+            4.0,
+            12.0
+          ],
+          "gt_success": [
+            1.0,
+            0.95,
+            1.0,
+            0.1
+          ],
+          "wm_success": [
+            0.2,
+            0.7,
+            0.0,
+            0.0
+          ]
+        },
+        "expert_eps0.25": {
+          "n_pairs": 1,
+          "order_accuracy": 1.0,
+          "gap_error": 0.25,
+          "understated": 1.0,
+          "values": [
+            0.25,
+            1.0,
+            4.0,
+            12.0
+          ],
+          "gt_success": [
+            0.15,
+            0.4,
+            0.45,
+            0.0
+          ],
+          "wm_success": [
+            0.1,
+            0.4,
+            0.25,
+            0.05
+          ]
+        }
+      }
+    }
+  }
+}

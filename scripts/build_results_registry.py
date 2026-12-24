@@ -6,7 +6,8 @@ Status labels:
 * ``current``: produced under the protocol the docs and leaderboard use now;
 * ``exploratory``: an early protocol kept for the record (pick-and-place 0.8.0, scored by progress only);
 * ``legacy``: superseded by a later protocol (Fidelity Benchmark v0, before matched actions);
-* ``validation``: checks of the benchmark itself rather than world-model results.
+* ``validation``: checks of the benchmark itself rather than world-model results;
+* ``superseded``: a run whose design was later found flawed and redone (kept for the record).
 
     python scripts/build_results_registry.py          # rewrite the registry
     python scripts/build_results_registry.py --check  # exit 1 if it is out of date (used by the tests)
@@ -22,6 +23,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1] / "research" / "results"
 LEGACY = re.compile(r"^(fidelity_v0_|kaggle_run1_gpu\.json)")
+# failure-boundary runs 83a/83b: hand-over at step 0 (identical context frames at every scan value) and the
+# scripted expert planning on the scanned scene; redone as runs 85a to 85e
+SUPERSEDED = re.compile(r"_kaggle_run83[ab]\.json$")
 
 
 def entry(path: Path) -> dict:
@@ -35,7 +39,9 @@ def entry(path: Path) -> dict:
             protocol = s.get("protocol") if isinstance(s, dict) else None
         except (json.JSONDecodeError, AttributeError):
             pass
-    if LEGACY.match(name) or protocol == "v0":
+    if SUPERSEDED.search(name):
+        status = "superseded"
+    elif LEGACY.match(name) or protocol == "v0":
         status = "legacy"
     elif rel.startswith("pick_place/") and "validation" in name:
         status = "validation"
