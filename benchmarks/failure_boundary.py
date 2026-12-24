@@ -110,15 +110,27 @@ def main() -> None:
             "first_seed": a.first_seed, "horizon": a.horizon, "protocol": a.protocol, "batch": a.batch}
     xml_dir = tempfile.mkdtemp(prefix="modo_boundary_")
     jobs = [(f, k, xml_dir, args) for f in a.factor for k in (a.values or SCANS[f])]
-    if a.workers > 1:
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    partial = a.out.with_suffix(".partial.json")
+    points = json.loads(partial.read_text()) if partial.exists() else []
+    done = {(q["factor"], q["k"]) for q in points}
+    jobs = [j for j in jobs if (j[0], j[1]) not in done]
+
+    def keep(q: dict) -> None:  # save after every scan value, so a time limit loses at most one value
+        points.append(q)
+        partial.write_text(json.dumps(points, indent=2))
+
+    if a.workers > 1 and jobs:
         with mp.get_context("spawn").Pool(a.workers) as pool:
-            points = pool.map(_run_value, jobs)
+            for q in pool.imap_unordered(_run_value, jobs):
+                keep(q)
     else:
-        points = [_run_value(j) for j in jobs]
+        for j in jobs:
+            keep(_run_value(j))
 
     result = {"world_model": a.world_model, "protocol": a.protocol, "seeds": a.seeds, "delta": a.delta,
               "command": " ".join(sys.argv), "points": points, "boundary": {}}
-    for f in a.factor:
+    for f in sorted({q["factor"] for q in points}):
         pts = sorted((q for q in points if q["factor"] == f), key=lambda q: q["k"])
         scans = {}
         per_policy = {}
@@ -130,7 +142,6 @@ def main() -> None:
                                                                     "gt_success": g, "wm_success": w}
         result["boundary"][f] = {"pooled": pooled_boundary(scans, a.delta), "per_policy": per_policy}
         print(f"{f}: {result['boundary'][f]['pooled']}", flush=True)
-    a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(result, indent=2))
     print(f"-> {a.out}")
 
