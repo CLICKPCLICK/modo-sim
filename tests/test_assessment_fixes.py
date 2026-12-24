@@ -239,3 +239,14 @@ def test_results_registry_is_current() -> None:
     r = subprocess.run([sys.executable, str(root / "scripts" / "build_results_registry.py"), "--check"],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_leaderboard_tables_match_result_files() -> None:
+    """The generated tables in benchmarks/LEADERBOARD.md must equal what the result files give."""
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, str(root / "scripts" / "make_leaderboard.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
