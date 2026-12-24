@@ -13,7 +13,6 @@ if _sys.platform.startswith("linux") and not _os.environ.get("DISPLAY") and not 
         _os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
 
 from modo_sim.env import ModoEnv, ModoPushTEnv
-from modo_sim.neural import BaseWorldModel, ConsistencyWorldModel, WorldModelConfig
 from modo_sim.physics import MujocoBackend
 from modo_sim.render import BaseRenderer, GaussianSplatRenderer, MuJoCoRenderer
 from modo_sim.vector import make_vec
@@ -23,13 +22,22 @@ __version__ = "0.8.1"
 __all__ = [
     "__version__",
     "BaseRenderer",
-    "BaseWorldModel",
-    "ConsistencyWorldModel",
     "GaussianSplatRenderer",
     "ModoEnv",
     "ModoPushTEnv",
     "MuJoCoRenderer",
     "MujocoBackend",
-    "WorldModelConfig",
     "make_vec",
 ]
+
+
+def __getattr__(name: str):
+    if name in ("BaseWorldModel", "ConsistencyWorldModel", "WorldModelConfig"):
+        import warnings
+
+        warnings.warn(f"modo_sim.{name} moved to modo_sim.experimental (a placeholder interface); the old import "
+                      "will be removed in a later release", DeprecationWarning, stacklevel=2)
+        from modo_sim import experimental
+
+        return getattr(experimental, name)
+    raise AttributeError(f"module 'modo_sim' has no attribute {name!r}")

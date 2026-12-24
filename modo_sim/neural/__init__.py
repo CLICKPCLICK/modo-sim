@@ -1,77 +1,25 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""Phase-2 neural world model and consistency model interfaces for Modo."""
+"""Learned world models for Modo. The working model is ``modo_sim.neural.world_model.ModoWorldModel``.
+
+The placeholder interfaces that used to live here moved to ``modo_sim.experimental``.
+"""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import Any
+import warnings as _warnings
 
-import numpy as np
-
-from modo_sim.physics.mujoco_backend import PoseDict
+_MOVED = ("BaseWorldModel", "ConsistencyWorldModel", "WorldModelConfig")
 
 
-@dataclass
-class WorldModelConfig:
-    """Configuration for latent consistency world models paired with MuJoCo physics."""
+def __getattr__(name: str):
+    if name in _MOVED:
+        _warnings.warn(f"modo_sim.neural.{name} moved to modo_sim.experimental (a placeholder interface); the old "
+                       "import will be removed in a later release", DeprecationWarning, stacklevel=2)
+        from modo_sim import experimental
 
-    latent_dim: int = 256
-    obs_shape: tuple[int, int, int] = (128, 128, 3)
-    action_dim: int = 2
-    num_denoising_steps: int = 2
-    dt: float = 0.02
-    device: str = "cpu"
+        return getattr(experimental, name)
+    raise AttributeError(f"module 'modo_sim.neural' has no attribute {name!r}")
 
 
-class BaseWorldModel(ABC):
-    """Abstract interface for learned world models coupled to Modo environments."""
-
-    def __init__(self, config: WorldModelConfig | None = None) -> None:
-        self.config = config or WorldModelConfig()
-
-    @abstractmethod
-    def encode(self, obs: dict[str, np.ndarray]) -> np.ndarray:
-        """Encode an environment observation dict into a latent state vector."""
-
-    @abstractmethod
-    def predict_next(
-        self,
-        latent: np.ndarray,
-        action: np.ndarray,
-        poses: PoseDict | None = None,
-    ) -> dict[str, Any]:
-        """Predict next latent state and optional auxiliary pose/reward estimates."""
-
-    def sync_from_physics(self, poses: PoseDict, proprio: np.ndarray) -> None:
-        """Optional hybrid-correction hook anchoring latent rollouts to MuJoCo state."""
-
-
-class ConsistencyWorldModel(BaseWorldModel):
-    """Placeholder interface for a future consistency world model. Not implemented: both methods raise
-    ``NotImplementedError``. The working model is ``ModoWorldModel`` (World Model v0)."""
-
-    def encode(self, obs: dict[str, np.ndarray]) -> np.ndarray:
-        raise NotImplementedError(
-            "ConsistencyWorldModel is a Phase-2 neural stub. "
-            "Load a trained checkpoint to encode RGB/state observations into latents."
-        )
-
-    def predict_next(
-        self,
-        latent: np.ndarray,
-        action: np.ndarray,
-        poses: PoseDict | None = None,
-    ) -> dict[str, Any]:
-        raise NotImplementedError(
-            "ConsistencyWorldModel is a Phase-2 neural stub. "
-            "Run Phase-1 MuJoCo rollouts to collect training trajectories."
-        )
-
-
-__all__ = [
-    "BaseWorldModel",
-    "ConsistencyWorldModel",
-    "WorldModelConfig",
-]
+__all__: list[str] = []

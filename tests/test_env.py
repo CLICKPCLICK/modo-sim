@@ -13,7 +13,7 @@ import pytest
 
 import modo_sim  # noqa: F401
 from modo_sim.env import ModoPushTEnv, ModoRPCServer
-from modo_sim.neural import ConsistencyWorldModel, WorldModelConfig
+from modo_sim.experimental import ConsistencyWorldModel, WorldModelConfig
 from modo_sim.render import GaussianSplatRenderer
 
 
@@ -653,3 +653,15 @@ def test_gs_fit_from_images_and_body_frame() -> None:
     r.scene = scene
     means, _ = r.world_gaussians({"t_block": {"position": d.xpos[bid].copy(), "quaternion": d.xquat[bid].copy()}})
     np.testing.assert_allclose(means, fg.means, atol=1e-9)
+
+
+def test_moved_placeholders_warn_from_old_imports() -> None:
+    import modo_sim
+    import modo_sim.experimental as exp
+    import modo_sim.neural as neural
+
+    with pytest.warns(DeprecationWarning):
+        assert modo_sim.ConsistencyWorldModel is exp.ConsistencyWorldModel
+    with pytest.warns(DeprecationWarning):
+        assert neural.WorldModelConfig is exp.WorldModelConfig
+    assert "ConsistencyWorldModel" not in modo_sim.__all__
