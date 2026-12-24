@@ -14,6 +14,7 @@ import numpy as np
 DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
 PUSH_L_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_l.xml"
 PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_posts.xml"
+PUSH_T_CONTACT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_contact.xml"
 OBSTACLE_PREFIX = "obstacle"
 SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
 TRACKED_BODIES = ("pusher", "t_block")
