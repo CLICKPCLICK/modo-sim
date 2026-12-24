@@ -397,7 +397,7 @@ def clone_policy(spec: tuple, pol: Policy, xml_path=None) -> Policy:
     """An independent policy object for another seed (the scripted expert owns a simulator)."""
     import copy
 
-    return make_policy(spec, xml_path) if spec[0] == "expert" else copy.copy(pol)
+    return make_policy(spec, xml_path) if spec[0] in ("expert", "cem", "chase") else copy.copy(pol)
 
 
 # ----------------------------------------------------------------------------- metrics
@@ -415,8 +415,27 @@ def _git_commit() -> str:
         return "unknown"
 
 
+class HeldOutPolicy(Policy):
+    """A policy of the held-out family (modo_sim.policies.heldout): never in any world model's training data."""
+
+    def __init__(self, kind: str, eps: float, xml_path=None) -> None:
+        from modo_sim.policies.heldout import ChasePolicy, PlannerPolicy
+
+        self.inner = PlannerPolicy(eps, xml_path) if kind == "cem" else ChasePolicy(eps)
+        self.name = self.inner.name
+
+    def reset(self, seed):
+        self.queue = []
+        self.inner.reset(seed)
+
+    def __call__(self, history):
+        return self.inner(history)
+
+
 def make_policy(spec: tuple, xml_path=None) -> Policy:
     kind = spec[0]
+    if kind in ("cem", "chase"):
+        return HeldOutPolicy(kind, spec[1], xml_path)
     if kind == "dp":
         return DiffusionPolicyWrapper(Path(spec[1]))
     if kind == "bc":
@@ -469,7 +488,7 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     # A planning policy (the scripted expert) plans on its own scene; by default the task's.
     pxml = cfg.get("policy_xml") or xml
     pol = make_policy(spec, pxml)
-    if cfg.get("policy_xml") and spec[0] == "expert":  # a different planner scene is a different policy
+    if cfg.get("policy_xml") and spec[0] in ("expert", "cem"):  # a different planner scene is a different policy
         pol._fingerprint = f"{pol.name}|planner:{_file_sha256(pxml)[:12]}"
     start = int(cfg.get("start", 0))
     backend = MujocoBackend(xml_path=xml)
@@ -534,6 +553,11 @@ def main() -> None:
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
+    p.add_argument("--cem-eps", type=float, nargs="*", default=[],
+                   help="Held-out family: a cross-entropy-method planner (modo_sim.policies.heldout) at these noise "
+                        "levels; never in any world model's training data.")
+    p.add_argument("--chase-eps", type=float, nargs="*", default=[],
+                   help="Held-out family: a reactive chase rule that uses only the current state, at these noise levels.")
     p.add_argument("--no-references", action="store_true", help="Skip the random/hold reference policies.")
     p.add_argument("--seeds", type=int, default=30)
     p.add_argument("--first-seed", type=int, default=200_000)
@@ -565,6 +589,7 @@ def main() -> None:
     first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out))
     result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                            expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
+                           cem_eps=args.cem_eps, chase_eps=args.chase_eps,
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                            gt_cache=args.gt_cache, env_id=args.env_id)
@@ -586,6 +611,7 @@ PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": 
 
 
 def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), references: bool = True,
+                  cem_eps=(), chase_eps=(),
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "matched",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
@@ -597,6 +623,7 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
+    specs += [("cem", e) for e in cem_eps] + [("chase", e) for e in chase_eps]
     if references:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": world_model, "seeds": seeds, "first_seed": first_seed,
