@@ -45,6 +45,10 @@ from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend
 
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model
+from modo_sim.bench.metrics import (  # noqa: F401  re-exported: these used to be defined here
+    SUCCESS_COVERAGE, TRIVIAL_POLICIES, _average_ranks, auroc, core_metrics, kendall_tau_b, mmrv, p_better,
+    pairwise_agreement, pearson, spearman,
+)
 
 
 # ----------------------------------------------------------------------------- policies
@@ -397,101 +401,6 @@ def clone_policy(spec: tuple, pol: Policy, xml_path=None) -> Policy:
 # ----------------------------------------------------------------------------- metrics
 
 
-def _average_ranks(x) -> np.ndarray:
-    """Ranks with ties given their average rank (as scipy.stats.rankdata)."""
-    x = np.asarray(x, dtype=float)
-    order = np.argsort(x, kind="mergesort")
-    ranks = np.empty(len(x))
-    ranks[order] = np.arange(len(x), dtype=float)
-    for v in np.unique(x):
-        tied = x == v
-        if tied.sum() > 1:
-            ranks[tied] = ranks[tied].mean()
-    return ranks
-
-
-def spearman(x, y) -> float:
-    """Spearman rank correlation with tied values given average ranks; NaN if either side is constant."""
-    rx, ry = _average_ranks(x), _average_ranks(y)
-    if rx.std() == 0 or ry.std() == 0:
-        return float("nan")
-    return float(np.corrcoef(rx, ry)[0, 1])
-
-
-def pearson(x, y) -> float:
-    """Pearson correlation; NaN (without a NumPy warning) if either side is constant."""
-    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
-    if x.std() == 0 or y.std() == 0:
-        return float("nan")
-    return float(np.corrcoef(x, y)[0, 1])
-
-
-def kendall_tau_b(x, y) -> float:
-    """Kendall's tau-b (tie-corrected, as scipy.stats.kendalltau); NaN if either side is constant."""
-    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
-    n = len(x)
-    conc = disc = tx = ty = 0
-    for i in range(n):
-        for j in range(i + 1, n):
-            dx, dy = np.sign(x[i] - x[j]), np.sign(y[i] - y[j])
-            if dx == 0 and dy == 0:
-                continue
-            if dx == 0:
-                tx += 1
-            elif dy == 0:
-                ty += 1
-            elif dx == dy:
-                conc += 1
-            else:
-                disc += 1
-    denom = np.sqrt((conc + disc + tx) * (conc + disc + ty))
-    return float((conc - disc) / denom) if denom > 0 else float("nan")
-
-
-def auroc(score, label) -> float:
-    """Area under the ROC curve for ``score`` separating ``label`` True from False, ties counted as half
-    (the Mann-Whitney statistic, as sklearn.metrics.roc_auc_score). NaN if either class is empty."""
-    score, label = np.asarray(score, dtype=float), np.asarray(label, dtype=bool)
-    n_pos, n_neg = int(label.sum()), int((~label).sum())
-    if n_pos == 0 or n_neg == 0:
-        return float("nan")
-    r = _average_ranks(score) + 1
-    return float((r[label].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
-
-
-def pairwise_agreement(true, pred, tol: float = 0.0) -> float:
-    """Share of policy pairs that the prediction orders like the truth.
-
-    Pairs whose true scores differ by ``tol`` or less are treated as ties and left out, so near-tied policies
-    (which even physics cannot order reliably) do not count either way. NaN if no pair is left.
-    """
-    true, pred = np.asarray(true, dtype=float), np.asarray(pred, dtype=float)
-    ok = total = 0
-    for i in range(len(true)):
-        for j in range(i + 1, len(true)):
-            if abs(true[i] - true[j]) <= tol:
-                continue
-            total += 1
-            ok += np.sign(pred[i] - pred[j]) == np.sign(true[i] - true[j])
-    return float(ok / total) if total else float("nan")
-
-
-def mmrv(true, pred) -> float:
-    """Mean maximum rank violation (as in SIMPLER, Li et al. 2024).
-
-    Ties: two policies with equal true scores never form a violation (their gap is 0). Two policies whose
-    predicted scores are equal but whose true scores differ count as a violation for the truly worse one: the
-    model failed to separate them. This is why the frozen world, which scores every policy the same, gets a
-    large MMRV. The rule is unchanged since protocol v0.1, so stored MMRV values stay comparable.
-    """
-    n = len(true)
-    worst = []
-    for i in range(n):
-        v = [abs(true[i] - true[j]) for j in range(n) if (pred[i] < pred[j]) != (true[i] < true[j])]
-        worst.append(max(v) if v else 0.0)
-    return float(np.mean(worst))
-
-
 def _git_commit() -> str:
     """The modo-sim commit the result came from, if the code runs from a git checkout."""
     import subprocess
@@ -652,9 +561,6 @@ def main() -> None:
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
 
-
-# an episode passes when its final coverage reaches the environment's success threshold
-SUCCESS_COVERAGE = 0.95
 
 # protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
 PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True)}

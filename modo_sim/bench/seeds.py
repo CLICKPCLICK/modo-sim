@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from modo_sim.bench.fidelity import mmrv, spearman
+from modo_sim.bench.metrics import mmrv, spearman
 
 STATS = ("spearman", "mmrv", "mean_abs_gap")
 
