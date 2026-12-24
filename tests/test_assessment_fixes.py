@@ -211,7 +211,7 @@ def test_auroc_matches_sklearn_with_ties() -> None:
 def test_scripts_use_the_shared_metrics() -> None:
     root = Path(__file__).resolve().parents[1] / "benchmarks"
     for name in ("eval_hallucination.py", "cross_data_agreement.py", "policy_uncertainty.py"):
-        src = (root / name).read_text()
+        src = (root / name).read_text(encoding="utf-8")
         assert "argsort(np.argsort" not in src and "argsort().argsort()" not in src, name
 
 

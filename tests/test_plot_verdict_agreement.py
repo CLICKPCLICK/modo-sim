@@ -3,6 +3,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +14,7 @@ spec.loader.exec_module(pva)
 
 
 def test_cells_and_table_follow_the_threshold(tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
     result = {"policies": [
         {"policy": "a", "gt_final_coverage_per_seed": [0.99, 0.2, 0.96, 0.5],
          "wm_final_coverage_per_seed": [0.97, 0.1, 0.5, 0.96]},

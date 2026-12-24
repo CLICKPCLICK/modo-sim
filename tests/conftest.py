@@ -24,6 +24,7 @@ _RENDER_ERRORS = (
     "EGL",
     "GLFW",
     "gladLoadGL",
+    "CGL",  # macOS: mujoco.cgl.cgl.CGLError: invalid pixel format
 )
 
 

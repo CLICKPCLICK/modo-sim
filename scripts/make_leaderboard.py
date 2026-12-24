@@ -43,7 +43,7 @@ def load_scores(spec: str | dict) -> list[dict]:
     one world model out of a file that holds several.
     """
     spec = {"file": spec} if isinstance(spec, str) else spec
-    data = json.loads((RESULTS / spec["file"]).read_text())
+    data = json.loads((RESULTS / spec["file"]).read_text(encoding="utf-8"))
     key = spec.get("key")
     if "runs" in data:  # one physics run, several world models (posts run 28)
         gt, wm = data["gt_final_coverage"], data["runs"][key]["wm_final_coverage"]
@@ -113,8 +113,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="Exit 1 if a committed table differs; write nothing.")
     args = ap.parse_args(argv)
-    tables = json.loads(CONFIG.read_text())["tables"]
-    page = PAGE.read_text()
+    tables = json.loads(CONFIG.read_text(encoding="utf-8"))["tables"]
+    page = PAGE.read_text(encoding="utf-8")
     found, stale = set(), []
 
     def repl(m: re.Match) -> str:
@@ -136,7 +136,7 @@ def main(argv=None) -> int:
             return 1
         print(f"{len(found)} tables match the result files")
         return 0
-    PAGE.write_text(out)
+    PAGE.write_text(out, encoding="utf-8")
     print(f"wrote {len(found)} tables ({len(stale)} changed)")
     return 0
 

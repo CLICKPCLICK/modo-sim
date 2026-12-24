@@ -3,6 +3,7 @@
 """Golden physics: stored trajectories must repeat to 1e-6 (see scripts/make_golden.py)."""
 
 from pathlib import Path
+import sys
 import importlib.util
 
 import numpy as np
@@ -16,6 +17,7 @@ _spec.loader.exec_module(golden)
 DATA = Path(__file__).parent / "data"
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="golden physics was recorded on Linux; MuJoCo results differ in the last digits between platforms (2e-5 on macOS, up to 1.4e-2 after 100 contact steps on Windows)")
 @pytest.mark.parametrize("task", golden.TASKS)
 def test_physics_matches_golden(task):
     import mujoco
