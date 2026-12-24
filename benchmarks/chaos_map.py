@@ -66,15 +66,28 @@ def offsets(seed: int, copies: int, radius: float, yaw_deg: float) -> np.ndarray
     return np.vstack([np.zeros(3), np.stack([r * np.cos(th), r * np.sin(th), yaw], 1)])
 
 
+def _seed_job(args) -> tuple[int, list[float]]:
+    spec, seed, horizon, copies, radius, yaw_deg, env_id = args
+    pol = make_policy(spec)
+    return seed, [run_copy(pol, seed, horizon, o, env_id) for o in offsets(seed, copies, radius, yaw_deg)]
+
+
 def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, radius: float, yaw_deg: float,
-              env_id: str = "ModoPushT-v0") -> dict:
+              env_id: str = "ModoPushT-v0", workers: int = 1) -> dict:
     out = {"policies": []}
     for spec in specs:
         pol = make_policy(spec)
         per_seed = []
         t0 = time.time()
+        jobs = [(spec, sd, horizon, copies, radius, yaw_deg, env_id) for sd in range(first_seed, first_seed + seeds)]
+        if workers > 1:
+            from concurrent.futures import ProcessPoolExecutor
+            with ProcessPoolExecutor(workers) as ex:
+                results = dict(ex.map(_seed_job, jobs))
+        else:
+            results = dict(map(_seed_job, jobs))
         for seed in range(first_seed, first_seed + seeds):
-            covs = [run_copy(pol, seed, horizon, o, env_id) for o in offsets(seed, copies, radius, yaw_deg)]
+            covs = results[seed]
             succ = [c >= SUCCESS_COVERAGE for c in covs]
             per_seed.append({"seed": seed, "coverage": covs, "coverage_spread": float(np.max(covs) - np.min(covs)),
                              "success_rate": float(np.mean(succ)), "success_flips": bool(0 < sum(succ) < len(succ))})
@@ -104,13 +117,14 @@ def main(argv=None) -> None:
     p.add_argument("--radius", type=float, default=5e-4, help="Largest block shift, metres (default 0.5 mm).")
     p.add_argument("--yaw", type=float, default=0.1, help="Largest block turn, degrees.")
     p.add_argument("--env-id", default="ModoPushT-v0")
+    p.add_argument("--workers", type=int, default=1, help="Start states run in parallel processes.")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
     first = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out))
     specs = [("dp", c) for c in a.policies] + [("expert", e) for e in a.expert_eps] + [("cem", e) for e in a.cem_eps]
-    res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id)
+    res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id, a.workers)
     res.update({"seeds": a.seeds, "first_seed": first, "split": a.split, "horizon": a.horizon, "copies": a.copies,
-                "radius_m": a.radius, "yaw_deg": a.yaw, "env_id": a.env_id, "mujoco_version": mujoco.__version__,
+                "radius_m": a.radius, "yaw_deg": a.yaw, "workers": a.workers, "env_id": a.env_id, "mujoco_version": mujoco.__version__,
                 "command": " ".join(sys.argv)})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
