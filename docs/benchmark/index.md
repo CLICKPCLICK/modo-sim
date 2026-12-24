@@ -17,6 +17,8 @@ Spearman and MMRV compare policy means, so a model can rank well while calling s
 
 On the headline Push-T model (run 75a, protocol v0.1) Spearman is 0.98 but kappa is 0.24: the model ranks policies well, but its single-episode verdicts are only a little better than chance, and it fails 69% of the episodes that pass in physics. Use the benchmark to compare policies, not to judge single episodes.
 
+To see where the episode verdicts disagree, draw one result file as a grid of policies by start states (`python benchmarks/plot_verdict_agreement.py result.json --threshold 0.95 --out verdicts.png`): each cell is an agreed pass, an agreed fail, a false pass or a false fail, with each policy's agreement rate beside its row.
+
 ### Protocol versions
 
 | Protocol | Flag | What happens at the hand-over to the world model |
