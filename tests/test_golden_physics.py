@@ -18,9 +18,27 @@ DATA = Path(__file__).parent / "data"
 
 @pytest.mark.parametrize("task", golden.TASKS)
 def test_physics_matches_golden(task):
+    import mujoco
+
     stored = np.load(DATA / f"golden_{task}.npz")
+    made_with = str(stored["mujoco_version"])
+    if mujoco.__version__ != made_with:
+        # Contact outcomes differ between MuJoCo builds (3.17.0 vs 4.2.0 moved the block by up to 2 mm in 100
+        # steps), so the benchmark's ground truth is defined for one pinned version (modo-sim[bench]).
+        pytest.skip(f"golden physics made with MuJoCo {made_with}, this environment has {mujoco.__version__}")
     for i, seed in enumerate(stored["seeds"]):
         now = golden.rollout(task, int(seed))
         err = float(np.abs(now - stored["states"][i]).max())
         assert err < 1e-6, (f"{task} seed {seed}: physics changed by {err:.2e} (golden made with MuJoCo "
                             f"{stored['mujoco_version']}); if deliberate, regenerate with scripts/make_golden.py")
+
+
+def test_benchmark_pin_matches_pyproject():
+    import re
+
+    from modo_sim.bench.fidelity import BENCHMARK_MUJOCO
+
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+    assert re.search(r'"mujoco==([0-9.]+)"', text).group(1) == BENCHMARK_MUJOCO
+    for task in golden.TASKS:
+        assert str(np.load(DATA / f"golden_{task}.npz")["mujoco_version"]) == BENCHMARK_MUJOCO

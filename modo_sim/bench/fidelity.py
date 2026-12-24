@@ -573,6 +573,9 @@ def main() -> None:
     args.out.write_text(json.dumps(result, indent=2))
 
 
+# the MuJoCo build the benchmark's ground truth is defined for (pinned in the bench extra of pyproject.toml)
+BENCHMARK_MUJOCO = "4.2.0"
+
 # protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
 PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True)}
 
@@ -637,6 +640,10 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     # Physics can differ in the last digits between MuJoCo builds, enough to flip a contact-rich
     # episode, so record the versions that produced the ground truth.
     summary["mujoco_version"] = mujoco.__version__
+    summary["mujoco_matches_benchmark"] = mujoco.__version__ == BENCHMARK_MUJOCO
+    if mujoco.__version__ != BENCHMARK_MUJOCO:
+        print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
+              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
     summary["torch_version"] = torch.__version__
     try:
         import hashlib

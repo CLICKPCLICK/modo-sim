@@ -44,6 +44,11 @@ Leaderboard = "https://clickpclick.github.io/modo-website/benchmark/leaderboard/
 dev = [
     "pytest>=8.0.0",
 ]
+# The benchmark's physics ground truth is defined for this MuJoCo build; outcomes differ between builds
+# (see tests/test_golden_physics.py). MuJoCo 4.2.0 needs Python 3.11 or newer.
+bench = [
+    "mujoco==4.2.0",
+]
 train = [
     "stable-baselines3>=2.3.0",
     "torch>=2.1",
