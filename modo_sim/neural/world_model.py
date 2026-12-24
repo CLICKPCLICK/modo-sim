@@ -215,7 +215,9 @@ class ModoWorldModel(nn.Module):
 
     @classmethod
     def load(cls, path, device: str = "cpu") -> "ModoWorldModel":
-        ck = torch.load(path, map_location=device, weights_only=False)
+        from modo_sim.checkpoints import safe_load
+
+        ck = safe_load(path, map_location=device)
         m = cls(WorldModelConfig(**ck["cfg"]))
         m.load_state_dict(ck["state_dict"])
         return m.to(device).eval()

@@ -145,7 +145,9 @@ class DiffusionDecoder(nn.Module):
 
     @classmethod
     def load(cls, path, device: str = "cpu") -> "DiffusionDecoder":
-        ck = torch.load(path, map_location=device, weights_only=False)
+        from modo_sim.checkpoints import safe_load
+
+        ck = safe_load(path, map_location=device)
         cfg = ck["cfg"]
         cfg["widths"] = tuple(cfg["widths"])
         m = cls(DiffusionDecoderConfig(**cfg))

@@ -102,7 +102,9 @@ class BCPolicyWrapper(Policy):
     def __init__(self, path: Path) -> None:
         from modo_sim.policies.bc import MLPPolicy
 
-        ck = torch.load(path, map_location="cpu", weights_only=False)
+        from modo_sim.checkpoints import safe_load
+
+        ck = safe_load(path, map_location="cpu")
         sd = ck["state_dict"]
         self.chunk, self.execute = int(ck.get("chunk", 1)), int(ck.get("execute", 1))
         self.model = MLPPolicy(sd["obs_mean"].shape[0], 2 * self.chunk)

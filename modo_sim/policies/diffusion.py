@@ -168,7 +168,9 @@ class DiffusionPolicy(nn.Module):
 
 def load_policy(path: Path, device: str = "cpu") -> DiffusionPolicy:
     """Rebuild a saved policy (EMA weights + normalisers) from a checkpoint file."""
-    ck = torch.load(path, map_location=device, weights_only=False)
+    from modo_sim.checkpoints import safe_load
+
+    ck = safe_load(path, map_location=device)
     cfg = ck["config"]
     sd = ck["state_dict"]
     obs_dim, act_dim = sd["obs_norm.lo"].shape[0], sd["act_norm.lo"].shape[0]

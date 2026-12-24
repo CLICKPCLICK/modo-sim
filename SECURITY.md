@@ -61,8 +61,9 @@ scope too; report them the same way.
 ## Using Modo safely
 
 - **Load checkpoints only from the official sources above or from people you trust.** World models and
-  policies are PyTorch checkpoints, and Modo loads them with `torch.load(..., weights_only=False)`; a checkpoint
-  file can run code when it is loaded.
+  policies are PyTorch checkpoints. Since version 0.9 Modo loads them with `torch.load(..., weights_only=True)`
+  (`modo_sim.checkpoints.safe_load`), which refuses files that hold Python objects beyond tensors and plain
+  containers; older Modo versions used `weights_only=False`, where a checkpoint file could run code when loaded.
 - **World models given as `package.module:Class`** in the benchmark are imported and run as Python code; only
   score models whose code you have read or trust.
 - **Pin versions** when results must stay the same: `pip install modo-sim==<version>`, and a `revision=` (a
