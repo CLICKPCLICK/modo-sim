@@ -1,0 +1,424 @@
+{
+  "external": [
+    {
+      "file": "research/results/external/fidelity_dino_wm_pusht_own_env_50seeds_kaggle_run69a.json",
+      "world_model": "dino_wm_pusht",
+      "spearman": 0.9642857142857145,
+      "n_episodes": 350,
+      "thresholds": {
+        "0.3": {
+          "gt_pass_rate": 0.24285714285714285,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 42,
+            "both_fail": 246,
+            "false_pass": 19,
+            "false_fail": 43,
+            "agreement": 0.8228571428571428,
+            "chance_agreement": 0.6675102040816326,
+            "kappa": 0.467223177019396,
+            "false_pass_rate": 0.07169811320754717,
+            "false_fail_rate": 0.5058823529411764,
+            "gt_pass_rate": 0.24285714285714285,
+            "wm_pass_rate": 0.1742857142857143,
+            "pass_rate_bias": -0.06857142857142856
+          },
+          "auroc": 0.7871698113207547,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 45,
+            "both_fail": 250,
+            "false_pass": 15,
+            "false_fail": 40,
+            "agreement": 0.8428571428571429,
+            "chance_agreement": 0.6689795918367347,
+            "kappa": 0.5252774352651047,
+            "false_pass_rate": 0.05660377358490566,
+            "false_fail_rate": 0.47058823529411764,
+            "gt_pass_rate": 0.24285714285714285,
+            "wm_pass_rate": 0.17142857142857143,
+            "pass_rate_bias": -0.07142857142857142
+          }
+        },
+        "0.4": {
+          "gt_pass_rate": 0.1742857142857143,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 23,
+            "both_fail": 274,
+            "false_pass": 15,
+            "false_fail": 38,
+            "agreement": 0.8485714285714285,
+            "chance_agreement": 0.7549877551020409,
+            "kappa": 0.38195508762577435,
+            "false_pass_rate": 0.05190311418685121,
+            "false_fail_rate": 0.6229508196721312,
+            "gt_pass_rate": 0.1742857142857143,
+            "wm_pass_rate": 0.10857142857142857,
+            "pass_rate_bias": -0.06571428571428573
+          },
+          "auroc": 0.7433206648136593,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 22,
+            "both_fail": 275,
+            "false_pass": 14,
+            "false_fail": 39,
+            "agreement": 0.8485714285714285,
+            "chance_agreement": 0.7587102040816327,
+            "kappa": 0.3724203261384394,
+            "false_pass_rate": 0.04844290657439446,
+            "false_fail_rate": 0.639344262295082,
+            "gt_pass_rate": 0.1742857142857143,
+            "wm_pass_rate": 0.10285714285714286,
+            "pass_rate_bias": -0.07142857142857144
+          }
+        },
+        "0.5": {
+          "gt_pass_rate": 0.14285714285714285,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 19,
+            "both_fail": 290,
+            "false_pass": 10,
+            "false_fail": 31,
+            "agreement": 0.8828571428571429,
+            "chance_agreement": 0.7979591836734695,
+            "kappa": 0.42020202020202,
+            "false_pass_rate": 0.03333333333333333,
+            "false_fail_rate": 0.62,
+            "gt_pass_rate": 0.14285714285714285,
+            "wm_pass_rate": 0.08285714285714285,
+            "pass_rate_bias": -0.06
+          },
+          "auroc": 0.7754,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 15,
+            "both_fail": 290,
+            "false_pass": 10,
+            "false_fail": 35,
+            "agreement": 0.8714285714285714,
+            "chance_agreement": 0.806122448979592,
+            "kappa": 0.33684210526315755,
+            "false_pass_rate": 0.03333333333333333,
+            "false_fail_rate": 0.7,
+            "gt_pass_rate": 0.14285714285714285,
+            "wm_pass_rate": 0.07142857142857142,
+            "pass_rate_bias": -0.07142857142857142
+          }
+        },
+        "0.6": {
+          "gt_pass_rate": 0.11142857142857143,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 15,
+            "both_fail": 305,
+            "false_pass": 6,
+            "false_fail": 24,
+            "agreement": 0.9142857142857143,
+            "chance_agreement": 0.8419428571428571,
+            "kappa": 0.45770065075921906,
+            "false_pass_rate": 0.01929260450160772,
+            "false_fail_rate": 0.6153846153846154,
+            "gt_pass_rate": 0.11142857142857143,
+            "wm_pass_rate": 0.06,
+            "pass_rate_bias": -0.051428571428571435
+          },
+          "auroc": 0.7833292109819441,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 9,
+            "both_fail": 301,
+            "false_pass": 10,
+            "false_fail": 30,
+            "agreement": 0.8857142857142857,
+            "chance_agreement": 0.8463836734693877,
+            "kappa": 0.2560314592411521,
+            "false_pass_rate": 0.03215434083601286,
+            "false_fail_rate": 0.7692307692307693,
+            "gt_pass_rate": 0.11142857142857143,
+            "wm_pass_rate": 0.054285714285714284,
+            "pass_rate_bias": -0.05714285714285715
+          }
+        }
+      }
+    },
+    {
+      "file": "research/results/external/fidelity_jepa_wm_pusht_own_env_50seeds_kaggle_run69b.json",
+      "world_model": "jepa_wm_pusht",
+      "spearman": 1.0,
+      "n_episodes": 350,
+      "thresholds": {
+        "0.3": {
+          "gt_pass_rate": 0.24285714285714285,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 42,
+            "both_fail": 244,
+            "false_pass": 21,
+            "false_fail": 43,
+            "agreement": 0.8171428571428572,
+            "chance_agreement": 0.6645714285714286,
+            "kappa": 0.45485519591141405,
+            "false_pass_rate": 0.07924528301886792,
+            "false_fail_rate": 0.5058823529411764,
+            "gt_pass_rate": 0.24285714285714285,
+            "wm_pass_rate": 0.18,
+            "pass_rate_bias": -0.06285714285714286
+          },
+          "auroc": 0.8024861265260821,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 44,
+            "both_fail": 248,
+            "false_pass": 17,
+            "false_fail": 41,
+            "agreement": 0.8342857142857143,
+            "chance_agreement": 0.6675102040816326,
+            "kappa": 0.5015958752762092,
+            "false_pass_rate": 0.06415094339622641,
+            "false_fail_rate": 0.4823529411764706,
+            "gt_pass_rate": 0.24285714285714285,
+            "wm_pass_rate": 0.1742857142857143,
+            "pass_rate_bias": -0.06857142857142856
+          }
+        },
+        "0.4": {
+          "gt_pass_rate": 0.1742857142857143,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 22,
+            "both_fail": 276,
+            "false_pass": 13,
+            "false_fail": 39,
+            "agreement": 0.8514285714285714,
+            "chance_agreement": 0.7605714285714287,
+            "kappa": 0.3794749403341286,
+            "false_pass_rate": 0.04498269896193772,
+            "false_fail_rate": 0.639344262295082,
+            "gt_pass_rate": 0.1742857142857143,
+            "wm_pass_rate": 0.1,
+            "pass_rate_bias": -0.07428571428571429
+          },
+          "auroc": 0.7923875432525952,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 27,
+            "both_fail": 275,
+            "false_pass": 14,
+            "false_fail": 34,
+            "agreement": 0.8628571428571429,
+            "chance_agreement": 0.749404081632653,
+            "kappa": 0.4527330770734251,
+            "false_pass_rate": 0.04844290657439446,
+            "false_fail_rate": 0.5573770491803278,
+            "gt_pass_rate": 0.1742857142857143,
+            "wm_pass_rate": 0.11714285714285715,
+            "pass_rate_bias": -0.05714285714285715
+          }
+        },
+        "0.5": {
+          "gt_pass_rate": 0.14285714285714285,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 15,
+            "both_fail": 289,
+            "false_pass": 11,
+            "false_fail": 35,
+            "agreement": 0.8685714285714285,
+            "chance_agreement": 0.8040816326530613,
+            "kappa": 0.3291666666666662,
+            "false_pass_rate": 0.03666666666666667,
+            "false_fail_rate": 0.7,
+            "gt_pass_rate": 0.14285714285714285,
+            "wm_pass_rate": 0.07428571428571429,
+            "pass_rate_bias": -0.06857142857142856
+          },
+          "auroc": 0.7733666666666666,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 16,
+            "both_fail": 294,
+            "false_pass": 6,
+            "false_fail": 34,
+            "agreement": 0.8857142857142857,
+            "chance_agreement": 0.8122448979591838,
+            "kappa": 0.3913043478260865,
+            "false_pass_rate": 0.02,
+            "false_fail_rate": 0.68,
+            "gt_pass_rate": 0.14285714285714285,
+            "wm_pass_rate": 0.06285714285714286,
+            "pass_rate_bias": -0.07999999999999999
+          }
+        },
+        "0.6": {
+          "gt_pass_rate": 0.11142857142857143,
+          "model": {
+            "n_episodes": 350,
+            "both_pass": 8,
+            "both_fail": 301,
+            "false_pass": 10,
+            "false_fail": 31,
+            "agreement": 0.8828571428571429,
+            "chance_agreement": 0.848604081632653,
+            "kappa": 0.22624824760056136,
+            "false_pass_rate": 0.03215434083601286,
+            "false_fail_rate": 0.7948717948717948,
+            "gt_pass_rate": 0.11142857142857143,
+            "wm_pass_rate": 0.05142857142857143,
+            "pass_rate_bias": -0.060000000000000005
+          },
+          "auroc": 0.7637480418830901,
+          "readout_ceiling": {
+            "n_episodes": 350,
+            "both_pass": 12,
+            "both_fail": 307,
+            "false_pass": 4,
+            "false_fail": 27,
+            "agreement": 0.9114285714285715,
+            "chance_agreement": 0.8530448979591837,
+            "kappa": 0.3972891900899902,
+            "false_pass_rate": 0.012861736334405145,
+            "false_fail_rate": 0.6923076923076923,
+            "gt_pass_rate": 0.11142857142857143,
+            "wm_pass_rate": 0.045714285714285714,
+            "pass_rate_bias": -0.06571428571428573
+          }
+        }
+      }
+    }
+  ],
+  "families": [
+    {
+      "file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+      "families": {
+        "diffusion_policy": {
+          "n_episodes": 400,
+          "gt_pass_rate": 0.11,
+          "both_pass": 12,
+          "both_fail": 325,
+          "false_pass": 31,
+          "false_fail": 32,
+          "agreement": 0.8425,
+          "chance_agreement": 0.8061499999999999,
+          "kappa": 0.1875161207118911,
+          "false_pass_rate": 0.08707865168539326,
+          "false_fail_rate": 0.7272727272727273,
+          "wm_pass_rate": 0.1075,
+          "pass_rate_bias": -0.0025000000000000022
+        },
+        "planner": {
+          "n_episodes": 240,
+          "gt_pass_rate": 0.225,
+          "both_pass": 20,
+          "both_fail": 164,
+          "false_pass": 22,
+          "false_fail": 34,
+          "agreement": 0.7666666666666667,
+          "chance_agreement": 0.6787500000000001,
+          "kappa": 0.2736705577172503,
+          "false_pass_rate": 0.11827956989247312,
+          "false_fail_rate": 0.6296296296296297,
+          "wm_pass_rate": 0.175,
+          "pass_rate_bias": -0.05000000000000002
+        },
+        "random": {
+          "n_episodes": 80,
+          "gt_pass_rate": 0.0,
+          "both_pass": 0,
+          "both_fail": 80,
+          "false_pass": 0,
+          "false_fail": 0,
+          "agreement": 1.0,
+          "chance_agreement": 1.0,
+          "kappa": null,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "wm_pass_rate": 0.0,
+          "pass_rate_bias": 0.0
+        },
+        "hold": {
+          "n_episodes": 80,
+          "gt_pass_rate": 0.0,
+          "both_pass": 0,
+          "both_fail": 80,
+          "false_pass": 0,
+          "false_fail": 0,
+          "agreement": 1.0,
+          "chance_agreement": 1.0,
+          "kappa": null,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "wm_pass_rate": 0.0,
+          "pass_rate_bias": 0.0
+        }
+      }
+    },
+    {
+      "file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+      "families": {
+        "diffusion_policy": {
+          "n_episodes": 400,
+          "gt_pass_rate": 0.11,
+          "both_pass": 11,
+          "both_fail": 300,
+          "false_pass": 56,
+          "false_fail": 33,
+          "agreement": 0.7775,
+          "chance_agreement": 0.7593500000000001,
+          "kappa": 0.07542073550799873,
+          "false_pass_rate": 0.15730337078651685,
+          "false_fail_rate": 0.75,
+          "wm_pass_rate": 0.1675,
+          "pass_rate_bias": 0.05750000000000001
+        },
+        "planner": {
+          "n_episodes": 240,
+          "gt_pass_rate": 0.225,
+          "both_pass": 22,
+          "both_fail": 163,
+          "false_pass": 23,
+          "false_fail": 32,
+          "agreement": 0.7708333333333334,
+          "chance_agreement": 0.6718750000000001,
+          "kappa": 0.30158730158730146,
+          "false_pass_rate": 0.12365591397849462,
+          "false_fail_rate": 0.5925925925925926,
+          "wm_pass_rate": 0.1875,
+          "pass_rate_bias": -0.037500000000000006
+        },
+        "random": {
+          "n_episodes": 80,
+          "gt_pass_rate": 0.0,
+          "both_pass": 0,
+          "both_fail": 80,
+          "false_pass": 0,
+          "false_fail": 0,
+          "agreement": 1.0,
+          "chance_agreement": 1.0,
+          "kappa": null,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "wm_pass_rate": 0.0,
+          "pass_rate_bias": 0.0
+        },
+        "hold": {
+          "n_episodes": 80,
+          "gt_pass_rate": 0.0,
+          "both_pass": 0,
+          "both_fail": 80,
+          "false_pass": 0,
+          "false_fail": 0,
+          "agreement": 1.0,
+          "chance_agreement": 1.0,
+          "kappa": null,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "wm_pass_rate": 0.0,
+          "pass_rate_bias": 0.0
+        }
+      }
+    }
+  ]
+}
