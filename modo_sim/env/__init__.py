@@ -32,6 +32,14 @@ if "ModoPushTPosts-v0" not in registry:
         kwargs={"xml_path": str(PUSH_T_POSTS_SCENE_PATH)},
     )
 
+if "ModoArmPushT-v0" not in registry:
+    # [EXPERIMENTAL] Push-T pushed by an SO-ARM100 arm (scaled to reach the table) through inverse kinematics.
+    register(
+        id="ModoArmPushT-v0",
+        entry_point="modo_sim.env.arm_push_t:ModoArmPushTEnv",
+        max_episode_steps=300,
+    )
+
 if "ModoPickPlace-v0" not in registry:
     # 0.8.0 success rule: released means no two-finger contact. Kept unchanged for existing results.
     register(
