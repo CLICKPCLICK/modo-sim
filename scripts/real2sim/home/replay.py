@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Replay a hand-held pusher's tracked path in Modo's MuJoCo scene and compare the block with the video.
 
-The camera looks straight down, so pixels map to the table by one scale per clip. The absolute size of
-the block is not known from the video, so the block's bar is set to Modo's bar length (18 cm) and every
-error is also reported as a fraction of the bar length, which does not depend on that choice.
+The camera looks straight down, so pixels map to the table by one scale per clip. If the box was measured
+(template.json has dims_cm), its real size sets that scale; otherwise its bar is given Modo's bar length
+(18 cm). Every error is also reported as a fraction of the bar length, which does not depend on that.
 
 For every 1 s window (10 frames at 10 Hz) whose first and last frames are well tracked and in which the
 pusher stays near the block in every frame without jumps, and touches it at least once, the block starts at its tracked pose,
@@ -27,7 +27,7 @@ from scipy.optimize import minimize
 
 REPO = Path(__file__).resolve().parents[3]
 BASE = (REPO / "modo_sim/physics/assets/push_t.xml").read_text()
-MODO_BAR = 0.18          # metres: the block's bar is given Modo's bar length
+MODO_BAR = 0.18          # metres: bar length used when the box was not measured
 HEIGHT = 0.03            # metres (not observed; enters only through mass)
 MOVED = 0.01            # metres: windows in which the block moved at least this much
 TIP_RADIUS = 0.004       # the pusher is the point of the stick nearest the block: a thin rod
@@ -87,11 +87,11 @@ def to_world(tr, s):
     return t, tip
 
 
-def windows(frames_dir, clips, dims_px, H=10):
+def windows(frames_dir, clips, dims_px, H=10, bar_m=MODO_BAR):
     out = []
     for c in clips:
         tr = np.load(frames_dir / f"{c}_track.npz")
-        s = MODO_BAR / (dims_px[0] * float(tr["scale"]))       # metres per pixel in this clip
+        s = bar_m / (dims_px[0] * float(tr["scale"]))          # metres per pixel in this clip
         t, tip = to_world(tr, s)
         good = (tr["iou"] > 0.85) & (tr["inside"] > 0.98)
         seen = np.isfinite(tip[:, 0])
@@ -109,6 +109,9 @@ def ang(a):
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
+BAR = MODO_BAR  # set in main(): the bar length used for this data set
+
+
 def errors(pred, wins):
     pos = np.array([np.hypot(*(p[:2] - w["t1"][:2])) for p, w in zip(pred, wins)])
     yaw = np.array([abs(ang(p[2] - w["t1"][2])) for p, w in zip(pred, wins)])
@@ -122,12 +125,12 @@ def run(sim, wins):
 def loss(theta, dims_m, wins):
     p = dict(zip(FIT_KEYS, np.exp(theta)))
     pos, yaw = errors(run(Sim(dims_m, p), wins), wins)
-    return float(np.mean(pos / MODO_BAR) + np.mean(yaw) / np.pi)
+    return float(np.mean(pos / BAR) + np.mean(yaw) / np.pi)
 
 
 def summary(pos, yaw):
     return {"n_windows": int(pos.size), "pos_cm_median": float(np.median(pos) * 100), "pos_cm_mean": float(np.mean(pos) * 100),
-            "pos_bar_frac_median": float(np.median(pos) / MODO_BAR), "yaw_deg_median": float(np.degrees(np.median(yaw))),
+            "pos_bar_frac_median": float(np.median(pos) / BAR), "yaw_deg_median": float(np.degrees(np.median(yaw))),
             "yaw_deg_mean": float(np.degrees(np.mean(yaw)))}
 
 
@@ -135,22 +138,31 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--frames-dir", type=Path, required=True)
     ap.add_argument("--min-iou", type=float, default=0.8, help="Clips with a lower median IoU are left out.")
+    ap.add_argument("--tip-radius", type=float, default=None, help="Pusher radius in metres (default 4 mm).")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
-    dims_px = np.array(json.loads((a.frames_dir / "template.json").read_text())["dims_px"])
-    dims_m = dims_px * MODO_BAR / dims_px[0]
+    global BAR, TIP_RADIUS
+    tj = json.loads((a.frames_dir / "template.json").read_text())
+    dims_px = np.array(tj["dims_px"])
+    if tj.get("dims_cm"):
+        dims_m = np.array(tj["dims_cm"]) / 100.0
+    else:
+        dims_m = dims_px * MODO_BAR / dims_px[0]
+    BAR = float(dims_m[0])
+    if a.tip_radius:
+        TIP_RADIUS = a.tip_radius
     clips, dropped = [], {}
     for f in sorted(a.frames_dir.glob("clip??_track.npz")):
         med = float(np.median(np.load(f)["iou"]))
         (clips.append(f.stem[:6]) if med >= a.min_iou else dropped.__setitem__(f.stem[:6], med))
-    folds = [clips[k::4] for k in range(4)]                      # each fold tests on two clips
-    res = {"clips": clips, "dropped_clips_median_iou": dropped, "dims_m": dims_m.tolist(), "assumed_bar_m": MODO_BAR,
+    folds = [clips[k::4] for k in range(4)]                      # four folds: every clip is tested once
+    res = {"clips": clips, "dropped_clips_median_iou": dropped, "dims_m": dims_m.tolist(), "box_measured": bool(tj.get("dims_cm")),
            "tip_radius_m": TIP_RADIUS, "folds": []}
     allw = {"static": [], "default": [], "fitted": []}
     moves = []
     for test in folds:
         train = [c for c in clips if c not in test]
-        tw, ew = windows(a.frames_dir, train, dims_px), windows(a.frames_dir, test, dims_px)
+        tw, ew = windows(a.frames_dir, train, dims_px, bar_m=BAR), windows(a.frames_dir, test, dims_px, bar_m=BAR)
         x0 = np.log([DEFAULT[k] for k in FIT_KEYS])
         sub = tw[:: max(1, len(tw) // 150)]
         r = minimize(loss, x0, args=(dims_m, sub), method="Nelder-Mead", options={"maxiter": 160, "xatol": 0.02, "fatol": 1e-4})

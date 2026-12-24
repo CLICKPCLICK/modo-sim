@@ -24,6 +24,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 DS = 2  # fit on frames downscaled by this factor
+PUSHER = "tan"  # pusher colour: "tan" (wooden stick, finger) or "teal" (round plastic rod)
 
 
 def masks(bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -31,8 +32,15 @@ def masks(bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     hue, sat, val = h[..., 0], h[..., 1], h[..., 2]
     red = ((((hue < 10) | (hue > 165)) & (sat > 90) & (val > 40))
            # glare turns parts of the box pink: lower saturation, but only in the narrow red band (not skin)
-           | (((hue < 4) | (hue > 160)) & (sat > 45) & (val > 100))).astype(np.uint8)
-    tan = ((h[..., 0] >= 8) & (h[..., 0] <= 28) & (h[..., 1] > 50) & (h[..., 1] < 200) & (h[..., 2] > 70)).astype(np.uint8)
+           | (((hue < 4) | (hue > 160)) & (sat > 45) & (val > 100))
+           # shaded faces are dark maroon
+           | (((hue < 12) | (hue > 160)) & (sat > 50) & (val > 25) & (val < 120))).astype(np.uint8)
+    global GLARE
+    GLARE = ((sat < 70) & (val > 150)).astype(np.uint8)  # bright, colourless: glare on the tape, or paper
+    if PUSHER == "teal":
+        tan = ((h[..., 0] > 75) & (h[..., 0] < 108) & (h[..., 1] > 40) & (h[..., 2] > 50)).astype(np.uint8)
+    else:
+        tan = ((h[..., 0] >= 8) & (h[..., 0] <= 28) & (h[..., 1] > 50) & (h[..., 1] < 200) & (h[..., 2] > 70)).astype(np.uint8)
     red = cv2.morphologyEx(red, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(red)
     block = np.zeros_like(red)
@@ -65,37 +73,70 @@ def t_polys(pose, dims):
     return [(p @ R.T + pose[:2]) for p in (bar, stem)]
 
 
-def render(pose, dims, shape):
+GLARE = None  # bright colourless pixels of the last frame given to masks()
+PRISM_K = 1.0  # image scale of the box's top face relative to its footprint (perspective); 1 = flat
+
+
+def render(pose, dims, shape, k=None):
+    """Silhouette of the box seen from above: footprint, top face (scaled by k about the image centre)
+    and the side walls between them."""
+    k = PRISM_K if k is None else k
     m = np.zeros(shape, np.uint8)
-    for p in t_polys(pose, dims):
-        cv2.fillPoly(m, [np.round(p * 8).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=3)
+    c = np.array([shape[1] / 2, shape[0] / 2])
+    for P in t_polys(pose, dims):
+        polys = [P]
+        if k != 1.0:
+            Q = c + k * (P - c)
+            polys.append(Q)
+            polys += [np.array([P[i], P[(i + 1) % 4], Q[(i + 1) % 4], Q[i]]) for i in range(4)]
+        for poly in polys:
+            cv2.fillPoly(m, [np.round(poly * 8).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=3)
     return m
 
 
-def iou(pose, dims, mask):
-    r = render(pose, dims, mask.shape)
-    inter = np.logical_and(r, mask).sum()
-    return inter / max(1, np.logical_or(r, mask).sum())
+def iou(pose, dims, mask, glare=None):
+    """Overlap of the template with the block mask, not counting template pixels on glare."""
+    r = render(pose, dims, mask.shape) > 0
+    m = mask > 0
+    inter = np.logical_and(r, m).sum()
+    union = np.logical_or(r, m)
+    if glare is not None:
+        union &= ~((glare > 0) & ~m)
+    return inter / max(1, union.sum())
 
 
-def fit_pose(mask, dims, init=None):
-    """Best T pose for a (downscaled) block mask: coarse search over yaw, then Nelder-Mead."""
+def score(pose, dims, mask, glare):
+    """Fit score: how much of the block mask the template covers, minus template pixels on clearly
+    non-block, non-glare pixels. Glare on the box's tape is neither rewarded nor punished."""
+    r = render(pose, dims, mask.shape) > 0
+    m = mask > 0
+    cover = np.logical_and(r, m).sum() / max(1, m.sum())
+    bad = (r & ~m & ~(glare > 0)).sum() / max(1, r.sum())
+    out = (r & ~m).sum() / max(1, r.sum())
+    return cover - 0.5 * bad - 0.1 * out
+
+
+def fit_pose(mask, dims, init=None, glare=None):
+    """Best T pose for a (downscaled) block mask. Returns the pose and its glare-tolerant IoU."""
     ys, xs = np.nonzero(mask)
     if xs.size < 200:
         return None, 0.0
-    cx, cy = xs.mean(), ys.mean()
+    g = np.zeros_like(mask) if glare is None else glare
+    f = lambda p: score(p, dims, mask, g)  # noqa: E731
     cands = []
     if init is not None:
         cands.append(np.asarray(init, float))
-    for yaw in np.deg2rad(np.arange(0, 360, 10)):
-        # the template origin (bar centre) is not the mask centroid: shift along the stem axis
-        off = (dims[3] * dims[2] * (dims[1] / 2 + dims[2] / 2)) / (dims[0] * dims[1] + dims[2] * dims[3])
-        cands.append(np.array([cx - off * np.sin(yaw), cy + off * np.cos(yaw), yaw]))
-    best = max(cands, key=lambda p: iou(p, dims, mask))
+    if init is None or f(cands[0]) < 0.85:
+        cx, cy = xs.mean(), ys.mean()
+        for yaw in np.deg2rad(np.arange(0, 360, 10)):
+            for dx in (-20, 0, 20):
+                for dy in (-20, 0, 20):
+                    cands.append(np.array([cx + dx, cy + dy, yaw]))
+    best = max(cands, key=f)
     simplex = np.array([best, best + [3, 0, 0], best + [0, 3, 0], best + [0, 0, 0.08]])
-    res = minimize(lambda p: -iou(p, dims, mask), best, method="Nelder-Mead",
+    res = minimize(lambda p: -f(p), best, method="Nelder-Mead",
                    options={"xatol": 0.2, "fatol": 1e-4, "initial_simplex": simplex})
-    return res.x, -res.fun
+    return res.x, iou(res.x, dims, mask, g)
 
 
 def tip_of(tan, block):
@@ -110,7 +151,12 @@ def tip_of(tan, block):
     dist = cv2.distanceTransform(1 - block, cv2.DIST_L2, 5)
     ys, xs = np.nonzero(keep)
     j = int(np.argmin(dist[ys, xs]))
-    return np.array([xs[j], ys[j]], float), float(dist[ys[j], xs[j]])
+    d = float(dist[ys[j], xs[j]])
+    if PUSHER == "teal":
+        # a round rod: the centre of its end is the mean of the rod pixels near the point nearest the block
+        r = np.hypot(xs - xs[j], ys - ys[j]) < 14
+        return np.array([xs[r].mean(), ys[r].mean()], float), d
+    return np.array([xs[j], ys[j]], float), d
 
 
 def track_clip(frames, dims_full):
@@ -120,14 +166,15 @@ def track_clip(frames, dims_full):
     for f in frames:
         block, tan = masks(np.asarray(f))
         small = cv2.resize(block, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST)
-        pose, q = fit_pose(small, dims, prev)
+        gsmall = cv2.resize(GLARE, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST)
+        pose, q = fit_pose(small, dims, prev, gsmall)
         if pose is None:
             T.append([np.nan] * 3); IOU.append(0.0); INS.append(0.0); prev = None
         else:
             full = np.array([pose[0] * DS, pose[1] * DS, pose[2]])
             # fraction of the template inside the image
             big = np.zeros((small.shape[0] + 400, small.shape[1] + 400), np.uint8)
-            tp = render(pose + [200, 200, 0], dims, big.shape)
+            tp = render(pose + [200, 200, 0], dims, big.shape, k=1.0)
             inside = tp[200:-200, 200:-200].sum() / max(1, tp.sum())
             T.append(full); IOU.append(q); INS.append(inside); prev = pose
         tip, d = tip_of(tan, block)
@@ -135,7 +182,7 @@ def track_clip(frames, dims_full):
     return dict(t=np.array(T), iou=np.array(IOU), inside=np.array(INS), tip=np.array(TIP), tip_dist=np.array(TD))
 
 
-def fit_template(clips, n_frames=24):
+def fit_template(clips, n_frames=24, ratios=None):
     """Bar length, bar width, stem length, stem width (pixels) that best fit clean frames of all clips."""
     rng = np.random.default_rng(0)
     samples = []
@@ -145,18 +192,36 @@ def fit_template(clips, n_frames=24):
             block, tan = masks(np.asarray(a[i]))
             _, d = tip_of(tan, block)
             if (not np.isfinite(d) or d > 60) and block.sum() > 20000:
-                samples.append(cv2.resize(block, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST))
+                samples.append((cv2.resize(block, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST),
+                                cv2.resize(GLARE, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST)))
     samples = samples[:n_frames]
 
     def score(d):
-        return np.mean([fit_pose(m, np.asarray(d) / DS)[1] for m in samples])
+        return np.mean([fit_pose(m, np.asarray(d) / DS, None, g)[1] for m, g in samples])
+    global PRISM_K
     best = np.array([242.0, 72.0, 240.0, 72.0])
-    for step in (16.0, 8.0, 4.0):
-        for k in range(4):
-            for s in (-step, step):
-                d = best.copy(); d[k] += s
-                if score(d) > score(best):
-                    best = d
+    best_k, best_q = 1.0, -1.0
+    for k in (1.0, 1.04, 1.08, 1.12, 1.16, 1.2):
+        PRISM_K = k
+        if score(best) > best_q:
+            best_k, best_q = k, score(best)
+    PRISM_K = best_k
+    if ratios is not None:      # measured box: only the overall size in pixels is fitted
+        r = np.asarray(ratios, float) / ratios[0]
+        best = max((L * r for L in np.arange(180, 300, 6)), key=score)
+        best = max((L * r for L in np.arange(best[0] - 6, best[0] + 6.1, 2)), key=score)
+    else:
+        for step in (16.0, 8.0, 4.0):
+            for k in range(4):
+                for s in (-step, step):
+                    d = best.copy(); d[k] += s
+                    if score(d) > score(best):
+                        best = d
+    for k in np.arange(best_k - 0.03, best_k + 0.031, 0.01):
+        PRISM_K = float(k)
+        if score(best) > best_q:
+            best_k, best_q = float(k), score(best)
+    PRISM_K = best_k
     return best, score(best), len(samples)
 
 
@@ -169,28 +234,38 @@ def clip_scale(clip, dims, n=8):
         block, tan = masks(np.asarray(a[i]))
         _, d = tip_of(tan, block)
         if (not np.isfinite(d) or d > 40) and block.sum() > 8000:
-            ms.append(cv2.resize(block, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST))
+            ms.append((cv2.resize(block, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST),
+                       cv2.resize(GLARE, (block.shape[1] // DS, block.shape[0] // DS), interpolation=cv2.INTER_NEAREST)))
     ms = ms[:n]
     if not ms:
         return 1.0, 0.0
-    best = max(np.arange(0.6, 1.61, 0.04), key=lambda k: np.mean([fit_pose(m, np.asarray(dims) * k / DS)[1] for m in ms]))
-    fine = max(np.arange(best - 0.04, best + 0.041, 0.01), key=lambda k: np.mean([fit_pose(m, np.asarray(dims) * k / DS)[1] for m in ms]))
-    return float(fine), float(np.mean([fit_pose(m, np.asarray(dims) * fine / DS)[1] for m in ms]))
+    q = lambda k: np.mean([fit_pose(m, np.asarray(dims) * k / DS, None, g)[1] for m, g in ms])  # noqa: E731
+    best = max(np.arange(0.7, 1.31, 0.05), key=q)
+    fine = max(np.arange(best - 0.04, best + 0.041, 0.02), key=q)
+    return float(fine), float(q(fine))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--frames-dir", type=Path, required=True)
     p.add_argument("--fit-template", action="store_true")
+    p.add_argument("--pusher", choices=("tan", "teal"), default="tan", help="Pusher colour.")
+    p.add_argument("--dims-cm", type=float, nargs=4, default=None, metavar=("BAR_L", "BAR_W", "STEM_L", "STEM_W"),
+                   help="Measured box: bar length and width, stem length (below the bar) and width; fixes the template's proportions.")
     a = p.parse_args()
+    global PUSHER, PRISM_K
+    PUSHER = a.pusher
     clips = sorted(a.frames_dir.glob("clip??.npy"))
     tfile = a.frames_dir / "template.json"
     if a.fit_template:
-        dims, q, n = fit_template(clips)
-        tfile.write_text(json.dumps({"dims_px": dims.tolist(), "mean_iou": q, "n_frames": n}, indent=2))
-        print("template", dims, "mean IoU", round(q, 3), "frames", n)
+        dims, q, n = fit_template(clips, ratios=a.dims_cm)
+        tfile.write_text(json.dumps({"dims_px": dims.tolist(), "dims_cm": a.dims_cm, "prism_k": PRISM_K, "mean_iou": q,
+                                     "n_frames": n}, indent=2))
+        print("template", dims, "prism k", round(PRISM_K, 3), "mean IoU", round(q, 3), "frames", n)
         return
-    dims = json.loads(tfile.read_text())["dims_px"]
+    tj = json.loads(tfile.read_text())
+    dims = tj["dims_px"]
+    PRISM_K = tj.get("prism_k", 1.0)
     scales = {}
     for c in clips:
         k, q = clip_scale(c, dims)

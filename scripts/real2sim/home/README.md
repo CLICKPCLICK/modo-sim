@@ -1,5 +1,22 @@
 # Home Push-T check: a hand-pushed box filmed with a phone
 
+Two recordings exist. The second (the main one) uses a round plastic rod (7.4 mm across) held in a
+gloved hand and a measured box (bar 13.2 x 4 cm, stem 14 x 4 cm below it), 12 clips, portrait video. The
+first used a flat wooden stick and an unmeasured box; it is kept as a first attempt.
+
+Second recording:
+
+    python scripts/real2sim/home/decode.py videos2/*.mp4 --out runs/home_pusht2
+    python scripts/real2sim/home/track.py --frames-dir runs/home_pusht2 --pusher teal --dims-cm 13.2 4 14 4 --fit-template
+    python scripts/real2sim/home/track.py --frames-dir runs/home_pusht2 --pusher teal
+    python scripts/real2sim/home/replay.py --frames-dir runs/home_pusht2 --min-iou 0.85 --tip-radius 0.0037 \
+        --out research/results/real/home_pusht_round_dynamics.json
+
+Tracking fits a T prism (footprint, top face scaled for perspective, side walls) to the red mask; bright
+colourless pixels (glare on the box's tape) neither reward nor punish the fit.
+
+First recording (flat stick):
+
 A second real setup, built at home without a robot: a red T-shaped cardboard box on white paper, pushed
 by hand with a flat wooden stick (once with a finger), filmed from above with a phone (848x478, 30 fps,
 11 distinct clips, 15-34 s each). No markers are used.
