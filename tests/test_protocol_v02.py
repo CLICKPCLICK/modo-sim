@@ -114,3 +114,28 @@ def test_planner_scene_changes_the_cache_key(tmp_path):
     run_benchmark("oracle", **kw)
     run_benchmark("oracle", policy_xml=str(DEFAULT_SCENE_PATH), **kw)
     assert len(list(tmp_path.glob("*.npz"))) == 2
+
+
+def test_protocol_10_rolls_out_like_v02_and_reports_core_metrics():
+    from modo_sim.bench.fidelity import run_benchmark
+
+    kw = dict(expert_eps=[0, 0.5], references=True, seeds=2, horizon=40, workers=1, bootstrap=0)
+    a = run_benchmark("oracle-true-velocity", protocol="1.0", **kw)
+    b = run_benchmark("oracle-true-velocity", protocol="v0.2", **kw)
+    for ra, rb in zip(a["policies"], b["policies"]):
+        assert ra["gt_final_coverage_per_seed"] == rb["gt_final_coverage_per_seed"]
+        assert ra["wm_final_coverage_per_seed"] == rb["wm_final_coverage_per_seed"]
+        assert ra["gt_final_coverage_per_seed"] == ra["wm_final_coverage_per_seed"]  # exact physics
+    s = a["summary"]
+    assert s["protocol"] == "1.0" and s["protocol_version"] == "1.0"
+    assert s["core"]["excluded"] == ["random", "hold"] and s["core"]["n_policies"] == 2
+
+
+def test_command_line_default_is_protocol_10():
+    import modo_sim.bench.fidelity as fidelity
+
+    src = open(fidelity.__file__).read()
+    assert 'p.add_argument("--protocol", choices=list(PROTOCOLS), default="1.0"' in src
+    import modo_sim.cli as cli
+
+    assert 'choices=["1.0", "v0.2", "matched"], default="1.0"' in open(cli.__file__).read()

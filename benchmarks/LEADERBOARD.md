@@ -2,7 +2,7 @@
 
 **Question:** does a learned world model rank robot policies the way physics does?
 
-Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default): MuJoCo executes exactly the delta commands the world model receives.
+Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default up to release 0.8.1; on `main` the default is Fidelity Protocol 1.0): MuJoCo executes exactly the delta commands the world model receives.
 
 **Known issue in v0.1.** When imagination begins, v0.1 restarts each policy, so a Diffusion Policy drops its current action chunk and noisy policies replay their random draws shifted in time. The imagined episode then follows a different policy sequence from the physics episode, and even the physics oracle does not repeat physics. Protocol v0.2 (`--protocol v0.2`) keeps each policy in step with its physics episode; with true velocities the oracle then repeats physics exactly (`tests/test_protocol_v02.py`). All tables below use v0.1 and stay as recorded. They will be re-scored under v0.2, and the new tables will be marked as such.
 

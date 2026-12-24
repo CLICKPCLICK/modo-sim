@@ -543,11 +543,12 @@ def main() -> None:
     p.add_argument("--log-test-use", default=None, help="Why the locked test start states are opened (logged).")
     p.add_argument("--horizon", type=int, default=150)
     p.add_argument("--out", type=Path, default=Path("fidelity_results.json"))
-    p.add_argument("--protocol", choices=list(PROTOCOLS), default="matched",
-                   help="matched (v0.1, default): physics executes the same <=2 cm delta commands the world model "
-                        "receives, but the policy restarts when imagination begins; v0.2: as matched, and the policy "
-                        "continues from the physics context without restarting; v0: physics executes raw position "
-                        "targets (results in research/results/*_v0_* files)")
+    p.add_argument("--protocol", choices=list(PROTOCOLS), default="1.0",
+                   help="1.0 (default, Fidelity Protocol 1.0): physics executes the same <=2 cm delta commands the "
+                        "world model receives and the policy continues from the physics context without restarting "
+                        "(the v0.2 rollouts), with core (anchor-free) metrics in the summary; v0.2: the same rollouts "
+                        "without the 1.0 label; matched: legacy protocol v0.1 (the policy restarts when imagination "
+                        "begins), kept for stored results; v0: physics executes raw position targets")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
@@ -577,7 +578,11 @@ def main() -> None:
 BENCHMARK_MUJOCO = "4.2.0"
 
 # protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
-PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True)}
+# "1.0" (Fidelity Protocol 1.0, the default of the command-line tools) rolls out exactly as "v0.2"; its results
+# also carry the core (anchor-free) metrics and protocol_version. "matched" is protocol v0.1, kept frozen as
+# legacy so that stored results stay reproducible.
+PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True)}
+PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
 
 
 def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), references: bool = True,
@@ -628,6 +633,8 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
         "pairwise_agreement_tol0.02": pairwise_agreement(gt, im, 0.02),
         "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+        "protocol_version": PROTOCOL_VERSION[protocol],
+        "core": {k: v for k, v in core_metrics(rows).items()},
         "command": " ".join(sys.argv),
     }
     try:

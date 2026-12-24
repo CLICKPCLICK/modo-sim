@@ -120,7 +120,7 @@ modo-eval --world-model my_wm:MyWorldModel --track mixed            # 10 policie
 
 `modo-eval` downloads the policy kit from [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), runs the policies in physics and in your model, lists the policy pairs your model puts in the wrong order, and prints a link to submit your scores. Try `--world-model kit` (the reference world model) first. `benchmarks/fidelity.py` gives full control over policies, tasks and start states.
 
-**Protocol versions.** The default protocol v0.1 (`--protocol matched`) restarts each policy when imagination begins, so a policy's action plan and random draws start again while the physics episode kept them. Protocol **v0.2** (`--protocol v0.2`) keeps each policy in step with its physics episode. The published leaderboard uses v0.1 and is being re-scored under v0.2 (see the [changelog](docs/changelog.md)).
+**Protocol versions.** In release 0.8.1 the default protocol is v0.1 (`--protocol matched`); on `main` the default is Fidelity Protocol 1.0 (the v0.2 rollouts plus core metrics). v0.1 restarts each policy when imagination begins, so a policy's action plan and random draws start again while the physics episode kept them. Protocol **v0.2** (`--protocol v0.2`) keeps each policy in step with its physics episode. The published leaderboard uses v0.1 and is being re-scored under v0.2 (see the [changelog](docs/changelog.md)).
 
 ### How to read the scores
 

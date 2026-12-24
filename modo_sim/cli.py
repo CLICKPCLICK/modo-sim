@@ -105,9 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
-    p.add_argument("--protocol", choices=["matched", "v0.2"], default="matched",
-                   help="matched (v0.1, default, used by the published leaderboard) or v0.2, which keeps each policy "
-                        "in step with its physics episode when imagination begins.")
+    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
+                   help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
+                        "imagination begins, core metrics reported), v0.2 (the same rollouts), or matched (legacy "
+                        "v0.1, used by the older leaderboard tables).")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
