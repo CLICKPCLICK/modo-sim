@@ -91,3 +91,26 @@ def test_ground_truth_cache_key_follows_checkpoint_content(tmp_path) -> None:
     assert len(list(tmp_path.glob("*.npz"))) == 1
     fidelity.cached_ground_truth(tmp_path, b, 3, 10, 2, True, backend)
     assert len(list(tmp_path.glob("*.npz"))) == 2
+
+
+def test_late_hand_over_with_exact_physics_matches_truth():
+    """With a later hand-over the context, the policy history and the scoring stay aligned."""
+    from modo_sim.bench.fidelity import run_benchmark
+
+    r = run_benchmark("oracle-true-velocity", expert_eps=[0], references=False, seeds=1, horizon=60,
+                      protocol="v0.2", workers=1, bootstrap=0, batch=True, start=30)
+    row = r["policies"][0]
+    assert r["summary"]["start"] == 30
+    assert row["gt_final_coverage_per_seed"] == row["wm_final_coverage_per_seed"]
+
+
+def test_planner_scene_changes_the_cache_key(tmp_path):
+    """An expert that plans on another scene is another policy, so it must not reuse cached physics."""
+    from modo_sim.bench.fidelity import run_benchmark
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    kw = dict(expert_eps=[0], references=False, seeds=1, horizon=8, protocol="v0.2", workers=1, bootstrap=0,
+              gt_cache=tmp_path)
+    run_benchmark("oracle", **kw)
+    run_benchmark("oracle", policy_xml=str(DEFAULT_SCENE_PATH), **kw)
+    assert len(list(tmp_path.glob("*.npz"))) == 2

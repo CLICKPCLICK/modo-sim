@@ -72,7 +72,8 @@ def _run_value(job) -> dict:
     res = run_benchmark(args["world_model"], policies=args["policies"], bc_policies=args["bc_policies"],
                         expert_eps=args["expert_eps"], references=False, seeds=args["seeds"],
                         first_seed=args["first_seed"], horizon=args["horizon"], protocol=args["protocol"],
-                        workers=1, bootstrap=0, batch=args["batch"], env_id=env_id)
+                        workers=1, bootstrap=0, batch=args["batch"], env_id=env_id,
+                        start=args.get("start", 0), policy_xml=args.get("policy_xml"))
     out = {"factor": factor, "k": k, "summary": {key: res["summary"].get(key) for key in
                                                   ("spearman", "mean_abs_gap", "mmrv", "world_model", "protocol")},
            "policies": {}}
@@ -81,7 +82,9 @@ def _run_value(job) -> dict:
         w = np.asarray(r["wm_final_coverage_per_seed"], float)
         out["policies"][r["policy"]] = {"gt_success": float(np.mean(g >= SUCCESS_COVERAGE)),
                                         "wm_success": float(np.mean(w >= SUCCESS_COVERAGE)),
-                                        "gt_coverage": float(g.mean()), "wm_coverage": float(w.mean())}
+                                        "gt_coverage": float(g.mean()), "wm_coverage": float(w.mean()),
+                                        "gt_final_coverage_per_seed": g.tolist(),
+                                        "wm_final_coverage_per_seed": w.tolist()}
     print(f"{factor}={k:g}: " + "  ".join(f"{p} {v['gt_success']:.2f}/{v['wm_success']:.2f}"
                                           for p, v in out["policies"].items()), flush=True)
     return out
@@ -103,11 +106,20 @@ def main() -> None:
     p.add_argument("--batch", action="store_true")
     p.add_argument("--delta", type=float, default=0.3, help="Minimum true success change of a boundary pair.")
     p.add_argument("--workers", type=int, default=1, help="Scan values evaluated in parallel processes.")
+    p.add_argument("--start-step", type=int, default=0,
+                   help="Hand over to the world model this many physics steps into each episode, so its context "
+                        "frames show the block already moving under the scanned physics (0: at the start, when "
+                        "the context frames are the same at every scan value).")
+    p.add_argument("--planner-scene", choices=("task", "nominal"), default="task",
+                   help="Scene the scripted expert plans on. 'task': the scanned scene (the expert then knows the "
+                        "changed physics, also inside the world model); 'nominal': the unchanged scene, so the "
+                        "policy is the same at every scan value and only the world changes.")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     args = {"world_model": a.world_model, "policies": [str(x) for x in a.policies],
             "bc_policies": [str(x) for x in a.bc_policies], "expert_eps": a.expert_eps, "seeds": a.seeds,
-            "first_seed": a.first_seed, "horizon": a.horizon, "protocol": a.protocol, "batch": a.batch}
+            "first_seed": a.first_seed, "horizon": a.horizon, "protocol": a.protocol, "batch": a.batch,
+            "start": a.start_step, "policy_xml": str(DEFAULT_SCENE_PATH) if a.planner_scene == "nominal" else None}
     xml_dir = tempfile.mkdtemp(prefix="modo_boundary_")
     jobs = [(f, k, xml_dir, args) for f in a.factor for k in (a.values or SCANS[f])]
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -129,6 +141,7 @@ def main() -> None:
             keep(_run_value(j))
 
     result = {"world_model": a.world_model, "protocol": a.protocol, "seeds": a.seeds, "delta": a.delta,
+              "start_step": a.start_step, "planner_scene": a.planner_scene,
               "command": " ".join(sys.argv), "points": points, "boundary": {}}
     for f in sorted({q["factor"] for q in points}):
         pts = sorted((q for q in points if q["factor"] == f), key=lambda q: q["k"])

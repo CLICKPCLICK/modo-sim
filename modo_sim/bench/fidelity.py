@@ -228,6 +228,12 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
     return np.array(states), np.array(frames), np.array(pos_actions), np.array(deltas), np.array(covs)
 
 
+def _check_frames(frames, need: int) -> None:
+    if len(frames) < need:
+        raise ValueError(f"ground truth kept {len(frames)} frames but the hand-over needs {need}; "
+                         "use a fresh --gt-cache for a later start")
+
+
 def _file_sha256(path) -> str:
     import hashlib
 
@@ -273,7 +279,7 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
 @torch.no_grad()
 def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
                  horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None, vel_est=None,
-                 in_step: bool = False):
+                 in_step: bool = False, start: int = 0):
     """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
 
     With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
@@ -283,27 +289,31 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
     chunks, noise and planner memory restart while physics kept them. ``in_step=True``
     (protocol v0.2): the policy is fed the context states it saw in physics, so it continues
     exactly where the physics episode was.
+
+    ``start`` > 0 hands over to the world model ``start`` steps into the physics episode, so its
+    context frames can already show the block moving (``start=0`` is the standard benchmark).
     """
-    K = wm.context
-    # The first K-1 steps happen in reality (the context); their actions are known.
+    K, S0 = wm.context, start
+    _check_frames(gt_frames, S0 + K)
+    # The K-1 steps before the hand-over happen in reality (the context); their actions are known.
     if gt_deltas is not None:
-        a_ctx = np.asarray(gt_deltas[:K - 1], np.float32).reshape(K - 1, 2)
+        a_ctx = np.asarray(gt_deltas[S0:S0 + K - 1], np.float32).reshape(K - 1, 2)
     else:
-        a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(K - 1)],
+        a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(S0, S0 + K - 1)],
                          np.float32).reshape(K - 1, 2)
-    poses = list(wm.reset(gt_frames[:K], a_ctx, gt_states[:K] if wm.privileged else None))
+    poses = list(wm.reset(gt_frames[S0:S0 + K], a_ctx, gt_states[S0:S0 + K] if wm.privileged else None))
     policy.reset(seed)
-    if in_step and not replay:
-        for t in range(K - 1):  # the calls the policy made in physics during the context
+    if (in_step or S0 > 0) and not replay:
+        for t in range(S0 + K - 1):  # the calls the policy made in physics before the hand-over
             policy(list(gt_states[:t + 1]))
-    hist_states = list(gt_states[:K])
+    hist_states = list(gt_states[:S0 + K])
     acts = [np.asarray(x, np.float32) for x in a_ctx]
     covs = []
-    for t in range(K - 1, horizon):
+    for t in range(S0 + K - 1, horizon):
         if replay:
             pos_a = gt_pos_actions[t]
         else:
-            if t == K - 1 and not in_step:  # v0.1: the policy restarts here
+            if t == S0 + K - 1 and not in_step:  # v0.1: the policy restarts here
                 policy.reset(seed)
             pos_a = policy(hist_states)
         if replay and gt_deltas is not None:
@@ -327,37 +337,40 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
 @torch.no_grad()
 def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list, horizon: int,
                        backend: MujocoBackend, replay: bool = False, matched: bool = True, vel_est=None,
-                       in_step: bool = False):
+                       in_step: bool = False, start: int = 0):
     """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
 
     ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
     ``(states, frames, pos_actions, deltas, covs)``. Each episode sees exactly the inputs it would
     see alone; only the world model's computation is batched.
     """
-    K, B = wm.context, len(seeds)
+    K, B, S0 = wm.context, len(seeds), start
     S, Fr, A, Dl = ([g[i] for g in gts] for i in range(4))
+    for f in Fr:
+        _check_frames(f, S0 + K)
     if matched:
-        a_ctx = np.stack([np.asarray(d[:K - 1], np.float32).reshape(K - 1, 2) for d in Dl])
+        a_ctx = np.stack([np.asarray(d[S0:S0 + K - 1], np.float32).reshape(K - 1, 2) for d in Dl])
     else:
-        a_ctx = np.stack([np.array([to_delta(A[b][t], S[b][t][:2], backend) for t in range(K - 1)],
+        a_ctx = np.stack([np.array([to_delta(A[b][t], S[b][t][:2], backend) for t in range(S0, S0 + K - 1)],
                                    np.float32).reshape(K - 1, 2) for b in range(B)])
-    read = wm.reset_batch(np.stack([f[:K] for f in Fr]), a_ctx, np.stack([s[:K] for s in S]) if wm.privileged else None)
+    read = wm.reset_batch(np.stack([f[S0:S0 + K] for f in Fr]), a_ctx,
+                          np.stack([s[S0:S0 + K] for s in S]) if wm.privileged else None)
     poses = [list(read[b]) for b in range(B)]
-    hist = [list(S[b][:K]) for b in range(B)]
+    hist = [list(S[b][:S0 + K]) for b in range(B)]
     exe = [list(a_ctx[b]) for b in range(B)]
     covs = [[] for _ in range(B)]
     for b, (pol, seed) in enumerate(zip(policies, seeds)):
         pol.reset(seed)
-        if in_step and not replay:
-            for t in range(K - 1):
+        if (in_step or S0 > 0) and not replay:
+            for t in range(S0 + K - 1):
                 pol(list(S[b][:t + 1]))
-    for t in range(K - 1, horizon):
+    for t in range(S0 + K - 1, horizon):
         acts = []
         for b in range(B):
             if replay:
                 pos_a = A[b][t]
             else:
-                if t == K - 1 and not in_step:
+                if t == S0 + K - 1 and not in_step:
                     policies[b].reset(seeds[b])
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
@@ -542,7 +555,12 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     env_id = cfg.get("env_id", "ModoPushT-v0")
     xml = scene_path(env_id)
     wm = load_world_model(cfg["world_model"], env_id=env_id)
-    pol = make_policy(spec, xml)
+    # A planning policy (the scripted expert) plans on its own scene; by default the task's.
+    pxml = cfg.get("policy_xml") or xml
+    pol = make_policy(spec, pxml)
+    if cfg.get("policy_xml") and spec[0] == "expert":  # a different planner scene is a different policy
+        pol._fingerprint = f"{pol.name}|planner:{_file_sha256(pxml)[:12]}"
+    start = int(cfg.get("start", 0))
     backend = MujocoBackend(xml_path=xml)
     matched, horizon, in_step = cfg["matched"], cfg["horizon"], cfg.get("in_step", False)
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
@@ -554,32 +572,36 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         vel_est = LinearVelocityEstimator.load()
     if cfg.get("batch") and getattr(wm, "batched", False):
         seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
-        gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id) for sd in seeds]
-        pols = [pol] + [clone_policy(spec, pol, xml) for _ in seeds[1:]]
+        gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id,
+                                   keep_frames=max(8, start + wm.context)) for sd in seeds]
+        pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
         _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
-                                   in_step=in_step)
-        poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched)
+                                   in_step=in_step, start=start)
+        poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
+                                        start=start)
         for g, c_im, pr in zip(gts, ci, poses_r):
             s = g[0]
             gt_cov.append(g[4][-1])
             wm_cov.append(c_im[-1])
             gt_max.append(g[4].max())
             wm_max.append(c_im.max())
-            err = np.linalg.norm(pr[:, 2:4] - s[: len(pr), 4:6], axis=1) * 100
+            err = np.linalg.norm(pr[:, 2:4] - s[start: start + len(pr), 4:6], axis=1) * 100
             replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
         return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
     for k in range(cfg["seeds"]):
         seed = cfg["first_seed"] + k
-        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id)
+        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
+                                            keep_frames=max(8, start + wm.context))
         dl = d if matched else None
         _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est,
-                             in_step=in_step)
-        poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl)
+                             in_step=in_step, start=start)
+        poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl,
+                                  start=start)
         gt_cov.append(c[-1])
         wm_cov.append(ci[-1])
         gt_max.append(c.max())
         wm_max.append(ci.max())
-        err = np.linalg.norm(poses_r[:, 2:4] - s[: len(poses_r), 4:6], axis=1) * 100
+        err = np.linalg.norm(poses_r[:, 2:4] - s[start: start + len(poses_r), 4:6], axis=1) * 100
         replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
     return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
 
@@ -641,7 +663,8 @@ PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True
 def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), references: bool = True,
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "matched",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
-                  gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0") -> dict:
+                  gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
+                  start: int = 0, policy_xml: str | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes)."""
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -654,7 +677,7 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     cfg = {"world_model": world_model, "seeds": seeds, "first_seed": first_seed,
            "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,
-           "velocity": velocity}
+           "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
 
     t0 = time.perf_counter()
     if workers > 1:
@@ -678,6 +701,8 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     summary = {
         "world_model": wm_name + ("+learned_velocity" if velocity == "learned" else ""), "env_id": env_id,
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
+        **({"start": int(start)} if start else {}),
+        **({"policy_xml": str(policy_xml)} if policy_xml else {}),
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
