@@ -33,10 +33,16 @@ def entry(path: Path) -> dict:
     name = path.name
     runs = re.findall(r"kaggle_run(\d+[a-z]?(?:_\d+)?)", name) or re.findall(r"^kaggle_run(\d+)", name)
     protocol = None
+    run_from = "file name" if runs else None
     if path.suffix == ".json":
         try:
-            s = json.loads(path.read_text()).get("summary", {})
+            data = json.loads(path.read_text(encoding="utf-8"))
+            s = data.get("summary", {})
             protocol = s.get("protocol") if isinstance(s, dict) else None
+            if not runs:  # no run in the name: take it from the file's own source, only if it names exactly one
+                own = re.findall(r"[Kk]aggle run (\d+[a-z]?)\b", json.dumps({k: data[k] for k in ("source", "command") if k in data}))
+                if len(set(own)) == 1:
+                    runs, run_from = own[:1], "source field"
         except (json.JSONDecodeError, AttributeError):
             pass
     if SUPERSEDED.search(name):
@@ -49,7 +55,7 @@ def entry(path: Path) -> dict:
         status = "exploratory"
     else:
         status = "current"
-    return {"path": rel, "track": rel.split("/")[0], "run": runs[0] if runs else None,
+    return {"path": rel, "track": rel.split("/")[0], "run": runs[0] if runs else None, "run_from": run_from,
             "protocol": protocol, "status": status}
 
 
