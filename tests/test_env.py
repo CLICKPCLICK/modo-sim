@@ -667,3 +667,37 @@ def test_moved_placeholders_warn_from_old_imports() -> None:
     with pytest.warns(DeprecationWarning):
         assert neural.WorldModelConfig is exp.WorldModelConfig
     assert "ConsistencyWorldModel" not in modo_sim.__all__
+
+
+def test_push_u_task_registered_and_solvable() -> None:
+    """ModoPushU-v0: three-box U block with the T's area, same API, solved by the same expert."""
+    from modo_sim.experts import PushTExpert
+
+    env = gym.make("ModoPushU-v0", obs_mode="state")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            check_env(env.unwrapped, skip_render_check=True)
+        backend = env.unwrapped.backend
+        boxes = [tuple(np.round(c, 3)) for c, _ in backend.t_boxes]
+        assert boxes == [(0.0, -0.023), (-0.068, 0.032), (0.068, 0.032)]
+        assert abs(backend.t_area - 0.013728) < 1e-9  # same area as the T
+        obs, info = env.reset(seed=0)
+        assert obs["state"].shape == (11,)
+        expert = PushTExpert(backend)
+        for _ in range(300):
+            obs, _, terminated, truncated, info = env.step(expert(obs))
+            if terminated or truncated:
+                break
+        assert info["is_success"]
+    finally:
+        env.close()
+
+
+def test_three_box_parsing_leaves_push_t_and_push_l_unchanged() -> None:
+    """Push-T and Push-L still have exactly their two boxes (bar, stem) in the same order."""
+    for env_id, expected in (("ModoPushT-v0", [(0.0, 0.044), (0.0, -0.044)]),
+                             ("ModoPushL-v0", [(0.0, 0.066), (-0.068, -0.022)])):
+        env = gym.make(env_id, obs_mode="state")
+        assert [tuple(np.round(c, 3)) for c, _ in env.unwrapped.backend.t_boxes] == expected
+        env.close()

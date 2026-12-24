@@ -76,6 +76,12 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 **First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. World models with the Push-L GPU recipe (about 100 to 107 minutes each on a T4) predict the T-block with 0.44 to 0.49 cm error after 10 steps and 2.0 to 2.6 cm after 50 steps: 0.44 and 2.3 cm (random data only) and 0.49 and 2.3 cm (20% expert episodes) for training seed 0 (Kaggle run 26b), 0.49 and 2.6 cm and 0.47 and 2.0 cm for seed 1 (run 27). All four models are on Hugging Face as [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models). On the posts mixed-family track (Kaggle run 28: 10 policies, 30 seeds) the physics oracle reaches Spearman 0.92, the 20%-expert world models 0.73 and 0.61, and the random-data models 0.52 and 0.54; see the [leaderboard](benchmark/leaderboard.md). Files: `research/results/posts/fidelity_posts_kaggle_run28.json`, `research/results/posts/posts_policy_and_world_models_seed1_kaggle_run27.json`, `research/results/posts/posts_world_models_seed0_kaggle_run26b.json`.
 
+## A fourth push shape: ModoPushU-v0
+
+![A scripted expert solving ModoPushU-v0](assets/demo_rollout_pushu.gif)
+
+The same push task with a U-shaped block: a base bar (18 × 4.4 cm) and two arms (4.4 × 6.6 cm), the same total area as the T (137.3 cm²). The API, 11-D state, actions, reward and success rule are those of Push-T; the scene is `modo_sim/physics/assets/push_u.xml`. Tools take `--env-id ModoPushU-v0`. The scripted expert solved 20 of 20 seeds (100000 to 100019) within 300 steps in a local check, and seed 0 in 204 steps. The U tests whether world-model results hold for a block with a concave side, where the pusher can get inside the shape. Adding it changes nothing for the other tasks: the backend reads extra block boxes only when a scene has them, and Push-T and Push-L keep their two boxes (golden physics tests pass). No benchmark results exist for it yet.
+
 ## Fourth task: ModoPickPlace-v1 (grasping)
 
 A two-finger gripper must lift a 4 cm cube onto a 3 cm high platform. Because the platform is raised, pushing the cube is not enough: the gripper has to grasp, lift, carry and release it.
