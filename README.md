@@ -30,7 +30,7 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 
 | You are | Start here |
 | --- | --- |
-| **A student** learning robot learning or world models | [Quickstart](#quickstart-5-minutes), then the [Colab notebook](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb) and the [exercises](#exercises-for-students) |
+| **A student** learning robot learning or world models | [Quickstart](#quickstart-5-minutes) ([हिंदी में](docs/hi/quickstart.md)), then the [Colab notebook](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb) and the [exercises](#exercises-for-students) |
 | **A researcher** with a world model | [Score your own world model](#score-your-own-world-model): two methods to write, one command to run |
 | **A researcher** training policies | Gymnasium tasks, scripted experts, datasets on Hugging Face, [LeRobot](https://clickpclick.github.io/modo-website/datasets/) support |
 | **A contributor** | [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |

@@ -16,6 +16,14 @@
 
 Success uses the same coverage rule as most Push-T benchmarks. For scale: a block shifted 1 cm, or turned about 9 degrees, from the target covers under 90% of it. Pass `success_coverage=0.9` to `gym.make` for an easier variant.
 
+### Friction depends on direction
+
+The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`), on top of the contact friction with the table. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
+
+![Sliding distance of the T block against launch direction](assets/friction_directions.png)
+
+What this means for results: the effect is a few millimetres per push and the same in physics for every policy and world model, so it does not bias the Fidelity Benchmark. It matters when you compare Modo with a simulator that uses isotropic (direction-independent) friction, such as the original 2-D Push-T: the same pushes move the block slightly differently along the diagonals. Existing environments keep this friction model so stored results stay valid.
+
 ## Second task: ModoPushL-v0
 
 ![A scripted expert solving ModoPushL-v0](assets/demo_rollout_pushl.gif)
