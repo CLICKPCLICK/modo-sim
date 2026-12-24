@@ -1,0 +1,145 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Write the tables of ``benchmarks/LEADERBOARD.md`` from the result files they summarise.
+
+Each table is defined in ``benchmarks/leaderboard_tables.json``: its columns, and for every row the result
+files behind it (one file per dynamics seed). Metrics are recomputed from the per-policy scores stored in the
+files, at full precision, with the functions in ``modo_sim.bench.metrics``; numbers are rounded only when
+printed. A row with several files shows mean ± sample standard deviation over them, or the values side by
+side when the row says ``"join": " / "``.
+
+In the markdown file a generated table sits between ``<!-- leaderboard:NAME -->`` and ``<!-- /leaderboard -->``.
+
+    python scripts/make_leaderboard.py           # rewrite the tables in place
+    python scripts/make_leaderboard.py --check   # exit 1 if a committed table differs from the result files
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from modo_sim.bench.metrics import mmrv, spearman  # noqa: E402
+
+RESULTS = ROOT / "research" / "results"
+CONFIG = ROOT / "benchmarks" / "leaderboard_tables.json"
+PAGE = ROOT / "benchmarks" / "LEADERBOARD.md"
+BLOCK = re.compile(r"(<!-- leaderboard:(?P<name>[\w-]+) -->\n)(?P<body>.*?)(<!-- /leaderboard -->)", re.S)
+
+
+def load_scores(spec: str | dict) -> list[dict]:
+    """Per-policy rows ``{policy, gt, wm, replay}`` from one result file, whatever its layout.
+
+    ``spec`` is a path under ``research/results`` or ``{"file": path, "key": "a.b"}``, where ``key`` picks
+    one world model out of a file that holds several.
+    """
+    spec = {"file": spec} if isinstance(spec, str) else spec
+    data = json.loads((RESULTS / spec["file"]).read_text())
+    key = spec.get("key")
+    if "runs" in data:  # one physics run, several world models (posts run 28)
+        gt, wm = data["gt_final_coverage"], data["runs"][key]["wm_final_coverage"]
+        return [{"policy": p, "gt": gt[p], "wm": wm[p], "replay": None} for p in gt]
+    if "world_models" in data:  # GPU run 2: scores as lists aligned with data["policies"]
+        w = data["world_models"][key]
+        return [{"policy": p, "gt": g, "wm": m, "replay": r}
+                for p, g, m, r in zip(data["policies"], data["gt_coverage"], w["wm_coverage"],
+                                      w["replay_t_err_cm@10/50/100"])]
+    rows = []
+    for p in data["policies"]:
+        for g, m in (("gt_final_coverage", "wm_final_coverage"), ("gt_coverage", "wm_coverage"),
+                     ("gt_success", "wm_success")):
+            if g in p:
+                rows.append({"policy": p["policy"], "gt": p[g], "wm": p[m],
+                             "replay": p.get("replay_t_err_cm@10/50/100")})
+                break
+    return rows
+
+
+def _replay(rows: list[dict], index: int) -> float:
+    vals = [r["replay"][index] for r in rows if r["replay"] is not None and r["policy"].startswith("dp_")]
+    return float(np.mean(vals)) if vals else math.nan
+
+
+def file_metrics(rows: list[dict], cfg: dict) -> dict:
+    gt = np.array([r["gt"] for r in rows], float)
+    wm = np.array([r["wm"] for r in rows], float)
+    clean = [r["wm"] for r in rows if r["policy"] == cfg.get("clean_policy", "expert_eps0")]
+    return {"spearman": spearman(gt, wm), "mmrv": mmrv(gt, wm), "gap": float(np.abs(gt - wm).mean()),
+            "replay50": _replay(rows, 1), "replay100": _replay(rows, 2),
+            "clean": float(clean[0]) if clean else math.nan}
+
+
+def fmt(values: list[float], digits: int, join: str | None) -> str:
+    if any(math.isnan(v) for v in values):
+        return "undefined" if all(math.isnan(v) for v in values) else "n/a"
+    if len(values) == 1:
+        return f"{values[0]:.{digits}f}"
+    if join:
+        return join.join(f"{v:.{digits}f}" for v in values)
+    return f"{np.mean(values):.{digits}f} ± {np.std(values, ddof=1):.{digits}f}"
+
+
+def render_table(cfg: dict) -> str:
+    cols = cfg["columns"]
+    lines = ["| " + " | ".join(c["title"] for c in cols) + " |", "| " + " | ".join("---" for _ in cols) + " |"]
+    for row in cfg["rows"]:
+        per_file = [file_metrics(load_scores(f), cfg) for f in row["files"]]
+        cells = []
+        for c in cols:
+            if "text" in c:  # a fixed cell taken from the row, e.g. its label
+                cells.append(row.get(c["text"], ""))
+            elif c["metric"] == "replay":
+                cells.append(" / ".join(fmt([m[k] for m in per_file], 1, None) if len(per_file) == 1
+                                        else f"{np.mean([m[k] for m in per_file]):.1f}"
+                                        for k in ("replay50", "replay100")))
+            else:
+                cells.append(fmt([m[c["metric"]] for m in per_file], c.get("digits", 2),
+                                 row.get("join")) if not (c["metric"] == "spearman" and row.get("undefined"))
+                             else "undefined")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="Exit 1 if a committed table differs; write nothing.")
+    args = ap.parse_args(argv)
+    tables = json.loads(CONFIG.read_text())["tables"]
+    page = PAGE.read_text()
+    found, stale = set(), []
+
+    def repl(m: re.Match) -> str:
+        name = m["name"]
+        found.add(name)
+        new = render_table(tables[name])
+        if new != m["body"]:
+            stale.append(name)
+        return m.group(1) + new + m.group(4)
+
+    out = BLOCK.sub(repl, page)
+    missing = sorted(set(tables) - found)
+    if missing:
+        print("tables in the config without a block in LEADERBOARD.md:", ", ".join(missing))
+        return 1
+    if args.check:
+        if stale:
+            print("out of date:", ", ".join(stale), "- run python scripts/make_leaderboard.py")
+            return 1
+        print(f"{len(found)} tables match the result files")
+        return 0
+    PAGE.write_text(out)
+    print(f"wrote {len(found)} tables ({len(stale)} changed)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
