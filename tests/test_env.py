@@ -253,7 +253,7 @@ def test_scripted_expert_solves_seed() -> None:
 
 
 def test_block_friction_stops_sliding() -> None:
-    """Verify the block stops within a few mm once a gentle push ends (table friction)."""
+    """Verify the block stops within a few mm once a gentle push ends (block joint friction)."""
     import mujoco
 
     env = ModoPushTEnv(obs_mode="state")

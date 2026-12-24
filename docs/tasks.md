@@ -7,7 +7,7 @@
 | Action | `Box(-1, 1, (2,))`. `action_mode="delta"` (default): pusher move, 1.0 = 0.02 m per step. `action_mode="position"`: absolute pusher target, [-1, 1] spans the workspace (&plusmn;0.315 m) |
 | Control rate | 50 Hz (10 physics substeps of 2 ms) |
 | Episode length | 300 steps (6 s simulated) |
-| Table friction | the block has Coulomb friction, so it stops within a few millimetres after a gentle push ends |
+| Block friction | the block's joints have Coulomb friction and damping, so it stops within a few millimetres after a gentle push ends |
 | Observation, `state` | 11 values: pusher x, y, vx, vy; T x, y, cos yaw, sin yaw, vx, vy, yaw rate |
 | Observation, `rgb_state` | the state plus a 128 x 128 RGB image from an overhead camera |
 | Reward | minus T-to-target distance, plus an orientation bonus in [0, 0.5], plus 10 on success |
@@ -18,7 +18,7 @@ Success uses the same coverage rule as most Push-T benchmarks. For scale: a bloc
 
 ### Friction depends on direction
 
-The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`), on top of the contact friction with the table. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
+The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`). The block sits 2 mm above the table and never touches it, so this joint friction and damping are all the resistance it meets. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
 
 ![Sliding distance of the T block against launch direction](assets/friction_directions.png)
 
