@@ -18,6 +18,7 @@ venv/
 
 # Generated datasets
 data/
+!tests/data/
 
 # Coverage outputs
 .coverage
