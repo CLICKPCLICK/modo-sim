@@ -717,6 +717,10 @@ def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), 
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
     summary["git_commit"] = _git_commit()
+    # Physics can differ in the last digits between MuJoCo builds, enough to flip a contact-rich
+    # episode, so record the versions that produced the ground truth.
+    summary["mujoco_version"] = mujoco.__version__
+    summary["torch_version"] = torch.__version__
     try:
         import hashlib
 
