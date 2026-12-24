@@ -33,6 +33,7 @@ import json
 from pathlib import Path
 import sys
 import time
+from typing import TYPE_CHECKING, Sequence
 
 import gymnasium as gym
 import mujoco
@@ -45,10 +46,19 @@ from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend
 
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model
+
 from modo_sim.bench.metrics import (  # noqa: F401  re-exported: these used to be defined here
     SUCCESS_COVERAGE, TRIVIAL_POLICIES, _average_ranks, auroc, core_metrics, kendall_tau_b, mmrv, p_better,
     pairwise_agreement, pearson, spearman,
 )
+
+if TYPE_CHECKING:
+    from modo_sim.neural.velocity import LinearVelocityEstimator
+
+# One physics episode: states (T+1, 11) in metres and m/s, frames (F, H, W, 3) uint8 (all T+1 frames, or the
+# first ``keep_frames`` when cached), position actions (T, 2) in [-1, 1] of the workspace, executed delta
+# actions (T, 2) in [-1, 1] (1.0 = 2 cm), coverage after each step (T+1,) in [0, 1].
+GroundTruth = tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]
 
 
 # ----------------------------------------------------------------------------- policies
@@ -65,6 +75,7 @@ class Policy:
         return getattr(self, "_fingerprint", self.name)
 
     def reset(self, seed: int) -> None:
+        """Start a new episode; ``seed`` fixes any randomness the policy draws during it."""
         self.queue: list[np.ndarray] = []
 
     def __call__(self, history: list[np.ndarray]) -> np.ndarray:  # returns position action
@@ -81,6 +92,7 @@ class DiffusionPolicyWrapper(Policy):
         self.ddpm = DDPM(100)
 
     def reset(self, seed: int) -> None:
+        """Clear the action chunk and seed the diffusion sampler for this episode."""
         self.queue = []
         self.gen = torch.Generator().manual_seed(seed)
 
@@ -114,7 +126,8 @@ class BCPolicyWrapper(Policy):
         self._fingerprint = _file_sha256(path)
         self.b = MujocoBackend()
 
-    def reset(self, seed):
+    def reset(self, seed: int) -> None:
+        """Clear the action chunk; the network is deterministic, so ``seed`` is unused."""
         self.queue = []
 
     def __call__(self, history):
@@ -131,7 +144,8 @@ class BCPolicyWrapper(Policy):
 class RandomPolicy(Policy):
     name = "random"
 
-    def reset(self, seed):
+    def reset(self, seed: int) -> None:
+        """Seed the random moves of this episode."""
         self.rng = np.random.default_rng(seed)
 
     def __call__(self, history):
@@ -142,8 +156,8 @@ class RandomPolicy(Policy):
 class HoldPolicy(Policy):
     name = "hold"
 
-    def reset(self, seed):
-        pass
+    def reset(self, seed: int) -> None:
+        """Nothing to reset: the policy always commands the pusher's current position."""
 
     def __call__(self, history):
         return np.clip(history[-1][:2] / 0.315, -1, 1).astype(np.float32)
@@ -158,7 +172,7 @@ class ExpertPolicy(Policy):
     a family of policies of graded quality that does not come from imitation learning.
     """
 
-    def __init__(self, eps: float, xml_path=None) -> None:
+    def __init__(self, eps: float, xml_path: str | Path | None = None) -> None:
         from modo_sim.experts import PushTExpert
 
         self.eps = float(eps)
@@ -166,7 +180,8 @@ class ExpertPolicy(Policy):
         self.b = MujocoBackend(xml_path=xml_path)
         self.expert = PushTExpert(self.b)
 
-    def reset(self, seed):
+    def reset(self, seed: int) -> None:
+        """Reset the planner's MuJoCo copy to the episode's target and seed the noise."""
         self.b.reset(seed=seed)  # same target pose as the episode; the state is synced below
         self.expert.reset()
         self.rng = np.random.default_rng(10_000 + seed)
@@ -201,7 +216,7 @@ def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBacke
 
 
 def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matched: bool = True,
-                     backend: MujocoBackend | None = None, env_id: str = "ModoPushT-v0"):
+                     backend: MujocoBackend | None = None, env_id: str = "ModoPushT-v0") -> GroundTruth:
     """Run a policy in MuJoCo from ``seed`` for ``horizon`` steps.
 
     ``matched=True`` (Fidelity v0.1, default): every position action is executed as the
@@ -264,7 +279,8 @@ def _ground_truth_key(policy: Policy, env_id: str) -> str:
 
 
 def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
-                        matched: bool, backend: MujocoBackend, keep_frames: int = 8, env_id: str = "ModoPushT-v0"):
+                        matched: bool, backend: MujocoBackend, keep_frames: int = 8,
+                        env_id: str = "ModoPushT-v0") -> GroundTruth:
     """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
     path = None
     if cache_dir is not None:
@@ -283,9 +299,11 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
 
 
 @torch.no_grad()
-def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos_actions, seed: int,
-                 horizon: int, backend: MujocoBackend, replay: bool = False, gt_deltas=None, vel_est=None,
-                 in_step: bool = False, start: int = 0):
+def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_frames: np.ndarray,
+                 gt_pos_actions: np.ndarray, seed: int, horizon: int, backend: MujocoBackend,
+                 replay: bool = False, gt_deltas: np.ndarray | None = None,
+                 vel_est: LinearVelocityEstimator | None = None,
+                 in_step: bool = False, start: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
 
     With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
@@ -342,8 +360,9 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states, gt_frames, gt_pos
 
 @torch.no_grad()
 def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list, horizon: int,
-                       backend: MujocoBackend, replay: bool = False, matched: bool = True, vel_est=None,
-                       in_step: bool = False, start: int = 0):
+                       backend: MujocoBackend, replay: bool = False, matched: bool = True,
+                       vel_est: LinearVelocityEstimator | None = None,
+                       in_step: bool = False, start: int = 0) -> tuple[list[np.ndarray], list[np.ndarray]]:
     """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
 
     ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
@@ -393,7 +412,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     return [np.array(p) for p in poses], [np.array(c) for c in covs]
 
 
-def clone_policy(spec: tuple, pol: Policy, xml_path=None) -> Policy:
+def clone_policy(spec: tuple, pol: Policy, xml_path: str | Path | None = None) -> Policy:
     """An independent policy object for another seed (the scripted expert owns a simulator)."""
     import copy
 
@@ -418,13 +437,14 @@ def _git_commit() -> str:
 class HeldOutPolicy(Policy):
     """A policy of the held-out family (modo_sim.policies.heldout): never in any world model's training data."""
 
-    def __init__(self, kind: str, eps: float, xml_path=None) -> None:
+    def __init__(self, kind: str, eps: float, xml_path: str | Path | None = None) -> None:
         from modo_sim.policies.heldout import ChasePolicy, PlannerPolicy
 
         self.inner = PlannerPolicy(eps, xml_path) if kind == "cem" else ChasePolicy(eps)
         self.name = self.inner.name
 
-    def reset(self, seed):
+    def reset(self, seed: int) -> None:
+        """Reset the wrapped planner or chase rule for a new episode."""
         self.queue = []
         self.inner.reset(seed)
 
@@ -432,7 +452,12 @@ class HeldOutPolicy(Policy):
         return self.inner(history)
 
 
-def make_policy(spec: tuple, xml_path=None) -> Policy:
+def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
+    """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
+    ``("cem", eps)``, ``("chase", eps)``, ``("random",)`` or ``("hold",)``.
+
+    ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
+    """
     kind = spec[0]
     if kind in ("cem", "chase"):
         return HeldOutPolicy(kind, spec[1], xml_path)
@@ -543,6 +568,7 @@ def _print_row(row: dict, t0: float) -> None:
 
 
 def main() -> None:
+    """Command line: ``python benchmarks/fidelity.py --world-model ... --out result.json`` (see ``--help``)."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
                    help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'frozen', or package.module:Class "
@@ -610,13 +636,23 @@ PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True
 PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
 
 
-def run_benchmark(world_model: str, policies=(), bc_policies=(), expert_eps=(), references: bool = True,
-                  cem_eps=(), chase_eps=(),
+def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
+                  expert_eps: Sequence[float] = (), references: bool = True,
+                  cem_eps: Sequence[float] = (), chase_eps: Sequence[float] = (),
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "matched",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None) -> dict:
-    """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes)."""
+    """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
+
+    ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
+    ``package.module:Class``. ``policies`` and ``bc_policies`` are checkpoint paths; ``expert_eps``,
+    ``cem_eps`` and ``chase_eps`` are noise levels in [0, 1] for the scripted policies; ``references`` adds
+    ``random`` and ``hold``. Every policy runs from start states ``first_seed`` .. ``first_seed + seeds - 1``
+    for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
+    ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
+    of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
+    """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
     matched, in_step = PROTOCOLS[protocol]

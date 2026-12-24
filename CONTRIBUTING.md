@@ -35,6 +35,17 @@ pytest -q
 On a headless Linux machine set `MUJOCO_GL=egl` before running the tests or anything that renders.
 On Windows, see the [Windows page](https://clickpclick.github.io/modo-website/windows/).
 
+**In a container.** The repository has a `Dockerfile` (Python 3.12, headless EGL rendering, the package with the `dev`, `train` and `bench` extras) and a `.devcontainer/` for VS Code and GitHub Codespaces ("Reopen in Container" or "Create codespace"). CI builds the image and runs the tests in it.
+
+```bash
+docker build -t modo-sim-dev .
+docker run --rm modo-sim-dev                                            # the tests
+docker run --rm -it -v "$PWD":/workspace modo-sim-dev bash              # a shell on your checkout
+docker run --rm modo-sim-dev modo-eval --world-model oracle --seeds 3   # a short benchmark run
+```
+
+**Tests and rendering.** Some tests need an offscreen OpenGL renderer. On a machine without one they are reported as skipped with the reason (`pytest -rs` lists them), and every other test still runs; `tests/conftest.py` has the rule. CI runs the full suite on Linux (Python 3.10 to 3.12) and on Windows and macOS (Python 3.12). Set `MODO_REQUIRE_RENDER=1` to make missing rendering a failure.
+
 ## Make a change
 
 1. Create a branch: `git checkout -b fix-short-description`.

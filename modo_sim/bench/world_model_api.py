@@ -46,9 +46,18 @@ class WorldModelAPI:
     privileged = False   # True: reset() also receives the true 11-D states (oracles only)
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """Start an imagined episode from the first ``context`` real observations.
+
+        ``frames``: (K, 128, 128, 3) uint8 overhead camera images, K = ``context``.
+        ``actions``: (K-1, 2) delta actions executed between those frames, in [-1, 1] (1.0 = 2 cm).
+        ``states``: (K, 11) true states, given only when ``privileged`` is True.
+        Returns the poses of the K context frames, (K, 6): pusher x, y, block x, y (metres) and the
+        cosine and sine of the block's yaw.
+        """
         raise NotImplementedError
 
     def step(self, action: np.ndarray) -> np.ndarray:
+        """Imagine one 20 ms step for a delta action (2,) in [-1, 1]; return the next pose (6,) as in ``reset``."""
         raise NotImplementedError
 
     # Optional batched interface: many episodes at once, with a leading batch dimension.
@@ -83,7 +92,8 @@ class ModoWorldModelV0(WorldModelAPI):
         self.device = device
 
     @torch.no_grad()
-    def reset(self, frames, actions, states=None):
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: context frames and actions -> context poses (K, 6)."""
         from modo_sim.neural.world_model import preprocess_frames, to_tensor
 
         K = self.context
@@ -92,7 +102,8 @@ class ModoWorldModelV0(WorldModelAPI):
         return self.wm.read_pose(self.z[0]).cpu().numpy()
 
     @torch.no_grad()
-    def step(self, action):
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one delta action (2,) -> next pose (6,)."""
         K = self.context
         a = torch.from_numpy(np.stack(self.acts[-(K - 1):] + [np.asarray(action, np.float32)]))[None].to(self.device)
         z_next = self.wm.dynamics(self.z[:, -K:], a)
@@ -103,7 +114,8 @@ class ModoWorldModelV0(WorldModelAPI):
     batched = True
 
     @torch.no_grad()
-    def reset_batch(self, frames, actions, states=None):
+    def reset_batch(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """Batched ``reset``: frames (B, K, 128, 128, 3), actions (B, K-1, 2) -> poses (B, K, 6)."""
         from modo_sim.neural.world_model import preprocess_frames, to_tensor
 
         K, B = self.context, len(frames)
@@ -114,7 +126,8 @@ class ModoWorldModelV0(WorldModelAPI):
         return self.wm.read_pose(self.zb).cpu().numpy()
 
     @torch.no_grad()
-    def step_batch(self, actions):
+    def step_batch(self, actions: np.ndarray) -> np.ndarray:
+        """Batched ``step``: actions (B, 2) -> poses (B, 6)."""
         K = self.context
         a_new = torch.from_numpy(np.asarray(actions, np.float32))[:, None].to(self.device)
         a = torch.cat([self.actsb, a_new], 1)[:, -K:]
@@ -158,7 +171,8 @@ class PhysicsOracle(WorldModelAPI):
         return np.array([d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]], d.qpos[q["t_x"]], d.qpos[q["t_y"]],
                          np.cos(yaw), np.sin(yaw)], np.float32)
 
-    def reset(self, frames, actions, states=None):
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: context frames and actions -> context poses (K, 6)."""
         if states is None:
             raise ValueError("PhysicsOracle needs the true states (privileged=True).")
         b, d, q, v = self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
@@ -172,7 +186,8 @@ class PhysicsOracle(WorldModelAPI):
         mujoco.mj_forward(b.model, d)
         return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
 
-    def step(self, action):
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one delta action (2,) -> next pose (6,)."""
         self.b.step(action, mode="delta")
         return self._pose()
 
@@ -183,7 +198,8 @@ class FrozenWorld(WorldModelAPI):
     name = "frozen_world"
     privileged = True  # reads the true poses of the context frames only, nothing afterwards
 
-    def reset(self, frames, actions, states=None):
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: context frames and actions -> context poses (K, 6)."""
         if states is None:
             raise ValueError("FrozenWorld needs the context states (privileged=True).")
         from modo_sim.physics.mujoco_backend import ACTION_SCALE, WORKSPACE_LIMIT
@@ -192,7 +208,8 @@ class FrozenWorld(WorldModelAPI):
         self.pose = np.asarray(states[self.context - 1], np.float32)[POSE_IDX].copy()
         return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
 
-    def step(self, action):
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one delta action (2,) -> next pose (6,)."""
         self.pose[:2] = np.clip(self.pose[:2] + np.asarray(action, np.float32) * self.scale,
                                 -self.limit, self.limit)
         return self.pose.copy()

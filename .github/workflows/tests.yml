@@ -44,3 +44,34 @@ jobs:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  test-other-os:
+    # State and benchmark logic on Windows and macOS. Tests that need an offscreen OpenGL renderer are
+    # reported as skipped, with the reason, when the runner has none (see tests/conftest.py).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package and test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,train]"
+      - name: Run tests (skipped tests are listed with their reason)
+        run: python -m pytest -q -rs
+
+  container:
+    # Builds the development image from the Dockerfile and runs the tests inside it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t modo-sim-dev .
+      - name: Run tests in the container
+        run: docker run --rm modo-sim-dev python -m pytest -q -rs

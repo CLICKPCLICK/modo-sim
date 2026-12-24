@@ -25,6 +25,7 @@ import argparse
 import json
 from pathlib import Path
 import time
+from typing import Callable
 
 import numpy as np
 import torch
@@ -59,7 +60,15 @@ def _new_policy(make, seed):
     return pol
 
 
-def ground_truth(make, seed: int, horizon: int, context: int, env: ModoPickPlaceEnv) -> dict:
+def ground_truth(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed: int, horizon: int, context: int,
+                 env: ModoPickPlaceEnv) -> dict:
+    """Run one policy in MuJoCo from ``seed``, stopping at the first success or after ``horizon`` steps.
+
+    ``make(seed)`` builds the policy, which maps the 13-D state to a 4-D action in [-1, 1]. Returns the
+    start state (13,), the first ``context`` frames (K, H, W, 3) uint8 and states (K, 13), the K-1 actions
+    between them, the final progress in [0, 1], ``success``, ``first_success`` (step number or None),
+    ``steps``, ``lifted`` and the final state (13,). Positions in the state are in metres.
+    """
     obs, info = env.reset(seed=seed)
     pol = _new_policy(make, seed)
     start = obs["state"].copy()
@@ -92,7 +101,13 @@ def success_in_context(gt: dict, context: int) -> dict | None:
 
 
 @torch.no_grad()
-def imagined(make, seed: int, gt: dict, wm: ModoWorldModel, horizon: int, device: str) -> dict:
+def imagined(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed: int, gt: dict, wm: ModoWorldModel,
+             horizon: int, device: str) -> dict:
+    """Run the same policy closed loop inside ``wm``, starting from the context in ``gt`` (``ground_truth``).
+
+    Success inside the world model is the same rule applied to the imagined state. Returns ``progress`` in
+    [0, 1], ``success``, ``first_success`` (step number or None) and the final imagined state (13,).
+    """
     K = wm.cfg.context
     pol = _new_policy(make, seed)
     for s in gt["states"][:-1]:          # replay the context steps so stateful policies are in step
@@ -161,7 +176,8 @@ def imagined_only(rows: list[dict]) -> dict:
     observed, not predicted. This drops such starts (per policy) and recomputes success and progress
     metrics, plus the share of starts solved in context. Works on rows from any ``pick_place_v1`` result.
     """
-    def per_policy(r, key):
+    def per_policy(r: dict, key: str) -> tuple[float, float, int]:
+        """Mean true and imagined ``key`` over the starts not solved in context, and how many were kept."""
         keep = [not c for c in r.get("success_in_context_per_seed", [False] * len(r[f"gt_{key}_per_seed"]))]
         g = [v for v, k in zip(r[f"gt_{key}_per_seed"], keep) if k]
         w = [v for v, k in zip(r[f"wm_{key}_per_seed"], keep) if k]
@@ -182,7 +198,14 @@ def imagined_only(rows: list[dict]) -> dict:
 
 
 def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int = FIRST_SEED,
-        device: str = "cpu", policies: list[str] | None = None, log=print) -> dict:
+        device: str = "cpu", policies: list[str] | None = None, log: Callable[[str], None] = print) -> dict:
+    """Score a pick-and-place world model checkpoint under ``pick_place_v1`` and return the result.
+
+    Every policy in the benchmark pool (or the names in ``policies``) runs from start states
+    ``first_seed`` .. ``first_seed + seeds - 1`` for at most ``horizon`` steps, in physics and in the world
+    model. Returns ``{"summary": ..., "policies": [...]}``; success rates and progress are in [0, 1],
+    ``final_cube_err_cm`` in centimetres.
+    """
     wm = ModoWorldModel.load(world_model, device)
     if wm.cfg.task != "pick_place":
         raise ValueError(f"{world_model} was trained for task {wm.cfg.task!r}, not pick_place.")
@@ -214,7 +237,8 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
             f"progress true {np.mean(gp):.3f} imagined {np.mean(wp):.3f}  ({time.perf_counter() - t0:.0f} s)")
     env.close()
 
-    def scores(key):
+    def scores(key: str) -> dict:
+        """Ranking metrics and bootstrap intervals for ``success`` or ``progress``."""
         g = np.array([r[f"gt_{key}"] for r in rows])
         w = np.array([r[f"wm_{key}"] for r in rows])
         G = np.array([r[f"gt_{key}_per_seed"] for r in rows])
@@ -241,6 +265,7 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
 
 
 def main() -> None:
+    """Command line: ``python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt --out result.json``."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True)
     p.add_argument("--seeds", type=int, default=30)

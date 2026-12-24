@@ -38,7 +38,8 @@ def check(spec: str, env_id: str = "ModoPushT-v0", episodes: int = 3, steps: int
     """Run every check and return a report; ``report['ok']`` is False if a hard check failed."""
     rep: dict = {"world_model": spec, "env_id": env_id, "errors": [], "warnings": []}
 
-    def fail(msg):
+    def fail(msg: str) -> None:
+        """Record a hard failure."""
         rep["errors"].append(msg)
 
     wm = load_world_model(spec, env_id=env_id)
@@ -107,6 +108,7 @@ def check(spec: str, env_id: str = "ModoPushT-v0", episodes: int = 3, steps: int
 
 
 def main() -> None:
+    """Command line: ``python -m modo_sim.bench.check --world-model package.module:Class``."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True, help="wm.pt checkpoint, 'oracle', 'frozen' or package.module:Class")
     p.add_argument("--env-id", default="ModoPushT-v0")
