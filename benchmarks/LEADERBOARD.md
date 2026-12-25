@@ -1,5 +1,7 @@
 # Modo Fidelity Benchmark: leaderboard
 
+Interactive view (sortable tables, the scores and files behind every row): [huggingface.co/spaces/clickpclick/modo-leaderboard](https://huggingface.co/spaces/clickpclick/modo-leaderboard).
+
 **Question:** does a learned world model rank robot policies the way physics does?
 
 Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default up to release 0.8.1; on `main` the default is Fidelity Protocol 1.0): MuJoCo executes exactly the delta commands the world model receives.
