@@ -416,7 +416,7 @@ def clone_policy(spec: tuple, pol: Policy, xml_path: str | Path | None = None) -
     """An independent policy object for another seed (the scripted expert owns a simulator)."""
     import copy
 
-    return make_policy(spec, xml_path) if spec[0] in ("expert", "cem", "chase", "sched", "mpc") else copy.copy(pol)
+    return make_policy(spec, xml_path) if spec[0] in STATEFUL_KINDS else copy.copy(pol)
 
 
 # ----------------------------------------------------------------------------- metrics
@@ -452,6 +452,13 @@ class HeldOutPolicy(Policy):
         return self.inner(history)
 
 
+# Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
+# wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
+# per-episode state (queue, random generator) in reset() and share only read-only network weights.
+POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold")
+STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc")
+
+
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
     ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``
@@ -472,7 +479,11 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
         return BCPolicyWrapper(Path(spec[1]))
     if kind == "expert":
         return ExpertPolicy(spec[1], xml_path)
-    return RandomPolicy() if kind == "random" else HoldPolicy()
+    if kind == "random":
+        return RandomPolicy()
+    if kind == "hold":
+        return HoldPolicy()
+    raise ValueError(f"unknown policy kind {kind!r}; known kinds: {', '.join(POLICY_KINDS)}")
 
 
 def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
