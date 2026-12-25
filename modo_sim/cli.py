@@ -14,9 +14,9 @@ verdict, writes the result JSON and prints a link to the leaderboard's submit fo
 ``wm.pt`` path, ``kit`` (the reference world model in the kit), ``oracle`` or ``frozen``.
 
 Tasks: ``--env-id`` picks the task. The leaderboard tracks are Push-T (``ModoPushT-v0``). Push-L
-(``ModoPushL-v0``) and Push-T with posts (``ModoPushTPosts-v0``) have ``quick`` and ``mixed`` tracks with a
-scripted-planner pool, because their Diffusion Policy checkpoints are not in the Fidelity Kit; these are not
-leaderboard tracks. Pick-and-place has its own script (``python -m modo_sim.bench.pick_place_fidelity``).
+(``ModoPushL-v0``), Push-T with posts (``ModoPushTPosts-v0``), Push-U (``ModoPushU-v0``), the contact-rich
+Push-T (``ModoPushTContact-v0``) have ``quick`` and ``mixed`` tracks with a scripted-planner pool, because their Diffusion Policy checkpoints are not in the
+Fidelity Kit; these are not leaderboard tracks. Pick-and-place has its own script (``python -m modo_sim.bench.pick_place_fidelity``).
 
 Security: a ``package.module:Class`` is imported and a ``.pt`` checkpoint is unpickled, so both can run
 code. Score only world models whose source you trust.
@@ -61,7 +61,8 @@ PLANNER_TRACKS: dict[str, dict] = {
     "mixed": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
               "about": "scripted planner at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states)."},
 }
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0")
+# ModoPushTGoal-v0 is left out: the benchmark pipeline does not yet follow its random target (the oracle does not repeat physics)
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", "ModoPushU-v0", "ModoPushTContact-v0")
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -128,7 +129,8 @@ def main(argv: list[str] | None = None) -> int:
     """Command line entry point; returns the exit code."""
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
-              + "\nPush-L and posts tracks (--env-id ModoPushL-v0 or ModoPushTPosts-v0, not leaderboard tracks):\n"
+              + "\nOther tasks (--env-id ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0 or ModoPushTContact-v0; "
+              + "scripted-planner pools, not leaderboard tracks):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items()))
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
@@ -136,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS), default="quick")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=PUSHT,
-                   help="Task (default ModoPushT-v0). Push-L and posts offer the quick and mixed planner tracks.")
+                   help="Task (default ModoPushT-v0). The other tasks offer the quick and mixed planner tracks.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned"], default="diff",

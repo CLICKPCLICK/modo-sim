@@ -2,6 +2,8 @@
 
 **Unreleased**
 
+- **`modo-eval` on more tasks**: `--env-id ModoPushU-v0` and `ModoPushTContact-v0` get the planner tracks. `ModoPushTGoal-v0` is left out for now: the benchmark pipeline does not yet follow its random target.
+- **`run_benchmark()` defaults to Protocol 1.0**, like the command-line tools (it defaulted to v0.1).
 - **Rollout-free checkpoint ranking** (`benchmarks/offline_checkpoint_ranking.py`): ranks Diffusion Policy checkpoints by denoising validation loss and by action error on held-out expert episodes, and compares both with physics and with the world model in a result file.
 - **Static leaderboard page** (`scripts/make_static_leaderboard.py`, `spaces/leaderboard_static/`): the leaderboard tables with sorting and per-row scores and files, as one HTML page that needs no server (free static Hugging Face Space or GitHub Pages); a test keeps it in step with the result files.
 - **Leaderboard table under Protocol 1.0**: new mixed-family table with Protocol 1.0 rollouts (80 dev start states) with core Spearman, verdict kappa and false-fail rate; the v0.1 tables move to a "Legacy" section. `scripts/make_leaderboard.py` gains the `core`, `kappa` and `ffr` metrics.

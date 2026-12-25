@@ -11,7 +11,7 @@ hide:
 
 <p class="modo-lead">Does a learned world model rank robot policies the way physics does?</p>
 
-Modo is a free, open-source MuJoCo simulator for robot learning. It ships three pushing tasks and a pick-and-place task behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
+Modo is a free, open-source MuJoCo simulator for robot learning. It ships six pushing tasks (one of them, an arm-driven Push-T, experimental) and a pick-and-place task behind a standard Gymnasium API, learned world models for each, and the **Modo Fidelity Benchmark**: run the same policies in real physics and inside a world model, and check whether the world model puts them in the same order.
 
 [Try the demo](demo.md){ .md-button .md-button--primary } [Explore the results](explore.md){ .md-button } [Get started](getting-started.md){ .md-button }
 

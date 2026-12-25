@@ -24,10 +24,11 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |
 | v0 | `--protocol v0` | MuJoCo executes raw position targets; kept for the record only |
-| v0.1 (default) | `--protocol matched` | Both sides execute the same delta actions, but the policy is restarted when imagination begins |
+| v0.1 (legacy) | `--protocol matched` | Both sides execute the same delta actions, but the policy is restarted when imagination begins |
 | v0.2 | `--protocol v0.2` | As v0.1, and the policy is fed the context states it saw in physics, so imagination continues the same episode |
+| **1.0 (default)** | `--protocol 1.0` | The v0.2 rollouts; results also report Spearman without the trivial `random` and `hold` policies ("core") and carry `protocol_version` |
 
-Published scores use v0.1 and are being re-scored under v0.2. Scores from different protocols are not comparable.
+The leaderboard's first table uses Protocol 1.0; its older tables and most of the paper's tables use v0.1. Scores from different protocols are not comparable.
 
 ### Seeds
 
