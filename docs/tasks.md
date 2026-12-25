@@ -82,6 +82,10 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 The same push task with a U-shaped block: a base bar (18 × 4.4 cm) and two arms (4.4 × 6.6 cm), the same total area as the T (137.3 cm²). The API, 11-D state, actions, reward and success rule are those of Push-T; the scene is `modo_sim/physics/assets/push_u.xml`. Tools take `--env-id ModoPushU-v0`. The scripted expert solved 20 of 20 seeds (100000 to 100019) within 300 steps in a local check, and seed 0 in 204 steps. The U tests whether world-model results hold for a block with a concave side, where the pusher can get inside the shape. Adding it changes nothing for the other tasks: the backend reads extra block boxes only when a scene has them, and Push-T and Push-L keep their two boxes (golden physics tests pass). No benchmark results exist for it yet.
 
+## Random goal: ModoPushTGoal-v0
+
+Push-T with the target drawn at every reset from the reset seed: its centre uniformly within 12 cm of the table centre and its yaw uniformly over a full turn, drawn again while the block already covers more than 30% of it. The target is drawn in the camera image as usual and its pose is in `info["target_pose"]` (x, y in metres, yaw in radians); the 11-number state, spaces, reward and success rule are Push-T's. It asks whether a policy or world model that has seen only the centred goal generalises to new goals. `PushTExpert` reads the target from the scene, so it needs no change: in a local check it solved 49 of 50 dev start states (200000 to 200049) within 300 steps, mean final coverage 0.966.
+
 ## Fourth task: ModoPickPlace-v1 (grasping)
 
 A two-finger gripper must lift a 4 cm cube onto a 3 cm high platform. Because the platform is raised, pushing the cube is not enough: the gripper has to grasp, lift, carry and release it.

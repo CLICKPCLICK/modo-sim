@@ -41,6 +41,14 @@ if "ModoPushU-v0" not in registry:
         kwargs={"xml_path": str(PUSH_U_SCENE_PATH)},
     )
 
+if "ModoPushTGoal-v0" not in registry:
+    # Push-T with the target position and yaw drawn from the reset seed.
+    register(
+        id="ModoPushTGoal-v0",
+        entry_point="modo_sim.env.goal_env:ModoPushTGoalEnv",
+        max_episode_steps=300,
+    )
+
 if "ModoPickPlace-v0" not in registry:
     # 0.8.0 success rule: released means no two-finger contact. Kept unchanged for existing results.
     register(
