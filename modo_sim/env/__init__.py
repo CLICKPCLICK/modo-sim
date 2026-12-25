@@ -32,6 +32,14 @@ if "ModoPushTPosts-v0" not in registry:
         kwargs={"xml_path": str(PUSH_T_POSTS_SCENE_PATH)},
     )
 
+if "ModoArmPushT-v0" not in registry:
+    # [EXPERIMENTAL] Push-T pushed by an SO-ARM100 arm (scaled to reach the table) through inverse kinematics.
+    register(
+        id="ModoArmPushT-v0",
+        entry_point="modo_sim.env.arm_push_t:ModoArmPushTEnv",
+        max_episode_steps=300,
+    )
+
 if "ModoPushU-v0" not in registry:
     # Fourth push shape: a U (base bar and two arms, same area as the T). Same API and state layout.
     register(
