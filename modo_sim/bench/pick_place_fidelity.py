@@ -34,10 +34,14 @@ from modo_sim.bench.fidelity import kendall_tau_b, mmrv, pairwise_agreement, spe
 from modo_sim.env.pick_place import (
     GOAL_Z,
     PAD_HALF,
+    STAGES,
     ModoPickPlaceEnv,
+    furthest_stage,
+    stage_of,
     benchmark_policies,
     progress,
 )
+from modo_sim.bench.pick_place_api import PickPlaceWorldModelAPI, full_physics_state, load_pick_place_model
 from modo_sim.neural.world_model import ModoWorldModel, preprocess_frames, to_tensor
 
 FIRST_SEED = 100_000  # start states the training data never used (data seeds start at 0)
@@ -74,21 +78,27 @@ def ground_truth(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed
     start = obs["state"].copy()
     frames, states, actions = [obs["rgb"]], [obs["state"]], []
     first_success, steps = None, 0
+    sim_state = full_physics_state(env.model, env.data) if context == 1 else None
+    stage = stage_of(obs["state"])
     for t in range(horizon):
         a = pol(obs["state"])
         obs, _, terminated, _, info = env.step(a)
         steps += 1
+        stage = max(stage, stage_of(obs["state"]))
         actions.append(a)
         if t < context - 1:
             frames.append(obs["rgb"])
             states.append(obs["state"])
+            if t == context - 2:
+                sim_state = full_physics_state(env.model, env.data)
         if terminated:  # stop at the first success, as a Gymnasium episode does
             first_success = t + 1
             break
     return {"start": start, "frames": np.stack(frames[:context]), "states": np.stack(states[:context]),
             "actions": np.stack(actions[: context - 1]), "progress": info["progress"],
             "success": bool(info["is_success"]), "first_success": first_success, "steps": steps,
-            "lifted": bool(info["lifted"]), "final_state": obs["state"]}
+            "lifted": bool(info["lifted"]), "final_state": obs["state"], "sim_state": sim_state,
+            "stage": stage}
 
 
 def success_in_context(gt: dict, context: int) -> dict | None:
@@ -96,8 +106,32 @@ def success_in_context(gt: dict, context: int) -> dict | None:
     world model is never asked, and the start counts as a shared success (flagged ``in_context``)."""
     if gt["first_success"] is not None and gt["first_success"] < context:
         return {"progress": gt["progress"], "success": True, "first_success": gt["first_success"],
-                "final_state": gt["final_state"], "in_context": True}
+                "final_state": gt["final_state"], "in_context": True, "stage": gt.get("stage", 0)}
     return None
+
+
+def imagined_api(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed: int, gt: dict,
+                 wm: PickPlaceWorldModelAPI, horizon: int) -> dict:
+    """``imagined`` for a model that implements ``PickPlaceWorldModelAPI`` (outside models, the oracle)."""
+    K = wm.context
+    pol = _new_policy(make, seed)
+    for s in gt["states"][:-1]:          # replay the context steps so stateful policies are in step
+        pol(s)
+    target = gt["start"][11:13]
+    priv = {"states": gt["states"], "sim_state": gt["sim_state"]} if wm.privileged else {}
+    state = np.asarray(wm.reset(gt["frames"], gt["actions"], target, **priv)[-1], np.float32)
+    first_success = None
+    stage = furthest_stage(gt["states"])  # the real context frames count too
+    for t in range(K - 1, horizon):
+        prev = state
+        state = np.asarray(wm.step(pol(state)), np.float32)
+        state[11:13] = target            # the platform does not move
+        stage = max(stage, stage_of(state))
+        if imagined_success(state, prev):
+            first_success = t + 1
+            break
+    return {"progress": progress(state, gt["start"]), "success": first_success is not None,
+            "first_success": first_success, "final_state": state, "stage": stage}
 
 
 @torch.no_grad()
@@ -117,6 +151,7 @@ def imagined(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed: in
     target = gt["start"][11:13]
     state = gt["states"][-1].copy()
     first_success = None
+    stage = furthest_stage(gt["states"])  # the real context frames count too
     for t in range(K - 1, horizon):
         a = torch.from_numpy(pol(state)).float().to(device)[None, None]
         acts_full = torch.cat([acts, a], 1)[:, -K:]
@@ -126,11 +161,32 @@ def imagined(make: Callable[[int], Callable[[np.ndarray], np.ndarray]], seed: in
         pose = wm.read_pose(z_next)[0].cpu().numpy()
         q = pose[7:11] / max(np.linalg.norm(pose[7:11]), 1e-6)
         prev, state = state, np.concatenate([pose[:7], q, target]).astype(np.float32)
+        stage = max(stage, stage_of(state))
         if imagined_success(state, prev):
             first_success = t + 1
             break
     return {"progress": progress(state, gt["start"]), "success": first_success is not None,
-            "first_success": first_success, "final_state": state}
+            "first_success": first_success, "final_state": state, "stage": stage}
+
+
+def stage_confusion(rows: list[dict]) -> dict:
+    """Furthest-stage confusion table over all episodes: ``matrix[i][j]`` counts episodes whose furthest stage
+    was ``STAGES[i]`` in physics and ``STAGES[j]`` in imagination. Also per policy, and the share on the
+    diagonal (both sides failed, or succeeded, at the same stage)."""
+
+    def table(pairs: list[tuple[int, int]]) -> dict:
+        m = np.zeros((len(STAGES), len(STAGES)), dtype=int)
+        for g, w in pairs:
+            m[g, w] += 1
+        n = int(m.sum())
+        return {"matrix": m.tolist(), "n": n, "agreement": float(np.trace(m) / n) if n else None,
+                "imagined_further": int(np.triu(m, 1).sum()), "imagined_shorter": int(np.tril(m, -1).sum())}
+
+    per = {r["policy"]: table(list(zip(r["gt_stage_per_seed"], r["wm_stage_per_seed"]))) for r in rows}
+    every = [p for r in rows for p in zip(r["gt_stage_per_seed"], r["wm_stage_per_seed"])]
+    return {"stages": list(STAGES), "rows": "physics", "columns": "imagination",
+            "definition": "furthest stage reached, from the 13-number state (modo_sim.env.pick_place.stage_of)",
+            "all": table(every), "per_policy": per}
 
 
 def provenance(world_model: str) -> dict:
@@ -206,23 +262,33 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
     model. Returns ``{"summary": ..., "policies": [...]}``; success rates and progress are in [0, 1],
     ``final_cube_err_cm`` in centimetres.
     """
-    wm = ModoWorldModel.load(world_model, device)
-    if wm.cfg.task != "pick_place":
-        raise ValueError(f"{world_model} was trained for task {wm.cfg.task!r}, not pick_place.")
+    api = world_model == "oracle" or (":" in world_model and not Path(world_model).exists())
+    if api:
+        wm = load_pick_place_model(world_model)
+        context = wm.context
+    else:
+        wm = ModoWorldModel.load(world_model, device)
+        if wm.cfg.task != "pick_place":
+            raise ValueError(f"{world_model} was trained for task {wm.cfg.task!r}, not pick_place.")
+        context = wm.cfg.context
     env = ModoPickPlaceEnv(obs_mode="rgb_state", width=128, height=128)
     pool = benchmark_policies()
     names = policies or list(pool)
     rows, t0 = [], time.perf_counter()
     for name in names:
         gp, wp, gs, ws, cube_err, g_first, w_first, in_context = [], [], [], [], [], [], [], []
+        g_stage, w_stage = [], []
         for s in range(first_seed, first_seed + seeds):
-            gt = ground_truth(pool[name], s, horizon, wm.cfg.context, env)
-            im = success_in_context(gt, wm.cfg.context) or imagined(pool[name], s, gt, wm, horizon, device)
+            gt = ground_truth(pool[name], s, horizon, context, env)
+            im = success_in_context(gt, context) or (
+                imagined_api(pool[name], s, gt, wm, horizon) if api else imagined(pool[name], s, gt, wm, horizon, device))
             in_context.append(bool(im.get("in_context")))
             gp.append(gt["progress"])
             wp.append(im["progress"])
             gs.append(float(gt["success"]))
             ws.append(float(im["success"]))
+            g_stage.append(int(gt["stage"]))
+            w_stage.append(int(im["stage"]))
             g_first.append(gt["first_success"])
             w_first.append(im["first_success"])
             cube_err.append(float(np.linalg.norm(gt["final_state"][4:7] - im["final_state"][4:7]) * 100))
@@ -232,7 +298,8 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
                      "gt_success_per_seed": gs, "wm_success_per_seed": ws,
                      "gt_first_success_step_per_seed": g_first, "wm_first_success_step_per_seed": w_first,
                      "gt_progress_per_seed": gp, "wm_progress_per_seed": wp,
-                     "success_in_context_per_seed": in_context})
+                     "success_in_context_per_seed": in_context,
+                     "gt_stage_per_seed": g_stage, "wm_stage_per_seed": w_stage})
         log(f"{name:15s} success true {np.mean(gs):.2f} imagined {np.mean(ws):.2f}   "
             f"progress true {np.mean(gp):.3f} imagined {np.mean(wp):.3f}  ({time.perf_counter() - t0:.0f} s)")
     env.close()
@@ -251,12 +318,13 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
     summary = {"world_model": world_model, "env_id": "ModoPickPlace-v1", "protocol": PROTOCOL,
                "termination": "stop at first success in physics and in imagination",
                "n_policies": len(rows), "seeds": seeds, "first_seed": first_seed, "horizon": horizon,
-               "context": wm.cfg.context, "primary_score": "success",
+               "context": context, "primary_score": "success",
                "success": succ, "progress": prog,
                # top-level copies of the primary score, for tools that read summary["spearman"]
                "spearman": succ["spearman"], "mmrv": succ["mmrv"], "mean_abs_gap": succ["mean_abs_gap"],
                "ci95": succ["ci95"], "seconds": time.perf_counter() - t0}
     summary["imagined_only"] = imagined_only(rows)
+    summary["stage_confusion"] = stage_confusion(rows)
     from modo_sim.bench.verdicts import verdicts_from_rows
 
     summary["verdicts"] = verdicts_from_rows(rows, "gt_success_per_seed", "wm_success_per_seed")
@@ -267,7 +335,8 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
 def main() -> None:
     """Command line: ``python -m modo_sim.bench.pick_place_fidelity --world-model wm.pt --out result.json``."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--world-model", required=True)
+    p.add_argument("--world-model", required=True,
+                   help="a Modo pick-and-place wm.pt, 'oracle', or package.module:Class (PickPlaceWorldModelAPI)")
     p.add_argument("--seeds", type=int, default=30)
     p.add_argument("--horizon", type=int, default=100)
     p.add_argument("--first-seed", type=int, default=FIRST_SEED)

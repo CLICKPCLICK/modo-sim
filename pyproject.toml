@@ -61,7 +61,7 @@ where = ["."]
 include = ["modo_sim*"]
 
 [tool.setuptools.package-data]
-"modo_sim.physics" = ["assets/*.xml"]
+"modo_sim.physics" = ["assets/*.xml", "assets/so_arm100/*.xml", "assets/so_arm100/LICENSE", "assets/so_arm100/README.md", "assets/so_arm100/assets/*.stl"]
 "modo_sim.neural" = ["velocity_estimator.json"]
 "modo_sim.integrations.lerobot.envhub" = ["requirements.txt"]
 

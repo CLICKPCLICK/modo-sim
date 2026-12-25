@@ -24,3 +24,8 @@ def test_offsets_are_small_and_start_with_zero():
     o = chaos.offsets(200_000, 8, 5e-4, 0.1)
     assert o.shape == (9, 3) and np.all(o[0] == 0)
     assert np.all(np.hypot(o[1:, 0], o[1:, 1]) <= 5e-4) and np.all(np.abs(o[1:, 2]) <= np.deg2rad(0.1))
+
+
+def test_planner_plans_on_the_task_scene():
+    assert chaos._planner_scene("ModoPushT-v0") is None          # default Push-T scene, as before
+    assert str(chaos._planner_scene("ModoPushL-v0")).endswith("push_l.xml")
