@@ -4,9 +4,26 @@
 
 Every policy runs from the same start states once in MuJoCo and once closed-loop inside the world model. Both runs are scored by T-block coverage after 150 steps, and the two sets of scores are compared. Protocol v0.1 (`--protocol matched`, the default up to release 0.8.1; on `main` the default is Fidelity Protocol 1.0): MuJoCo executes exactly the delta commands the world model receives.
 
-**Known issue in v0.1.** When imagination begins, v0.1 restarts each policy, so a Diffusion Policy drops its current action chunk and noisy policies replay their random draws shifted in time. The imagined episode then follows a different policy sequence from the physics episode, and even the physics oracle does not repeat physics. Protocol v0.2 (`--protocol v0.2`) keeps each policy in step with its physics episode; with true velocities the oracle then repeats physics exactly (`tests/test_protocol_v02.py`). All tables below use v0.1 and stay as recorded. They will be re-scored under v0.2, and the new tables will be marked as such.
+**Known issue in v0.1.** When imagination begins, v0.1 restarts each policy, so a Diffusion Policy drops its current action chunk and noisy policies replay their random draws shifted in time. The imagined episode then follows a different policy sequence from the physics episode, and even the physics oracle does not repeat physics. Protocol v0.2 (`--protocol v0.2`) keeps each policy in step with its physics episode; with true velocities the oracle then repeats physics exactly (`tests/test_protocol_v02.py`). The first table below uses Protocol 1.0 (v0.2 rollouts); the legacy tables after it use v0.1 and stay as recorded.
 
 The frozen world never moves the block, so it gives every policy the same score. Its Spearman is undefined: the values printed before v0.8.0 (0.05, -0.38, -0.57) came from the order in which ties were broken. MMRV and the gap still show how far it is from physics.
+
+## Mixed-family track, Protocol 1.0 rollouts (80 start states)
+
+The current protocol: each policy is kept in step with its physics episode when imagination begins (v0.2 rollouts, the rollouts of Fidelity Protocol 1.0), 10 policies (5 Diffusion Policy checkpoints, the scripted planner at noise 0, 0.25 and 0.5, `random`, `hold`), 80 dev start states (200000 to 200079), horizon 150. "Core" leaves out `random` and `hold`. Verdicts compare every (policy, start state) episode as pass or fail at final coverage 0.95: Cohen's kappa, and the share of true successes the model fails. A world model that hands the policy finite-difference velocities should be compared with the finite-difference oracle, not the true-velocity one.
+
+<!-- leaderboard:mixed-v1 -->
+| World model | Spearman ↑ | Spearman, core ↑ | MMRV ↓ | Verdict kappa ↑ | False-fail rate ↓ | Clean planner, imagined (true 0.925) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Physics oracle, true velocities (exact ceiling) | 1.00 | 1.00 | 0.000 | 0.95 | 0.04 | 0.925 |
+| Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models) | 0.96 | 0.93 | 0.006 | 0.40 | 0.60 | 0.922 |
+| World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (3 seeds) | 0.97 ± 0.02 | 0.94 ± 0.04 | 0.009 ± 0.008 | 0.22 ± 0.04 | 0.69 ± 0.04 | 0.910 ± 0.007 |
+| World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds) | 0.92 ± 0.02 | 0.83 ± 0.03 | 0.029 ± 0.009 | 0.05 ± 0.06 | 0.94 ± 0.03 | 0.804 ± 0.002 |
+<!-- /leaderboard -->
+
+## Legacy tables (Protocol v0.1)
+
+The tables below were scored under v0.1 and stay as recorded; they are kept for the paper and for comparison with older submissions. New submissions use Protocol 1.0.
 
 ## GPU track (v0.1, 50 seeds)
 
