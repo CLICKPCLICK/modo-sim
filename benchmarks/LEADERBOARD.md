@@ -144,6 +144,7 @@ Kaggle runs 69a and 69b. Both rank well but under-rate the best policy, as Modo'
        --seeds 50 --first-seed 200000 --horizon 150 --gt-cache gt_cache --out my_results.json
    ```
 
-3. Open a GitHub issue with the **Leaderboard submission** template. Attach `my_results.json` and link your code or checkpoint so the result can be reproduced.
+   Or, simpler: `pip install "modo-sim[bench]"` and `modo-eval --world-model my_package.my_module:MyWorldModel --track mixed` (or `--track gpu`), which runs the track with the leaderboard settings (Protocol 1.0, horizon 150, dev start states, MuJoCo 4.2.0).
+3. Open a pull request that adds the result as `benchmarks/submissions/<your_model>.json` and links your code or checkpoint. The pull request runs `scripts/check_submission.py`, which checks that the file matches a track (policies, start states, protocol, horizon, MuJoCo version) and writes your scores to the job summary. A GitHub issue with the **Leaderboard submission** template still works if you cannot open a pull request.
 
 Rules: keep the default seeds, horizon and protocol. Train on any data you like except rollouts of the kit's policies from the evaluation seeds, and say what you trained on. Entries are ranked by Spearman, with MMRV breaking ties.

@@ -7,7 +7,12 @@ from gymnasium.envs.registration import register, registry
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.pick_place import ModoPickPlaceEnv, PickPlaceExpert
 from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
-from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH, PUSH_T_CONTACT_SCENE_PATH, PUSH_T_POSTS_SCENE_PATH
+from modo_sim.physics.mujoco_backend import (
+    PUSH_L_SCENE_PATH,
+    PUSH_T_CONTACT_SCENE_PATH,
+    PUSH_T_POSTS_SCENE_PATH,
+    PUSH_U_SCENE_PATH,
+)
 
 if "ModoPushT-v0" not in registry:
     register(
@@ -39,6 +44,15 @@ if "ModoPushTContact-v0" not in registry:
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
         max_episode_steps=300,
         kwargs={"xml_path": str(PUSH_T_CONTACT_SCENE_PATH)},
+    )
+
+if "ModoPushU-v0" not in registry:
+    # Fourth push shape: a U (base bar and two arms, same area as the T). Same API and state layout.
+    register(
+        id="ModoPushU-v0",
+        entry_point="modo_sim.env.base_env:ModoPushTEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(PUSH_U_SCENE_PATH)},
     )
 
 if "ModoPickPlace-v0" not in registry:

@@ -215,8 +215,72 @@ class FrozenWorld(WorldModelAPI):
         return self.pose.copy()
 
 
+class FrameModel(WorldModelAPI):
+    """Scores a world model that predicts images instead of poses (Push-T only).
+
+    ``predictor`` needs ``reset(frames, actions)`` (the same context as ``WorldModelAPI.reset``) and
+    ``step(action) -> (128, 128, 3) uint8 frame``, plus ``context`` and ``name``. Every frame, real or
+    imagined, is read with the standard pose reader (``modo_sim.bench.pose_reader``), so all image models are
+    read the same way; the ``oracle-readout`` reference shows the reader's own error on true frames.
+    """
+
+    def __init__(self, predictor) -> None:
+        self.p = predictor
+        self.context = int(getattr(predictor, "context", 2))
+        self.name = f"frames:{getattr(predictor, 'name', type(predictor).__name__)}"
+        self.prev = None
+
+    def _read(self, frame: np.ndarray) -> np.ndarray:
+        from modo_sim.bench.pose_reader import read_pose
+
+        self.prev = read_pose(np.asarray(frame, np.uint8), self.prev)
+        return self.prev
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: the context poses are read from the real context frames."""
+        self.prev = None
+        self.p.reset(frames, actions)
+        return np.stack([self._read(f) for f in frames])
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: the predicted frame is read with the standard pose reader."""
+        return self._read(self.p.step(action))
+
+
+class ReadoutOracle(PhysicsOracle):
+    """Physics oracle seen through the standard pose reader: MuJoCo frames, read like any image model's.
+
+    Its distance from the plain oracle is the error the reader adds, the floor for ``FrameModel`` scores.
+    """
+
+    name = "oracle_readout"
+
+    def __init__(self, xml_path=None) -> None:
+        super().__init__(xml_path)
+        self.prev = None
+
+    def _read(self, frame: np.ndarray) -> np.ndarray:
+        from modo_sim.bench.pose_reader import read_pose
+
+        self.prev = read_pose(frame, self.prev)
+        return self.prev
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: the simulator starts from the true state; poses are read from frames."""
+        super().reset(frames, actions, states)
+        self.prev = None
+        return np.stack([self._read(f) for f in frames])
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one physics step, then the rendered frame is read."""
+        self.b.step(action, mode="delta")
+        return self._read(self.b.render_rgb())
+
+
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
-    """``oracle`` | ``oracle-true-velocity`` | ``frozen`` | ``path/to/wm.pt`` | ``package.module:ClassName``.
+    """``oracle`` | ``oracle-true-velocity`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
+    ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
+    standard pose reader; Push-T only).
 
     ``env_id`` only matters for the physics oracle, which simulates that task's scene.
     """
@@ -230,6 +294,13 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         except gym.error.Error as e:
             raise ValueError(f"Unknown task {env_id!r}; use ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.") from e
         return PhysicsOracle(scene_path(env_id), true_velocity=spec == "oracle-true-velocity")
+    if spec == "oracle-readout" or spec.startswith("frames:"):
+        if env_id != "ModoPushT-v0":
+            raise ValueError("the standard pose reader knows the Push-T scene only")
+        if spec == "oracle-readout":
+            return ReadoutOracle()
+        mod, cls = spec[len("frames:"):].split(":", 1)
+        return FrameModel(getattr(importlib.import_module(mod), cls)())
     if spec == "frozen":
         return FrozenWorld()
     if ":" in spec and not Path(spec).exists():

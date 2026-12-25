@@ -7,7 +7,7 @@
 | Action | `Box(-1, 1, (2,))`. `action_mode="delta"` (default): pusher move, 1.0 = 0.02 m per step. `action_mode="position"`: absolute pusher target, [-1, 1] spans the workspace (&plusmn;0.315 m) |
 | Control rate | 50 Hz (10 physics substeps of 2 ms) |
 | Episode length | 300 steps (6 s simulated) |
-| Table friction | the block has Coulomb friction, so it stops within a few millimetres after a gentle push ends |
+| Block friction | the block's joints have Coulomb friction and damping, so it stops within a few millimetres after a gentle push ends |
 | Observation, `state` | 11 values: pusher x, y, vx, vy; T x, y, cos yaw, sin yaw, vx, vy, yaw rate |
 | Observation, `rgb_state` | the state plus a 128 x 128 RGB image from an overhead camera |
 | Reward | minus T-to-target distance, plus an orientation bonus in [0, 0.5], plus 10 on success |
@@ -18,7 +18,7 @@ Success uses the same coverage rule as most Push-T benchmarks. For scale: a bloc
 
 ### Friction depends on direction
 
-The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`), on top of the contact friction with the table. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
+The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`). The block sits 2 mm above the table and never touches it, so this joint friction and damping are all the resistance it meets. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
 
 ![Sliding distance of the T block against launch direction](assets/friction_directions.png)
 
@@ -76,9 +76,15 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 **First policy and world models on the posts task (Kaggle run 27).** A state-based Diffusion Policy trained for 100k steps on 343 expert episodes (68,572 windows) succeeds on **42%** of 50 unseen seeds (mean final coverage 0.76), against 66% for the scripted expert it imitates; on Push-T the same recipe reaches 92%. World models with the Push-L GPU recipe (about 100 to 107 minutes each on a T4) predict the T-block with 0.44 to 0.49 cm error after 10 steps and 2.0 to 2.6 cm after 50 steps: 0.44 and 2.3 cm (random data only) and 0.49 and 2.3 cm (20% expert episodes) for training seed 0 (Kaggle run 26b), 0.49 and 2.6 cm and 0.47 and 2.0 cm for seed 1 (run 27). All four models are on Hugging Face as [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models). On the posts mixed-family track (Kaggle run 28: 10 policies, 30 seeds) the physics oracle reaches Spearman 0.92, the 20%-expert world models 0.73 and 0.61, and the random-data models 0.52 and 0.54; see the [leaderboard](benchmark/leaderboard.md). Files: `research/results/posts/fidelity_posts_kaggle_run28.json`, `research/results/posts/posts_policy_and_world_models_seed1_kaggle_run27.json`, `research/results/posts/posts_world_models_seed0_kaggle_run26b.json`.
 
+## A fourth push shape: ModoPushU-v0
+
+![A scripted expert solving ModoPushU-v0](assets/demo_rollout_pushu.gif)
+
+The same push task with a U-shaped block: a base bar (18 × 4.4 cm) and two arms (4.4 × 6.6 cm), the same total area as the T (137.3 cm²). The API, 11-D state, actions, reward and success rule are those of Push-T; the scene is `modo_sim/physics/assets/push_u.xml`. Tools take `--env-id ModoPushU-v0`. The scripted expert solved 20 of 20 seeds (100000 to 100019) within 300 steps in a local check, and seed 0 in 204 steps. The U tests whether world-model results hold for a block with a concave side, where the pusher can get inside the shape. Adding it changes nothing for the other tasks: the backend reads extra block boxes only when a scene has them, and Push-T and Push-L keep their two boxes (golden physics tests pass). No benchmark results exist for it yet.
+
 ## Contact-rich variant: ModoPushTContact-v0 [EXPERIMENTAL]
 
-Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block/table and block/pusher contacts also resist spinning about the contact normal (torsional coefficient 0.02). Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. In a local check on the 50 dev start states from 200000, the scripted expert solved 48 (0.96) here and 49 (0.98) on Push-T; a chaos map on 20 dev start states found success flips on 9 of 20 here and 10 of 20 on Push-T, with a larger mean coverage spread (0.065 against 0.050). Files and caveats: `contact_results/README.md` on the branch that added the task. `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format.
+Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block/table and block/pusher contacts also resist spinning about the contact normal (torsional coefficient 0.02). Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. Tools take `--env-id ModoPushTContact-v0`; `scripts/eval_expert.py` measures the scripted expert's success on it, and `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format. No benchmark results exist for it yet.
 
 ## Fourth task: ModoPickPlace-v1 (grasping)
 
