@@ -1,6 +1,6 @@
 # What is in Modo
 
-## Status (v0.8.1)
+## Status (v0.9.0)
 
 | What | Result |
 | --- | --- |
@@ -14,7 +14,7 @@
 | World Model v0 | 1.9 cm T-block error 1 s ahead (GPU model); ranks 12 close GPU policies about as well as exact physics (Spearman 0.78 ± 0.07 over 3 training seeds vs 0.80, 50 seeds), but scores good policies about 0.06 coverage too low |
 | Phase 2 gate | a Diffusion Policy trained only on demos imagined in the world model succeeds on 81% of unseen MuJoCo seeds, vs 86% for the same recipe on real demos (see [Phase 2 gate](world-model.md#phase-2-gate-a-policy-trained-inside-the-world-model-tested-in-mujoco-kaggle-run-36)) |
 | Fidelity Benchmark, 10-policy mixed pool (Push-T) | best learned world model: Spearman 0.98 ± 0.01 on 30 start states and 0.97 ± 0.03 on 80 (Kaggle runs 75a to 75c), MMRV 0.010 ± 0.005 against MuJoCo (large dynamics network, 20% expert data, three seeds); expert data raises ranking from 0.85 with random play only; the curve is highest at 30 to 40% expert data, but with three seeds per setting the drop at 60 to 80% is not yet clear of seed noise (see [How much expert data?](benchmark/results.md#how-much-expert-data-kaggle-runs-9-10-16-23-and-29)) |
-| Benchmark protocol | On `main`, Fidelity Protocol 1.0 (`--protocol 1.0`, the default: the v0.2 rollouts plus core metrics) keeps each policy in step with physics; v0.1 (`--protocol matched`, the default in release 0.8.1) restarts it when imagination begins. Published scores use v0.1 and are being re-scored |
+| Benchmark protocol | Fidelity Protocol 1.0 (`--protocol 1.0`, the default since 0.9.0: the v0.2 rollouts plus core metrics) keeps each policy in step with physics; v0.1 (`--protocol matched`, the default up to 0.8.1) restarts it when imagination begins. The leaderboard's first table uses Protocol 1.0; its older tables and most published numbers use v0.1 |
 | PPO (Stable-Baselines3), 100k steps | runs with no Modo-specific code; final distance 0.129 m vs 0.131 m for random actions (not learned at this budget) |
 
 Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.py`. Speeds will differ on other machines.

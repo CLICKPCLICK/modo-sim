@@ -214,7 +214,7 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
   author  = {Yadav, Priyanshu},
   title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
   year    = {2026},
-  version = {0.8.1},
+  version = {0.9.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }

@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Yadav"
     given-names: "Priyanshu"
-version: 0.8.1
-date-released: 2026-12-22
+version: 0.9.0
+date-released: 2026-12-25
 doi: 10.5281/zenodo.24980992
 identifiers:
   - type: doi
@@ -14,7 +14,7 @@ identifiers:
     description: "Concept DOI: all versions of Modo"
   - type: doi
     value: 10.5281/zenodo.25520704
-    description: "Modo v0.8.1"
+    description: "Modo v0.9.0"
   - type: doi
     value: 10.5281/zenodo.25477944
     description: "Modo v0.8.0"

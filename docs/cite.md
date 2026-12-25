@@ -11,7 +11,7 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
       author  = {Yadav, Priyanshu},
       title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
       year    = {2026},
-      version = {0.8.1},
+      version = {0.9.0},
       url     = {https://github.com/CLICKPCLICK/modo-sim},
       doi     = {10.5281/zenodo.24980992}
     }
@@ -20,13 +20,13 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 === "APA"
 
     ```text
-    Yadav, P. (2026). Modo: An open simulator for checking whether robot world models rank policies like physics (Version 0.8.1) [Computer software]. https://doi.org/10.5281/zenodo.24980992
+    Yadav, P. (2026). Modo: An open simulator for checking whether robot world models rank policies like physics (Version 0.9.0) [Computer software]. https://doi.org/10.5281/zenodo.24980992
     ```
 
 === "Plain text"
 
     ```text
-    Priyanshu Yadav. Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics. Version 0.8.1, 2026. https://github.com/CLICKPCLICK/modo-sim. DOI 10.5281/zenodo.24980992
+    Priyanshu Yadav. Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics. Version 0.9.0, 2026. https://github.com/CLICKPCLICK/modo-sim. DOI 10.5281/zenodo.24980992
     ```
 
 Use the copy button in the corner of each box.

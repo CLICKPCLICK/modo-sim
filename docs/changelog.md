@@ -1,7 +1,14 @@
 # Changelog
 
-**Unreleased**
+**0.9.0 (25 December 2026)**
 
+Fidelity Protocol 1.0 is the default; per-episode verdicts, failure-boundary scans, held-out policy families, rollout-free baselines, image-predicting world models, four new tasks (Push-U, contact-rich, random goal, experimental arm) and a static leaderboard Space.
+
+- **New tasks.** `ModoPushU-v0` (U-shaped block, #74), `ModoPushTContact-v0` (elliptic friction cones and torsional friction, with its data script, #84), `ModoPushTGoal-v0` (a random target pose at every reset, #87) and, marked experimental, `ModoArmPushT-v0` (Push-T driven by an SO-ARM100 arm with attribution for its Apache-2.0 model, #85).
+- **Pick-and-place benchmark API** (#90): outside world models and the physics oracle on the grasping task; **failure stages** (#89) label how far each pick-and-place episode got.
+- **Rollout-free baselines**: fitted Q evaluation (`benchmarks/fqe_baseline.py`, #93) and per-family **action sensitivity** of world models (`benchmarks/action_sensitivity.py`, #88).
+- **MuJoCo versions** (#92): physics from MuJoCo 3.2.7 to 4.2.0 compared episode by episode; MuJoCo 4.2.0 stays pinned in the `bench` extra.
+- **Teaching material**: three beginner Colab labs (`docs/colab.md`, #86); a Gradio leaderboard app in `spaces/leaderboard/` (#91).
 - **`modo-eval` on more tasks**: `--env-id ModoPushU-v0` and `ModoPushTContact-v0` get the planner tracks. `ModoPushTGoal-v0` is left out for now: the benchmark pipeline does not yet follow its random target.
 - **`run_benchmark()` defaults to Protocol 1.0**, like the command-line tools (it defaulted to v0.1).
 - **Rollout-free checkpoint ranking** (`benchmarks/offline_checkpoint_ranking.py`): ranks Diffusion Policy checkpoints by denoising validation loss and by action error on held-out expert episodes, and compares both with physics and with the world model in a result file.
