@@ -46,9 +46,9 @@ class Leaderboard:
     def __init__(self, root: Path | None = None) -> None:
         self.root = Path(root) if root else repo_root()
         self.gen = _generator(self.root)
-        self.tables = json.loads((self.root / "benchmarks" / "leaderboard_tables.json").read_text())["tables"]
+        self.tables = json.loads((self.root / "benchmarks" / "leaderboard_tables.json").read_text(encoding="utf-8"))["tables"]
         reg = self.root / "research" / "results" / "registry.json"
-        self.registry = {e["path"]: e for e in json.loads(reg.read_text())["files"]} if reg.exists() else {}
+        self.registry = {e["path"]: e for e in json.loads(reg.read_text(encoding="utf-8"))["files"]} if reg.exists() else {}
 
     def tracks(self) -> list[str]:
         return list(self.tables)
