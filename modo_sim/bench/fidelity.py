@@ -72,8 +72,14 @@ class Policy:
 
     @property
     def fingerprint(self) -> str:
-        """What makes this policy's actions unique; part of the ground-truth cache key."""
-        return getattr(self, "_fingerprint", self.name)
+        """What makes this policy's actions unique; part of the ground-truth cache key.
+
+        Checkpoint policies use the file hash. Scripted policies (planners, chase rule) also carry a hash of the
+        source code that decides their actions, so editing a planner does not reuse stale cached rollouts.
+        """
+        fp = getattr(self, "_fingerprint", self.name)
+        src = scripted_source_hash(self)
+        return fp if src is None else f"{fp}|src:{src}"
 
     def reset(self, seed: int) -> None:
         """Start a new episode; ``seed`` fixes any randomness the policy draws during it."""
@@ -515,6 +521,34 @@ class HeldOutPolicy(Policy):
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
 POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold")
 STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc")
+
+
+def _scripted_sources(policy) -> list | None:
+    """The classes and modules whose code decides a scripted policy's actions (None for other policies)."""
+    import modo_sim.experts as experts
+
+    if isinstance(policy, HeldOutPolicy):
+        import modo_sim.policies.heldout as heldout
+
+        return [HeldOutPolicy, heldout]
+    if isinstance(policy, ExpertPolicy):
+        own = [type(policy)] if type(policy) is not ExpertPolicy else []
+        return [ExpertPolicy, *own, experts]
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def _source_digest(objs: tuple) -> str:
+    import hashlib
+    import inspect
+
+    return hashlib.sha256("\n".join(inspect.getsource(o) for o in objs).encode()).hexdigest()[:12]
+
+
+def scripted_source_hash(policy) -> str | None:
+    """Short hash of the source of a scripted policy's behaviour, or None for checkpoint and simple policies."""
+    objs = _scripted_sources(policy)
+    return None if objs is None else _source_digest(tuple(objs))
 
 
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
