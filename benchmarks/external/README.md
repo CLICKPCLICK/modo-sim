@@ -16,12 +16,12 @@ git clone https://github.com/facebookresearch/jepa-wms
 pip install einops timm tensordict omegaconf "ruamel.yaml" clusterscope
 export MODO_JEPA_WMS_REPO=$PWD/jepa-wms
 
-python -m modo_sim.cli --world-model benchmarks.external.jepa_wms_modo:DinoWM --track mixed --workers 1
-python -m modo_sim.cli --world-model benchmarks.external.jepa_wms_modo:JepaWM --track mixed --workers 1
+modo-eval --world-model benchmarks.external.jepa_wms_modo:DinoWM --track mixed --workers 1
+modo-eval --world-model benchmarks.external.jepa_wms_modo:JepaWM --track mixed --workers 1
 ```
 
-`python -m modo_sim.cli` is `modo-eval`; running it as a module from the repository root makes `benchmarks`
-importable. Any track and option of `modo-eval` works (`--track quick` for a short check, `--seeds`, `--out`).
+Run it from the repository root: `modo-eval` imports `package.module:Class` world models from the working
+folder. Any track and option of `modo-eval` works (`--track quick` for a short check, `--seeds`, `--out`).
 
 What happens on the first run of each model:
 

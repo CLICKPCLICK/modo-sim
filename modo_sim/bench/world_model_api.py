@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import sys
 from pathlib import Path
 
 import mujoco
@@ -277,6 +278,25 @@ class ReadoutOracle(PhysicsOracle):
         return self._read(self.b.render_rgb())
 
 
+def import_model_module(name: str):
+    """``importlib.import_module(name)``, also finding modules in the current working folder.
+
+    ``python -m modo_sim.cli`` has the working folder on ``sys.path`` but the ``modo-eval`` console script does
+    not, so a ``package.module:Class`` next to the user (for example ``benchmarks.external...`` in a checkout)
+    would only import one way. The folder is appended (lowest priority) for this import only, and only if it is
+    not on the path already.
+    """
+    cwd = os.path.abspath(os.getcwd())
+    on_path = any(os.path.abspath(p or os.curdir) == cwd for p in sys.path)
+    if not on_path:
+        sys.path.append(cwd)
+    try:
+        return importlib.import_module(name)
+    finally:
+        if not on_path and cwd in sys.path:
+            sys.path.remove(cwd)
+
+
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
     """``oracle`` | ``oracle-true-velocity`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
     ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
@@ -300,12 +320,12 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         if spec == "oracle-readout":
             return ReadoutOracle()
         mod, cls = spec[len("frames:"):].split(":", 1)
-        return FrameModel(getattr(importlib.import_module(mod), cls)())
+        return FrameModel(getattr(import_model_module(mod), cls)())
     if spec == "frozen":
         return FrozenWorld()
     if ":" in spec and not Path(spec).exists():
         mod, cls = spec.split(":", 1)
-        model = getattr(importlib.import_module(mod), cls)()
+        model = getattr(import_model_module(mod), cls)()
         # Duck-typed, so models need not subclass WorldModelAPI.
         for attr in ("reset", "step", "context", "name"):
             if not hasattr(model, attr):

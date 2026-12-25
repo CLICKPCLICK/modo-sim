@@ -7,13 +7,13 @@ One command scores either model on a Modo track under Protocol 1.0 (the default 
     git clone https://github.com/facebookresearch/jepa-wms
     pip install einops timm tensordict omegaconf "ruamel.yaml" clusterscope
     export MODO_JEPA_WMS_REPO=$PWD/jepa-wms
-    python -m modo_sim.cli --world-model benchmarks.external.jepa_wms_modo:DinoWM --track mixed --workers 1
-    python -m modo_sim.cli --world-model benchmarks.external.jepa_wms_modo:JepaWM --track mixed --workers 1
+    modo-eval --world-model benchmarks.external.jepa_wms_modo:DinoWM --track mixed --workers 1
+    modo-eval --world-model benchmarks.external.jepa_wms_modo:JepaWM --track mixed --workers 1
 
-(``python -m modo_sim.cli`` is ``modo-eval``; run it from the repository root so that ``benchmarks`` is
-importable). On first use each model downloads its
-weights (Hugging Face ``facebook/jepa-wms``, else ``dl.fbaipublicfiles.com``) through the repository's own
-``hubconf.py``, and a pose read-out for Modo frames is trained once and cached (see ``train_readout``).
+Run it from the repository root: ``modo-eval`` imports ``package.module:Class`` from the working folder. On
+first use each model downloads its weights (Hugging Face ``facebook/jepa-wms``, else ``dl.fbaipublicfiles.com``)
+through the repository's own ``hubconf.py``, and a pose read-out for Modo frames is trained once and cached (see
+``train_readout``).
 
 What the adapter does, step by step:
 
