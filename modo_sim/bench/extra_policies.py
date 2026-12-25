@@ -27,7 +27,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from modo_sim.bench.fidelity import ExpertPolicy, Policy
+from modo_sim.bench.policies import ExpertPolicy, Policy
 
 SCHEDULE_STEPS = 150
 SCHEDULES = ("ramp", "decay", "burst", "late")
