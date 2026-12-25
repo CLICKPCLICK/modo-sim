@@ -41,6 +41,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 
 import numpy as np
 
@@ -250,10 +251,25 @@ def load_episodes(data: str | Path, max_episodes: int | None = None) -> list[dic
     return out
 
 
+def _save_atomic(obj, path: Path) -> None:
+    import torch
+
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
 def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch: int = 64,
           max_episodes: int | None = None, readout_epochs: int = 20, device: str | None = None,
-          seed: int = 0, log=print, **overrides) -> dict:
-    """Train LeWM (le-wm's loss) and a pose read-out on Modo episodes; save the bundle to ``out``."""
+          seed: int = 0, log=print, ckpt: str | Path | None = None, max_minutes: float | None = None,
+          **overrides) -> dict | None:
+    """Train LeWM (le-wm's loss) and a pose read-out on Modo episodes; save the bundle to ``out``.
+
+    With ``ckpt``, the model, optimiser and random-number states are saved after every epoch and a later call
+    with the same file resumes from the last finished epoch, giving the same result as an uninterrupted run.
+    With ``max_minutes``, training stops after the first epoch that ends past that time, saves the checkpoint
+    and returns ``None`` (call again to continue); the read-out is trained only once every epoch is done.
+    """
     import torch
 
     cfg = {**DEFAULTS, **overrides}
@@ -271,7 +287,23 @@ def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch:
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     rng = np.random.default_rng(seed)
     log(f"{len(eps)} episodes, {len(wins)} windows of {n} frames, {F_} steps apart; device {device}")
-    for epoch in range(epochs):
+    ckpt = Path(ckpt) if ckpt else None
+    start, t_start = 0, time.time()
+    run_key = {"epochs": epochs, "batch": batch, "max_episodes": max_episodes, "seed": seed, "config": cfg,
+               "windows": len(wins)}
+    if ckpt is not None and ckpt.exists():
+        st = torch.load(ckpt, map_location=device, weights_only=False)
+        if st["run_key"] != run_key:
+            raise ValueError(f"{ckpt} was made with other settings: {st['run_key']} (now {run_key})")
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        rng.bit_generator.state = st["np_rng"]
+        torch.set_rng_state(st["torch_rng"])
+        if st.get("cuda_rng") is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(st["cuda_rng"])
+        start = st["epoch"]
+        log(f"resumed from {ckpt} after epoch {start}/{epochs}")
+    for epoch in range(start, epochs):
         model.train()
         order = rng.permutation(len(wins))
         tot = 0.0
@@ -289,17 +321,27 @@ def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch:
             opt.step()
             tot += loss.item()
         log(f"epoch {epoch + 1}/{epochs}: loss {tot / max(1, len(order) // batch):.4f}")
+        if ckpt is not None:
+            _save_atomic({"run_key": run_key, "epoch": epoch + 1, "model": model.state_dict(),
+                          "opt": opt.state_dict(), "np_rng": rng.bit_generator.state,
+                          "torch_rng": torch.get_rng_state(),
+                          "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}, ckpt)
+        if max_minutes is not None and epoch + 1 < epochs and (time.time() - t_start) / 60 > max_minutes:
+            log(f"stopped after epoch {epoch + 1}/{epochs} ({max_minutes} min limit); run again to resume")
+            return None
     model.eval()
     ro = readout_net(cfg["embed_dim"]).to(device)
     ro_opt = torch.optim.AdamW(ro.parameters(), lr=1e-3, weight_decay=1e-4)
-    frames = np.concatenate([ep["rgb"] for ep in eps])
     poses = torch.as_tensor(np.concatenate([pose_of(ep["state"]) for ep in eps]))
     embs = []
-    with torch.no_grad():
-        for i in range(0, len(frames), 256):
-            px = preprocess(frames[i:i + 256], cfg["img_size"])[:, None].to(device)
-            embs.append(model.encode({"pixels": px})["emb"][:, 0].cpu())
+    with torch.no_grad():  # episode by episode, so the frames are never copied into one large array
+        for ep in eps:
+            for i in range(0, len(ep["rgb"]), 256):
+                px = preprocess(ep["rgb"][i:i + 256], cfg["img_size"])[:, None].to(device)
+                embs.append(model.encode({"pixels": px})["emb"][:, 0].cpu())
     embs = torch.cat(embs)
+    if len(embs) != len(poses):
+        raise ValueError(f"{len(embs)} frame embeddings for {len(poses)} poses")
     for _ in range(readout_epochs):
         perm = torch.randperm(len(embs))
         for i in range(0, len(perm), 256):
@@ -330,9 +372,14 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--frameskip", type=int, default=DEFAULTS["frameskip"])
     t.add_argument("--history-size", type=int, default=DEFAULTS["history_size"])
     t.add_argument("--img-size", type=int, default=DEFAULTS["img_size"])
+    t.add_argument("--ckpt", default=None, help="checkpoint file saved after every epoch; an existing one resumes")
+    t.add_argument("--max-minutes", type=float, default=None, help="stop (and save) after the epoch past this time")
     a = p.parse_args(argv)
-    train(a.repo, a.data, a.out, a.epochs, a.batch, a.max_episodes, frameskip=a.frameskip,
-          history_size=a.history_size, img_size=a.img_size)
+    done = train(a.repo, a.data, a.out, a.epochs, a.batch, a.max_episodes, frameskip=a.frameskip,
+                 history_size=a.history_size, img_size=a.img_size, ckpt=a.ckpt, max_minutes=a.max_minutes)
+    if done is None:
+        print(json.dumps({"stopped": True, "ckpt": a.ckpt}))
+        return 3
     print(json.dumps({"bundle": a.out}))
     return 0
 

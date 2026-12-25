@@ -118,3 +118,25 @@ def test_tiny_real_training_round_trip(tmp_path):
     assert poses.shape == (1, 6) and np.allclose(np.linalg.norm(poses[:, 4:], axis=1), 1, atol=1e-5)
     for _ in range(be.frameskip * 2):
         assert wm.step(np.zeros(2)).shape == (6,)
+
+
+@pytest.mark.skipif(not os.environ.get("MODO_LEWM_REPO"), reason="needs a clone of le-wm (MODO_LEWM_REPO)")
+def test_stopped_and_resumed_training_matches_one_run(tmp_path):
+    pytest.importorskip("transformers")
+    import torch
+
+    from modo_sim.data import collect_episode
+
+    for s in range(2):
+        collect_episode(s, policy="random", max_steps=30, out_dir=tmp_path / "d")
+    kw = dict(epochs=2, batch=4, readout_epochs=1, img_size=56, log=lambda *_: None, device="cpu")
+    repo = os.environ["MODO_LEWM_REPO"]
+    one = lm.train(repo, tmp_path / "d", tmp_path / "one.pt", **kw)
+    ck = tmp_path / "ck.pt"
+    assert lm.train(repo, tmp_path / "d", tmp_path / "two.pt", ckpt=ck, max_minutes=0, **kw) is None
+    assert torch.load(ck, weights_only=False)["epoch"] == 1 and not (tmp_path / "two.pt").exists()
+    two = lm.train(repo, tmp_path / "d", tmp_path / "two.pt", ckpt=ck, **kw)
+    for k, v in one["model"].items():
+        assert torch.equal(v, two["model"][k]), k
+    with pytest.raises(ValueError, match="other settings"):
+        lm.train(repo, tmp_path / "d", tmp_path / "x.pt", ckpt=ck, **{**kw, "epochs": 3})
