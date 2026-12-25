@@ -127,3 +127,9 @@ def test_env_id_rejects_unavailable_track_and_push_t_kit_model(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--world-model", "kit", "--env-id", "ModoPushTPosts-v0"])
     assert "Push-T only" in capsys.readouterr().err
+
+
+def test_heldout_track_adds_the_held_out_family():
+    t = cli.TRACKS["heldout"]
+    assert t["steps"] == cli.TRACKS["mixed"]["steps"] and t["expert_eps"] == cli.TRACKS["mixed"]["expert_eps"]
+    assert t["cem_eps"] == (0.0, 0.5) and t["chase_eps"] == (0.0,) and t["seeds"] == 30

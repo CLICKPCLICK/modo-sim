@@ -28,7 +28,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from modo_sim.bench.metrics import mmrv, spearman  # noqa: E402
+from modo_sim.bench.metrics import TRIVIAL_POLICIES, mmrv, spearman  # noqa: E402
+from modo_sim.bench.verdicts import verdicts_from_rows  # noqa: E402
 
 RESULTS = ROOT / "research" / "results"
 CONFIG = ROOT / "benchmarks" / "leaderboard_tables.json"
@@ -59,7 +60,8 @@ def load_scores(spec: str | dict) -> list[dict]:
                      ("gt_success", "wm_success")):
             if g in p:
                 rows.append({"policy": p["policy"], "gt": p[g], "wm": p[m],
-                             "replay": p.get("replay_t_err_cm@10/50/100")})
+                             "replay": p.get("replay_t_err_cm@10/50/100"),
+                             "gt_seeds": p.get(g + "_per_seed"), "wm_seeds": p.get(m + "_per_seed")})
                 break
     return rows
 
@@ -73,7 +75,16 @@ def file_metrics(rows: list[dict], cfg: dict) -> dict:
     gt = np.array([r["gt"] for r in rows], float)
     wm = np.array([r["wm"] for r in rows], float)
     clean = [r["wm"] for r in rows if r["policy"] == cfg.get("clean_policy", "expert_eps0")]
+    core = [i for i, r in enumerate(rows) if r["policy"] not in set(TRIVIAL_POLICIES)]
+    kappa = ffr = math.nan
+    if rows and all(r.get("gt_seeds") is not None for r in rows):
+        v = verdicts_from_rows([{"policy": r["policy"], "g": r["gt_seeds"], "w": r["wm_seeds"]} for r in rows],
+                               "g", "w", cfg.get("pass_threshold", 0.95))
+        if v:
+            kappa, ffr = v["kappa"], v["false_fail_rate"]
     return {"spearman": spearman(gt, wm), "mmrv": mmrv(gt, wm), "gap": float(np.abs(gt - wm).mean()),
+            "core": spearman(gt[core], wm[core]) if len(core) >= 3 else math.nan,
+            "kappa": math.nan if kappa is None else kappa, "ffr": math.nan if ffr is None else ffr,
             "replay50": _replay(rows, 1), "replay100": _replay(rows, 2),
             "clean": float(clean[0]) if clean else math.nan}
 

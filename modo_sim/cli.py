@@ -43,6 +43,10 @@ TRACKS: dict[str, dict] = {
                        "random, hold (10 policies, 30 start states)."},
     "gpu": {"steps": tuple(range(10000, 100001, 10000)), "expert_eps": (), "seeds": 50,
             "about": "GPU track: 10 Diffusion Policy checkpoints + random + hold, 50 start states."},
+    "heldout": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
+                "cem_eps": (0.0, 0.5), "chase_eps": (0.0,),
+                "about": "Mixed track plus a held-out family no world model was trained on (CEM planner at noise 0 and "
+                         "0.5, chase rule): 13 policies, 30 start states. Not a leaderboard track."},
 }
 
 
@@ -180,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.time()
     policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]] if kit else []
     result = run_benchmark(wm_spec, policies=policies, expert_eps=track["expert_eps"],
+                           cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
                            seeds=args.seeds or track["seeds"], workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
                            env_id=args.env_id)
@@ -190,8 +195,8 @@ def main(argv: list[str] | None = None) -> int:
     print("\n".join(verdict(result)))
     if args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
-    elif args.track == "quick":
-        print("\nThis was the quick check. For a leaderboard entry run --track mixed (or gpu).")
+    elif args.track in ("quick", "heldout"):
+        print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")
     return 0

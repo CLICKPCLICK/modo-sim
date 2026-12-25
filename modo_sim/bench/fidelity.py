@@ -619,6 +619,7 @@ def main() -> None:
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                            gt_cache=args.gt_cache, env_id=args.env_id)
+    result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
     if args.split:
         result["summary"]["split"] = args.split
     print(json.dumps(result["summary"], indent=2))
