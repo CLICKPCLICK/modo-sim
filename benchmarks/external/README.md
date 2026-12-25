@@ -1,11 +1,12 @@
 # Outside world models
 
-Two ways to score world models from other groups.
+Ways to score world models from other groups.
 
 | Script | What it scores | Setting |
 |---|---|---|
 | `jepa_wms_modo.py` | DINO-WM and JEPA-WM Push-T models on **Modo's own tracks**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (transfer: the models were trained on pymunk Push-T) |
 | `jepa_wms_pusht.py` | the same models in **their own setting** | pymunk Push-T from the same repository |
+| `lewm_modo.py` | LeWorldModel **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
 
 ## One command on a Modo track: `jepa_wms_modo.py`
 
@@ -51,6 +52,30 @@ each 0.5 s chunk on dead-reckoned block poses.
 Tests: `tests/test_external_adapters.py` runs the adapter end to end with a stand-in model (no download, no GPU):
 coordinates, chunking, resizing, the interface, `load_world_model`, batching and the read-out training.
 
+## LeWorldModel trained on Modo data: `lewm_modo.py`
+
+LeWorldModel (Maes, Le Lidec, Scieur, LeCun and Balestriero, arXiv:2603.19312) is a small JEPA world model: a
+ViT-tiny encoder, a transformer predictor conditioned on action chunks, and a next-embedding loss plus the SIGReg
+regulariser. `lewm_modo.py` builds it from the le-wm repository's own classes, trains it with the same loss on
+Modo's public Push-T data (`clickpclick/modo-pusht`), trains a read-out from its embedding to Modo's pose, and
+saves both in one bundle. Because it learns from Modo's own frames and actions, no conversion to another
+simulator is needed.
+
+```bash
+git clone https://github.com/lucas-maes/le-wm
+pip install transformers einops
+python benchmarks/external/lewm_modo.py train --repo le-wm --data data/pusht_random --out lewm_modo.pt
+export MODO_LEWM_REPO=$PWD/le-wm MODO_LEWM_BUNDLE=$PWD/lewm_modo.pt
+python -m modo_sim.bench.check --world-model benchmarks.external.lewm_modo:LeWM
+modo-eval --world-model benchmarks.external.lewm_modo:LeWM --track mixed --workers 1
+```
+
+Training needs a GPU: `benchmarks/external/lewm_modo_kaggle.ipynb` downloads the data, trains, checks and scores
+on a free T4. Inside the benchmark, Modo's 20 ms actions are passed to the model in chunks of `frameskip` (5, as
+in le-wm's Push-T setup); between model steps the pusher is dead-reckoned and the block keeps the last read-out.
+`tests/test_lewm_adapter.py` checks the training windows, preprocessing, chunking, loading and batch/non-batch
+agreement with a stand-in model.
+
 ## In their own setting: `jepa_wms_pusht.py`
 
 The release has no Push-T state read-out, so `readout` trains a small one on the model's DINOv2 patch features
@@ -78,3 +103,6 @@ when you run a script. Check the licences before you use results commercially.
 | JEPA-WM Push-T weights (`jepa_wm_pusht`) and code | [facebookresearch/jepa-wms](https://github.com/facebookresearch/jepa-wms) | CC BY-NC 4.0 (non-commercial) |
 | DINOv2 encoder (loaded by both models) | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) | Apache-2.0 |
 | pymunk Push-T environment | bundled in jepa-wms | CC BY-NC 4.0, as part of jepa-wms |
+| LeWorldModel code (`jepa.py`, `module.py`) | [lucas-maes/le-wm](https://github.com/lucas-maes/le-wm) | MIT |
+| ViT encoder implementation | [huggingface/transformers](https://github.com/huggingface/transformers) | Apache-2.0 |
+| Training data for `lewm_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |
