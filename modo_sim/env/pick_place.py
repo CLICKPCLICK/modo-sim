@@ -330,3 +330,40 @@ def benchmark_policies() -> dict[str, Any]:
     pool["random"] = lambda s: RandomPlay(seed=s)
     pool["hold"] = lambda s: Hold()
     return pool
+
+
+# ---------------------------------------------------------------------------------------------- failure stages
+# Stages of a pick-and-place episode, defined from the 13-number state alone so that the same rule labels
+# physics episodes and imagined ones (a world model predicts states, not contacts). An episode's label is the
+# furthest stage it reaches. ``benchmarks/validate_pick_place_stages.py`` compares the labels with MuJoCo's
+# contacts on scripted-expert episodes.
+STAGES = ("none", "reach", "grasp", "lift", "carry", "place", "release")
+GRASP_WIDTH = (0.012, RELEASE_WIDTH)  # finger opening while holding the 4 cm cube (1.8-2.6 cm seen)
+
+
+def stage_of(state: np.ndarray) -> int:
+    """Index into ``STAGES`` of the stage one state shows.
+
+    reach: hand within 2 cm of the cube in x and y and less than 3 cm above its centre; grasp: reach with the
+    fingers closed on the cube (opening in ``GRASP_WIDTH``); lift: grasp with the cube more than 2 cm above the
+    table; carry: lift with the cube over the platform; place: the cube resting on the platform (the success
+    rule's position test); release: place with the fingers open at least ``RELEASE_WIDTH``.
+    """
+    s = np.asarray(state, dtype=np.float64)
+    hand, fingers, cube, target = s[:3], s[3], s[4:7], s[11:13]
+    to_target = float(np.linalg.norm(cube[:2] - target))
+    if to_target < PAD_HALF - 0.005 and abs(cube[2] - GOAL_Z) < 0.006:
+        return 6 if fingers >= RELEASE_WIDTH else 5
+    near = float(np.linalg.norm(hand[:2] - cube[:2])) < 0.02 and hand[2] - cube[2] < 0.03
+    if not near:
+        return 0
+    if not (GRASP_WIDTH[0] <= fingers < GRASP_WIDTH[1]):
+        return 1
+    if cube[2] <= CUBE_HALF + 0.02:
+        return 2
+    return 4 if to_target < PAD_HALF else 3
+
+
+def furthest_stage(states: np.ndarray) -> int:
+    """The furthest stage over a sequence of states (index into ``STAGES``)."""
+    return max((stage_of(s) for s in states), default=0)
