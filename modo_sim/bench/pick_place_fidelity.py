@@ -101,7 +101,7 @@ def success_in_context(gt: dict, context: int) -> dict | None:
     world model is never asked, and the start counts as a shared success (flagged ``in_context``)."""
     if gt["first_success"] is not None and gt["first_success"] < context:
         return {"progress": gt["progress"], "success": True, "first_success": gt["first_success"],
-                "final_state": gt["final_state"], "in_context": True, "stage": gt["stage"]}
+                "final_state": gt["final_state"], "in_context": True, "stage": gt.get("stage", 0)}
     return None
 
 
