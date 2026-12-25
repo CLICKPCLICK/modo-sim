@@ -84,7 +84,7 @@ The same push task with a U-shaped block: a base bar (18 × 4.4 cm) and two arms
 
 ## Contact-rich variant: ModoPushTContact-v0 [EXPERIMENTAL]
 
-Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block/table and block/pusher contacts also resist spinning about the contact normal (torsional coefficient 0.02). Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. Tools take `--env-id ModoPushTContact-v0`; `scripts/eval_expert.py` measures the scripted expert's success on it, and `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format. No benchmark results exist for it yet.
+Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block's contacts with the pusher and the rails also resist spinning about the contact normal (torsional coefficient 0.02). As in Push-T, the block sits 2 mm above the table and never touches it, so there is no block/table contact. Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. Tools take `--env-id ModoPushTContact-v0`; `scripts/eval_expert.py` measures the scripted expert's success on it, and `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format. No benchmark results exist for it yet.
 
 ## Fourth task: ModoPickPlace-v1 (grasping)
 

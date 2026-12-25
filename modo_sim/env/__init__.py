@@ -38,7 +38,7 @@ if "ModoPushTPosts-v0" not in registry:
     )
 
 if "ModoPushTContact-v0" not in registry:
-    # Push-T with elliptic friction cones and torsional friction (condim 4) on the block and the pusher.
+    # Push-T with elliptic friction cones and torsional friction (condim 4) at the block's contacts with the pusher and rails.
     register(
         id="ModoPushTContact-v0",
         entry_point="modo_sim.env.base_env:ModoPushTEnv",

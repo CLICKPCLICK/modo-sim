@@ -1,7 +1,8 @@
 <mujoco model="modo_push_t_contact">
   <!-- ModoPushTContact-v0: Push-T with a richer contact model. Elliptic friction cones (impratio 10) and
-       condim 4 (sliding plus torsional friction) on the block and the pusher, so the block/table and
-       block/pusher contacts resist spinning about the contact normal. Everything else is as push_t.xml. -->
+       condim 4 (sliding plus torsional friction) on the block and the pusher, so the block's contacts with
+       the pusher and the rails resist spinning about the contact normal. As in push_t.xml the block sits
+       2 mm above the table and never touches it. Everything else is as push_t.xml. -->
   <compiler angle="radian" coordinate="local" inertiafromgeom="true"/>
   <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" cone="elliptic" impratio="10"/>
 
