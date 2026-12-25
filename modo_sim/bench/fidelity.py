@@ -357,7 +357,8 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
                  replay: bool = False, gt_deltas: np.ndarray | None = None,
                  vel_est: LinearVelocityEstimator | None = None,
                  in_step: bool = False, start: int = 0,
-                 target: tuple[float, float, float] | None = None) -> tuple[np.ndarray, np.ndarray]:
+                 target: tuple[float, float, float] | None = None,
+                 nonfinite: list | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Closed-loop (or replayed) rollout inside a world model, scored from its poses.
 
     With ``gt_deltas`` (matched protocol) the context and replayed actions are exactly the
@@ -372,6 +373,9 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
     context frames can already show the block moving (``start=0`` is the standard benchmark).
 
     ``target`` is the episode's target pose on tasks that draw one (``episode_target``), else None.
+
+    If the world model returns a non-finite pose, the episode stops there: the remaining steps repeat the last
+    finite pose with imagined coverage 0 (a fail), and ``True`` is appended to ``nonfinite`` (when given).
     """
     K, S0 = wm.context, start
     _check_frames(gt_frames, S0 + K)
@@ -382,6 +386,9 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
         a_ctx = np.array([to_delta(gt_pos_actions[t], gt_states[t][:2], backend) for t in range(S0, S0 + K - 1)],
                          np.float32).reshape(K - 1, 2)
     poses = list(wm.reset(gt_frames[S0:S0 + K], a_ctx, gt_states[S0:S0 + K] if wm.privileged else None))
+    dead = not _all_finite(poses)
+    if dead:
+        poses = _finite_fill(poses)
     reset_policy(policy, seed, target)
     if (in_step or S0 > 0) and not replay:
         for t in range(S0 + K - 1):  # the calls the policy made in physics before the hand-over
@@ -390,6 +397,10 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
     acts = [np.asarray(x, np.float32) for x in a_ctx]
     covs = []
     for t in range(S0 + K - 1, horizon):
+        if dead:  # a non-finite pose ended the episode: hold the last pose, imagined coverage 0
+            poses.append(poses[-1])
+            covs.append(0.0)
+            continue
         if replay:
             pos_a = gt_pos_actions[t]
         else:
@@ -401,6 +412,11 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
         else:
             a = to_delta(pos_a, poses[-1][:2], backend)
         p = np.asarray(wm.step(a), np.float32)
+        if not _all_finite(p):
+            dead = True
+            poses.append(poses[-1])
+            covs.append(0.0)
+            continue
         poses.append(p)
         acts.append(np.asarray(a, np.float32))
         if getattr(wm, "true_velocity", False):
@@ -411,6 +427,8 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
             hist_states.append(pose_to_state(np.stack(poses[-2:]), backend.dt * 10)[-1])
         yaw = float(np.arctan2(p[5], p[4]))
         covs.append(coverage_of(backend, p[2:4], yaw, target))
+    if dead and nonfinite is not None:
+        nonfinite.append(True)
     return np.array(poses), np.array(covs)
 
 
@@ -419,12 +437,14 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                        backend: MujocoBackend, replay: bool = False, matched: bool = True,
                        vel_est: LinearVelocityEstimator | None = None,
                        in_step: bool = False, start: int = 0,
-                       targets: list | None = None) -> tuple[list[np.ndarray], list[np.ndarray]]:
+                       targets: list | None = None,
+                       nonfinite: list | None = None) -> tuple[list[np.ndarray], list[np.ndarray]]:
     """``run_imagined`` for several seeds at once through ``wm.reset_batch`` / ``wm.step_batch``.
 
     ``policies`` holds one independent policy object per seed; ``gts`` the per-seed ground truth
     ``(states, frames, pos_actions, deltas, covs)``. Each episode sees exactly the inputs it would
-    see alone; only the world model's computation is batched.
+    see alone; only the world model's computation is batched. Non-finite poses end an episode as in
+    ``run_imagined``; ``nonfinite`` (when given) receives one bool per seed.
     """
     K, B, S0 = wm.context, len(seeds), start
     targets = targets or [None] * B
@@ -439,6 +459,8 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     read = wm.reset_batch(np.stack([f[S0:S0 + K] for f in Fr]), a_ctx,
                           np.stack([s[S0:S0 + K] for s in S]) if wm.privileged else None)
     poses = [list(read[b]) for b in range(B)]
+    dead = [not _all_finite(p) for p in poses]
+    poses = [_finite_fill(p) if d else p for p, d in zip(poses, dead)]
     hist = [list(S[b][:S0 + K]) for b in range(B)]
     exe = [list(a_ctx[b]) for b in range(B)]
     covs = [[] for _ in range(B)]
@@ -450,6 +472,9 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     for t in range(S0 + K - 1, horizon):
         acts = []
         for b in range(B):
+            if dead[b]:  # the world model still steps this slot, but nothing reads it
+                acts.append(np.zeros(2, np.float32))
+                continue
             if replay:
                 pos_a = A[b][t]
             else:
@@ -460,6 +485,11 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
         P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
         for b in range(B):
             p = P[b]
+            if dead[b] or not _all_finite(p):
+                dead[b] = True
+                poses[b].append(poses[b][-1])
+                covs[b].append(0.0)
+                continue
             poses[b].append(p)
             exe[b].append(np.asarray(acts[b], np.float32))
             if vel_est is not None:
@@ -467,7 +497,18 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
             else:
                 hist[b].append(pose_to_state(np.stack(poses[b][-2:]), backend.dt * 10)[-1])
             covs[b].append(coverage_of(backend, p[2:4], float(np.arctan2(p[5], p[4])), targets[b]))
+    if nonfinite is not None:
+        nonfinite.extend(dead)
     return [np.array(p) for p in poses], [np.array(c) for c in covs]
+
+
+def _all_finite(poses) -> bool:
+    return bool(np.all(np.isfinite(np.asarray(poses, np.float64))))
+
+
+def _finite_fill(poses) -> list:
+    """Replace non-finite context poses so a dead episode can still be held (it is scored 0 anyway)."""
+    return [np.where(np.isfinite(p), p, 0.0).astype(np.float32) for p in poses]
 
 
 def clone_policy(spec: tuple, pol: Policy, xml_path: str | Path | None = None) -> Policy:
@@ -605,10 +646,12 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
                                    keep_frames=max(8, start + wm.context)) for sd in seeds]
         pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
         targets = [episode_target(env_id, sd) for sd in seeds]
+        nf_c, nf_r = [], []
         _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
-                                   in_step=in_step, start=start, targets=targets)
+                                   in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
         poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
-                                        start=start, targets=targets)
+                                        start=start, targets=targets, nonfinite=nf_r)
+        n_nonfinite = sum(a or b for a, b in zip(nf_c, nf_r))
         for g, c_im, pr in zip(gts, ci, poses_r):
             s = g[0]
             gt_cov.append(g[4][-1])
@@ -617,24 +660,34 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
             wm_max.append(c_im.max())
             err = np.linalg.norm(pr[:, 2:4] - s[start: start + len(pr), 4:6], axis=1) * 100
             replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
-        return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
+        return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+    n_nonfinite = 0
     for k in range(cfg["seeds"]):
         seed = cfg["first_seed"] + k
         s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
                                             keep_frames=max(8, start + wm.context))
         dl = d if matched else None
         target = episode_target(env_id, seed)
+        nf: list = []
         _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est,
-                             in_step=in_step, start=start, target=target)
+                             in_step=in_step, start=start, target=target, nonfinite=nf)
         poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl,
-                                  start=start, target=target)
+                                  start=start, target=target, nonfinite=nf)
+        n_nonfinite += bool(nf)
         gt_cov.append(c[-1])
         wm_cov.append(ci[-1])
         gt_max.append(c.max())
         wm_max.append(ci.max())
         err = np.linalg.norm(poses_r[:, 2:4] - s[start: start + len(poses_r), 4:6], axis=1) * 100
         replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
-    return _policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
+    return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+
+
+def _with_nonfinite(row: dict, n: int) -> dict:
+    """Record episodes the world model ended with a non-finite pose (the field is absent when there were none)."""
+    if n:
+        row["nonfinite_episodes"] = int(n)
+    return row
 
 
 def _print_row(row: dict, t0: float) -> None:
@@ -780,6 +833,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "core": {k: v for k, v in core_metrics(rows).items()},
         "command": " ".join(sys.argv),
     }
+    n_nonfinite = sum(r.get("nonfinite_episodes", 0) for r in rows)
+    if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
+        summary["n_nonfinite_episodes"] = int(n_nonfinite)
+        print(f"warning: the world model returned non-finite poses in {n_nonfinite} episodes; "
+              "they are scored as fails", flush=True)
     try:
         from importlib.metadata import version
 
