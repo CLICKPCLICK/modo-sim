@@ -1,0 +1,5 @@
+# Uses of the locked test start states (from 900000)
+
+| Date (UTC) | Run | Reason | Commit |
+| --- | --- | --- | --- |
+| 2026-12-25 | Kaggle run 88d (`push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json`) | TMLR: confirm the headline ranking result on locked test start states (run 88d) | ca666eb |
