@@ -56,7 +56,7 @@ pytest
 
 ```python
 import gymnasium as gym
-import modo_sim  # registers ModoPushT-v0, ModoPushL-v0, ModoPushTPosts-v0 and ModoPickPlace-v1
+import modo_sim  # registers the Modo tasks (table below)
 
 env = gym.make("ModoPushT-v0", obs_mode="state")      # or "rgb_state" for 128x128 images
 obs, info = env.reset(seed=42)
@@ -86,6 +86,10 @@ print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 | `ModoPushT-v0` | Push a T-shaped block onto the target | 2 numbers: move the pusher by up to 2 cm |
 | `ModoPushL-v0` | The same with an L-shaped block | 2 |
 | `ModoPushTPosts-v0` | Push-T between four fixed posts (harder contact) | 2 |
+| `ModoPushU-v0` | The same with a U-shaped block (concave, pocket contacts) | 2 |
+| `ModoPushTContact-v0` | Push-T with elliptic friction cones and torsional friction | 2 |
+| `ModoPushTGoal-v0` | Push-T with a random target pose at every reset | 2 |
+| `ModoArmPushT-v0` | [EXPERIMENTAL] Push-T driven by an SO-ARM100 arm | 2 |
 | `ModoPickPlace-v1` | Lift a cube onto a platform and let go | 4: move the hand in x, y, z and open or close the gripper |
 
 `ModoPickPlace-v0` stays registered only to reproduce 0.8.0 results; use `v1`. More: [Get started](https://clickpclick.github.io/modo-website/getting-started/) and [Tasks](https://clickpclick.github.io/modo-website/tasks/).
@@ -121,7 +125,7 @@ modo-eval --world-model my_wm:MyWorldModel --env-id ModoPushL-v0  # Push-L (or M
 
 `modo-eval` downloads the policy kit from [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit), runs the policies in physics and in your model, lists the policy pairs your model puts in the wrong order, and prints a link to submit your scores. Try `--world-model kit` (the reference world model) first. `benchmarks/fidelity.py` gives full control over policies, tasks and start states.
 
-**Protocol versions.** In release 0.8.1 the default protocol is v0.1 (`--protocol matched`); on `main` the default is Fidelity Protocol 1.0 (the v0.2 rollouts plus core metrics). v0.1 restarts each policy when imagination begins, so a policy's action plan and random draws start again while the physics episode kept them. Protocol **v0.2** (`--protocol v0.2`) keeps each policy in step with its physics episode. The published leaderboard uses v0.1 and is being re-scored under v0.2 (see the [changelog](docs/changelog.md)).
+**Protocol versions.** The default is **Fidelity Protocol 1.0**: each policy is kept in step with its physics episode when imagination begins (the v0.2 rollouts), and Spearman is also reported without the trivial `random` and `hold` policies ("core"). Release 0.8.1 and older used v0.1 (`--protocol matched`), which restarts each policy when imagination begins; scores from different protocols are not comparable. The leaderboard's first table uses Protocol 1.0; older tables are kept as "legacy".
 
 ### How to read the scores
 
@@ -149,14 +153,16 @@ Points below the line are policies the model under-rates. On Push-T, a model tra
 | What | Result |
 | --- | --- |
 | Best learned world model (Push-T, 10 policies from two families) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds (30 start states); 0.97 ± 0.03 on 80 start states |
+| Rankings right, verdicts wrong (Push-T mixed pool, Protocol 1.0, 80 start states) | the best world model ranks policies with Spearman 0.97 ± 0.02 but agrees with physics on single pass/fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes; the physics oracle reaches kappa 0.95 with true velocities and 0.40 with the finite-difference velocities a pose-predicting model can give |
+| The same on locked test start states (two training seeds so far) | Spearman 0.92 and 0.93, kappa 0.24 and 0.18 |
 | Harder contact (Push-T with posts, 80 start states) | best world model 0.84 [0.52, 0.95], physics oracle 0.95 [0.75, 0.99] |
-| Grasping (`ModoPickPlace-v1`, success rate, 80 start states, **one training seed per model**) | models with 20% expert data: Spearman 0.95 to 0.96; a model trained on random play only: 0.28, because it almost never imagines a successful place (3 of 640 rollouts) |
+| Grasping (`ModoPickPlace-v1`, success rate, 80 start states, three training seeds per model) | models with 20% expert data: Spearman 0.95 to 1.00; models trained on random play only: 0.28 to 0.33, because they almost never imagine a successful place |
 | Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm |
 | Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core) | about 5,700 steps/s without images, about 60 steps/s with 128 x 128 images |
 
-The Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-model training seeds; brackets are 95% intervals over start states. Every number comes from a file in [`research/results/`](research/results/), and [`research/results/README.md`](research/results/README.md) names the file and the run. More: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
+The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-model training seeds; brackets are 95% intervals over start states. Every number comes from a file in [`research/results/`](research/results/), and [`research/results/README.md`](research/results/README.md) names the file and the run. More: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
 
 ## Exercises for students
 
@@ -169,9 +175,9 @@ The Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-mod
 ## What Modo is not (yet)
 
 - **Not a real-robot result.** All benchmark numbers are in simulation; the real Push-T row replays public recordings.
-- **Small tasks.** Pushing in a plane and a simple two-finger gripper, not an articulated arm.
-- **Few seeds in places.** Pick-and-place and the policy trained in imagination rest on one training seed or one run.
-- **Alpha.** The benchmark protocol is still being improved (v0.1 to v0.2); scores from different protocols are not comparable.
+- **Small tasks.** Pushing in a plane and a simple two-finger gripper; the arm-driven Push-T is experimental.
+- **Few seeds in places.** The policy trained in imagination rests on one run, and some tracks on two or three training seeds.
+- **Young.** Fidelity Protocol 1.0 is fixed; scores from older protocols (v0.1) are not comparable with it.
 
 ## Models and datasets
 
@@ -208,7 +214,7 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
   author  = {Yadav, Priyanshu},
   title   = {Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics},
   year    = {2026},
-  version = {0.8.1},
+  version = {0.9.0},
   url     = {https://github.com/CLICKPCLICK/modo-sim},
   doi     = {10.5281/zenodo.24980992}
 }

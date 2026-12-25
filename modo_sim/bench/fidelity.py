@@ -640,7 +640,7 @@ PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
                   expert_eps: Sequence[float] = (), references: bool = True,
                   cem_eps: Sequence[float] = (), chase_eps: Sequence[float] = (),
-                  seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "matched",
+                  seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None) -> dict:

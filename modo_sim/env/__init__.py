@@ -7,7 +7,12 @@ from gymnasium.envs.registration import register, registry
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.pick_place import ModoPickPlaceEnv, PickPlaceExpert
 from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
-from modo_sim.physics.mujoco_backend import PUSH_L_SCENE_PATH, PUSH_T_POSTS_SCENE_PATH, PUSH_U_SCENE_PATH
+from modo_sim.physics.mujoco_backend import (
+    PUSH_L_SCENE_PATH,
+    PUSH_T_CONTACT_SCENE_PATH,
+    PUSH_T_POSTS_SCENE_PATH,
+    PUSH_U_SCENE_PATH,
+)
 
 if "ModoPushT-v0" not in registry:
     register(
@@ -30,6 +35,15 @@ if "ModoPushTPosts-v0" not in registry:
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
         max_episode_steps=300,
         kwargs={"xml_path": str(PUSH_T_POSTS_SCENE_PATH)},
+    )
+
+if "ModoPushTContact-v0" not in registry:
+    # Push-T with elliptic friction cones and torsional friction (condim 4) at the block's contacts with the pusher and rails.
+    register(
+        id="ModoPushTContact-v0",
+        entry_point="modo_sim.env.base_env:ModoPushTEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(PUSH_T_CONTACT_SCENE_PATH)},
     )
 
 if "ModoArmPushT-v0" not in registry:

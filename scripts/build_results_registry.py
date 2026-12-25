@@ -60,7 +60,10 @@ def entry(path: Path) -> dict:
 
 
 def build() -> dict:
-    files = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.name not in ("README.md", "registry.json"))
+    # sorted by the POSIX path so that the order is the same on every OS (Windows paths compare case-insensitively)
+    files = sorted((p for p in ROOT.rglob("*")
+                    if p.is_file() and p.name not in ("README.md", "registry.json", "TEST_SEED_LOG.md")),
+                   key=lambda p: p.relative_to(ROOT).as_posix())
     entries = [entry(p) for p in files]
     counts: dict[str, int] = {}
     for e in entries:
@@ -78,10 +81,10 @@ def main() -> None:
     text = json.dumps(reg, indent=1) + "\n"
     out = ROOT / "registry.json"
     if a.check:
-        if not out.exists() or out.read_text() != text:
+        if not out.exists() or out.read_text(encoding="utf-8") != text:
             sys.exit("research/results/registry.json is out of date: run python scripts/build_results_registry.py")
         return
-    out.write_text(text)
+    out.write_text(text, encoding="utf-8")
     print(f"{len(reg['files'])} files: {reg['status_counts']}")
 
 

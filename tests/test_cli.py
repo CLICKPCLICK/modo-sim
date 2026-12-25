@@ -133,3 +133,12 @@ def test_heldout_track_adds_the_held_out_family():
     t = cli.TRACKS["heldout"]
     assert t["steps"] == cli.TRACKS["mixed"]["steps"] and t["expert_eps"] == cli.TRACKS["mixed"]["expert_eps"]
     assert t["cem_eps"] == (0.0, 0.5) and t["chase_eps"] == (0.0,) and t["seeds"] == 30
+
+
+def test_new_tasks_have_planner_tracks() -> None:
+    from modo_sim.cli import ENV_IDS, PLANNER_TRACKS, tracks_for
+
+    for env_id in ("ModoPushU-v0", "ModoPushTContact-v0"):
+        assert env_id in ENV_IDS
+        assert tracks_for(env_id) is PLANNER_TRACKS
+    assert "ModoPushTGoal-v0" not in ENV_IDS  # the benchmark does not yet follow its random target
