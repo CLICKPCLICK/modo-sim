@@ -511,6 +511,12 @@
             "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json",
             "push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json"
           ]
+        },
+        {
+          "label": "World Model v0 from the Fidelity Kit (`world_model/wm.pt`, small dynamics, random data)",
+          "files": [
+            "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json"
+          ]
         }
       ]
     }
