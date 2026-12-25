@@ -41,6 +41,15 @@ TRACKS: dict[str, dict] = {
     "mixed": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
               "about": "Mixed-family track: 5 Diffusion Policy checkpoints, the scripted planner at noise 0, 0.25, 0.5, "
                        "random, hold (10 policies, 30 start states)."},
+    # issue #95: 20 policies in 4 families (Diffusion Policy, planner, scheduled-noise planner, shooting MPC)
+    "mixed-large": {"steps": (10000, 20000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5, 0.75),
+                    "extra": (("sched", "ramp", 1.0), ("sched", "decay", 1.0), ("sched", "burst", 1.0),
+                              ("sched", "late", 1.0), ("mpc", 16, 10), ("mpc", 32, 12), ("mpc", 64, 16),
+                              ("mpc", 128, 20)),
+                    "seeds": 30,
+                    "about": "Large mixed track: 6 Diffusion Policy checkpoints, the scripted planner at noise 0, 0.25, "
+                             "0.5, 0.75, the planner with scheduled noise (ramp, decay, burst, late), shooting MPC at 4 "
+                             "budgets, random, hold (20 policies, 30 start states). Not a leaderboard track."},
     "gpu": {"steps": tuple(range(10000, 100001, 10000)), "expert_eps": (), "seeds": 50,
             "about": "GPU track: 10 Diffusion Policy checkpoints + random + hold, 50 start states."},
     "heldout": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
@@ -187,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]] if kit else []
     result = run_benchmark(wm_spec, policies=policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
+                           extra_specs=track.get("extra", ()),
                            seeds=args.seeds or track["seeds"], workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
                            env_id=args.env_id)
@@ -197,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     print("\n".join(verdict(result)))
     if args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
-    elif args.track in ("quick", "heldout"):
+    elif args.track in ("quick", "heldout", "mixed-large"):
         print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")

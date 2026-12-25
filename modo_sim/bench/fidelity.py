@@ -454,11 +454,16 @@ class HeldOutPolicy(Policy):
 
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
-    ``("cem", eps)``, ``("chase", eps)``, ``("random",)`` or ``("hold",)``.
+    ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``
+    or ``("hold",)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
+    if kind in ("sched", "mpc"):
+        from modo_sim.bench.extra_policies import make_extra_policy
+
+        return make_extra_policy(spec, xml_path)
     if kind in ("cem", "chase"):
         return HeldOutPolicy(kind, spec[1], xml_path)
     if kind == "dp":
@@ -640,6 +645,7 @@ PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
                   expert_eps: Sequence[float] = (), references: bool = True,
                   cem_eps: Sequence[float] = (), chase_eps: Sequence[float] = (),
+                  extra_specs: Sequence[tuple] = (),
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
@@ -648,7 +654,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
     ``package.module:Class``. ``policies`` and ``bc_policies`` are checkpoint paths; ``expert_eps``,
-    ``cem_eps`` and ``chase_eps`` are noise levels in [0, 1] for the scripted policies; ``references`` adds
+    ``cem_eps`` and ``chase_eps`` are noise levels in [0, 1] for the scripted policies; ``extra_specs`` are further
+    ``make_policy`` spec tuples (for example ``("sched", "ramp", 1.0)`` or ``("mpc", 64, 16)``); ``references`` adds
     ``random`` and ``hold``. Every policy runs from start states ``first_seed`` .. ``first_seed + seeds - 1``
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
@@ -661,6 +668,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
     specs += [("cem", e) for e in cem_eps] + [("chase", e) for e in chase_eps]
+    specs += [tuple(x) for x in extra_specs]
     if references:
         specs += [("random",), ("hold",)]
     cfg = {"world_model": world_model, "seeds": seeds, "first_seed": first_seed,
