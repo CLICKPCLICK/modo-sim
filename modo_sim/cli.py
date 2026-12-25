@@ -14,9 +14,11 @@ verdict, writes the result JSON and prints a link to the leaderboard's submit fo
 ``wm.pt`` path, ``kit`` (the reference world model in the kit), ``oracle`` or ``frozen``.
 
 Tasks: ``--env-id`` picks the task. The leaderboard tracks are Push-T (``ModoPushT-v0``). Push-L
-(``ModoPushL-v0``) and Push-T with posts (``ModoPushTPosts-v0``) have ``quick`` and ``mixed`` tracks with a
-scripted-planner pool, because their Diffusion Policy checkpoints are not in the Fidelity Kit; these are not
-leaderboard tracks. Pick-and-place has its own script (``python -m modo_sim.bench.pick_place_fidelity``).
+(``ModoPushL-v0``), Push-T with posts (``ModoPushTPosts-v0``) and Push-U (``ModoPushU-v0``) have ``quick`` and
+``mixed`` tracks with a scripted-planner pool, because their Diffusion Policy checkpoints are not in the Fidelity
+Kit. ``--track pushu`` adds behaviour-cloning policies trained on Push-U demonstrations, built on the first run
+and cached (``modo_sim.bench.pushu_pool``). These are not leaderboard tracks. Pick-and-place has its own
+script (``python -m modo_sim.bench.pick_place_fidelity``).
 
 Security: a ``package.module:Class`` is imported and a ``.pt`` checkpoint is unpickled, so both can run
 code. Score only world models whose source you trust.
@@ -61,13 +63,25 @@ PLANNER_TRACKS: dict[str, dict] = {
     "mixed": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
               "about": "scripted planner at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states)."},
 }
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0")
+PUSHU = "ModoPushU-v0"
+# The Push-U track (issue #94): behaviour-cloning checkpoints trained on Push-U expert demonstrations, built
+# locally by modo_sim.bench.pushu_pool (no download), the scripted planner at graded noise, random and hold.
+PUSHU_TRACKS: dict[str, dict] = {
+    "pushu": {"steps": (), "bc_epochs": (5, 20, 60, 200), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+              "about": "Push-U track: 4 behaviour-cloning checkpoints trained on Push-U expert demonstrations "
+                       "(built once on this machine), the scripted planner at noise 0, 0.25, 0.5, 0.75, random, hold "
+                       "(10 policies, 30 start states). Not a leaderboard track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU)
+TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
     """The tracks ``modo-eval`` offers for a task: the leaderboard tracks for Push-T, planner pools otherwise."""
     if env_id not in ENV_IDS:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
+    if env_id == PUSHU:
+        return {**PLANNER_TRACKS, **PUSHU_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
 
 
@@ -129,14 +143,19 @@ def main(argv: list[str] | None = None) -> int:
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
               + "\nPush-L and posts tracks (--env-id ModoPushL-v0 or ModoPushTPosts-v0, not leaderboard tracks):\n"
-              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items()))
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items())
+              + "\nPush-U (--track pushu, or --env-id ModoPushU-v0 with quick or mixed):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items()))
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS), default="quick")
-    p.add_argument("--env-id", choices=list(ENV_IDS), default=PUSHT,
-                   help="Task (default ModoPushT-v0). Push-L and posts offer the quick and mixed planner tracks.")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
+    p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
+                   help="Task (default ModoPushT-v0, or the track's own task). Push-L, posts and Push-U offer the quick "
+                        "and mixed planner tracks.")
+    p.add_argument("--pool-dir", type=Path, default=None,
+                   help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
@@ -155,6 +174,10 @@ def main(argv: list[str] | None = None) -> int:
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
+    if args.env_id is None:
+        args.env_id = TRACK_ENV.get(args.track, PUSHT)
+    elif args.track in TRACK_ENV and args.env_id != TRACK_ENV[args.track]:
+        p.error(f"--track {args.track} is for {TRACK_ENV[args.track]}, not {args.env_id}")
     tracks = tracks_for(args.env_id)
     if args.track not in tracks:
         p.error(f"--track {args.track} is not available for {args.env_id}; choose from {', '.join(tracks)}")
@@ -183,9 +206,15 @@ def main(argv: list[str] | None = None) -> int:
 
     t0 = time.time()
     policies = [kit / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]] if kit else []
-    result = run_benchmark(wm_spec, policies=policies, expert_eps=track["expert_eps"],
+    bc_policies = []
+    if track.get("bc_epochs"):
+        from modo_sim.bench.pushu_pool import build_pool
+
+        bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+    result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
-                           seeds=args.seeds or track["seeds"], workers=args.workers, batch=True,
+                           seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
+                           workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
                            env_id=args.env_id)
     result["summary"]["track"] = args.track
