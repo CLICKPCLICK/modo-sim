@@ -29,6 +29,7 @@ import json
 import multiprocessing as mp
 from pathlib import Path
 import platform
+import sys
 import time
 
 import mujoco
@@ -65,6 +66,13 @@ def main() -> None:
     args = parser.parse_args()
 
     max_steps = args.max_steps or (200 if args.policy == "random" else 300)
+    from modo_sim.bench.splits import seed_overlaps
+
+    for split, runs in seed_overlaps(range(args.first_seed, args.first_seed + args.episodes)).items():
+        if runs:  # a warning, not an error: the generator itself is not wrong, the data use would be
+            text = ", ".join(f"{a}" if a == b else f"{a}-{b}" for a, b in runs)
+            print(f"warning: seeds {text} are {split} start states of the benchmark; training on them would leak "
+                  "evaluation states into the data (scripts/check_seed_leakage.py)", file=sys.stderr)
     args.out.mkdir(parents=True, exist_ok=True)
     per_seed = args.branches if args.policy == "expert-branches" else 1
     seeds = [s for s in range(args.first_seed, args.first_seed + args.episodes)

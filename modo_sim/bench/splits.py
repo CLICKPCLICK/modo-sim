@@ -56,3 +56,32 @@ def resolve_first_seed(split: str | None, first_seed: int, reason: str | None = 
             f.write(f"| {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} | {label or '-'} | "
                     f"{reason.replace('|', '/')} | {_commit()} |\n")
     return SPLITS[split]
+
+
+# Default number of start states checked in each split by ``seed_overlaps``: more than any track uses.
+LEAK_CHECK_STARTS = 1000
+
+
+def _ranges(values: list[int]) -> list[tuple[int, int]]:
+    """Sorted integers -> inclusive (first, last) runs."""
+    out: list[tuple[int, int]] = []
+    for v in values:
+        if out and v == out[-1][1] + 1:
+            out[-1] = (out[-1][0], v)
+        else:
+            out.append((v, v))
+    return out
+
+
+def seed_overlaps(seeds, dev_starts: int = LEAK_CHECK_STARTS,
+                  test_starts: int = LEAK_CHECK_STARTS) -> dict[str, list[tuple[int, int]]]:
+    """Reset seeds of training data that are also benchmark start states.
+
+    Returns ``{"dev": [...], "test": [...]}``, each a list of inclusive (first, last) runs of overlapping seeds,
+    checked against the first ``dev_starts`` dev start states (from 200000) and the first ``test_starts`` locked
+    test start states (from 900000). Empty lists mean no leakage.
+    """
+    s = sorted({int(x) for x in seeds})
+    lo_d, lo_t = DEV_FIRST_SEED, TEST_FIRST_SEED
+    return {"dev": _ranges([x for x in s if lo_d <= x < lo_d + dev_starts]),
+            "test": _ranges([x for x in s if lo_t <= x < lo_t + test_starts])}
