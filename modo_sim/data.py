@@ -9,6 +9,9 @@ Two data sources:
 * ``PushTExpert`` (see ``modo_sim.experts``): solved demonstrations, for imitation
   learning.
 
+* ``collect_expert_branches``: short branches with perturbed expert actions, started from states the expert
+  visits, so a world model sees how the block responds to actions near the expert's.
+
 Each episode is saved as one compressed ``.npz`` file, 1,000 per ``chunk_XXX``
 sub-folder (see ``episode_path``), with these arrays:
 
@@ -23,6 +26,9 @@ key                     shape            meaning
 ``success``             ()               whether the episode reached the goal
 ``seed``                ()               the reset seed (episodes are reproducible)
 ======================  ===============  =========================================
+
+Branch episodes have the same arrays (``seed`` is the reset seed of the expert episode they branch from) plus
+``branch_start`` (the expert step the branch starts at) and ``branch_index``.
 """
 
 from __future__ import annotations
@@ -201,6 +207,107 @@ def collect_episode(
     return episode, stats
 
 
+def _expert_actions(env, steps: int) -> list[np.ndarray]:
+    """Run the scripted expert from the env's current (just reset) state; return the actions it took."""
+    from modo_sim.experts import PushTExpert
+
+    expert = PushTExpert(env.unwrapped.backend)
+    obs, actions = None, []
+    for _ in range(steps):
+        a = np.asarray(expert(obs), np.float32)
+        obs, _, terminated, _, _ = env.step(a)
+        actions.append(a)
+        if terminated:
+            break
+    return actions
+
+
+def branch_starts(n_expert_steps: int, n_branches: int, rng: np.random.Generator) -> np.ndarray:
+    """``n_branches`` distinct expert steps in [0, n_expert_steps) to branch from, sorted (all if fewer)."""
+    k = min(n_branches, n_expert_steps)
+    return np.sort(rng.choice(n_expert_steps, size=k, replace=False))
+
+
+def collect_expert_branches(
+    seed: int,
+    n_branches: int = 10,
+    branch_len: int = 15,
+    noise: float = 0.3,
+    expert_steps: int = 300,
+    out_dir: str | Path | None = None,
+    first_id: int | None = None,
+    env_id: str = "ModoPushT-v0",
+) -> list[tuple[dict[str, np.ndarray], EpisodeStats]]:
+    """Short branches of perturbed expert actions, started from states the scripted expert visits.
+
+    1. The expert runs from ``reset(seed)`` for up to ``expert_steps`` steps (it stops when it succeeds).
+    2. ``n_branches`` distinct steps of that run are drawn (generator seeded with ``seed``).
+    3. For each, the episode is reset with ``seed`` and the expert's actions are replayed up to that step, so
+       the branch starts from exactly the state the expert visited. Then, for ``branch_len`` steps, a freshly
+       planning expert gives an action, Gaussian noise of standard deviation ``noise`` is added to it, and the
+       result is clipped to [-1, 1].
+
+    Each branch is one episode in the usual format (``branch_len`` actions, ``branch_len + 1`` frames), saved as
+    ``episode_path(out_dir, first_id + j)``; ``first_id`` defaults to ``seed * n_branches``. Everything is fixed
+    by ``seed`` and the settings.
+    """
+    from modo_sim.experts import PushTExpert
+
+    first_id = seed * n_branches if first_id is None else first_id
+    probe = gym.make(env_id, obs_mode="state", max_episode_steps=10**9)
+    try:
+        probe.reset(seed=seed)
+        plan = _expert_actions(probe, expert_steps)
+    finally:
+        probe.close()
+    rng = np.random.default_rng([seed, 7_000_017])
+    starts = branch_starts(len(plan), n_branches, rng)
+    out = []
+    env = gym.make(env_id, obs_mode="rgb_state", max_episode_steps=10**9)
+    try:
+        for j, k in enumerate(starts):
+            obs, info = env.reset(seed=seed)
+            for a in plan[:k]:
+                obs, *_ = env.step(a)
+            expert = PushTExpert(env.unwrapped.backend)
+            noise_rng = np.random.default_rng([seed, int(k), j, 7_000_019])
+            rgb, state, actions, rewards, coverage = [obs["rgb"]], [obs["state"]], [], [], []
+            moved = 0
+            for _ in range(branch_len):
+                a = np.clip(np.asarray(expert(obs), np.float64) + noise * noise_rng.standard_normal(2), -1, 1)
+                a = a.astype(np.float32)
+                prev_t = obs["state"][4:6].copy()
+                obs, r, _, _, info = env.step(a)
+                moved += int(np.linalg.norm(obs["state"][4:6] - prev_t) > 1e-3)
+                rgb.append(obs["rgb"])
+                state.append(obs["state"])
+                actions.append(a)
+                rewards.append(r)
+                coverage.append(info["coverage"])
+            episode = {
+                "rgb": np.stack(rgb).astype(np.uint8),
+                "state": np.stack(state).astype(np.float32),
+                "action": np.stack(actions).astype(np.float32),
+                "reward": np.asarray(rewards, dtype=np.float32),
+                "coverage": np.asarray(coverage, dtype=np.float32),
+                "success": np.asarray(bool(info["is_success"])),
+                "seed": np.asarray(seed, dtype=np.int64),
+                "branch_start": np.asarray(int(k), dtype=np.int64),
+                "branch_index": np.asarray(j, dtype=np.int64),
+            }
+            path = ""
+            if out_dir is not None:
+                path = str(episode_path(out_dir, first_id + j))
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(path, **episode)
+            out.append((episode, EpisodeStats(seed=first_id + j, steps=branch_len, success=bool(info["is_success"]),
+                                              final_coverage=float(info["coverage"]),
+                                              contact_fraction=moved / max(branch_len, 1), path=path)))
+    finally:
+        env.close()
+    return out
+
+
 EPISODES_PER_CHUNK = 1000
 
 
@@ -219,4 +326,5 @@ def load_episode(path: str | Path) -> dict[str, np.ndarray]:
         return {k: data[k] for k in data.files}
 
 
-__all__ = ["RandomInteractionPolicy", "EpisodeStats", "collect_episode", "load_episode", "episode_path"]
+__all__ = ["RandomInteractionPolicy", "EpisodeStats", "branch_starts", "collect_episode", "collect_expert_branches",
+           "load_episode", "episode_path"]

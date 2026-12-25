@@ -9,6 +9,10 @@ Examples:
     # 1,000 solved expert demonstrations (imitation-learning data)
     python training/generate_dataset.py --policy expert --episodes 1000 --workers 8 --out data/pusht_expert
 
+    # short branches with noisy expert actions: 10 branches of 15 steps from each of 500 expert runs
+    python training/generate_dataset.py --policy expert-branches --episodes 500 --branches 10 \
+        --branch-len 15 --branch-noise 0.3 --out data/pusht_branches
+
 Each episode is one compressed .npz file, 1,000 per chunk_XXX sub-folder (see
 modo_sim/data.py for the arrays).
 The run also writes metadata.json (settings, versions, per-episode stats).
@@ -31,21 +35,30 @@ import mujoco
 import numpy as np
 
 import modo_sim
-from modo_sim.data import EpisodeStats, collect_episode, episode_path
+from modo_sim.data import EpisodeStats, collect_episode, collect_expert_branches, episode_path
 
 
-def _work(args: tuple[int, str, int, str, str]) -> EpisodeStats:
-    seed, policy, max_steps, out_dir, env_id = args
+def _work(args: tuple) -> list[EpisodeStats]:
+    seed, policy, max_steps, out_dir, env_id, branch = args
+    if policy == "expert-branches":
+        return [st for _, st in collect_expert_branches(seed, branch["n"], branch["len"], branch["noise"], max_steps,
+                                                        out_dir, env_id=env_id)]
     _, stats = collect_episode(seed, policy=policy, max_steps=max_steps, out_dir=out_dir, env_id=env_id)
-    return stats
+    return [stats]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a ModoPushT-v0 episode dataset.")
     parser.add_argument("--env-id", default="ModoPushT-v0", help="ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
-    parser.add_argument("--policy", choices=["random", "expert"], default="random")
-    parser.add_argument("--episodes", type=int, default=100, help="Number of episodes.")
-    parser.add_argument("--max-steps", type=int, default=None, help="Steps per episode (random: 200, expert: 300).")
+    parser.add_argument("--policy", choices=["random", "expert", "expert-branches"], default="random")
+    parser.add_argument("--episodes", type=int, default=100,
+                        help="Number of episodes (expert-branches: expert runs to branch from).")
+    parser.add_argument("--max-steps", type=int, default=None,
+                        help="Steps per episode (random: 200, expert and the expert run of expert-branches: 300).")
+    parser.add_argument("--branches", type=int, default=10, help="expert-branches: branches per expert run.")
+    parser.add_argument("--branch-len", type=int, default=15, help="expert-branches: steps per branch.")
+    parser.add_argument("--branch-noise", type=float, default=0.3,
+                        help="expert-branches: standard deviation of the Gaussian noise added to the expert's actions.")
     parser.add_argument("--first-seed", type=int, default=0, help="Seed of the first episode.")
     parser.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1), help="Parallel processes.")
     parser.add_argument("--out", type=Path, default=Path("data/pusht_random"), help="Output folder.")
@@ -53,19 +66,21 @@ def main() -> None:
 
     max_steps = args.max_steps or (200 if args.policy == "random" else 300)
     args.out.mkdir(parents=True, exist_ok=True)
+    per_seed = args.branches if args.policy == "expert-branches" else 1
     seeds = [s for s in range(args.first_seed, args.first_seed + args.episodes)
-             if not episode_path(args.out, s).exists()]
+             if not all(episode_path(args.out, s * per_seed + j).exists() for j in range(per_seed))]
     print(f"{args.policy} policy, {max_steps} steps/episode, {len(seeds)} episodes to go "
           f"({args.episodes - len(seeds)} already done), {args.workers} workers -> {args.out}")
 
     stats: list[EpisodeStats] = []
     start = time.perf_counter()
-    jobs = [(s, args.policy, max_steps, str(args.out), args.env_id) for s in seeds]
+    branch = {"n": args.branches, "len": args.branch_len, "noise": args.branch_noise}
+    jobs = [(s, args.policy, max_steps, str(args.out), args.env_id, branch) for s in seeds]
     ctx = mp.get_context("spawn")  # fresh processes: safe with OpenGL rendering on every OS
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as pool:
         futures = [pool.submit(_work, job) for job in jobs]
         for i, fut in enumerate(as_completed(futures), 1):
-            stats.append(fut.result())
+            stats.extend(fut.result())
             if i % max(1, len(jobs) // 20) == 0 or i == len(jobs):
                 rate = i / (time.perf_counter() - start)
                 eta = (len(jobs) - i) / max(rate, 1e-9)
@@ -87,6 +102,8 @@ def main() -> None:
         "python": platform.python_version(),
         "policy": args.policy,
         "max_steps": max_steps,
+        **({"branches_per_run": args.branches, "branch_len": args.branch_len, "branch_noise": args.branch_noise}
+           if args.policy == "expert-branches" else {}),
         "image_shape": [128, 128, 3],
         "num_episodes": len(files),
         "size_mb": round(total_mb, 1),
