@@ -45,6 +45,22 @@ def test_help_lists_tracks(capsys):
     assert "mixed" in capsys.readouterr().out
 
 
+def test_version_prints_modo_mujoco_and_python_versions(capsys):
+    import platform
+
+    import mujoco
+
+    from modo_sim import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--version"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert __version__ in out
+    assert mujoco.__version__ in out
+    assert platform.python_version() in out
+
+
 def test_run_benchmark_function_returns_summary_and_rows(tmp_path):
     from modo_sim.bench.fidelity import run_benchmark
 
