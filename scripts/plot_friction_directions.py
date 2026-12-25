@@ -3,7 +3,7 @@
 """How far the T block slides when it is launched in different directions.
 
 The push tasks give the block friction per joint (``frictionloss`` on ``t_x``, ``t_y`` and ``t_yaw`` in
-``modo_sim/physics/assets/push_t.xml``) on top of the contact friction with the table. Joint friction acts
+``modo_sim/physics/assets/push_t.xml``); the block sits 2 mm above the table and never touches it. Joint friction acts
 on each axis separately, so a block launched diagonally is braked on both axes at once and stops sooner
 than one launched along an axis. This script measures that: the block starts at the centre with zero yaw
 and the same speed in every direction, the pusher is parked in a corner, and the script records where the

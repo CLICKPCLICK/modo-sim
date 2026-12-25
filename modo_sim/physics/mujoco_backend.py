@@ -15,6 +15,7 @@ DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
 PUSH_L_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_l.xml"
 PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_posts.xml"
 ARM_PUSH_T_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "arm_push_t.xml"
+PUSH_U_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_u.xml"
 OBSTACLE_PREFIX = "obstacle"
 SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
 TRACKED_BODIES = ("pusher", "t_block")
@@ -80,7 +81,16 @@ class MujocoBackend:
 
         # T-block footprint as axis-aligned boxes (center_xy, half_extent_xy) in the block frame.
         self.t_boxes: list[tuple[np.ndarray, np.ndarray]] = []
-        for gname in T_BLOCK_GEOMS:
+        # The bar and stem come first (Push-T and Push-L have only these two); shapes with more parts add
+        # further boxes named ``t_block_*`` on the same body, in name order. The boxes must not overlap.
+        block_body = self._body_ids["t_block"]
+        extra = sorted(
+            name for gid in range(self.model.ngeom)
+            if int(self.model.geom_bodyid[gid]) == block_body
+            and (name := mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, gid) or "").startswith("t_block_")
+            and name not in T_BLOCK_GEOMS
+        )
+        for gname in (*T_BLOCK_GEOMS, *extra):
             gid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, gname)
             if gid < 0:
                 raise ValueError(f"Required geom '{gname}' missing in MJCF scene.")
@@ -204,7 +214,7 @@ class MujocoBackend:
             ys = np.arange(center[1] - half[1] + resolution / 2, center[1] + half[1], resolution)
             gx, gy = np.meshgrid(xs, ys)
             pts.append(np.stack([gx.ravel(), gy.ravel()], axis=1))
-        # The bar and stem boxes only touch along an edge, so their samples never overlap.
+        # The boxes only touch along edges, so their samples never overlap.
         return np.concatenate(pts, axis=0)
 
     def t_contains(self, points_block: np.ndarray, margin: float = 0.0) -> np.ndarray:
