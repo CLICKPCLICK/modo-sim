@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import platform
 import sys
 import time
 from urllib.parse import urlencode
@@ -148,6 +149,19 @@ def submit_link(result: dict) -> str:
                                           "mmrv": f"{s['mmrv']:.3f}"})
 
 
+def _version_text() -> str:
+    """Version summary for ``modo-eval --version``: modo-sim, MuJoCo and Python."""
+    from modo_sim import __version__
+
+    try:
+        import mujoco
+
+        mujoco_version = mujoco.__version__
+    except ImportError:
+        mujoco_version = "not installed"
+    return f"modo-sim {__version__} (MuJoCo {mujoco_version}, Python {platform.python_version()})"
+
+
 def main(argv: list[str] | None = None) -> int:
     """Command line entry point; returns the exit code."""
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
@@ -160,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items()))
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
+    p.add_argument("--version", action="version", version=_version_text())
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
