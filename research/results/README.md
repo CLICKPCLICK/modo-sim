@@ -113,6 +113,7 @@ Explained in: Tasks: second task; leaderboard Push-L track.
 - `push_u/fidelity_oracle_pushu_ptdp_planner_30seeds_p10_gha51755836604.json`: physics oracle on Push-U (`ModoPushU-v0`), Protocol 1.0, 30 start states, GitHub Actions run 51755836604, same pool as the Push-L and posts rows (10 Push-T Diffusion Policy checkpoints, true coverage 0.33 to 0.48 on the U; the planner at noise 0 to 0.75, 0.92 down to 0.25; random; hold). Spearman 0.897, core 0.846.
 - `push_u/fidelity_frozen_pushu_ptdp_planner_30seeds_p10_gha51775696533.json`: the frozen world on the same Push-U pool (GitHub Actions run 51775696533); correlations undefined.
 - `contact/fidelity_oracle_contact_ptdp_planner_30seeds_p10_gha51775691840.json`: physics oracle on the contact-rich Push-T (`ModoPushTContact-v0`, elliptic friction cones and torsional friction), Protocol 1.0, 30 start states, GitHub Actions run 51775691840, same pool as the other tasks' rows (planner 0.95 down to 0.31 with noise). Spearman 0.894, core 0.842.
+- `contact/fidelity_frozen_contact_ptdp_planner_30seeds_p10_gha51794970282.json`: the frozen world on the same contact-rich pool (GitHub Actions run 51794970282); correlations undefined.
 - [`fidelity_pushl_gpu_wm_mix20_s2.json`](push_l/fidelity_pushl_gpu_wm_mix20_s2.json)
 - [`fidelity_pushl_gpu_wm_random_s0.json`](push_l/fidelity_pushl_gpu_wm_random_s0.json)
 - [`fidelity_pushl_gpu_wm_random_s1.json`](push_l/fidelity_pushl_gpu_wm_random_s1.json)
