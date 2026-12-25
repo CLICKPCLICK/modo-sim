@@ -1,0 +1,3 @@
+gradio>=4.0
+numpy
+modo-sim @ git+https://github.com/CLICKPCLICK/modo-sim.git
