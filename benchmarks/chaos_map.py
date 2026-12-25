@@ -66,9 +66,16 @@ def offsets(seed: int, copies: int, radius: float, yaw_deg: float) -> np.ndarray
     return np.vstack([np.zeros(3), np.stack([r * np.cos(th), r * np.sin(th), yaw], 1)])
 
 
+def _planner_scene(env_id: str):
+    """The scene the scripted planners plan on: the task's own (without it they plan on plain Push-T)."""
+    from modo_sim.env import scene_path
+
+    return scene_path(env_id)
+
+
 def _seed_job(args) -> tuple[int, list[float]]:
     spec, seed, horizon, copies, radius, yaw_deg, env_id = args
-    pol = make_policy(spec)
+    pol = make_policy(spec, _planner_scene(env_id))
     return seed, [run_copy(pol, seed, horizon, o, env_id) for o in offsets(seed, copies, radius, yaw_deg)]
 
 
@@ -76,7 +83,7 @@ def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, rad
               env_id: str = "ModoPushT-v0", workers: int = 1) -> dict:
     out = {"policies": []}
     for spec in specs:
-        pol = make_policy(spec)
+        pol = make_policy(spec, _planner_scene(env_id))
         per_seed = []
         t0 = time.time()
         jobs = [(spec, sd, horizon, copies, radius, yaw_deg, env_id) for sd in range(first_seed, first_seed + seeds)]
@@ -124,7 +131,8 @@ def main(argv=None) -> None:
     specs = [("dp", c) for c in a.policies] + [("expert", e) for e in a.expert_eps] + [("cem", e) for e in a.cem_eps]
     res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id, a.workers)
     res.update({"seeds": a.seeds, "first_seed": first, "split": a.split, "horizon": a.horizon, "copies": a.copies,
-                "radius_m": a.radius, "yaw_deg": a.yaw, "workers": a.workers, "env_id": a.env_id, "mujoco_version": mujoco.__version__,
+                "radius_m": a.radius, "yaw_deg": a.yaw, "workers": a.workers,
+                "planner_scene": str(_planner_scene(a.env_id)), "env_id": a.env_id, "mujoco_version": mujoco.__version__,
                 "command": " ".join(sys.argv)})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
