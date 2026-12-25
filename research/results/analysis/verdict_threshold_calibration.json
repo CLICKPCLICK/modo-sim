@@ -1,0 +1,245 @@
+{
+ "grid": [
+  0.5,
+  0.51,
+  0.52,
+  0.53,
+  0.54,
+  0.55,
+  0.56,
+  0.57,
+  0.58,
+  0.59,
+  0.6,
+  0.61,
+  0.62,
+  0.63,
+  0.64,
+  0.65,
+  0.66,
+  0.67,
+  0.68,
+  0.69,
+  0.7,
+  0.71,
+  0.72,
+  0.73,
+  0.74,
+  0.75,
+  0.76,
+  0.77,
+  0.78,
+  0.79,
+  0.8,
+  0.81,
+  0.82,
+  0.83,
+  0.84,
+  0.85,
+  0.86,
+  0.87,
+  0.88,
+  0.89,
+  0.9,
+  0.91,
+  0.92,
+  0.93,
+  0.94,
+  0.95,
+  0.96,
+  0.97,
+  0.98,
+  0.99,
+  1.0
+ ],
+ "pairs": [
+  {
+   "dev_file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+   "test_file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json",
+   "dev_first_seed": null,
+   "test_first_seed": 900000,
+   "n_policies": 10,
+   "n_dev_starts": 80,
+   "n_test_starts": 80,
+   "physics_threshold": 0.95,
+   "fitted_model_threshold": 0.94,
+   "dev_at_0.95": {
+    "kappa": 0.2662247572067211,
+    "agreement": 0.85125,
+    "false_pass_rate": 0.0754985754985755,
+    "false_fail_rate": 0.673469387755102,
+    "pass_rate_bias": -0.01625
+   },
+   "dev_at_fitted": {
+    "kappa": 0.2887164565147106,
+    "agreement": 0.835,
+    "false_pass_rate": 0.10683760683760683,
+    "false_fail_rate": 0.5816326530612245,
+    "pass_rate_bias": 0.022499999999999992
+   },
+   "test_at_0.95": {
+    "kappa": 0.2780897143209722,
+    "agreement": 0.85375,
+    "false_pass_rate": 0.08192090395480225,
+    "false_fail_rate": 0.6413043478260869,
+    "pass_rate_bias": -0.0012500000000000011
+   },
+   "test_at_fitted": {
+    "kappa": 0.3033428741156775,
+    "agreement": 0.83875,
+    "false_pass_rate": 0.1115819209039548,
+    "false_fail_rate": 0.5434782608695652,
+    "pass_rate_bias": 0.03624999999999999
+   },
+   "test_kappa_ci95_at_0.95": [
+    0.17389116900742177,
+    0.3776675685585355
+   ],
+   "test_kappa_ci95_at_fitted": [
+    0.21184686977641404,
+    0.38879867352232456
+   ]
+  },
+  {
+   "dev_file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+   "test_file": "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json",
+   "dev_first_seed": null,
+   "test_first_seed": 900000,
+   "n_policies": 10,
+   "n_dev_starts": 80,
+   "n_test_starts": 80,
+   "physics_threshold": 0.95,
+   "fitted_model_threshold": 0.93,
+   "dev_at_0.95": {
+    "kappa": 0.21121822962313763,
+    "agreement": 0.82,
+    "false_pass_rate": 0.11253561253561253,
+    "false_fail_rate": 0.6632653061224489,
+    "pass_rate_bias": 0.017500000000000016
+   },
+   "dev_at_fitted": {
+    "kappa": 0.21923485015315014,
+    "agreement": 0.75625,
+    "false_pass_rate": 0.21225071225071226,
+    "false_fail_rate": 0.46938775510204084,
+    "pass_rate_bias": 0.12874999999999998
+   },
+   "test_at_0.95": {
+    "kappa": 0.24078091106290667,
+    "agreement": 0.825,
+    "false_pass_rate": 0.11864406779661017,
+    "false_fail_rate": 0.6086956521739131,
+    "pass_rate_bias": 0.03499999999999999
+   },
+   "test_at_fitted": {
+    "kappa": 0.263438332549757,
+    "agreement": 0.765,
+    "false_pass_rate": 0.2175141242937853,
+    "false_fail_rate": 0.3695652173913043,
+    "pass_rate_bias": 0.15000000000000002
+   },
+   "test_kappa_ci95_at_0.95": [
+    0.14897503042482735,
+    0.3236128779608296
+   ],
+   "test_kappa_ci95_at_fitted": [
+    0.19325819378506984,
+    0.32538397064153646
+   ]
+  },
+  {
+   "dev_file": "research/results/push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json",
+   "test_file": "research/results/push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json",
+   "dev_first_seed": null,
+   "test_first_seed": 900000,
+   "n_policies": 10,
+   "n_dev_starts": 80,
+   "n_test_starts": 80,
+   "physics_threshold": 0.95,
+   "fitted_model_threshold": 0.93,
+   "dev_at_0.95": {
+    "kappa": 0.19223061507630693,
+    "agreement": 0.83625,
+    "false_pass_rate": 0.08404558404558404,
+    "false_fail_rate": 0.7346938775510204,
+    "pass_rate_bias": -0.01625
+   },
+   "dev_at_fitted": {
+    "kappa": 0.24210185016313063,
+    "agreement": 0.76625,
+    "false_pass_rate": 0.2037037037037037,
+    "false_fail_rate": 0.4489795918367347,
+    "pass_rate_bias": 0.12375
+   },
+   "test_at_0.95": {
+    "kappa": 0.17999885314524933,
+    "agreement": 0.82125,
+    "false_pass_rate": 0.1115819209039548,
+    "false_fail_rate": 0.6956521739130435,
+    "pass_rate_bias": 0.018750000000000003
+   },
+   "test_at_fitted": {
+    "kappa": 0.22929494760021193,
+    "agreement": 0.76375,
+    "false_pass_rate": 0.20903954802259886,
+    "false_fail_rate": 0.44565217391304346,
+    "pass_rate_bias": 0.13374999999999998
+   },
+   "test_kappa_ci95_at_0.95": [
+    0.09532516675227824,
+    0.2614446978004755
+   ],
+   "test_kappa_ci95_at_fitted": [
+    0.1624171061977119,
+    0.3002396550155119
+   ]
+  },
+  {
+   "dev_file": "research/results/push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+   "test_file": "research/results/push_t/fidelity_oracle_mixed_80seeds_p10_test_kaggle_run89b.json",
+   "dev_first_seed": null,
+   "test_first_seed": 900000,
+   "n_policies": 10,
+   "n_dev_starts": 80,
+   "n_test_starts": 80,
+   "physics_threshold": 0.95,
+   "fitted_model_threshold": 0.95,
+   "dev_at_0.95": {
+    "kappa": 0.39975594472477843,
+    "agreement": 0.88625,
+    "false_pass_rate": 0.045584045584045586,
+    "false_fail_rate": 0.6020408163265306,
+    "pass_rate_bias": -0.03375
+   },
+   "dev_at_fitted": {
+    "kappa": 0.39975594472477843,
+    "agreement": 0.88625,
+    "false_pass_rate": 0.045584045584045586,
+    "false_fail_rate": 0.6020408163265306,
+    "pass_rate_bias": -0.03375
+   },
+   "test_at_0.95": {
+    "kappa": 0.40589053217039517,
+    "agreement": 0.8825,
+    "false_pass_rate": 0.062146892655367235,
+    "false_fail_rate": 0.5434782608695652,
+    "pass_rate_bias": -0.007500000000000007
+   },
+   "test_at_fitted": {
+    "kappa": 0.40589053217039517,
+    "agreement": 0.8825,
+    "false_pass_rate": 0.062146892655367235,
+    "false_fail_rate": 0.5434782608695652,
+    "pass_rate_bias": -0.007500000000000007
+   },
+   "test_kappa_ci95_at_0.95": [
+    0.3203512599617824,
+    0.4879941929336912
+   ],
+   "test_kappa_ci95_at_fitted": [
+    0.3203512599617824,
+    0.4879941929336912
+   ]
+  }
+ ]
+}
