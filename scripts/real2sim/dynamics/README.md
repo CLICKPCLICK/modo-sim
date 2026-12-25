@@ -43,3 +43,13 @@ What this cannot measure: no new robot runs exist, so how real policies rank in 
 
 Run everything with `bash scripts/real2sim/dynamics/run_all.sh` (CPU only, about 4 hours, 7 GB of disk; 8 GB RAM is enough with one pose network per process).
 Results: `research/results/real/real_pusht_dynamics.json`.
+
+## Per-episode replay outcomes: `scripts/real2sim/replay_episodes.py`
+
+A standalone tool for the first step of a real-data track. It takes the pusher path of each real episode from the
+LeRobot parquet (no video download) and the T poses from `t_track.npy` (step 5) or a CSV, replays the path open loop
+in Modo's scene without rails, and writes one JSON line per episode with the real and the replayed final coverage of
+the goal outline, plus a summary line. The input and output formats are in its docstring; it writes no result files
+unless you give it `--out`.
+
+    python scripts/real2sim/replay_episodes.py --poses $MODO_REAL_DIR/t_track.npy --scale-file $MODO_REAL_DIR/s_h.npy --out real_replay.jsonl
