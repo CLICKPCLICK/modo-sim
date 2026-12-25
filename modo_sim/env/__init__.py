@@ -46,6 +46,14 @@ if "ModoPushTContact-v0" not in registry:
         kwargs={"xml_path": str(PUSH_T_CONTACT_SCENE_PATH)},
     )
 
+if "ModoArmPushT-v0" not in registry:
+    # [EXPERIMENTAL] Push-T pushed by an SO-ARM100 arm (scaled to reach the table) through inverse kinematics.
+    register(
+        id="ModoArmPushT-v0",
+        entry_point="modo_sim.env.arm_push_t:ModoArmPushTEnv",
+        max_episode_steps=300,
+    )
+
 if "ModoPushU-v0" not in registry:
     # Fourth push shape: a U (base bar and two arms, same area as the T). Same API and state layout.
     register(
@@ -53,6 +61,14 @@ if "ModoPushU-v0" not in registry:
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
         max_episode_steps=300,
         kwargs={"xml_path": str(PUSH_U_SCENE_PATH)},
+    )
+
+if "ModoPushTGoal-v0" not in registry:
+    # Push-T with the target position and yaw drawn from the reset seed.
+    register(
+        id="ModoPushTGoal-v0",
+        entry_point="modo_sim.env.goal_env:ModoPushTGoalEnv",
+        max_episode_steps=300,
     )
 
 if "ModoPickPlace-v0" not in registry:
