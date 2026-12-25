@@ -143,4 +143,4 @@ def test_new_tasks_have_planner_tracks() -> None:
         tracks = tracks_for(env_id)
         assert all(tracks[k] is v for k, v in PLANNER_TRACKS.items())  # Push-U adds its own "pushu" track
     assert tracks_for("ModoPushTContact-v0") is PLANNER_TRACKS
-    assert "ModoPushTGoal-v0" not in ENV_IDS  # the benchmark does not yet follow its random target
+    assert "ModoPushTGoal-v0" in ENV_IDS and tracks_for("ModoPushTGoal-v0") is PLANNER_TRACKS

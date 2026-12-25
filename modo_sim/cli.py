@@ -14,8 +14,8 @@ verdict, writes the result JSON and prints a link to the leaderboard's submit fo
 ``wm.pt`` path, ``kit`` (the reference world model in the kit), ``oracle`` or ``frozen``.
 
 Tasks: ``--env-id`` picks the task. The leaderboard tracks are Push-T (``ModoPushT-v0``). Push-L
-(``ModoPushL-v0``), Push-T with posts (``ModoPushTPosts-v0``), Push-U (``ModoPushU-v0``) and the contact-rich
-Push-T (``ModoPushTContact-v0``) have ``quick`` and ``mixed`` tracks with a scripted-planner pool, because their
+(``ModoPushL-v0``), Push-T with posts (``ModoPushTPosts-v0``), Push-U (``ModoPushU-v0``), the contact-rich
+Push-T (``ModoPushTContact-v0``) and Push-T with a random target (``ModoPushTGoal-v0``) have ``quick`` and ``mixed`` tracks with a scripted-planner pool, because their
 Diffusion Policy checkpoints are not in the Fidelity Kit. ``--track pushu`` adds behaviour-cloning policies trained
 on Push-U demonstrations, built on the first run and cached (``modo_sim.bench.pushu_pool``). These are not
 leaderboard tracks. Pick-and-place has its own script (``python -m modo_sim.bench.pick_place_fidelity``).
@@ -81,8 +81,8 @@ PUSHU_TRACKS: dict[str, dict] = {
                        "(built once on this machine), the scripted planner at noise 0, 0.25, 0.5, 0.75, random, hold "
                        "(10 policies, 30 start states). Not a leaderboard track."},
 }
-# ModoPushTGoal-v0 is left out: the benchmark pipeline does not yet follow its random target (the oracle does not repeat physics)
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0")
+# ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
 TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
 
 
@@ -152,7 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     """Command line entry point; returns the exit code."""
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
-              + "\nOther tasks (--env-id ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0 or ModoPushTContact-v0; "
+              + "\nOther tasks (--env-id ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0 or "
+              + "ModoPushTGoal-v0; "
               + "scripted-planner pools, not leaderboard tracks):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items())
               + "\nPush-U (--track pushu, chooses ModoPushU-v0):\n"
