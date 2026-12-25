@@ -1,0 +1,153 @@
+{
+ "setting": {
+  "random_episodes": 20,
+  "expert_episodes": 20,
+  "horizon": 150,
+  "first_seed": 200000,
+  "seeds": 30,
+  "gamma": 0.98,
+  "iters": 100,
+  "steps": 200,
+  "batch": 512,
+  "noise_samples": 8,
+  "fqe_seeds": 5,
+  "cache": "/kaggle/tmp/fqe_cache",
+  "out": "/kaggle/working/fqe_baseline_mixed_g098_5seeds_kaggle_run89a.json"
+ },
+ "logged_data": {
+  "random_episodes": 20,
+  "expert_episodes": 20,
+  "transitions": 6000,
+  "seeds": "random 1000.., expert 0.. (training seeds)"
+ },
+ "physics_reference": "research/results/push_t/fidelity_datamix_oracle.json",
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "physics_final_coverage": 0.663,
+   "fqe_discounted_coverage": [
+    0.31596019864082336,
+    0.28061267733573914,
+    0.3255108892917633,
+    0.3707870543003082,
+    0.3009074926376343
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "physics_final_coverage": 0.786,
+   "fqe_discounted_coverage": [
+    0.3983955681324005,
+    0.39549726247787476,
+    0.36072999238967896,
+    0.2554021179676056,
+    0.16098110377788544
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "physics_final_coverage": 0.894,
+   "fqe_discounted_coverage": [
+    0.15728706121444702,
+    0.2841767966747284,
+    0.45809778571128845,
+    0.1737024337053299,
+    0.3361315131187439
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "physics_final_coverage": 0.886,
+   "fqe_discounted_coverage": [
+    0.35502153635025024,
+    0.3177141547203064,
+    0.39790064096450806,
+    0.1464466154575348,
+    0.3397751748561859
+   ]
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "physics_final_coverage": 0.898,
+   "fqe_discounted_coverage": [
+    0.433317631483078,
+    0.4078124165534973,
+    0.34752586483955383,
+    0.4073570966720581,
+    0.30200323462486267
+   ]
+  },
+  {
+   "policy": "expert_eps0",
+   "physics_final_coverage": 0.944,
+   "fqe_discounted_coverage": [
+    0.20618465542793274,
+    0.2626892030239105,
+    0.24847936630249023,
+    0.33353662490844727,
+    0.4610096514225006
+   ]
+  },
+  {
+   "policy": "expert_eps0.25",
+   "physics_final_coverage": 0.835,
+   "fqe_discounted_coverage": [
+    0.24766094982624054,
+    0.27882495522499084,
+    0.21251557767391205,
+    0.28393736481666565,
+    0.27752649784088135
+   ]
+  },
+  {
+   "policy": "expert_eps0.5",
+   "physics_final_coverage": 0.547,
+   "fqe_discounted_coverage": [
+    0.21806587278842926,
+    0.2109416425228119,
+    0.21006245911121368,
+    0.2422189563512802,
+    0.2616514563560486
+   ]
+  },
+  {
+   "policy": "random",
+   "physics_final_coverage": 0.124,
+   "fqe_discounted_coverage": [
+    0.20585651695728302,
+    0.20547910034656525,
+    0.22939100861549377,
+    0.21394294500350952,
+    0.17107416689395905
+   ]
+  },
+  {
+   "policy": "hold",
+   "physics_final_coverage": 0.127,
+   "fqe_discounted_coverage": [
+    0.2445414960384369,
+    0.19919775426387787,
+    0.2028803676366806,
+    0.15760056674480438,
+    0.16096997261047363
+   ]
+  }
+ ],
+ "spearman_mean_estimate": 0.6,
+ "mmrv_mean_estimate": 0.13979999999999998,
+ "spearman_per_fqe_seed": [
+  0.17575757575757575,
+  0.6242424242424242,
+  0.5757575757575757,
+  0.35757575757575755,
+  0.8303030303030302
+ ],
+ "mmrv_per_fqe_seed": [
+  0.43509999999999993,
+  0.11519999999999997,
+  0.27879999999999994,
+  0.4311,
+  0.1942
+ ],
+ "minutes": 64.6
+}
