@@ -106,6 +106,8 @@ Explained in: Tasks: second task; leaderboard Push-L track.
 - [`fidelity_pushl_gpu_oracle.json`](push_l/fidelity_pushl_gpu_oracle.json)
 - [`fidelity_pushl_gpu_wm_mix20_s0.json`](push_l/fidelity_pushl_gpu_wm_mix20_s0.json)
 - [`fidelity_pushl_gpu_wm_mix20_s1.json`](push_l/fidelity_pushl_gpu_wm_mix20_s1.json)
+- `push_l/fidelity_oracle_pushl_ptdp_planner_30seeds_p10_gha51726298716.json`: physics oracle on Push-L, Protocol 1.0, 30 start states, run on a free GitHub Actions runner (workflow `fidelity.yml`, run 51726298716). Pool: the 10 Push-T Diffusion Policy checkpoints of the kit (trained on Push-T, so weak on Push-L: true coverage 0.26 to 0.39), the scripted planner at noise 0, 0.25, 0.5, 0.75, random and hold. Spearman 0.879, core 0.820: with ten policies this close, even physics with finite-difference velocities ranks them only roughly.
+- `push_l/fidelity_frozen_pushl_ptdp_planner_30seeds_p10_gha51726301142.json`: the frozen world on the same pool (GitHub Actions run 51726301142); it scores every policy the same, so its correlations are undefined.
 - [`fidelity_pushl_gpu_wm_mix20_s2.json`](push_l/fidelity_pushl_gpu_wm_mix20_s2.json)
 - [`fidelity_pushl_gpu_wm_random_s0.json`](push_l/fidelity_pushl_gpu_wm_random_s0.json)
 - [`fidelity_pushl_gpu_wm_random_s1.json`](push_l/fidelity_pushl_gpu_wm_random_s1.json)
