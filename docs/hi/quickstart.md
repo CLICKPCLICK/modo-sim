@@ -41,7 +41,7 @@ pytest
 
 ```python
 import gymnasium as gym
-import modo_sim  # registers ModoPushT-v0, ModoPushL-v0, ModoPushTPosts-v0 and ModoPickPlace-v1
+import modo_sim  # registers the Modo tasks (table below)
 
 env = gym.make("ModoPushT-v0", obs_mode="state")      # or "rgb_state" for 128x128 images
 obs, info = env.reset(seed=42)
@@ -75,7 +75,13 @@ Expert simulator की असली state देखकर योजना ब�
 | `ModoPushT-v0` | T आकार के block को धकेलकर target पर रखना | 2 संख्याएँ: pusher को 2 cm तक खिसकाना |
 | `ModoPushL-v0` | यही काम L आकार के block के साथ | 2 |
 | `ModoPushTPosts-v0` | चार स्थिर खंभों के बीच Push-T (contact ज़्यादा कठिन) | 2 |
+| `ModoPushU-v0` | यही काम U आकार के block के साथ (अंदर की ओर मुड़ा आकार, जेब जैसे contacts) | 2 |
+| `ModoPushTContact-v0` | Push-T, ज़्यादा सटीक घर्षण (elliptic friction cones और torsional friction) के साथ | 2 |
+| `ModoPushTGoal-v0` | Push-T, हर reset पर target की नई random जगह | 2 |
+| `ModoArmPushT-v0` | [EXPERIMENTAL] SO-ARM100 robot arm से चलने वाला Push-T | 2 |
 | `ModoPickPlace-v1` | एक cube उठाकर platform पर रखना और छोड़ देना | 4: हाथ को x, y, z में हिलाना और gripper खोलना या बंद करना |
+
+`ModoPickPlace-v0` सिर्फ़ 0.8.0 के नतीजे दोबारा चलाने के लिए registered है; नए काम में `v1` इस्तेमाल करें।
 
 ## आगे क्या करें
 

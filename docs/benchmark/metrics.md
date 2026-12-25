@@ -1,0 +1,78 @@
+# Metric definitions
+
+Every number in a Fidelity Benchmark result file comes from the functions below. The code is the definition: ranking metrics are in [`modo_sim/bench/metrics.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/modo_sim/bench/metrics.py), episode verdicts in [`modo_sim/bench/verdicts.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/modo_sim/bench/verdicts.py) and the bootstrap intervals in `bootstrap_ci` of [`modo_sim/bench/fidelity.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/modo_sim/bench/fidelity.py). `tests/test_metric_definitions.py` recomputes every formula on this page independently (Spearman and Kendall also with SciPy) and checks that it equals the code.
+
+## Notation
+
+There are $n$ policies. For policy $i$, $g_i$ is its **true score**: the mean final coverage over the start states in MuJoCo. $w_i$ is its **imagined score**: the same mean when the policy runs closed-loop inside the world model. Coverage is the share of the target T covered by the block, from 0 to 1.
+
+## Ranking metrics (one value per result)
+
+These compare the vectors $g$ and $w$. They appear in `summary` (all policies) and in `summary.core` (without the trivial `random` and `hold` policies, `TRIVIAL_POLICIES`). Every one is NaN when it is undefined, for example when one side gives every policy the same score.
+
+**Spearman rank correlation** (`spearman`, 1 is perfect). Replace $g$ and $w$ by their ranks, tied values getting the average of their ranks (as `scipy.stats.rankdata`), and take the Pearson correlation of the two rank vectors:
+
+```math
+\rho = \frac{\sum_i (r^g_i - \bar r^g)(r^w_i - \bar r^w)}{\sqrt{\sum_i (r^g_i - \bar r^g)^2}\,\sqrt{\sum_i (r^w_i - \bar r^w)^2}}
+```
+
+**Kendall's tau-b** (`kendall_tau_b`, 1 is perfect), tie-corrected as `scipy.stats.kendalltau`. Over all pairs $i<j$, a pair is concordant ($C$) when $g$ and $w$ order it the same way and discordant ($D$) when they order it oppositely; $T_g$ and $T_w$ count pairs tied only in $g$ or only in $w$:
+
+```math
+\tau_b = \frac{C - D}{\sqrt{(C + D + T_g)\,(C + D + T_w)}}
+```
+
+**Pairwise agreement** (`pairwise_agreement`, 1 is perfect): the share of policy pairs that the world model orders like physics. Pairs whose true scores differ by at most a tolerance `tol` (0 by default) are left out, so near-ties do not count either way:
+
+```math
+\mathrm{PA} = \frac{\#\{\,i<j : |g_i - g_j| > \text{tol},\ \operatorname{sign}(w_i - w_j) = \operatorname{sign}(g_i - g_j)\,\}}{\#\{\,i<j : |g_i - g_j| > \text{tol}\,\}}
+```
+
+**MMRV, mean maximum rank violation** (`mmrv`, 0 is perfect; as in SIMPLER, Li et al. 2024). For each policy, find the largest true-score gap to any policy that the world model orders the wrong way round, and average:
+
+```math
+\mathrm{MMRV} = \frac{1}{n}\sum_{i=1}^{n} \max_{j:\ \mathbb{1}[w_i < w_j] \neq \mathbb{1}[g_i < g_j]} |g_i - g_j|
+```
+
+with the maximum over an empty set taken as 0. Two policies with equal true scores never form a violation (their gap is 0). Two policies with equal imagined scores but different true scores count as a violation for the truly worse one, because the model did not separate them. This is why the frozen world, which gives every policy the same score, gets a large MMRV. The rule has not changed since protocol v0.1, so stored values stay comparable.
+
+`summary` also reports `pairwise_agreement_tol0.02`, the same with a tolerance of 0.02 coverage, and `pearson`, the Pearson correlation of $g$ and $w$ themselves (not their ranks).
+
+**Mean absolute gap** (`mean_abs_gap`): $\frac{1}{n}\sum_i |g_i - w_i|$, how far the imagined scores are from the true ones in coverage units.
+
+## Episode verdicts (`summary.verdicts`)
+
+Ranking metrics compare means, where errors in opposite directions cancel. Verdicts compare every (policy, start state) episode on its own. An episode **passes** when its final coverage is at least 0.95 (`SUCCESS_COVERAGE`, the environment's success rule); pick-and-place uses its success flag. With physics first, each episode is one of:
+
+| | World model passes | World model fails |
+| --- | --- | --- |
+| **Physics passes** | both pass ($TP$) | false fail ($FN$) |
+| **Physics fails** | false pass ($FP$) | both fail ($TN$) |
+
+With $N = TP + TN + FP + FN$, physics pass rate $p_g = (TP + FN)/N$ and world-model pass rate $p_w = (TP + FP)/N$:
+
+```math
+p_o = \frac{TP + TN}{N}, \qquad p_e = p_g\,p_w + (1 - p_g)(1 - p_w), \qquad \kappa = \frac{p_o - p_e}{1 - p_e}
+```
+
+- `agreement` is $p_o$ and `chance_agreement` is $p_e$, the agreement expected from the two pass rates alone.
+- `kappa` is Cohen's kappa: 1 is perfect, 0 is chance level. It is `null` when $p_e = 1$ (both sides call every episode the same).
+- `false_pass_rate` $= FP/(FP + TN)$: of the episodes that fail in physics, the share the world model passes.
+- `false_fail_rate` $= FN/(FN + TP)$: of the episodes that pass in physics, the share the world model fails.
+- `pass_rate_bias` $= p_w - p_g$; positive means the world model is optimistic.
+- `balanced_accuracy` $= 1 - \tfrac{1}{2}(\text{false\_pass\_rate} + \text{false\_fail\_rate})$ and `mcc` is the Matthews correlation of the same table.
+- `auroc`: how well the imagined final coverage separates physics passes from fails, ties counted as half.
+- `deployment_regret`: pick the policy with the best imagined score (a tie is broken against the model, towards the truly worse policy); the regret is the best true score minus that policy's true score.
+- `per_policy` repeats agreement and the two rates for each policy.
+
+A rate with nothing to count (for example false passes when physics never fails) is `null`, not 0.
+
+## Replay error (per policy)
+
+`replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
+
+## Confidence intervals (`summary.ci95`)
+
+The start states are resampled with replacement 1000 times (`--bootstrap`), with the same resample for every policy. For each resample the policy means are recomputed and Spearman, MMRV and the mean absolute gap are recalculated. The interval is the 2.5th to 97.5th percentile. Resamples where a metric is undefined are left out and counted in `n_dropped`.
+
+These intervals cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
