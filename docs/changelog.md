@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Static leaderboard page** (`scripts/make_static_leaderboard.py`, `spaces/leaderboard_static/`): the leaderboard tables with sorting and per-row scores and files, as one HTML page that needs no server (free static Hugging Face Space or GitHub Pages); a test keeps it in step with the result files.
 - **Leaderboard table under Protocol 1.0**: new mixed-family table with Protocol 1.0 rollouts (80 dev start states) with core Spearman, verdict kappa and false-fail rate; the v0.1 tables move to a "Legacy" section. `scripts/make_leaderboard.py` gains the `core`, `kappa` and `ffr` metrics.
 - **Fidelity Protocol 1.0 is the default** of `benchmarks/fidelity.py` and `modo-eval`: the v0.2 rollouts (each policy kept in step with its physics episode) plus a `core` block in the summary (Spearman, Kendall tau-b, MMRV and pairwise agreement without the trivial `random` and `hold` policies) and `protocol_version`. `--protocol matched` (legacy v0.1) and `--protocol v0.2` still run unchanged; `run_benchmark()` keeps its old default, so existing scripts are not changed silently.
 - **`modo-eval --track heldout`**: the mixed track plus the held-out family (CEM planner at noise 0 and 0.5, chase rule), 13 policies and 30 start states, to test whether a model's ranking holds for policies it never saw. Not a leaderboard track.
