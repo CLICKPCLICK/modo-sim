@@ -7,7 +7,7 @@ import pytest
 
 from modo_sim import cli
 from modo_sim.bench.extra_policies import SCHEDULES, ScheduledExpertPolicy, ShootingMPCPolicy, schedule_eps
-from modo_sim.bench.fidelity import make_policy, run_benchmark, run_ground_truth
+from modo_sim.bench.fidelity import clone_policy, make_policy, run_benchmark, run_ground_truth
 
 
 def test_schedules():
@@ -57,3 +57,22 @@ def test_run_benchmark_runs_extra_specs():
     r = run_benchmark("oracle", extra_specs=[("mpc", 8, 4), ("sched", "late", 1.0)], references=False,
                       seeds=1, horizon=6, bootstrap=0)
     assert [p["policy"] for p in r["policies"]] == ["mpc_n8_h4", "sched_late1"]
+
+
+@pytest.mark.parametrize("spec", [("sched", "burst", 1.0), ("mpc", 8, 6)])
+def test_batch_clones_are_independent(spec):
+    """--batch runs one clone per start state side by side; a clone must not share planner state."""
+    states = run_ground_truth(make_policy(("hold",)), 200000, 1, 1)[0]
+    alone = make_policy(spec)
+    alone.reset(200000)
+    want = [alone([states[0]]) for _ in range(8)]
+    a = make_policy(spec)
+    b = clone_policy(spec, a)
+    a.reset(200000)
+    b.reset(200001)
+    got = []
+    for _ in range(8):
+        got.append(a([states[0]]))
+        b([states[0]])
+    assert b is not a
+    np.testing.assert_array_equal(np.array(got), np.array(want))

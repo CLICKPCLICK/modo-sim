@@ -416,7 +416,7 @@ def clone_policy(spec: tuple, pol: Policy, xml_path: str | Path | None = None) -
     """An independent policy object for another seed (the scripted expert owns a simulator)."""
     import copy
 
-    return make_policy(spec, xml_path) if spec[0] in ("expert", "cem", "chase") else copy.copy(pol)
+    return make_policy(spec, xml_path) if spec[0] in ("expert", "cem", "chase", "sched", "mpc") else copy.copy(pol)
 
 
 # ----------------------------------------------------------------------------- metrics
