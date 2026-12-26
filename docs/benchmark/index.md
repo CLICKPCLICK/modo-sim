@@ -48,6 +48,21 @@ A headline over several world-model training seeds should include seed variance.
 | Posts mixed-family track | `ModoPushTPosts-v0` | 5 posts Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
 
 Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
+To inspect two result files without running another benchmark, use `python scripts/diff_results.py A.json B.json`.
+It prints summary metrics and each policy's mean true and imagined coverage side by side, and warns about different pools or start states.
+
+## Evaluate a LeRobot policy
+
+Install the `train` extra and LeRobot, then run a pretrained Hub policy or a local
+`save_pretrained` folder on CPU:
+
+```bash
+python examples/evaluate_lerobot_policy.py clickpclick/modo-pusht-diffusion --episodes 10
+```
+
+The example uses deterministic episode seeds and prints how many episodes reached the Push-T success threshold.
+Use `--convention gym_pusht` for a checkpoint trained in LeRobot's original 0-to-512 pixel coordinate frame.
+The adapter renders images itself when the checkpoint needs them; the Modo environment stays in state-only mode.
 
 ## Score your own world model
 
