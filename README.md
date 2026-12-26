@@ -43,7 +43,7 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
 ```
 
-MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering.
+MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering (and install the EGL library if it is missing, for example `sudo apt-get install libegl1` on Ubuntu).
 
 Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
 
