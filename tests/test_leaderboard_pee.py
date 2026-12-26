@@ -86,3 +86,11 @@ def test_committed_tables_show_a_pee_wherever_scores_per_start_state_exist():
                 scores = ml.load_scores(f)
                 if all(s.get("gt_seeds") is not None for s in scores):
                     assert ml.file_pee(f) is not None, (row["label"], f)
+
+
+def test_pee_cells_show_the_interval_and_censoring():
+    assert ml.fmt_one_pee({"pee": 10, "pee_lower_bound": 15, "pee_ci95": [2, None]}) == "10 [2, >15]"
+    assert ml.fmt_one_pee({"pee": None, "pee_lower_bound": 15, "pee_ci95": [9, None]}) == ">15 [9, >15]"
+    assert ml.fmt_one_pee({"pee": 3, "pee_lower_bound": 15, "pee_ci95": [1, 6]}) == "3 [1, 6]"
+    assert ml.fmt_one_pee({"pee": 3, "pee_lower_bound": 15}) == "3"            # files without intervals
+    assert ml.fmt_pee([None, {"pee": 3, "pee_lower_bound": 4, "pee_ci95": [1, None]}]) == f"{ml.DASH} / 3 [1, >4]"

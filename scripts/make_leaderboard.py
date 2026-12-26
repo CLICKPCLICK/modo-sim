@@ -119,15 +119,29 @@ def file_pee(spec: str | dict) -> dict | None:
         hit = core.get("physics_episode_equivalent")
     if not hit or "pee_lower_bound" not in hit:
         return None
-    return {"pee": hit.get("pee"), "pee_lower_bound": hit["pee_lower_bound"]}
+    return {"pee": hit.get("pee"), "pee_lower_bound": hit["pee_lower_bound"], "pee_ci95": hit.get("pee_ci95")}
+
+
+def _censored(x, bound) -> str:
+    return f">{bound}" if x is None else str(x)
+
+
+def fmt_one_pee(v: dict | None) -> str:
+    """``PEE [low, high]``: a bound beyond half the start states (the curve does not cross there) shows as ``>N``."""
+    if v is None:
+        return DASH
+    out = _censored(v["pee"], v["pee_lower_bound"])
+    ci = v.get("pee_ci95")
+    if ci:
+        out += f" [{_censored(ci[0], v['pee_lower_bound'])}, {_censored(ci[1], v['pee_lower_bound'])}]"
+    return out
 
 
 def fmt_pee(values: list[dict | None]) -> str:
-    """PEE cell: one value per file, ``>N`` beyond the largest physics subset, a dash without data."""
+    """PEE cell: one value per file with its 95% interval, ``>N`` where censored, a dash without data."""
     if not values or all(v is None for v in values):
         return DASH
-    return " / ".join(DASH if v is None else str(v["pee"]) if v["pee"] is not None else f">{v['pee_lower_bound']}"
-                      for v in values)
+    return " / ".join(fmt_one_pee(v) for v in values)
 
 
 def oracle_row(cfg: dict) -> dict | None:
