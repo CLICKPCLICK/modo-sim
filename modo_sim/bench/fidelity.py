@@ -92,7 +92,10 @@ def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
             "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
             "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
             "gt_final_coverage_per_seed": [float(x) for x in gt_cov],
-            "wm_final_coverage_per_seed": [float(x) for x in wm_cov]}
+            "wm_final_coverage_per_seed": [float(x) for x in wm_cov],
+            # issue #238: the best coverage of each episode, for the optional "ever" verdict
+            "gt_max_coverage_per_seed": [float(x) for x in gt_max],
+            "wm_max_coverage_per_seed": [float(x) for x in wm_max]}
 
 
 def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95,
