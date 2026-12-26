@@ -67,4 +67,8 @@ pip install "modo-sim[train]"
 | `hf download ...` is not found | It comes with `huggingface_hub` (installed by `modo-sim[train]`); activate the environment again or open a new terminal after installing, and check with `pip show huggingface_hub`. |
 | Long path errors while cloning or installing | Enable long paths once: run PowerShell as administrator and `New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force`, or clone into a short folder such as `C:\src`. |
 
+## Are Windows results comparable with Linux ones?
+
+MuJoCo physics differs in the last digits between platforms, and after many contact steps that can flip a single episode. The `Platform agreement` workflow (`.github/workflows/platform-agreement.yml`) runs the physics oracle on the quick track on Linux, macOS and Windows, weekly and on pull requests that change `modo_sim/`. Then `scripts/compare_platform_summaries.py` checks that no pair of policies more than 0.02 apart in final coverage changes order, and that Spearman and MMRV stay within 0.05. Leaderboard numbers are still defined on Linux with the pinned MuJoCo (`modo-sim[bench]`).
+
 See [Get started](getting-started.md) for the rest of the API.
