@@ -118,6 +118,10 @@ The start states are resampled with replacement 1000 times (`--bootstrap`), with
 
 These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
 
+
+### How many start states? (`benchmarks/power_analysis.py`)
+
+The intervals narrow as start states are added. `benchmarks/power_analysis.py` measures how fast, from stored result files and without new runs. For each file it subsamples `n` of the start states without replacement, from 5 up to all of them. At each `n` it takes the width of the 95% interval of the core Spearman and of the verdict kappa, using the same functions as `summary.core.ci95` and `summary.verdicts.ci95`. The median width over 20 subsamples gives one curve per metric. The reported number is the smallest `n` from which the median width stays below 0.1. When the file's own start states are not enough, it is written `>N`. "Stays below" matters for kappa: with a model that rarely passes an episode, small subsamples often contain no pass at all, and a single narrow width there means nothing. For censored files, `projected_needed` extrapolates with width ∝ 1/√n. That is a projection, not a measurement. When it would fall at or below the measured `N`, the fit disagrees with the data, and it is flagged rather than reported. The results for the files behind the leaderboard are in `research/results/analysis/start_state_power.json`.
 ## Pool difficulty (`summary.pool_difficulty`)
 
 Spearman is easy to get high on a pool of clearly separated policies and hard on a pool of near ties, so rows from different pools are not directly comparable. New results therefore describe the core pool (`random` and `hold` left out) with `pool_difficulty` from `modo_sim/bench/metrics.py`:
