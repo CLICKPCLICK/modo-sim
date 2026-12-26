@@ -28,6 +28,19 @@ How much the reference itself depends on these choices is measured, not assumed:
   elliptic instead of pyramidal cone, 10 and 50 solver iterations; change in success rate and final block
   pose for the scripted planner and a random policy.
 - `benchmarks/timestep_convergence.py`: the same rollouts with smaller time steps.
+
+On the first 20 dev start states (`research/results/analysis/contact_sensitivity_planner_random_20seeds_local.json`
+and `timestep_convergence_planner_random_20seeds_local.json`, MuJoCo 4.2.0, CPU) the planner's success
+rate of 0.60 is unchanged by the solver iteration count and changes by at most 0.05 with contact impedance,
+but it falls to 0.30-0.50 when friction is scaled by 0.5 to 1.5, to 0.20 and 0.10 when the contact time
+constant is halved or doubled, and rises to 0.70 with an elliptic cone; mean final block pose moves by
+0.2 to 0.9 cm. Halving or quartering the time step keeps 70% of the 40 episode outcomes (planner and
+random policy) and moves the final block by 1.2 and 1.9 cm on average; the 2 ms step is therefore not
+converged at the level of single episodes. Both results agree with the chaos map in "Ranking fidelity is
+not episode certification": Push-T outcomes near the success line are decided by small physical details.
+The benchmark therefore fixes one physics definition (the XML above, MuJoCo 4.2.0, a golden-physics test
+in CI) as its reference, and its claims are about agreement with that definition. Whether policy *rankings*
+survive these changes is measured by the failure-boundary runs below, not by these two files.
 - The failure-boundary runs (`research/results/README.md`, runs 85b-86e) change block mass and joint friction
   and ask whether physics and the world models order policies the same way under the change.
 
