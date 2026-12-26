@@ -24,6 +24,13 @@ Usage:
     pip install -e ".[train]"
     hf download clickpclick/modo-pusht --repo-type dataset --include "pusht_expert/*" --local-dir data
     python training/train_diffusion.py --data data/pusht_expert --steps 100000
+
+Other pushing tasks (record their expert data locally first):
+    python training/generate_dataset.py --env-id ModoPushU-v0 --policy expert --episodes 1000 --out data/pushu_expert
+    python training/train_diffusion.py --env-id ModoPushU-v0 --data data/pushu_expert \
+        --ckpt-every 10000 --resume runs/dp_pushu/train_state.pt --save runs/dp_pushu/dp_state.pt
+On ModoPushTGoal-v0 the policy also observes the target pose (14-D observations). ``--resume`` keeps a full
+training state every ``--ckpt-every`` steps, so an interrupted run continues where it stopped.
 """
 
 from __future__ import annotations
@@ -49,9 +56,28 @@ from modo_sim.policies.diffusion import DDPM, WORKSPACE, DiffusionPolicy, Normal
 
 
 
-def load_episodes(data_dir: Path, only_success: bool = True) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Return per-episode ``(states (T+1, 11), position_actions (T, 2))``."""
-    backend = MujocoBackend()
+GOAL_TASKS = ("ModoPushTGoal-v0",)   # the policy also observes the episode's target pose (x, y, yaw)
+
+
+def goal_obs(env_id: str, seed: int) -> np.ndarray | None:
+    """The target pose a goal task draws for ``seed`` (appended to every observation), else None."""
+    if env_id not in GOAL_TASKS:
+        return None
+    from modo_sim.bench.protocol import episode_target
+
+    return np.asarray(episode_target(env_id, seed), np.float32)
+
+
+def load_episodes(data_dir: Path, only_success: bool = True,
+                  env_id: str = "ModoPushT-v0") -> list[tuple[np.ndarray, np.ndarray]]:
+    """Return per-episode ``(observations (T+1, D), position_actions (T, 2))``.
+
+    Observations are the 11-D states; for a goal task (``ModoPushTGoal-v0``) the episode's target pose is appended
+    (D = 14). The scene of ``env_id`` converts the recorded delta actions to position actions.
+    """
+    from modo_sim.env import scene_path
+
+    backend = MujocoBackend(xml_path=scene_path(env_id))
     episodes = []
     for path in sorted(data_dir.glob("chunk_*/episode_*.npz")):
         ep = load_episode(path)
@@ -59,6 +85,9 @@ def load_episodes(data_dir: Path, only_success: bool = True) -> list[tuple[np.nd
             continue
         states = ep["state"].astype(np.float32)
         pos_actions = backend.delta_to_position(states[:-1, :2], ep["action"])
+        g = goal_obs(env_id, int(ep["seed"]))
+        if g is not None:
+            states = np.concatenate([states, np.repeat(g[None], len(states), 0)], 1)
         episodes.append((states, pos_actions))
     backend.close()
     if not episodes:
@@ -108,10 +137,21 @@ def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
     loader = torch.utils.data.DataLoader(ds, batch_size=args.batch, shuffle=True, drop_last=True, num_workers=0)
     ddpm = DDPM(100)
     opt = torch.optim.AdamW(policy.net.parameters(), lr=1e-4, weight_decay=1e-6)
-    warmup = 500
+    warmup = min(500, max(1, args.steps // 10))  # 500 for any real run; shorter for smoke tests
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warmup) * 0.5 * (1 + math.cos(math.pi * min(s, args.steps) / args.steps)))
     step, t0, running = 0, time.perf_counter(), 0.0
+    resume = getattr(args, "resume", None)
+    if resume is not None and Path(resume).exists():  # a training-state file written with --ckpt-every
+        st = torch.load(resume, map_location=args.device, weights_only=True)
+        policy.load_state_dict(st["policy"])
+        ema.load_state_dict(st["ema"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        step, running = int(st["step"]), float(st["running"])
+        torch.set_rng_state(st["torch_rng"])
+        print(f"Resumed from {resume} at step {step}", flush=True)
+    args.losses = []
     while step < args.steps:
         for obs, act in loader:
             obs, act = obs.to(args.device), act.to(args.device)
@@ -129,20 +169,27 @@ def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
                 for pe, p in zip(ema.parameters(), policy.parameters()):
                     pe.mul_(decay).add_(p.detach(), alpha=1 - decay)
             running = 0.98 * running + 0.02 * loss.item() if step else loss.item()
+            args.losses.append(loss.item())
             step += 1
             if step % args.log_every == 0 or step == args.steps:
                 print(f"  step {step:6d}/{args.steps}  loss {running:.4f}  "
                       f"({(time.perf_counter() - t0) / 60:.1f} min)", flush=True)
             if args.ckpt_every and step % args.ckpt_every == 0:
                 save(ema, args, args.save.with_name(f"{args.save.stem}_step{step}.pt"), step)
+                if resume is not None:  # full training state, so an interrupted run continues with --resume
+                    tmp = Path(resume).with_suffix(".tmp")
+                    torch.save({"policy": policy.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
+                                "sched": sched.state_dict(), "step": step, "running": running,
+                                "torch_rng": torch.get_rng_state()}, tmp)
+                    tmp.replace(resume)
             if step >= args.steps:
                 break
     return policy, ema
 
 
 def save(model: DiffusionPolicy, args, path: Path, step: int) -> None:
-    torch.save({"state_dict": model.state_dict(), "step": step,
-                "config": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}}, path)
+    cfg = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "losses"}
+    torch.save({"state_dict": model.state_dict(), "step": step, "config": cfg}, path)
 
 
 def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer: int = 16,
@@ -156,7 +203,11 @@ def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer:
     try:
         for k in range(n_episodes):
             obs, info = env.reset(seed=first_seed + k)
-            hist = [obs["state"]] * policy.To
+            g = goal_obs(env_id, first_seed + k)
+
+            def ob(o, g=g):
+                return o["state"] if g is None else np.concatenate([o["state"], g]).astype(np.float32)
+            hist = [ob(obs)] * policy.To
             best = info["coverage"]
             while True:
                 o = torch.from_numpy(np.stack(hist[-policy.To:]))[None].to(device)
@@ -164,7 +215,7 @@ def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer:
                 done = False
                 for a in actions:
                     obs, _, terminated, truncated, info = env.step(np.clip(a, -1, 1).astype(np.float32))
-                    hist.append(obs["state"])
+                    hist.append(ob(obs))
                     best = max(best, info["coverage"])
                     if terminated or truncated:
                         done = True
@@ -183,7 +234,13 @@ def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer:
 def main() -> None:
     p = argparse.ArgumentParser(description="Diffusion Policy (state) on Modo Push-T expert demos.")
     p.add_argument("--data", type=Path, default=Path("data/pusht_expert"))
-    p.add_argument("--env-id", default="ModoPushT-v0", help="Task used for evaluation: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
+    p.add_argument("--env-id", default="ModoPushT-v0",
+                   help="Task of the data and the evaluation: any pushing task (ModoPushT-v0, ModoPushL-v0, "
+                        "ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0, ModoPushTGoal-v0). The goal task "
+                        "also observes the target pose.")
+    p.add_argument("--include-failures", action="store_true", help="Also train on episodes that did not succeed.")
+    p.add_argument("--resume", type=Path, default=None,
+                   help="Training-state file: written every --ckpt-every steps and read at start if it exists.")
     p.add_argument("--steps", type=int, default=100_000, help="Gradient steps.")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--obs-horizon", type=int, default=2)
@@ -216,7 +273,7 @@ def main() -> None:
 
     start = time.perf_counter()
     args.save.parent.mkdir(parents=True, exist_ok=True)
-    episodes = load_episodes(args.data)
+    episodes = load_episodes(args.data, only_success=not args.include_failures, env_id=args.env_id)
     _, ema = train(episodes, args)
     save(ema, args, args.save, args.steps)
     print(f"Saved {args.save.resolve()}  ({(time.perf_counter() - start) / 60:.1f} min)")
