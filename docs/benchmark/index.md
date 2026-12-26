@@ -21,7 +21,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md).
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md).
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |

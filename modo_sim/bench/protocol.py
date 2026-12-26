@@ -158,18 +158,30 @@ def _ground_truth_key(policy: Policy, env_id: str) -> str:
 def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
                         matched: bool, backend: MujocoBackend, keep_frames: int = 8,
                         env_id: str = "ModoPushT-v0") -> GroundTruth:
-    """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
+    """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model).
+
+    An entry stores the first ``max(keep_frames, context)`` rendered frames. If a later run needs more frames
+    than an entry holds (a longer context or a later hand-over), the rollout is run again to render them; its
+    states must equal the stored ones exactly (otherwise a ValueError), and the entry is rewritten with the
+    extra frames. States, actions and coverage never change.
+    """
     path = None
+    keep = max(keep_frames, context)  # world models only see the context frames
+    stored = None
     if cache_dir is not None:
         task = "" if env_id == "ModoPushT-v0" else f"{env_id}__"
         key = _ground_truth_key(policy, env_id)
         path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}_{key}.npz"
         if path.exists():
             z = np.load(path)
-            return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
-    keep = max(keep_frames, context)  # world models only see the context frames
+            stored = (z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"])
+            if len(stored[1]) >= min(keep, horizon + 1):
+                return stored
     s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id, n_frames=keep)
     f = f[:keep]
+    if stored is not None and not (np.array_equal(stored[0], s) and np.array_equal(stored[4], c)):
+        raise ValueError(f"{path} holds a rollout that differs from a fresh one; the cache is stale or the "
+                         "policy is not deterministic - use a fresh --gt-cache")
     if path is not None:
         import os
         import tempfile
