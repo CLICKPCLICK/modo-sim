@@ -15,6 +15,9 @@ DEFAULT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t.xml"
 PUSH_L_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_l.xml"
 PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_posts.xml"
 PUSH_T_CONTACT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_contact.xml"
+PUSH_T_PATCHES_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_patches.xml"
+# Table regions that scale the block's sliding friction (ModoPushTPatches-v0); see _patch_friction_scale.
+FRICTION_PATCH_PREFIX = "friction_patch"
 ARM_PUSH_T_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "arm_push_t.xml"
 PUSH_U_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_u.xml"
 INSERT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "insert.xml"
@@ -122,11 +125,51 @@ class MujocoBackend:
             for n in (*T_BLOCK_GEOMS, "pusher_geom")
         ]
 
+        # Friction patches (ModoPushTPatches-v0): axis-aligned table regions, each with a factor (the custom numeric
+        # of the same name), that scale the block's joint friction while the block is over them. Scenes without
+        # geoms named "friction_patch*" are unaffected.
+        self.friction_patches: list[tuple[np.ndarray, np.ndarray, float]] = []
+        for g in range(self.model.ngeom):
+            gname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+            if gname.startswith(FRICTION_PATCH_PREFIX):
+                nid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_NUMERIC, gname)
+                if nid < 0:
+                    raise ValueError(f"friction patch '{gname}' needs a <numeric name=\"{gname}\"> factor")
+                factor = float(self.model.numeric_data[self.model.numeric_adr[nid]])
+                self.friction_patches.append((self.model.geom_pos[g][:2].copy(), self.model.geom_size[g][:2].copy(),
+                                              factor))
+        if self.friction_patches:
+            self._patch_dofs = [self._dof_idx[j] for j in ("t_x", "t_y", "t_yaw")]
+            self._patch_base = self.model.dof_frictionloss[self._patch_dofs].copy()
+            # A grid of about 120 points over the footprint, in proportion to each box's area (113 for the T).
+            pts = []
+            for c, h in self.t_boxes:
+                n = max(2, int(round(np.sqrt(120 * 4 * h[0] * h[1] / self.t_area))))
+                gx, gy = np.meshgrid((np.arange(n) + 0.5) / n * 2 - 1, (np.arange(n) + 0.5) / n * 2 - 1)
+                pts.append(c + np.stack([gx.ravel() * h[0], gy.ravel() * h[1]], 1))
+            self._patch_points = np.concatenate(pts)
+
         self._renderer: mujoco.Renderer | None = None
         self._renderer_size: tuple[int, int] | None = None
         self._rng = np.random.default_rng(0)
 
         self.reset(seed=0)
+
+    def patch_friction_scale(self, data: mujoco.MjData | None = None) -> float:
+        """Mean friction-patch factor under the block (1.0 off the patches and in scenes without patches)."""
+        if not self.friction_patches:
+            return 1.0
+        d = self.data if data is None else data
+        x, y = d.qpos[self._qpos_idx["t_x"]], d.qpos[self._qpos_idx["t_y"]]
+        yaw = d.qpos[self._qpos_idx["t_yaw"]]
+        c, s = np.cos(yaw), np.sin(yaw)
+        p = self._patch_points
+        w = np.stack([x + c * p[:, 0] - s * p[:, 1], y + s * p[:, 0] + c * p[:, 1]], 1)
+        f = np.ones(len(w))
+        for centre, half, factor in self.friction_patches:
+            inside = np.all(np.abs(w - centre) <= half, axis=1)
+            f[inside] = factor
+        return float(f.mean())
 
     def reset(self, seed: int | None = None) -> PoseDict:
         """Reset simulation state deterministically from ``seed``.
@@ -246,6 +289,8 @@ class MujocoBackend:
         """Advance physics by ``n_substeps`` using a normalized planar action."""
         d = self.data if data is None else data
         self.apply_action(action, data=d, mode=mode)
+        if self.friction_patches:   # the block's friction for this control step, from where it is now
+            self.model.dof_frictionloss[self._patch_dofs] = self._patch_base * self.patch_friction_scale(d)
         mujoco.mj_step(self.model, d, nstep=int(n_substeps))
 
     def _build_coverage_grid(self, resolution: float) -> np.ndarray:

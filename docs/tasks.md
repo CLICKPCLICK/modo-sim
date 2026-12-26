@@ -104,6 +104,21 @@ Benchmark track: `modo-eval --track pushu --world-model <your model>` scores a w
 
 Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block's contacts with the pusher and the rails also resist spinning about the contact normal (torsional coefficient 0.02). As in Push-T, the block sits 2 mm above the table and never touches it, so there is no block/table contact. Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. Tools take `--env-id ModoPushTContact-v0`; `scripts/eval_expert.py` measures the scripted expert's success on it, and `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format. No benchmark results exist for it yet.
 
+## Friction patches: ModoPushTPatches-v0 [EXPERIMENTAL]
+
+Push-T on a table with two friction patches, so a world model has to infer contact that changes across the table. In Modo the block slides on its joints' friction (`frictionloss` on `t_x`, `t_y` and `t_yaw`), not on table contact: as in Push-T, it sits 2 mm above the table. Before every control step, `MujocoBackend` scales those three values by the mean patch factor over a grid of points on the block's footprint (113 for the T). The factor is 1 off the patches.
+
+| Patch | Region (m) | Factor | Colour in the image |
+|---|---|---|---|
+| `friction_patch_high` | x from -0.30 to -0.14, y from -0.30 to 0.30 | 3.0 | rubber brown (west) |
+| `friction_patch_low` | x from 0.14 to 0.30, y from -0.30 to 0.30 | 0.25 | sand yellow (east) |
+
+The target sits between the patches, and the patches are drawn on the table, so image models can see them. The spaces, the 11-number state, the reward and the success rule are Push-T's. The scene is `modo_sim/physics/assets/push_t_patches.xml`, and the factors are its custom numerics. Push-T and every other scene are unchanged. Because the change lives in the backend, physics ground truth, the physics oracle and the scripted planner all see the patches. The held-out CEM planner steps MuJoCo directly and plans without them.
+
+Tools take `--env-id ModoPushTPatches-v0`. `modo-eval` offers the `quick` and `mixed` planner tracks and `--track patches` (6 policies, 30 start states), all marked experimental. They are not leaderboard tracks, and no benchmark results exist yet.
+
+In a local check (`scripts/eval_expert.py`, dev start states 200000 to 200049, at most 300 steps), the scripted expert solved 49 of 50, with mean final coverage 0.962 and a median of 138 steps when solved. Push-T on the same start states: 49 of 50, 0.965 and 141 steps. In 15 of the first 20 of those episodes the block was over a patch at some step; in 14 it started on one.
+
 ## Random goal: ModoPushTGoal-v0
 
 Push-T with the target drawn at every reset from the reset seed: its centre uniformly within 12 cm of the table centre and its yaw uniformly over a full turn, drawn again while the block already covers more than 30% of it. The target is drawn in the camera image as usual and its pose is in `info["target_pose"]` (x, y in metres, yaw in radians); the 11-number state, spaces, reward and success rule are Push-T's. It asks whether a policy or world model that has seen only the centred goal generalises to new goals. `PushTExpert` reads the target from the scene, so it needs no change: in a local check it solved 49 of 50 dev start states (200000 to 200049) within 300 steps, mean final coverage 0.966.
