@@ -536,6 +536,12 @@
           ]
         },
         {
+          "label": "World Model v0, GPU, large dynamics (256 wide), random + 20% expert data, ensemble of the 3 seeds (imagined scores averaged per start state)",
+          "files": [
+            "analysis/ensemble_wm_big_mix20_s012_mixed_80seeds_v02_dev.json"
+          ]
+        },
+        {
           "label": "World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds)",
           "files": [
             "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json",
