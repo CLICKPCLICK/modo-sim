@@ -220,6 +220,67 @@ class PhysicsOracle(WorldModelAPI):
         return self._pose()
 
 
+class ArmPhysicsOracle(PhysicsOracle):
+    """Physics oracle of ``ModoArmPushT-v0`` [EXPERIMENTAL]: the arm task's own simulator, inverse kinematics included.
+
+    The 11-D state does not hold the arm's joints, so when the first context frame is an episode's start (all
+    velocities zero, as after ``reset``) the oracle rebuilds the start exactly as ``ModoArmPushTEnv.reset`` does
+    (block and tool from that state, arm joints by the same inverse kinematics) and replays the context actions.
+    A later hand-over starts from the last context state with the arm placed by inverse kinematics at rest,
+    which is close but not exact.
+    """
+
+    name = "oracle_physics_arm"
+
+    def __init__(self, true_velocity: bool = False) -> None:
+        from modo_sim.env.arm_push_t import ModoArmPushTEnv
+
+        self.env = ModoArmPushTEnv(obs_mode="state", action_mode="delta")   # as gym.make, without the wrappers
+        self.env.reset(seed=0)
+        self.b = self.env.backend
+        self.true_velocity = bool(true_velocity)
+        if self.true_velocity:
+            self.name = "oracle_physics_arm_true_velocity"
+
+    def _place(self, s: np.ndarray, velocities: bool) -> None:
+        from modo_sim.env.arm_push_t import HOME
+
+        e, b, d, q, v = self.env, self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
+        e.reset(seed=0)
+        d.qvel[:] = 0.0
+        d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]] = s[0], s[1]
+        d.qpos[q["t_x"]], d.qpos[q["t_y"]], d.qpos[q["t_yaw"]] = s[4], s[5], np.arctan2(s[7], s[6])
+        if velocities:
+            d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]] = s[2], s[3]
+            d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]] = s[8], s[9], s[10]
+        mujoco.mj_forward(b.model, d)
+        target = e._tool_xy()
+        qa = e.solve_ik(target, HOME, iterations=60)       # as in ModoArmPushTEnv.reset
+        d.qpos[e._qadr] = qa
+        d.qpos[e._roll_adr] = 0.0
+        d.ctrl[e._act] = np.append(qa, 0.0)
+        mujoco.mj_forward(b.model, d)
+        d.ctrl[0], d.ctrl[1] = target
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: context frames and actions -> context poses (K, 6)."""
+        if states is None:
+            raise ValueError("ArmPhysicsOracle needs the true states (privileged=True).")
+        states = np.asarray(states, np.float64)
+        if np.allclose(states[0][[2, 3, 8, 9, 10]], 0.0):          # an episode's start: rebuild it and replay
+            self._place(states[0], velocities=False)
+            for a in np.asarray(actions, np.float32).reshape(-1, 2)[: self.context - 1]:
+                self.env.step(a)
+        else:
+            self._place(states[self.context - 1], velocities=True)
+        return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one delta action (2,) -> next pose (6,)."""
+        self.env.step(np.asarray(action, np.float32).reshape(2))
+        return self._pose()
+
+
 class FrozenWorld(WorldModelAPI):
     """Lower bound: the pusher follows its commands but the T-block never moves."""
 
@@ -347,6 +408,8 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
             gym.spec(env_id)
         except gym.error.Error as e:
             raise ValueError(f"Unknown task {env_id!r}; use ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.") from e
+        if env_id == "ModoArmPushT-v0":  # the arm's scene moves the tool through inverse kinematics
+            return ArmPhysicsOracle(true_velocity=spec == "oracle-true-velocity")
         return PhysicsOracle(scene_path(env_id), true_velocity=spec == "oracle-true-velocity")
     if spec == "oracle-readout" or spec.startswith("frames:"):
         if env_id != "ModoPushT-v0":
