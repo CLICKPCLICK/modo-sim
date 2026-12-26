@@ -20,9 +20,10 @@ def small_result(tmp_path_factory) -> Path:
     """A small stored result: the frozen world, the clean planner plus references, 2 start states, 20 steps."""
     d = tmp_path_factory.mktemp("stored")
     out = d / "small.json"
-    subprocess.run([sys.executable, "-m", "modo_sim.bench.fidelity", "--world-model", "frozen", "--expert-eps", "0",
-                    "--seeds", "2", "--horizon", "20", "--bootstrap", "0", "--out", str(out)],
-                   check=True, capture_output=True, cwd=d)
+    proc = subprocess.run([sys.executable, "-m", "modo_sim.bench.fidelity", "--world-model", "frozen", "--expert-eps",
+                           "0", "--seeds", "2", "--horizon", "20", "--bootstrap", "0", "--out", str(out)],
+                          capture_output=True, text=True, cwd=d)
+    assert proc.returncode == 0, proc.stderr[-3000:]
     return out
 
 
