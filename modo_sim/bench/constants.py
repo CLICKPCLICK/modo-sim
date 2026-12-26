@@ -18,3 +18,22 @@ PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True
 PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0", "1.1": "1.1-draft"}
 # the velocity channel a protocol fixes (protocols not listed leave it to --velocity, default "diff")
 PROTOCOL_VELOCITY = {"1.1": "controller"}
+
+
+def canonical_reasons(mujoco_version: str, protocol: str = "1.0", shift: str | None = None,
+                      velocity: str = "diff") -> list[str]:
+    """Why a run's numbers are not canonical, i.e. not comparable with the leaderboard (empty list: canonical).
+
+    Canonical means the benchmark's pinned MuJoCo build, Protocol 1.0, unshifted physics and the default velocity
+    channel (issue #379). Other settings are legitimate experiments; they are just not leaderboard numbers.
+    """
+    reasons = []
+    if mujoco_version != BENCHMARK_MUJOCO:
+        reasons.append(f"MuJoCo {mujoco_version} instead of the pinned {BENCHMARK_MUJOCO}")
+    if protocol != "1.0":
+        reasons.append(f"protocol {protocol} instead of 1.0")
+    if shift:
+        reasons.append(f"shifted physics ({shift})")
+    if velocity != "diff":
+        reasons.append(f"velocity channel '{velocity}' instead of 'diff'")
+    return reasons

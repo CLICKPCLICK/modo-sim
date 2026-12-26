@@ -4,6 +4,8 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
 
 **Before you submit:** `modo-eval --track mixed` checks your model and runs the track in one go (it prints a link to this page with your scores filled in). With the scripts instead, check your model with `python benchmarks/check_world_model.py --world-model ...` (it should print PASS), run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
 
+`modo-eval --strict` refuses to run unless MuJoCo is the benchmark's pinned build (4.2.0); outcomes differ between MuJoCo builds, so a run on another build is not a leaderboard number. Without `--strict` it warns and runs. Every modo-eval result records `summary.canonical` (pinned MuJoCo, Protocol 1.0, unshifted physics, default velocity channel), with `summary.canonical_reasons` when it is not.
+
 **In your own CI:** the GitHub Action in [`action/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/action) runs the quick track on every pull request of your repository and writes Spearman, MMRV, kappa and the physics-episode equivalent into the job summary:
 
 ```yaml
