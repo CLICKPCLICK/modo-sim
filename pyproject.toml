@@ -82,12 +82,14 @@ line-length = 120
 extend-exclude = ["research/notebooks", "runs", "data"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+select = ["E4", "E7", "E9", "F", "SIM115"]  # SIM115: open files with a context manager (issue #357)
 
 [tool.ruff.lint.per-file-ignores]
 # compact one-off calibration scripts
-"scripts/real2sim/*" = ["E401", "E702"]
-"scripts/real2sim/dynamics/*" = ["E401", "E402", "E701", "E702", "E731", "F403", "F405"]
+"scripts/real2sim/*" = ["E401", "E702", "SIM115"]
+"scripts/real2sim/dynamics/*" = ["E401", "E402", "E701", "E702", "E731", "F403", "F405", "SIM115"]
+# changed by an open pull request; fix its two open() calls once that is merged
+"tests/test_protocol_v02.py" = ["SIM115"]
 
 [tool.mypy]
 # Public benchmark API (issue #134): outside adapters are written against these modules.
