@@ -139,7 +139,9 @@ def main(argv: list[str] | None = None) -> int:
         stale = [_rel(x) for x, new in ((OUT, text), (DOC, new_doc))
                  if not x.exists() or x.read_text(encoding="utf-8") != new]
         if stale:
-            print("out of date:", ", ".join(stale), "- run python benchmarks/family_holdout_all.py")
+            new = sorted(set(res["files"]) - set(json.loads(OUT.read_text())["files"])) if OUT.exists() else []
+            print("out of date:", ", ".join(stale), "- run python benchmarks/family_holdout_all.py"
+                  + (f" (not analysed yet: {', '.join(new)})" if new else ""))
             return 1
         print(f"{len(res['files'])} files, up to date")
         return 0
