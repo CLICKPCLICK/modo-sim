@@ -388,6 +388,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
               "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
     summary["torch_version"] = torch.__version__
+    from modo_sim.bench.environment import environment
+
+    summary["environment"] = environment()  # issue #262: the full software and hardware record
     try:
         import hashlib
 
