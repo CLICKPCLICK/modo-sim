@@ -45,7 +45,19 @@
    "spearman": 0.9047619047619048,
    "kendall_tau_b": 0.7857142857142857,
    "mmrv": 0.022986671146953366,
-   "pairwise_agreement": 0.8928571428571429
+   "pairwise_agreement": 0.8928571428571429,
+   "physics_episode_equivalent": {
+    "pee": 19,
+    "pee_lower_bound": 40,
+    "wm_spearman_half": 0.9068093095214568,
+    "physics_spearman_half": 0.9338061280607812,
+    "n_rep": 200,
+    "pee_ci95": [
+     6,
+     null
+    ],
+    "crossing_probability": 0.9
+   }
   },
   "verdicts": {
    "n_episodes": 800,
@@ -164,6 +176,7 @@
    "deployed_policy": "expert_eps0",
    "best_policy": "expert_eps0"
   },
+  "git_commit": "cd336ce531bafa18b6dcd9c788eb1880e7e20fcf",
   "command": "python scripts/ensemble_result.py push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json"
  },
  "policies": [
