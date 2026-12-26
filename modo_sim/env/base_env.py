@@ -65,12 +65,12 @@ class ModoPushTEnv(ModoEnv):
         renderer: BaseRenderer | None = None,
         renderer_kwargs: dict[str, Any] | None = None,
         reset_mode: Literal["default", "wide"] = "default",
-        mass_range: tuple[float, float] | None = None,
-        friction_range: tuple[float, float] | None = None,
         occluders: int = 0,
         occluder_size: tuple[float, float] = (0.1, 0.25),
         camera_shift: float = 0.0,
         camera_yaw: float = 0.0,
+        mass_range: tuple[float, float] | None = None,
+        friction_range: tuple[float, float] | None = None,
     ) -> None:
         super().__init__()
         for nm, rng_ in (("mass_range", mass_range), ("friction_range", friction_range)):
@@ -115,20 +115,6 @@ class ModoPushTEnv(ModoEnv):
         # "wide": opt-in out-of-distribution start states (block far from the target, pusher far from the block).
         self.reset_mode = reset_mode
         self.backend.reset_mode = reset_mode
-        # Domain randomisation (issue #155): opt-in per-episode scale factors for the block's mass
-        # (mass and inertia) and its friction with the table (joint friction loss and damping), drawn from a
-        # generator seeded by the episode's backend seed. Off by default: no draw, the model keeps its values.
-        self.mass_range = None if mass_range is None else (float(mass_range[0]), float(mass_range[1]))
-        self.friction_range = None if friction_range is None else (float(friction_range[0]), float(friction_range[1]))
-        self._domain: dict[str, float] | None = None
-        if self.mass_range or self.friction_range:
-            m = self.backend.model
-            self._t_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "t_block")
-            self._t_dofs = [int(m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j)])
-                            for j in ("t_x", "t_y", "t_yaw")]
-            self._nominal = {"mass": float(m.body_mass[self._t_body]), "inertia": m.body_inertia[self._t_body].copy(),
-                             "frictionloss": m.dof_frictionloss[self._t_dofs].copy(),
-                             "damping": m.dof_damping[self._t_dofs].copy()}
         # Optional random occluders on image observations (issue #128): ``occluders`` grey rectangles, each side a
         # fraction ``occluder_size`` of the image, placed per episode from the reset seed and fixed for the episode.
         # States, physics and the default frames are unchanged.
@@ -146,6 +132,20 @@ class ModoPushTEnv(ModoEnv):
             if self._cam_id < 0:
                 raise ValueError(f"camera {self.camera_name!r} not in the scene")
             self._cam_nominal = (m.cam_pos[self._cam_id].copy(), m.cam_quat[self._cam_id].copy())
+        # Domain randomisation (issue #155): opt-in per-episode scale factors for the block's mass
+        # (mass and inertia) and its friction with the table (joint friction loss and damping), drawn from a
+        # generator seeded by the episode's backend seed. Off by default: no draw, the model keeps its values.
+        self.mass_range = None if mass_range is None else (float(mass_range[0]), float(mass_range[1]))
+        self.friction_range = None if friction_range is None else (float(friction_range[0]), float(friction_range[1]))
+        self._domain: dict[str, float] | None = None
+        if self.mass_range or self.friction_range:
+            m = self.backend.model
+            self._t_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "t_block")
+            self._t_dofs = [int(m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j)])
+                            for j in ("t_x", "t_y", "t_yaw")]
+            self._nominal = {"mass": float(m.body_mass[self._t_body]), "inertia": m.body_inertia[self._t_body].copy(),
+                             "frictionloss": m.dof_frictionloss[self._t_dofs].copy(),
+                             "damping": m.dof_damping[self._t_dofs].copy()}
         self.renderer: BaseRenderer = renderer or create_renderer(
             render_backend=self.render_backend,
             backend=self.backend,
@@ -285,10 +285,10 @@ class ModoPushTEnv(ModoEnv):
 
         obs = self._get_obs()
         _, _, info = self._compute_metrics_and_reward()
-        if self._domain is not None:
-            info["domain"] = dict(self._domain)
         if self._camera_offset is not None:
             info["camera_offset"] = dict(self._camera_offset)
+        if self._domain is not None:
+            info["domain"] = dict(self._domain)
         return obs, info
 
     def _apply_domain(self, rng: np.random.Generator) -> None:
