@@ -278,16 +278,15 @@ def main() -> None:
     args = p.parse_args()
     from modo_sim.bench.splits import resolve_first_seed
 
-    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out))
+    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out),
+                                    n_seeds=args.seeds)
     result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                            expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
                            cem_eps=args.cem_eps, chase_eps=args.chase_eps,
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id)
+                           gt_cache=args.gt_cache, env_id=args.env_id, split=args.split)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
-    if args.split:
-        result["summary"]["split"] = args.split
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
 
@@ -299,7 +298,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, split: str | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -313,6 +312,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
+    from modo_sim.bench.splits import check_seed_range
+
+    split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
@@ -376,6 +378,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
     summary["git_commit"] = _git_commit()
+    summary["split"] = split_used   # test, dev, custom or unlocked-test (modo_sim.bench.splits)
     # Physics can differ in the last digits between MuJoCo builds, enough to flip a contact-rich
     # episode, so record the versions that produced the ground truth.
     summary["mujoco_version"] = mujoco.__version__
