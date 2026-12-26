@@ -1,5 +1,40 @@
 # Notebooks and runs
 
+## Rerun a result file with one command
+
+Every benchmark result file records the command that wrote it, the modo-sim version and commit, the MuJoCo and
+PyTorch versions and, for a checkpoint, the world model's SHA-256. `modo-eval reproduce` reads those, reruns the
+same command and compares the new run with the file, start state by start state:
+
+```bash
+modo-eval reproduce result.json              # the full recorded run
+modo-eval reproduce result.json --seeds 3    # only the first 3 start states, much quicker
+modo-eval reproduce result.json --dry-run    # print the checks and the command, run nothing
+```
+
+What it does:
+
+1. **Checks versions.** Each recorded version or hash that differs on your machine is printed (for example
+   "MuJoCo: the result used 4.2.0, this machine has 3.3.0"). A different MuJoCo build or PyTorch version can
+   change the last digits, enough to flip a contact-rich episode; `pip install "modo-sim[bench]"` pins the
+   benchmark's MuJoCo build.
+2. **Rebuilds the command.** The recorded `modo-eval` or `fidelity.py` command is run again with a new output
+   file and a new, empty physics cache, so physics is really rerun and not read back from a cache. Bootstrap
+   intervals and the API check are skipped, because they change no per-start-state value. A policy or world-model
+   path from a Hugging Face cache on another machine (`.../models--OWNER--REPO/snapshots/REVISION/FILE`) is
+   downloaded again at that exact revision.
+3. **Compares.** For every policy, the physics and imagined final coverage of each start state are compared with
+   the file. Each policy is reported as identical or different, with the start states that differ.
+
+The exit code is 0 when everything matches (within `--tol`, default 1e-9), 1 when some values differ and 2 when
+the file cannot be rerun (not a pushing-task result, no recorded command, a missing world model or policy).
+`--out rerun.json` keeps the new result file.
+
+Results on the locked test start states (`--split test`, from 900000) are rerun only with
+`--log-test-use "<reason>"`; the reason is added to the test-seed log like any other use of the test set.
+`modo-eval verify result.json` is the quicker check that needs no rerun: it recomputes a file's summary from the
+per-start-state values it already holds.
+
 ## Start here
 
 | Notebook |
