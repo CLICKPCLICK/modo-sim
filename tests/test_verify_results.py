@@ -85,3 +85,45 @@ def test_help_mentions_verify(capsys):
     with pytest.raises(SystemExit):
         main(["--help"])
     assert "per-start-state" in capsys.readouterr().out
+
+
+# --- every committed result file (review on #191) ---------------------------------------------------------
+
+from modo_sim.bench.verify import OLD_METRICS_NOTE, check, check_file  # noqa: E402
+
+ALL = sorted(RESULTS.rglob("*.json"))
+
+
+@pytest.mark.parametrize("path", ALL, ids=lambda p: p.relative_to(RESULTS).as_posix())
+def test_no_committed_result_file_fails(path):
+    status, msgs = check_file(path)
+    assert status in ("OK", "SKIP"), msgs
+
+
+def test_other_schemas_are_skipped_not_failed(capsys):
+    pp = next(RESULTS.glob("pick_place/fidelity_pp_*_v1_*.json"))
+    gpu = RESULTS / "push_t" / "kaggle_run1_gpu.json"
+    for f in (pp, gpu):
+        status, msgs = check_file(f)
+        assert status == "SKIP" and "not a push-task Fidelity result" in msgs[0]
+    assert main([str(pp), str(gpu)]) == 0
+    assert capsys.readouterr().out.startswith("SKIP ")
+
+
+def test_rounded_summary_values_are_accepted():
+    d = _sample()
+    d["summary"]["spearman"] = round(d["summary"]["spearman"], 4)
+    d["summary"]["mmrv"] = round(d["summary"]["mmrv"], 3)
+    assert verify(d) == []
+    d["summary"]["spearman"] = round(d["summary"]["spearman"], 4) + 0.001   # wrong at the 4th decimal
+    assert any(e.startswith("summary.spearman") for e in verify(d))
+
+
+def test_files_before_metrics_v081_get_a_note_not_a_failure():
+    d = _sample()
+    del d["summary"]["metrics_version"]
+    d["summary"]["spearman"] = 0.5                                            # an older definition's value
+    status, msgs = check(d)
+    assert status == "OK" and msgs and msgs[0].startswith(OLD_METRICS_NOTE)
+    d["policies"][0]["gt_final_coverage"] = 0.123                             # structure is still checked
+    assert check(d)[0] == "FAIL"

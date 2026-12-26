@@ -14,7 +14,17 @@ name against ``protocol_version``, and that no policy name repeats. Only fields 
 compared, so older files are checked as far as they go. Bootstrap intervals (``ci95``) are random resamples
 and are not recomputed.
 
-Exit code 0 when every file is consistent, 1 when any check fails (each failure is printed on its own line).
+Each file gets one status:
+
+* ``OK``: consistent. A stored value rounded to fewer decimals (e.g. Spearman 0.9515) counts as equal when it
+  is the fresh value rounded to that many decimals.
+* ``OK`` with a note: files written before metrics v0.8.1 (no ``summary.metrics_version``) used Spearman and
+  Kendall without the tie rule. For those, the structure and the per-start-state means are checked, and the
+  summary metrics are reported as "not recomputed: file predates metrics v0.8.1".
+* ``SKIP``: not a push-task Fidelity result (analysis files, pick-and-place results, older multi-model layouts).
+* ``FAIL``: an inconsistency, one line per problem.
+
+Exit code 0 unless some file has ``FAIL``.
 """
 
 from __future__ import annotations
@@ -32,8 +42,19 @@ SUMMARY_METRICS = ("spearman", "pearson", "kendall_tau_b", "pairwise_agreement",
                    "mmrv", "mean_abs_gap")
 
 
+def _decimals(x: float) -> int | None:
+    """Number of decimals in the shortest repr of ``x``, or None for exponent notation."""
+    r = repr(float(x))
+    if "e" in r or "n" in r:
+        return None
+    return len(r.split(".")[1]) if "." in r else 0
+
+
 def _same(a, b, tol: float = TOL) -> bool:
-    """Equal numbers (NaN equals NaN, None equals NaN), equal lists, or equal other values."""
+    """Equal numbers (NaN equals NaN, None equals NaN), equal lists, or equal other values.
+
+    A stored number ``a`` with few decimals also matches ``b`` rounded to that many decimals.
+    """
     if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
         return (isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)) and len(a) == len(b)
                 and all(_same(x, y, tol) for x, y in zip(a, b)))
@@ -43,7 +64,10 @@ def _same(a, b, tol: float = TOL) -> bool:
         fb = math.nan if b is None else float(b)
         if math.isnan(fa) or math.isnan(fb):
             return math.isnan(fa) and math.isnan(fb)
-        return abs(fa - fb) <= tol * max(1.0, abs(fa), abs(fb))
+        if abs(fa - fb) <= tol * max(1.0, abs(fa), abs(fb)):
+            return True
+        d = _decimals(fa)
+        return d is not None and d < 10 and abs(round(fb, d) - fa) <= 0.5 * 10.0 ** -d + 1e-12
     return a == b
 
 
@@ -58,8 +82,49 @@ def _compare(errors: list[str], where: str, stored: dict, fresh: dict) -> None:
             errors.append(f"{where}.{k} is {stored[k]!r} but the per-start-state data give {v!r}")
 
 
-def verify(result: dict) -> list[str]:
-    """All inconsistencies found in one result dict (empty when it is consistent)."""
+OLD_METRICS_NOTE = "summary metrics not recomputed: file predates metrics v0.8.1"
+
+
+def skip_reason(result) -> str | None:
+    """Why a JSON document is not a push-task Fidelity result, or None if it is one."""
+    from modo_sim.bench.fidelity import PROTOCOL_VERSION
+
+    if not isinstance(result, dict) or not isinstance(result.get("summary"), dict) \
+            or not isinstance(result.get("policies"), list) or not result["policies"]:
+        return "no 'summary' object and 'policies' list"
+    rows = result["policies"]
+    if not all(isinstance(r, dict) for r in rows):
+        return "policies are not per-policy rows"
+    if not all("gt_final_coverage" in r and "wm_final_coverage" in r for r in rows):
+        return "rows have no gt_final_coverage / wm_final_coverage"
+    proto = result["summary"].get("protocol")
+    if proto is not None and proto not in PROTOCOL_VERSION:
+        return f"protocol {proto!r} is not a push-task protocol"
+    return None
+
+
+def check(result) -> tuple[str, list[str]]:
+    """``("OK" | "SKIP" | "FAIL", messages)`` for one result document (see the module docstring)."""
+    why = skip_reason(result)
+    if why is not None:
+        return "SKIP", [f"not a push-task Fidelity result ({why})"]
+    errors = verify(result)
+    if errors:
+        return "FAIL", errors
+    if "metrics_version" in result["summary"]:
+        return "OK", []
+    # Before metrics v0.8.1: the summary metrics are compared but a mismatch is only a note.
+    old = verify(result, recompute_old=True)
+    return "OK", ([] if not old else [f"{OLD_METRICS_NOTE} ({len(old)} value(s) differ under the current definitions)"])
+
+
+def verify(result: dict, recompute_old: bool = False) -> list[str]:
+    """All inconsistencies found in one result dict (empty when it is consistent).
+
+    Files without ``summary.metrics_version`` (before metrics v0.8.1) get only the structural and
+    per-start-state checks; their summary metrics used older definitions and are not compared, unless
+    ``recompute_old`` is set (then only the summary-metric mismatches are returned).
+    """
     from modo_sim.bench.fidelity import PROTOCOL_VERSION, SUCCESS_COVERAGE
     from modo_sim.bench.metrics import (
         core_metrics, kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman,
@@ -115,6 +180,10 @@ def verify(result: dict) -> list[str]:
     if any("missing" in e for e in errors):
         return errors
 
+    if "metrics_version" not in s and not recompute_old:
+        return errors
+    if recompute_old:
+        errors = []
     gt = [r["gt_final_coverage"] for r in rows]
     wm = [r["wm_final_coverage"] for r in rows]
     fresh = {"spearman": spearman(gt, wm), "pearson": pearson(gt, wm), "kendall_tau_b": kendall_tau_b(gt, wm),
@@ -132,13 +201,19 @@ def verify(result: dict) -> list[str]:
     return errors
 
 
-def verify_file(path: str | Path) -> list[str]:
-    """``verify`` for a JSON file; unreadable files give one error."""
+def check_file(path: str | Path) -> tuple[str, list[str]]:
+    """``check`` for a JSON file; an unreadable file is a FAIL."""
     try:
         d = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        return [f"cannot read {path}: {e}"]
-    return verify(d)
+        return "FAIL", [f"cannot read {path}: {e}"]
+    return check(d)
+
+
+def verify_file(path: str | Path) -> list[str]:
+    """Problems found in a JSON file (empty for OK and SKIP)."""
+    status, msgs = check_file(path)
+    return msgs if status == "FAIL" else []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -150,11 +225,14 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     bad = 0
     for f in a.results:
-        errs = verify_file(f)
-        print(f"{'OK  ' if not errs else 'FAIL'} {f}")
-        for e in errs:
-            print(f"     {e}")
-        bad += bool(errs)
+        status, msgs = check_file(f)
+        if status == "SKIP":
+            print(f"SKIP {f}: {msgs[0]}")
+            continue
+        print(f"{status:4s} {f}")
+        for m in msgs:
+            print(f"     {m}")
+        bad += status == "FAIL"
     return 1 if bad else 0
 
 
