@@ -21,6 +21,18 @@ At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and ab
 
 The generator also writes `manifest.json`, the SHA-256 of every episode file. `python -m modo_sim.data verify data/pusht_random` checks a copy or a download against it and lists missing, changed or unlisted files. Add `--write` to create a manifest for a folder that has none. Datasets without a manifest load as before.
 
+## Minari (offline RL)
+
+`scripts/export_minari.py` converts a folder of Modo episodes into a [Farama Minari](https://minari.farama.org) dataset, written locally:
+
+```bash
+pip install "minari[hdf5]"
+python scripts/export_minari.py --data data/pusht_random --dataset-id modo/pusht-random-v0
+python scripts/export_minari.py --data data/pusht_expert --dataset-id modo/pusht-expert-v0 --with-frames
+```
+
+Observations are the 11-D states (and the 128x128 frames with `--with-frames`), actions the delta actions, rewards the stored rewards; a solved episode ends with `terminations`, every other one with `truncations`. Load it with `minari.load_dataset("modo/pusht-random-v0")`. Nothing is uploaded.
+
 ## LeRobot EnvHub
 
 Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: [`spaces/envhub_space/`](https://github.com/CLICKPCLICK/modo-website/tree/main/spaces/envhub_space) in modo-website), listed in LeRobot's [EnvHub environments](https://huggingface.co/collections/lerobot/envhub-environments-6ad0f5bf3fac8dbe626c17dc) collection. With LeRobot from GitHub main:
