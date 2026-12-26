@@ -4,6 +4,15 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
 
 **Before you submit:** `modo-eval --track mixed` checks your model and runs the track in one go (it prints a link to this page with your scores filled in). With the scripts instead, check your model with `python benchmarks/check_world_model.py --world-model ...` (it should print PASS), run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
 
+**In your own CI:** the GitHub Action in [`action/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/action) runs the quick track on every pull request of your repository and writes Spearman, MMRV, kappa and the physics-episode equivalent into the job summary:
+
+```yaml
+- uses: CLICKPCLICK/modo-sim/action@main   # pin a release tag or commit
+  with:
+    world-model: my_package.my_module:MyWorldModel
+    install: .
+```
+
 **Fastest way:** drop the JSON that `modo-eval` or `benchmarks/fidelity.py --out` wrote into the box below. The world model name, track, Spearman and MMRV are filled in for you and checked against the track's seeds and horizon. Your answers are kept in this browser until you submit, so you can come back later.
 
 **JAX or Flax models:** the world-model API is plain NumPy in and out, so any framework works. [`examples/jax_world_model.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/jax_world_model.py) is a complete Flax template (a jitted dynamics step, native `reset_batch` / `step_batch`, a training loop and saved parameters) that passes `python -m modo_sim.bench.check`. Run it from `examples/` with `--world-model jax_world_model:JaxWorldModel`.
