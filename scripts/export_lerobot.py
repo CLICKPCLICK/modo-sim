@@ -19,6 +19,10 @@ Per frame the dataset stores:
 The last observation of each episode (after the final action) is dropped, as LeRobot
 pairs every observation with the action taken from it.
 
+Other pushing tasks: ``--env-id`` (ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0,
+ModoPushTGoal-v0) sets the scene and the task text; ModoPushTGoal-v0 also stores ``observation.goal``, the
+episode's target pose (x, y, yaw).
+
 LeRobot policies take every ``observation.*`` key as an input, so a policy trained on
 this dataset also reads the privileged ``observation.environment_state``. Evaluate it
 with ``obs_type="pixels_environment_state_agent_pos"`` (see ``modo_sim.integrations.lerobot``),
@@ -51,8 +55,20 @@ from modo_sim.integrations.lerobot import (  # shared with the LeRobot env, so d
 from modo_sim.integrations.lerobot import TASK_DESCRIPTION as TASK
 from modo_sim.physics.mujoco_backend import MujocoBackend
 
+# Pushing tasks the exporter knows (issue #159). They share the 11-D state, the 2-D pusher action and the camera;
+# the scene sets the obstacles, and ModoPushTGoal-v0 adds the episode's target pose as observation.goal.
+TASKS = {
+    "ModoPushT-v0": TASK,
+    "ModoPushL-v0": "Push the L-shaped block into the target zone.",
+    "ModoPushTPosts-v0": "Push the T-shaped block into the target zone, around the posts.",
+    "ModoPushU-v0": "Push the U-shaped block into the target zone.",
+    "ModoPushTContact-v0": "Push the T-shaped block into the target zone.",
+    "ModoPushTGoal-v0": "Push the T-shaped block to the target pose shown.",
+}
+GOAL_NAMES = ["target_x", "target_y", "target_yaw"]
 
-def features(height: int, width: int, env_state: bool = True) -> dict:
+
+def features(height: int, width: int, env_state: bool = True, goal: bool = False) -> dict:
     f32 = "float32"
     feats = {
         "observation.image": {"dtype": "video", "shape": (height, width, 3), "names": ["height", "width", "channels"]},
@@ -69,36 +85,38 @@ def features(height: int, width: int, env_state: bool = True) -> dict:
     }
     if not env_state:
         del feats["observation.environment_state"]
+    if goal:
+        feats["observation.goal"] = {"dtype": "float32", "shape": (3,), "names": GOAL_NAMES}
     return feats
 
 
-def main() -> None:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--src", type=Path, required=True, help="Folder with chunk_*/episode_*.npz")
-    p.add_argument("--repo-id", required=True, help="e.g. clickpclick/modo-pusht-expert-lerobot")
-    p.add_argument("--root", type=Path, default=None, help="Local output folder (default: LeRobot cache)")
-    p.add_argument("--max-episodes", type=int, default=None)
-    p.add_argument("--no-env-state", action="store_true",
-                   help="Leave out observation.environment_state (image + pusher position only).")
-    p.add_argument("--push", action="store_true", help="Upload to the Hugging Face Hub when done.")
-    args = p.parse_args()
-
+def export(paths: list[Path], repo_id: str, root: Path | None, env_id: str = "ModoPushT-v0", env_state: bool = True):
+    """Write ``paths`` (Modo episode files) as a LeRobot v3 dataset and return it."""
     from lerobot.datasets.lerobot_dataset import LeRobotDataset  # imported late: optional dependency
 
-    paths = sorted(args.src.glob("chunk_*/episode_*.npz"))[: args.max_episodes]
+    from modo_sim.env import scene_path
+
+    if env_id not in TASKS:
+        raise ValueError(f"unknown task {env_id!r}; choose from {sorted(TASKS)}")
     if not paths:
-        raise SystemExit(f"No episodes under {args.src}/chunk_*/")
+        raise SystemExit("No episodes to export (expected chunk_*/episode_*.npz)")
+    goal = env_id == "ModoPushTGoal-v0"
     first = load_episode(paths[0])
     h, w = first["rgb"].shape[1:3]
-
-    ds = LeRobotDataset.create(repo_id=args.repo_id, fps=FPS, features=features(h, w, not args.no_env_state), root=args.root,
+    ds = LeRobotDataset.create(repo_id=repo_id, fps=FPS, features=features(h, w, env_state, goal), root=root,
                                robot_type=ROBOT_TYPE, use_videos=True)
-    backend = MujocoBackend()
+    backend = MujocoBackend(xml_path=scene_path(env_id))
+    task = TASKS[env_id]
     for i, path in enumerate(paths):
         ep = load_episode(path)
         T = len(ep["action"])
         pos_actions = backend.delta_to_position(ep["state"][:-1, :2], ep["action"])
         success = bool(ep["success"])
+        target = None
+        if goal:
+            from modo_sim.bench.protocol import episode_target
+
+            target = np.asarray(episode_target(env_id, int(ep["seed"])), dtype=np.float32)
         for t in range(T):
             last = t == T - 1
             frame = {
@@ -110,10 +128,12 @@ def main() -> None:
                 "next.coverage": np.array([ep["coverage"][t]], dtype=np.float32),
                 "next.success": np.array([success and last], dtype=bool),
                 "next.done": np.array([last], dtype=bool),
-                "task": TASK,
+                "task": task,
             }
-            if not args.no_env_state:
+            if env_state:
                 frame["observation.environment_state"] = ep["state"][t].astype(np.float32)
+            if target is not None:
+                frame["observation.goal"] = target
             ds.add_frame(frame)
         ds.save_episode()
         if (i + 1) % 50 == 0 or i + 1 == len(paths):
@@ -124,9 +144,27 @@ def main() -> None:
     images = Path(ds.root) / "images"
     if images.is_dir() and not any(p.is_file() for p in images.rglob("*")):
         shutil.rmtree(images)
-    print(f"Wrote {len(paths)} episodes to {ds.root}")
+    print(f"Wrote {len(paths)} episodes ({env_id}) to {ds.root}")
+    return ds
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--src", type=Path, required=True, help="Folder with chunk_*/episode_*.npz")
+    p.add_argument("--repo-id", required=True, help="e.g. clickpclick/modo-pusht-expert-lerobot")
+    p.add_argument("--root", type=Path, default=None, help="Local output folder (default: LeRobot cache)")
+    p.add_argument("--max-episodes", type=int, default=None)
+    p.add_argument("--no-env-state", action="store_true",
+                   help="Leave out observation.environment_state (image + pusher position only).")
+    p.add_argument("--env-id", choices=list(TASKS), default="ModoPushT-v0",
+                   help="Task the episodes were recorded on (sets the scene, the task text and, for the goal task, "
+                        "observation.goal).")
+    p.add_argument("--push", action="store_true", help="Upload to the Hugging Face Hub when done.")
+    args = p.parse_args()
+    ds = export(sorted(args.src.glob("chunk_*/episode_*.npz"))[: args.max_episodes], args.repo_id, args.root,
+                args.env_id, env_state=not args.no_env_state)
     if args.push:
-        ds.push_to_hub(license="apache-2.0", tags=["modo", "push-t", "mujoco", "LeRobot"])
+        ds.push_to_hub(license="apache-2.0", tags=["modo", "push-t" if args.env_id == "ModoPushT-v0" else args.env_id, "mujoco", "LeRobot"])
         print(f"Pushed to https://huggingface.co/datasets/{args.repo_id}")
 
 
