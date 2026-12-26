@@ -83,7 +83,8 @@ def coverage_of(backend: MujocoBackend, t_xy, t_yaw: float, target: tuple[float,
 
 
 def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matched: bool = True,
-                     backend: MujocoBackend | None = None, env_id: str = "ModoPushT-v0") -> GroundTruth:
+                     backend: MujocoBackend | None = None, env_id: str = "ModoPushT-v0",
+                     n_frames: int | None = None) -> GroundTruth:
     """Run a policy in MuJoCo from ``seed`` for ``horizon`` steps.
 
     ``matched=True`` (Fidelity v0.1, default): every position action is executed as the
@@ -95,6 +96,10 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
 
     Returns states (T+1, 11), frames (T+1, H, W, 3), position actions (T, 2),
     executed delta actions (T, 2) and coverage (T+1,).
+
+    ``n_frames`` renders only the first ``n_frames`` frames (a world model sees only its context frames).
+    Rendering is most of a physics rollout's cost and does not touch the simulation, so states, actions and
+    coverage are the same as with every frame rendered.
     """
     backend = backend or MujocoBackend()
     mode = "delta" if matched else "position"
@@ -104,13 +109,16 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
     reset_policy(policy, seed, episode_target(env_id, seed))
     states, frames, pos_actions, deltas, covs = [obs["state"]], [obs["rgb"]], [], [], [info["coverage"]]
     for t in range(horizon):
+        if n_frames is not None and len(frames) >= n_frames:
+            env.obs_mode = "state"  # stop rendering; the state vector is built the same way
         a = policy(states)
         d = to_delta(a, states[-1][:2], backend)
         obs, _, terminated, _, info = env.step(d if matched else a)
         pos_actions.append(a)
         deltas.append(d)
         states.append(obs["state"])
-        frames.append(obs["rgb"])
+        if "rgb" in obs:
+            frames.append(obs["rgb"])
         covs.append(info["coverage"])
     env.close()
     return np.array(states), np.array(frames), np.array(pos_actions), np.array(deltas), np.array(covs)
@@ -153,11 +161,25 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
         if path.exists():
             z = np.load(path)
             return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
-    s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id)
-    f = f[:max(keep_frames, context)]  # world models only see the context frames
+    keep = max(keep_frames, context)  # world models only see the context frames
+    s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id, n_frames=keep)
+    f = f[:keep]
     if path is not None:
+        import os
+        import tempfile
+
         cache_dir.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, states=s, frames=f, pos_actions=a, deltas=d, covs=c)
+        # Write to a temporary file and rename it, so a process reading the cache in parallel (workers, or
+        # several runs sharing --gt-cache) never sees a half-written file.
+        fd, tmp = tempfile.mkstemp(dir=cache_dir, suffix=".npz.tmp")
+        os.close(fd)
+        try:
+            with open(tmp, "wb") as fh:
+                np.savez_compressed(fh, states=s, frames=f, pos_actions=a, deltas=d, covs=c)
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
     return s, f, a, d, c
 
 

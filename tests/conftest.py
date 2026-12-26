@@ -14,8 +14,16 @@ from __future__ import annotations
 
 import functools
 import os
+import sys
 
 import pytest
+
+# Same default as modo_sim/__init__.py, but set before any test module imports MuJoCo directly: on headless
+# Linux, a test file that imports mujoco before modo_sim would otherwise get GLFW, which aborts the process.
+if sys.platform.startswith("linux") and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    if os.environ["MUJOCO_GL"] == "egl":
+        os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
 
 _RENDER_ERRORS = (
     "Failed to initialize MuJoCo offscreen renderer",
