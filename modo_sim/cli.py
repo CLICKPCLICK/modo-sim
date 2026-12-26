@@ -214,7 +214,8 @@ def main(argv: list[str] | None = None) -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
     p.add_argument("--world-model", required=True,
-                   help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
+                   help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
+                        "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
