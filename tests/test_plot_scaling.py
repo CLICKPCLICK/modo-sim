@@ -50,3 +50,14 @@ def test_points_scored_differently_are_refused(tmp_path):
     _point(tmp_path, "b", 2000, 128, GT, seeds=2)
     with pytest.raises(ValueError, match="scored differently"):
         ps.collect(tmp_path)
+
+
+def test_notebook_is_pinned_cleared_and_resumable():
+    import re
+
+    nb = json.loads((Path(__file__).resolve().parents[1] / "research/notebooks/runs/kaggle_scaling_study_gpu.ipynb")
+                    .read_text())
+    src = "".join("".join(c["source"]) for c in nb["cells"])
+    assert re.search(r"COMMIT = '[0-9a-f]{40}'", src) and "git checkout -q {COMMIT}" in src
+    assert all(not c.get("outputs") and c.get("execution_count") is None for c in nb["cells"] if c["cell_type"] == "code")
+    assert "--checkpoint-every" in src and "fidelity.json.part" in src and "point.json" in src
