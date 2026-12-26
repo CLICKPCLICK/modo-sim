@@ -6,7 +6,6 @@ from gymnasium.envs.registration import register, registry
 
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.pick_place import ModoPickPlaceEnv, PickPlaceExpert
-from modo_sim.env.rpc_server import ModoRPCServer, RPCConfig
 from modo_sim.physics.mujoco_backend import (
     PUSH_L_SCENE_PATH,
     PUSH_T_CONTACT_SCENE_PATH,
@@ -88,6 +87,15 @@ if "ModoPickPlace-v1" not in registry:
     )
 
 
+def __getattr__(name: str):
+    """``ModoRPCServer`` and ``RPCConfig`` moved to ``examples/rpc_server.py`` (deprecated here, issue #147)."""
+    if name in ("ModoRPCServer", "RPCConfig"):
+        import importlib
+
+        return getattr(importlib.import_module("modo_sim.env.rpc_server"), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 def scene_path(env_id: str):
     """MJCF scene of a registered Modo task (``None`` means the default Push-T scene)."""
     import gymnasium as gym
@@ -101,6 +109,4 @@ __all__ = [
     "ModoPushTEnv",
     "ModoPickPlaceEnv",
     "PickPlaceExpert",
-    "ModoRPCServer",
-    "RPCConfig",
 ]

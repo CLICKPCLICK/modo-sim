@@ -68,5 +68,9 @@ scope too; report them the same way.
   score models whose code you have read or trust.
 - **Pin versions** when results must stay the same: `pip install modo-sim==<version>`, and a `revision=` (a
   commit hash) for Hugging Face downloads.
+- **The package ships no network server.** The experimental RPC stub (no authentication, no input
+  validation) moved from `modo_sim.env.rpc_server` to `examples/rpc_server.py` and is not installed. The old
+  import path still works from a source checkout for one release, with a `DeprecationWarning`. If you run the
+  example, keep it on `127.0.0.1`.
 - **Never put tokens or keys in a notebook or a pull request.** Use environment variables or the platform's
   secrets (Kaggle and Colab both have one). If you leak one by mistake, revoke it first, then tell us.
