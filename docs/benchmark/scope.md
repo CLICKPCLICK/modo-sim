@@ -82,7 +82,7 @@ Policies receive velocities, which a pose-predicting model does not give directl
 changes the physics oracle's verdicts a lot: with true simulator velocities it agrees with physics at kappa
 0.95 on the mixed pool, with one-step finite differences at 0.40 (runs 79a and 79b, 80 start states). Taking
 the pusher's velocity from the known position controller (runs 91a-91d) lifts the oracle only to 0.49 on the
-full pool, and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.19 to 0.27,
+full pool (from 0.41 on the same physics episodes), and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.20 to 0.27,
 0.16 and 0.11 on the same start states (`research/results/analysis/velocity_channel_comparison.json`). So the
 world models' weak single-episode verdicts come mainly from their dynamics, not from the pusher-velocity
 estimate; part of the oracle's own gap remains in the block's finite-difference velocity.

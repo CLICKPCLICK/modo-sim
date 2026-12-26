@@ -1,0 +1,310 @@
+{
+  "env_id": "ModoInsert-v0",
+  "horizon": 200,
+  "first_seed": 1000,
+  "episodes_per_policy": 40,
+  "success_rule": "insertion depth >= 0.05 m at the final step (info['is_success'])",
+  "policies": {
+    "insertctl_eps0": {
+      "success_rate": 0.5,
+      "mean_final_coverage": 0.4852150537634408
+    },
+    "insertctl_eps0.25": {
+      "success_rate": 0.35,
+      "mean_final_coverage": 0.41823476702508955
+    },
+    "insertctl_eps0.5": {
+      "success_rate": 0.175,
+      "mean_final_coverage": 0.351747311827957
+    },
+    "expert_eps0": {
+      "success_rate": 0.825,
+      "mean_final_coverage": 0.8534498207885305
+    },
+    "random": {
+      "success_rate": 0.0,
+      "mean_final_coverage": 0.07491039426523298
+    }
+  },
+  "n_episodes": 200,
+  "chosen_threshold": 0.64,
+  "sweep": [
+    {
+      "threshold": 0.5,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.51,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.52,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.53,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.54,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.55,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.56,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.57,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.58,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.59,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.6,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.61,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.62,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.63,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.64,
+      "kappa": 0.9893048128342246,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.0
+    },
+    {
+      "threshold": 0.65,
+      "kappa": 0.9785499785499785,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.013513513513513514
+    },
+    {
+      "threshold": 0.66,
+      "kappa": 0.9785499785499785,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.013513513513513514
+    },
+    {
+      "threshold": 0.67,
+      "kappa": 0.9785499785499785,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.013513513513513514
+    },
+    {
+      "threshold": 0.68,
+      "kappa": 0.9785499785499785,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.013513513513513514
+    },
+    {
+      "threshold": 0.69,
+      "kappa": 0.9677349967734996,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.02702702702702703
+    },
+    {
+      "threshold": 0.7,
+      "kappa": 0.7860842152668318,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.24324324324324326
+    },
+    {
+      "threshold": 0.71,
+      "kappa": 0.6382730455075846,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.40540540540540543
+    },
+    {
+      "threshold": 0.72,
+      "kappa": 0.5602567149988114,
+      "false_pass_rate": 0.007936507936507936,
+      "false_fail_rate": 0.4864864864864865
+    },
+    {
+      "threshold": 0.73,
+      "kappa": 0.5441458733205375,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5135135135135135
+    },
+    {
+      "threshold": 0.74,
+      "kappa": 0.5441458733205375,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5135135135135135
+    },
+    {
+      "threshold": 0.75,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.76,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.77,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.78,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.79,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.8,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.81,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.82,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.83,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.84,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.85,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.86,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.87,
+      "kappa": 0.5171414775470788,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5405405405405406
+    },
+    {
+      "threshold": 0.88,
+      "kappa": 0.5035117461855171,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5540540540540541
+    },
+    {
+      "threshold": 0.89,
+      "kappa": 0.5035117461855171,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5540540540540541
+    },
+    {
+      "threshold": 0.9,
+      "kappa": 0.5035117461855171,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5540540540540541
+    },
+    {
+      "threshold": 0.91,
+      "kappa": 0.5035117461855171,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5540540540540541
+    },
+    {
+      "threshold": 0.92,
+      "kappa": 0.489795918367347,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5675675675675675
+    },
+    {
+      "threshold": 0.93,
+      "kappa": 0.489795918367347,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.5675675675675675
+    },
+    {
+      "threshold": 0.94,
+      "kappa": 0.3913043478260869,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.6621621621621622
+    },
+    {
+      "threshold": 0.95,
+      "kappa": 0.3913043478260869,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.6621621621621622
+    }
+  ],
+  "command": "python benchmarks/insert_success_threshold.py --episodes 40 --horizon 200 --cache /home/claude/insert_thr_cache.jsonl --out research/results/analysis/insert_success_threshold.json"
+}
