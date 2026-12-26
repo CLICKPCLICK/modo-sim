@@ -1,7 +1,7 @@
 {
  "description": "Ranking metrics on all policies and on the core pool (without the trivial anchors ['random', 'hold']), recomputed from stored per-policy scores; no rollouts.",
- "n_files": 138,
- "n_files_with_anchors": 129,
+ "n_files": 142,
+ "n_files_with_anchors": 133,
  "median_spearman_drop_without_anchors": 0.04675324675324666,
  "files": {
   "contact/fidelity_frozen_contact_ptdp_planner_30seeds_p10_gha51794970282.json": {
@@ -1918,6 +1918,28 @@
     "hold"
    ]
   },
+  "push_t/fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d.json": {
+   "protocol": "1.0",
+   "seeds": 80,
+   "n_policies": 10,
+   "all": {
+    "spearman": 0.9636363636363635,
+    "kendall_tau_b": 0.9111111111111111,
+    "mmrv": 0.0036111111111111426,
+    "pairwise_agreement": 0.9555555555555556
+   },
+   "core": {
+    "spearman": 0.9285714285714287,
+    "kendall_tau_b": 0.8571428571428571,
+    "mmrv": 0.004513888888888928,
+    "pairwise_agreement": 0.9285714285714286
+   },
+   "core_n_policies": 8,
+   "anchors_present": [
+    "random",
+    "hold"
+   ]
+  },
   "push_t/fidelity_oracle_mixed_80seeds_p10_test_kaggle_run89b.json": {
    "protocol": "1.0",
    "seeds": 80,
@@ -2446,6 +2468,28 @@
     "hold"
    ]
   },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json": {
+   "protocol": "1.0",
+   "seeds": 80,
+   "n_policies": 10,
+   "all": {
+    "spearman": 0.9636363636363635,
+    "kendall_tau_b": 0.9111111111111111,
+    "mmrv": 0.006341845878136165,
+    "pairwise_agreement": 0.9555555555555556
+   },
+   "core": {
+    "spearman": 0.9285714285714287,
+    "kendall_tau_b": 0.8571428571428571,
+    "mmrv": 0.007927307347670207,
+    "pairwise_agreement": 0.9285714285714286
+   },
+   "core_n_policies": 8,
+   "anchors_present": [
+    "random",
+    "hold"
+   ]
+  },
   "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json": {
    "protocol": "1.0",
    "seeds": 80,
@@ -2534,6 +2578,28 @@
     "hold"
    ]
   },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json": {
+   "protocol": "1.0",
+   "seeds": 80,
+   "n_policies": 10,
+   "all": {
+    "spearman": 0.9878787878787878,
+    "kendall_tau_b": 0.9555555555555556,
+    "mmrv": 0.0021729390681003435,
+    "pairwise_agreement": 0.9777777777777777
+   },
+   "core": {
+    "spearman": 0.9761904761904763,
+    "kendall_tau_b": 0.9285714285714286,
+    "mmrv": 0.0027161738351254294,
+    "pairwise_agreement": 0.9642857142857143
+   },
+   "core_n_policies": 8,
+   "anchors_present": [
+    "random",
+    "hold"
+   ]
+  },
   "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json": {
    "protocol": "1.0",
    "seeds": 80,
@@ -2593,6 +2659,28 @@
     "kendall_tau_b": 0.9285714285714286,
     "mmrv": 0.0027161738351254294,
     "pairwise_agreement": 0.9642857142857143
+   },
+   "core_n_policies": 8,
+   "anchors_present": [
+    "random",
+    "hold"
+   ]
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c.json": {
+   "protocol": "1.0",
+   "seeds": 80,
+   "n_policies": 10,
+   "all": {
+    "spearman": 0.9757575757575757,
+    "kendall_tau_b": 0.9111111111111111,
+    "mmrv": 0.012302867383512583,
+    "pairwise_agreement": 0.9555555555555556
+   },
+   "core": {
+    "spearman": 0.9523809523809524,
+    "kendall_tau_b": 0.8571428571428571,
+    "mmrv": 0.01537858422939073,
+    "pairwise_agreement": 0.9285714285714286
    },
    "core_n_policies": 8,
    "anchors_present": [
