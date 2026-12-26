@@ -35,6 +35,9 @@ import torch.nn.functional as F
 # [pusher_x, pusher_y, pusher_vx, pusher_vy, t_x, t_y, cos_yaw, sin_yaw, t_vx, t_vy, t_wz]
 POSE_IDX = [0, 1, 4, 5, 6, 7]  # what the probe predicts: pusher xy, T xy, cos/sin yaw
 POSE_SCALE = np.array([0.3, 0.3, 0.3, 0.3, 1.0, 1.0], dtype=np.float32)
+# Optional velocity head (issue #101): pusher vx, vy, T vx, vy and yaw rate, at these 11-D state indices.
+VEL_IDX = [2, 3, 8, 9, 10]
+VEL_SCALE = np.array([1.0, 1.0, 0.3, 0.3, 3.0], dtype=np.float32)
 
 # Per task: which state entries the probe reads, their scale, the action size, and where in the
 # probed pose the agent and the object position sit (for the evaluation errors).
@@ -58,6 +61,8 @@ class WorldModelConfig:
     dyn_width: int = 128
     dyn_blocks: int = 4
     task: str = "pusht"
+    # Off by default: no extra parameters, so existing checkpoints and training runs are unchanged.
+    velocity_head: bool = False
 
     @property
     def pose_idx(self) -> list[int]:
@@ -141,6 +146,19 @@ class StateProbe(nn.Module):
         return self.net(z.flatten(-3))
 
 
+class VelocityProbe(nn.Module):
+    """Latent -> normalised velocities (pusher vx, vy, T vx, vy, yaw rate); Push-T only."""
+
+    def __init__(self, cfg: WorldModelConfig) -> None:
+        super().__init__()
+        d = cfg.latent_channels * (cfg.image_size // 8) ** 2
+        self.net = nn.Sequential(nn.Linear(d, 512), nn.SiLU(), nn.Linear(512, 256), nn.SiLU(),
+                                 nn.Linear(256, len(VEL_IDX)))
+
+    def forward(self, z):  # (..., C, H, W) -> (..., 5)
+        return self.net(z.flatten(-3))
+
+
 class FiLMRes(nn.Module):
     def __init__(self, c: int, cond: int) -> None:
         super().__init__()
@@ -185,6 +203,11 @@ class ModoWorldModel(nn.Module):
         self.encoder, self.decoder = Encoder(self.cfg), Decoder(self.cfg)
         self.probe, self.dynamics = StateProbe(self.cfg), Dynamics(self.cfg)
         self.register_buffer("pose_scale", torch.from_numpy(self.cfg.pose_scale))
+        if self.cfg.velocity_head:
+            if self.cfg.task != "pusht":
+                raise ValueError("velocity_head is available for the pusht task only")
+            self.vel_probe = VelocityProbe(self.cfg)
+            self.register_buffer("vel_scale", torch.from_numpy(VEL_SCALE))
 
     # -- helpers -------------------------------------------------------------
     def pose_target(self, state: torch.Tensor) -> torch.Tensor:
@@ -193,6 +216,13 @@ class ModoWorldModel(nn.Module):
     def read_pose(self, z: torch.Tensor) -> torch.Tensor:
         """Physical pose (metres / unit vector) from latents: (..., n_pose)."""
         return self.probe(z) * self.pose_scale
+
+    def velocity_target(self, state: torch.Tensor) -> torch.Tensor:
+        return state[..., VEL_IDX] / self.vel_scale
+
+    def read_velocity(self, z: torch.Tensor) -> torch.Tensor:
+        """Velocities (m/s, rad/s) from latents: (..., 5); needs ``cfg.velocity_head``."""
+        return self.vel_probe(z) * self.vel_scale
 
     @torch.no_grad()
     def rollout(self, z_ctx: torch.Tensor, a_ctx: torch.Tensor, future_actions: torch.Tensor) -> torch.Tensor:
@@ -211,7 +241,10 @@ class ModoWorldModel(nn.Module):
         return torch.stack(out, 1)
 
     def save(self, path, **extra) -> None:
-        torch.save({"cfg": asdict(self.cfg), "state_dict": self.state_dict(), **extra}, path)
+        cfg = asdict(self.cfg)
+        if not cfg["velocity_head"]:
+            del cfg["velocity_head"]   # checkpoints without the head stay loadable by older versions
+        torch.save({"cfg": cfg, "state_dict": self.state_dict(), **extra}, path)
 
     @classmethod
     def load(cls, path, device: str = "cpu") -> "ModoWorldModel":
