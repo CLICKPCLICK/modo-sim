@@ -360,8 +360,9 @@ class MujocoBackend:
             gl_backend = os.environ.get("MUJOCO_GL", "<unset>")
             raise RuntimeError(
                 f"Failed to initialize MuJoCo offscreen renderer (MUJOCO_GL={gl_backend}). "
-                "On headless Linux try MUJOCO_GL=egl or MUJOCO_GL=osmesa; on Windows ensure "
-                "a desktop OpenGL/WGL context or MUJOCO_GL=osmesa is available."
+                "On Linux, install libegl1 and use MUJOCO_GL=egl, or install OSMesa and use "
+                "MUJOCO_GL=osmesa. On macOS and Windows, run from a desktop session with an "
+                "available OpenGL context. If image observations are not needed, use obs_mode='state'."
             ) from exc
 
         self._renderer_size = (width, height)
