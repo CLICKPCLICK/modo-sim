@@ -69,6 +69,8 @@ def reset_policy(policy: Policy, seed: int, target: tuple[float, float, float] |
     if target is not None:
         for b in _planner_backends(policy):
             set_backend_target(b, target)
+        if hasattr(policy, "set_target"):   # learned goal-conditioned policies (kind "gbc")
+            policy.set_target(target)
 
 
 def coverage_of(backend: MujocoBackend, t_xy, t_yaw: float, target: tuple[float, float, float] | None = None) -> float:

@@ -86,3 +86,47 @@ def test_goal_defaults_to_the_median_final_pose_and_npy_poses(tmp_path):
 def test_table_scene_has_no_rails_or_limits():
     x = rp.table_scene_xml()
     assert "<geom name=\"rail_" not in x and 'range="-0.315 0.315"' not in x and 'ctrlrange="-0.315 0.315"' not in x
+
+
+def _report_module():
+    s = importlib.util.spec_from_file_location("replay_report", ROOT / "scripts" / "real2sim" / "replay_report.py")
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+def test_replay_report_on_the_fixture(tmp_path, capsys):
+    """scripts/real2sim/replay_report.py summarises the JSONL of replay_episodes.py (issue #125)."""
+    pytest.importorskip("matplotlib")
+    rr = _report_module()
+    data, csv = _fixture(tmp_path)
+    jl = tmp_path / "o.jsonl"
+    rp.main(["--data", str(data), "--poses", str(csv), "--scale", "1.0", "--center", "0", "0",
+             "--goal", "0", "0", "0", "--out", str(jl)])
+    out, plot = tmp_path / "rep.json", tmp_path / "plots" / "scatter.png"
+    assert rr.main([str(jl), "--out", str(out), "--plot", str(plot), "--bootstrap", "200"]) == 0
+    rep = json.loads(out.read_text())
+    rows = rr.load_rows(jl)
+    assert rep["episodes"] == len(rows) == 3
+    assert rep["success_agreement"]["value"] == pytest.approx(
+        np.mean([r["real_success"] == r["sim_success"] for r in rows]))
+    assert set(rep["final_position_error_cm"]) == {"q10", "q25", "q50", "q75", "q90"}
+    assert rep["final_position_error_cm"]["q50"] == pytest.approx(
+        np.median([r["final_position_error_cm"] for r in rows]))
+    ci = rep["spearman_final_coverage"]["ci95"]
+    assert ci["n_kept"] <= 200 and (ci["low"] is None or ci["low"] <= ci["high"])
+    assert plot.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"           # written without a display
+    assert "Spearman of final coverage" in capsys.readouterr().out
+
+
+def test_replay_report_metrics_on_known_rows():
+    rr = _report_module()
+    rows = [{"real_final_coverage": c, "sim_final_coverage": c + 0.01, "real_success": c > 0.9,
+             "sim_success": c > 0.9, "final_position_error_cm": e, "final_yaw_error_deg": 2 * e}
+            for c, e in [(0.2, 1.0), (0.5, 2.0), (0.8, 3.0), (0.95, 4.0), (0.97, 5.0)]]
+    rep = rr.report(rows, n_boot=100)
+    assert rep["spearman_final_coverage"]["value"] == pytest.approx(1.0)
+    assert rep["success_agreement"]["value"] == 1.0 and rep["success_kappa"]["value"] == pytest.approx(1.0)
+    assert rep["final_yaw_error_deg"]["q50"] == pytest.approx(6.0)
+    rows[0]["sim_success"] = True
+    assert rr.report(rows, n_boot=10)["success_counts"]["false_pass"] == 1
