@@ -199,8 +199,8 @@ class HeldOutPolicy(Policy):
 # Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
-POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc")
-STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc", "lerobot", "gbc")
+POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc", "ppo")
+STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo")
 
 
 def _scripted_sources(policy) -> list | None:
@@ -234,11 +234,15 @@ def scripted_source_hash(policy) -> str | None:
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
     ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
-    ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])`` or ``("gbc", checkpoint)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)`` or ``("ppo", snapshot.zip)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
+    if kind == "ppo":   # ("ppo", snapshot.zip): Stable-Baselines3 PPO, see modo_sim.bench.ppo_policy
+        from modo_sim.bench.ppo_policy import PPOPolicy
+
+        return PPOPolicy(spec[1])
     if kind == "gbc":   # ("gbc", checkpoint): goal-conditioned BC, see modo_sim.bench.goal_pool
         from modo_sim.bench.goal_pool import GoalBCPolicy
 
