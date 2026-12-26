@@ -121,8 +121,8 @@ modo-eval verify results.json                                      # recompute a
   <img alt="Left: true and imagined score of ten Push-T policies, nearly in the same order. Right: 80 episodes of the scripted planner, where physics and the world model often disagree on pass or fail" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/rank-vs-verdict-light.png" width="100%">
 </picture>
 
-- **Rankings right.** The best world model ranks Push-T policies almost like physics: Spearman 0.97 ± 0.02 (Protocol 1.0, 80 start states, three training seeds).
-- **Verdicts wrong.** It agrees with physics on single pass or fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes.
+- **Rankings right.** On 80 locked test start states the best world model ranks the eight non-trivial Push-T policies with Spearman 0.83 to 0.86 (0.92 to 0.93 with the `random` and `hold` anchors; Protocol 1.0, three training seeds).
+- **Verdicts wrong.** It agrees with physics on single pass or fail episodes with Cohen's kappa only 0.18 to 0.28, failing 61% to 70% of true successes. Part of this is a floor no evaluator can beat: in half of the start states we checked, a sub-millimetre nudge of the block changes whether the planner succeeds.
 - **Imagined training works, mostly.** A Diffusion Policy trained only inside the world model succeeds on 81% of unseen MuJoCo seeds, against 86% from real demos (one run).
 
 Every number comes from a run file in [research/results](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/); its [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md) names the file and the run.
@@ -216,7 +216,7 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
 ```
 
-MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering.
+MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering (and install the EGL library if it is missing, for example `sudo apt-get install libegl1` on Ubuntu).
 
 Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
 
@@ -258,7 +258,7 @@ pytest
 | [`research/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/) | The research record: [`results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/) (raw output of every run, grouped by task; [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md)), [`notebooks/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/notebooks/) (the exact notebook of every run; [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/README.md)), [`paper/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/paper/) (the technical report) and fitted 3D scenes |
 | [`cards/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/cards/) | Hugging Face cards for the published datasets, models and policy kit |
 | [`docs/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/docs/) | Documentation; the same pages make up the [website](https://clickpclick.github.io/modo-website/) (built from [modo-website](https://github.com/CLICKPCLICK/modo-website)) |
-| [`tests/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/tests/) | Test suite, run on Python 3.10 to 3.12 in CI |
+| [`tests/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/tests/) | Test suite, run on Python 3.10 to 3.13 in CI |
 
 </details>
 

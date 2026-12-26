@@ -47,8 +47,10 @@ class WorldModelAPI:
     context = 2          # number of real frames given to reset()
     privileged = False   # True: reset() also receives the true 11-D states (oracles only)
     # Optional: a model that predicts velocities sets ``predicts_velocity = True`` and implements ``velocity()``
-    # (and ``velocity_batch()`` if it has a native batched interface). Policies inside imagination then read
-    # those velocities instead of finite differences of the predicted poses.
+    # (and ``velocity_batch()`` if it has a native batched interface): after each step, 5 numbers, pusher vx, vy,
+    # block vx, vy (m/s) and yaw rate (rad/s). Policies inside imagination then read those velocities instead of an
+    # estimate from the predicted poses (whatever ``--velocity`` says), the result's summary records
+    # ``velocity_source: "model"``, and ``modo_sim.bench.check`` validates them. See docs/benchmark/submit.md.
     predicts_velocity = False
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:

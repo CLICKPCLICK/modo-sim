@@ -77,3 +77,16 @@ def test_missing_checkpoint_message(monkeypatch):
     monkeypatch.delenv("MODO_DINOWM_CKPT", raising=False)
     with pytest.raises(RuntimeError, match="MODO_DINOWM_CKPT"):
         dw.DinoWMModo()
+
+
+def test_tiny_model_passes_the_api_check(trained, monkeypatch):
+    """Acceptance criterion of #156: the adapter passes modo_sim.bench.check with a tiny model."""
+    from modo_sim.bench.check import check
+
+    path, _ = trained
+    backend = dw.DinoWMModoBackend(path, device="cpu", encoder=dw.build_encoder("standin"))
+    monkeypatch.setattr(dw, "DinoWMModoBackend", lambda *a, **k: backend)
+    monkeypatch.setenv("MODO_DINOWM_CKPT", str(path))
+    monkeypatch.chdir(ROOT)
+    rep = check("benchmarks.external.dinowm_modo:DinoWMModo", episodes=2, steps=8)
+    assert rep["ok"], rep["errors"]
