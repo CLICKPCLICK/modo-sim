@@ -32,7 +32,11 @@ def test_physics_matches_golden(task):
     for i, seed in enumerate(stored["seeds"]):
         now = golden.rollout(task, int(seed))
         err = float(np.abs(now - stored["states"][i]).max())
-        assert err < 1e-6, (f"{task} seed {seed}: physics changed by {err:.2e} (golden made with MuJoCo "
+        # The experimental arm's controller solves its inverse kinematics with np.linalg.solve, whose last digits
+        # depend on the numpy / LAPACK build (1.8e-5 after 100 steps on CI's Python 3.13), so it gets a looser bound;
+        # the benchmark tasks keep 1e-6.
+        tol = 1e-4 if task in golden.EXPERIMENTAL else 1e-6
+        assert err < tol, (f"{task} seed {seed}: physics changed by {err:.2e} (golden made with MuJoCo "
                             f"{stored['mujoco_version']}); if deliberate, regenerate with scripts/make_golden.py")
 
 
