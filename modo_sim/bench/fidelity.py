@@ -269,6 +269,8 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
+    p.add_argument("--bias", action="store_true",
+                   help="Add a per-policy bias test (summary['bias']): paired bootstrap over start states, Holm-adjusted.")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
@@ -294,6 +296,11 @@ def main() -> None:
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                            gt_cache=args.gt_cache, env_id=args.env_id, split=args.split)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
+    if args.bias:   # opt-in: without the flag the result is unchanged
+        from modo_sim.bench.metrics import bias_lines, policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
+        print("\n".join(bias_lines(result["summary"]["bias"])))
     if args.verdict == "ever":   # issue #238: an extra key; summary["verdicts"] stays the final-coverage verdict
         from modo_sim.bench.verdicts import verdicts_by
 
