@@ -222,7 +222,7 @@ def _save_dyn_checkpoint(path, step, model, opt, sched, rng, args) -> None:
 
 
 def _load_dyn_checkpoint(path, model, opt, sched, rng, args) -> int:
-    state = torch.load(path, map_location=args.device, weights_only=False)
+    state = torch.load(path, map_location=args.device, weights_only=True)
     if state["dyn_steps"] != args.dyn_steps or state["seed"] != args.seed:
         raise ValueError(f"{path} was written by a run with other settings "
                          f"(dyn_steps {state['dyn_steps']}, seed {state['seed']}); delete it to start again")
