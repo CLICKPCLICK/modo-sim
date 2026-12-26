@@ -71,7 +71,23 @@ def test_physics_only_run_and_comparison(tmp_path, capsys):
     assert cps.main(["--run", str(out), "--seeds", "1", "--horizon", "5"]) == 0
     d = json.loads(out.read_text())
     assert d["summary"]["kind"] == "physics_only" and d["summary"]["first_seed"] == 200000
-    assert [r["policy"] for r in d["policies"]] == ["expert_eps0", "expert_eps0.5", "random", "hold"]
+    assert [r["policy"] for r in d["policies"]] == ["expert_eps0", "expert_eps0.25", "expert_eps0.5", "random", "hold"]
     assert all(len(r["gt_final_coverage_per_seed"]) == 1 and "wm_final_coverage" not in r for r in d["policies"])
     assert cps.main([str(out), str(out), str(out)]) == 0
     assert "gt_passes" in capsys.readouterr().out
+
+
+def test_kit_policies_that_do_not_load_are_left_out(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cps, "kit_policies", lambda: [("dp", str(tmp_path / "missing.pt"))])
+    d = cps.physics_summary(seeds=1, horizon=3, kit=True)
+    assert [r["policy"] for r in d["policies"]][0] == "expert_eps0"
+    assert "skipped" in capsys.readouterr().err
+
+
+def test_workflow_is_manual_only_and_uses_the_kit():
+    text = (ROOT / ".github" / "workflows" / "platform-agreement.yml").read_text()
+    import yaml
+
+    triggers = yaml.safe_load(text)[True]          # YAML reads the key "on" as True
+    assert list(triggers) == ["workflow_dispatch"]
+    assert "--kit" in text and "libegl" not in text

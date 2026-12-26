@@ -1,18 +1,14 @@
 name: Platform agreement
 
-# Runs the planner quick track in physics (3 dev start states, 100 steps, state observations: the macOS and
-# Windows runners have no OpenGL) on Linux, macOS and Windows, then checks that the three summaries agree: no
+# Runs the scripted planners (and the kit's Diffusion Policies, when they load) in physics (3 dev start
+# states, 100 steps, state observations: the macOS and Windows runners have no OpenGL, and nothing renders,
+# so no EGL libraries are installed) on Linux, macOS and Windows, then checks that the three summaries agree: no
 # clearly ordered policy pair flips (scripts/compare_platform_summaries.py). Physics is not bit-identical
 # across platforms; this checks whether the difference reaches the benchmark's conclusions.
 
 on:
-  pull_request:
-    paths:
-      - "modo_sim/**"
-      - "scripts/compare_platform_summaries.py"
-      - ".github/workflows/platform-agreement.yml"
-  schedule:
-    - cron: "17 4 * * 1"   # weekly, Monday 04:17 UTC
+  # Manual only for now (review on #192); add pull_request / schedule triggers once it has been green on all
+  # three runners for a while.
   workflow_dispatch:
 
 permissions:
@@ -37,7 +33,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[bench,train]"
       - name: Planner quick track in physics, 3 start states
-        run: python scripts/compare_platform_summaries.py --run physics_quick_${{ runner.os }}.json --seeds 3 --horizon 100
+        run: python scripts/compare_platform_summaries.py --run physics_quick_${{ runner.os }}.json --seeds 3 --horizon 100 --kit
       - uses: actions/upload-artifact@v4
         with:
           name: physics-quick-${{ runner.os }}

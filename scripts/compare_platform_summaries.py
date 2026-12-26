@@ -5,8 +5,9 @@
     python scripts/compare_platform_summaries.py linux.json macos.json windows.json
     python scripts/compare_platform_summaries.py --run physics_linux.json [--seeds 3 --horizon 100]
 
-``--run`` writes a physics-only summary of the planner quick track (scripted planner at noise 0 and 0.5, random,
-hold) on the first dev start states, with state observations only. CI runners for macOS and Windows have no
+``--run`` writes a physics-only summary (scripted planner at noise 0, 0.25 and 0.5, random, hold, and with ``--kit``
+the quick track's Diffusion Policy checkpoints from the Fidelity Kit when they can be downloaded and loaded) on the
+first dev start states, with state observations only. CI runners for macOS and Windows have no
 OpenGL, so this mode does not render frames. Physics is the only part of the benchmark that differs between
 platforms, so it is what has to agree. The file has the result-file layout with ``gt_*`` fields only.
 
@@ -34,11 +35,26 @@ from pathlib import Path
 VERDICT_COUNTS = ("both_pass", "both_fail", "false_pass", "false_fail")
 
 
-RUN_POLICIES = (("expert", 0.0), ("expert", 0.5), ("random",), ("hold",))
+RUN_POLICIES = (("expert", 0.0), ("expert", 0.25), ("expert", 0.5), ("random",), ("hold",))
 
 
-def physics_summary(seeds: int = 3, horizon: int = 100, first_seed: int | None = None) -> dict:
-    """Final physics coverage of the planner quick track, with state observations (no rendering)."""
+def kit_policies() -> list[tuple]:
+    """The quick track's Diffusion Policy checkpoints from the Fidelity Kit, or [] if they cannot be had."""
+    try:
+        from huggingface_hub import snapshot_download
+
+        from modo_sim.cli import KIT_REPO, TRACKS
+
+        steps = TRACKS["quick"]["steps"]
+        root = Path(snapshot_download(KIT_REPO, allow_patterns=[f"policies/dp_pusht_state_step{s}.pt" for s in steps]))
+        return [("dp", str(root / "policies" / f"dp_pusht_state_step{s}.pt")) for s in steps]
+    except Exception as e:  # noqa: BLE001  no network, no extras: compare the scripted policies only
+        print(f"kit policies skipped: {type(e).__name__}: {e}", file=sys.stderr)
+        return []
+
+
+def physics_summary(seeds: int = 3, horizon: int = 100, first_seed: int | None = None, kit: bool = False) -> dict:
+    """Final physics coverage of each policy, with state observations (no rendering)."""
     import gymnasium as gym
     import mujoco
     import numpy as np
@@ -52,9 +68,17 @@ def physics_summary(seeds: int = 3, horizon: int = 100, first_seed: int | None =
     first = DEV_FIRST_SEED if first_seed is None else first_seed
     backend = MujocoBackend()
     rows = []
-    for spec in RUN_POLICIES:
-        pol = make_policy(spec)
-        name = f"expert_eps{spec[1]:g}" if spec[0] == "expert" else spec[0]
+    specs = list(RUN_POLICIES)
+    if kit:
+        specs = [*kit_policies(), *specs]
+    for spec in specs:
+        try:
+            pol = make_policy(spec)
+        except Exception as e:  # noqa: BLE001  a checkpoint that does not load is left out, not fatal
+            print(f"{spec}: skipped ({type(e).__name__}: {e})", file=sys.stderr)
+            continue
+        name = (f"expert_eps{spec[1]:g}" if spec[0] == "expert"
+                else Path(spec[1]).stem if spec[0] == "dp" else spec[0])
         finals = []
         for seed in range(first, first + seeds):
             env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="delta").unwrapped
@@ -142,12 +166,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run", type=Path, default=None, help="Write a physics-only summary to this file and exit.")
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--horizon", type=int, default=100)
+    p.add_argument("--kit", action="store_true", help="With --run: also the kit's Diffusion Policies, if they load.")
     p.add_argument("--labels", nargs="*", default=None, help="A name per file (default: the file names).")
     p.add_argument("--tol", type=float, default=0.02)
     p.add_argument("--metric-tol", type=float, default=0.05)
     a = p.parse_args(argv)
     if a.run:
-        a.run.write_text(json.dumps(physics_summary(a.seeds, a.horizon), indent=1))
+        a.run.write_text(json.dumps(physics_summary(a.seeds, a.horizon, kit=a.kit), indent=1))
         print(f"wrote {a.run}")
         return 0
     if len(a.results) < 2:
