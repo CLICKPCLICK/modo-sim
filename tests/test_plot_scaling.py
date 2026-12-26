@@ -39,6 +39,7 @@ def test_collect_plot_and_pending(tmp_path, capsys):
     assert by["w128_e5000"]["spearman"] == pytest.approx(1.0) and by["w128_e5000"]["kappa"] == pytest.approx(1.0)
     assert by["w128_e1000"]["spearman"] < by["w256_e1000"]["spearman"] < 1.0
     assert by["w128_e1000"]["dyn_steps"] == 30000                          # every setting of the point is kept
+    pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     out = tmp_path / "s.png"
     assert ps.main(["--points", str(tmp_path), "--out", str(out), "--json", str(tmp_path / "s.json")]) == 0
     assert out.stat().st_size > 1000 and "not scored yet: w256_e5000" in capsys.readouterr().out
