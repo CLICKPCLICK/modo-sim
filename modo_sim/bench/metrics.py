@@ -30,6 +30,29 @@ def success_coverage(env_id: str | None) -> float:
 TRIVIAL_POLICIES = ("random", "hold")
 
 
+def _finite(name: str, v) -> np.ndarray:
+    """``v`` as a 1-D float array; ValueError if it is not 1-D or holds NaN or infinity.
+
+    A NaN score has no place in a ranking: argsort puts it last and tie detection does not see it, so the
+    metrics used to return plausible but meaningless numbers for it. Every public metric now refuses it.
+    """
+    a = np.asarray(v, dtype=float)
+    if a.ndim != 1:
+        raise ValueError(f"{name} must be one-dimensional, got shape {a.shape}")
+    bad = ~np.isfinite(a)
+    if bad.any():
+        raise ValueError(f"{name} holds {int(bad.sum())} non-finite value(s) at index {np.flatnonzero(bad).tolist()}")
+    return a
+
+
+def _pair(x, y, names=("x", "y")) -> tuple[np.ndarray, np.ndarray]:
+    """Two finite 1-D arrays of the same length (see :func:`_finite`)."""
+    a, b = _finite(names[0], x), _finite(names[1], y)
+    if a.shape != b.shape:
+        raise ValueError(f"{names[0]} and {names[1]} differ in length: {a.size} vs {b.size}")
+    return a, b
+
+
 def _average_ranks(x) -> np.ndarray:
     """Ranks with ties given their average rank (as scipy.stats.rankdata)."""
     x = np.asarray(x, dtype=float)
@@ -44,7 +67,10 @@ def _average_ranks(x) -> np.ndarray:
 
 
 def spearman(x, y) -> float:
-    """Spearman rank correlation with tied values given average ranks; NaN if either side is constant."""
+    """Spearman rank correlation with tied values given average ranks; NaN if either side is constant.
+
+    Raises ValueError for unequal lengths or non-finite values."""
+    x, y = _pair(x, y)
     rx, ry = _average_ranks(x), _average_ranks(y)
     if rx.std() == 0 or ry.std() == 0:
         return float("nan")
@@ -53,7 +79,7 @@ def spearman(x, y) -> float:
 
 def pearson(x, y) -> float:
     """Pearson correlation; NaN (without a NumPy warning) if either side is constant."""
-    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    x, y = _pair(x, y)
     if x.std() == 0 or y.std() == 0:
         return float("nan")
     return float(np.corrcoef(x, y)[0, 1])
@@ -61,7 +87,7 @@ def pearson(x, y) -> float:
 
 def kendall_tau_b(x, y) -> float:
     """Kendall's tau-b (tie-corrected, as scipy.stats.kendalltau); NaN if either side is constant."""
-    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    x, y = _pair(x, y)
     n = len(x)
     conc = disc = tx = ty = 0
     for i in range(n):
@@ -84,7 +110,10 @@ def kendall_tau_b(x, y) -> float:
 def auroc(score, label) -> float:
     """Area under the ROC curve for ``score`` separating ``label`` True from False, ties counted as half
     (the Mann-Whitney statistic, as sklearn.metrics.roc_auc_score). NaN if either class is empty."""
-    score, label = np.asarray(score, dtype=float), np.asarray(label, dtype=bool)
+    score = _finite("score", score)
+    label = np.asarray(label, dtype=bool)
+    if label.shape != score.shape:
+        raise ValueError(f"score and label differ in length: {score.size} vs {label.size}")
     n_pos, n_neg = int(label.sum()), int((~label).sum())
     if n_pos == 0 or n_neg == 0:
         return float("nan")
@@ -98,7 +127,7 @@ def pairwise_agreement(true, pred, tol: float = 0.0) -> float:
     Pairs whose true scores differ by ``tol`` or less are treated as ties and left out, so near-tied policies
     (which even physics cannot order reliably) do not count either way. NaN if no pair is left.
     """
-    true, pred = np.asarray(true, dtype=float), np.asarray(pred, dtype=float)
+    true, pred = _pair(true, pred, ("true", "pred"))
     ok = total = 0
     for i in range(len(true)):
         for j in range(i + 1, len(true)):
@@ -117,6 +146,7 @@ def mmrv(true, pred) -> float:
     model failed to separate them. This is why the frozen world, which scores every policy the same, gets a
     large MMRV. The rule is unchanged since protocol v0.1, so stored MMRV values stay comparable.
     """
+    true, pred = _pair(true, pred, ("true", "pred"))
     n = len(true)
     worst = []
     for i in range(n):
@@ -245,6 +275,29 @@ def physics_episode_equivalent(gt, wm, exclude_rows=None, n_rep: int = 300, seed
     return out
 
 
+def pee_text(pee: dict) -> str:
+    """A physics-episode equivalent for people to read: the point estimate always with its interval.
+
+    The point alone suggests more precision than the start states give (intervals are often censored at half the
+    start states), so the 95% interval and the share of resamples where the world model is reached at all are
+    appended whenever the result holds them."""
+    lb = pee.get("pee_lower_bound")
+    if pee.get("pee") is not None:
+        txt = f"about {pee['pee']}"
+    elif lb is not None:
+        txt = f"more than {lb}"
+    else:
+        return "n/a"
+    ci = pee.get("pee_ci95")
+    if ci:
+        hi = f"more than {lb}" if ci[1] is None else str(ci[1])
+        txt += f" (95% interval {hi}" if ci[0] is None else f" (95% interval {ci[0]} to {hi}"
+        if pee.get("crossing_probability") is not None:
+            txt += f", reached in {100 * pee['crossing_probability']:.0f}% of resamples"
+        txt += ")"
+    return txt
+
+
 def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None, cross_fit: bool = False,
              n_boot: int = 0, seed: int = 0) -> dict:
     """Prediction-powered estimate of a policy's mean score (PPI++, Angelopoulos et al. 2023).
@@ -294,12 +347,18 @@ def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None, cross_fit: 
         sizes = [gg.size - half, half]
         return float(np.average(ests, weights=sizes)), float(np.average(lams, weights=sizes))
 
+    for name, arr in (("gt_paired", g), ("wm_paired", w), ("wm_all", wa)):
+        _finite(name, arr)
+    did_cross_fit = cross_fit and fixed_lam is None and n >= 4
     est, lam = estimate(g, w, wa)
     var_phys = np.var(g, ddof=1) / n
     var_ppi = np.var(g - lam * w, ddof=1) / n + lam ** 2 * np.var(wa, ddof=1) / big_n
     ratio = float(var_phys / var_ppi) if var_ppi > 0 else float("nan")
     out: dict = {"estimate": float(est), "lam": float(lam), "variance_ratio": ratio, "n_paired": int(n),
-                 "n_wm": int(big_n), "cross_fit": bool(cross_fit and fixed_lam is None)}
+                 "n_wm": int(big_n), "cross_fit": bool(did_cross_fit)}
+    if cross_fit and not did_cross_fit:
+        # say why the requested cross-fit did not happen instead of reporting it as done
+        out["cross_fit_reason"] = "lam was fixed" if fixed_lam is not None else f"n_paired={n} < 4: lam fitted in-sample"
     if n_boot > 0:
         rng = np.random.default_rng(seed)
         boots = []
