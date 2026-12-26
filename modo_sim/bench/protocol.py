@@ -143,6 +143,10 @@ def _ground_truth_key(policy: Policy, env_id: str) -> str:
     from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
 
     scene = scene_path(env_id) or DEFAULT_SCENE_PATH
+    if env_id == "ModoArmPushT-v0":  # its class picks the arm scene; the registered spec names no scene file
+        from modo_sim.physics.mujoco_backend import ARM_PUSH_T_SCENE_PATH
+
+        scene = ARM_PUSH_T_SCENE_PATH
     parts = [policy.fingerprint, _file_sha256(scene), __version__, mujoco.__version__]
     if env_id in GOAL_ENVS:  # rollouts made before the planners followed the drawn target must not be reused
         parts.append("episode-target")

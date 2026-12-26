@@ -83,8 +83,15 @@ PUSHU_TRACKS: dict[str, dict] = {
                        "(10 policies, 30 start states). Not a leaderboard track."},
 }
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
-TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
+ARM = "ModoArmPushT-v0"
+ARM_TRACKS = {
+    "arm": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+            "about": "[EXPERIMENTAL] SO-ARM100 arm pushing the T through inverse kinematics: the scripted planner "
+                     "at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
+                     "track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM)
+TRACK_ENV = {"pushu": PUSHU, "arm": ARM}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -93,6 +100,8 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
     if env_id == PUSHU:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
+    if env_id == ARM:
+        return ARM_TRACKS
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
 
 
@@ -233,7 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(ARM_TRACKS), default="quick",
+                   help="Policy pool to run (see 'modo-eval list'). 'arm' is [EXPERIMENTAL]: the ModoArmPushT-v0 "
+                        "planner track, not a leaderboard track.")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
                         "mixed planner tracks.")
