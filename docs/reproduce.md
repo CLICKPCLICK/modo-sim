@@ -63,6 +63,27 @@ Every number in the README and on the website comes from one of these runs. Each
 | 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
 | 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
 
+## Shared physics cache for long runs
+
+Physics rollouts do not depend on the world model, so every scoring run of a track computes the same ones; on
+Kaggle that is most of a run's CPU time. `scripts/gt_cache_sync.py` fetches a cache that was already filled and
+checks it before use:
+
+```python
+# first cell of a Kaggle or Colab notebook, after installing modo-sim
+!python scripts/gt_cache_sync.py download --repo clickpclick/modo-gt-cache --out /kaggle/working/gt_cache
+!modo-eval --world-model ... --track mixed --gt-cache /kaggle/working/gt_cache
+```
+
+The download needs no token. Every file is checked against the cache's `manifest.json` (SHA-256 and size) and must
+open with the expected arrays before it is moved into the cache folder, so a partial or changed file is never used.
+The cache keys in the file names still decide what the benchmark uses: entries made with another modo-sim or
+MuJoCo version, another policy checkpoint or another scene are not found, and those rollouts are recomputed.
+
+To publish a finished cache, the owner runs `python scripts/gt_cache_sync.py upload /kaggle/working/gt_cache
+--repo clickpclick/modo-gt-cache` with a write token in `HF_TOKEN` (a Kaggle secret); the token is not stored.
+Nothing is uploaded otherwise.
+
 ## Publishing
 
 Notebooks that upload datasets and models to Hugging Face.
