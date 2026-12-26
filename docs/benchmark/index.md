@@ -48,6 +48,8 @@ A headline over several world-model training seeds should include seed variance.
 | Posts mixed-family track | `ModoPushTPosts-v0` | 5 posts Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
 
 Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
+To inspect two result files without running another benchmark, use `python scripts/diff_results.py A.json B.json`.
+It prints summary metrics and each policy's mean true and imagined coverage side by side, and warns about different pools or start states.
 
 ## Score your own world model
 
