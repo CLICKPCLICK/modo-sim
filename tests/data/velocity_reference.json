@@ -1,0 +1,21 @@
+{
+ "_about": "Oracle run on main before --velocity sg/kalman: expert_eps0.5, seeds 2 from 200000, horizon 30, protocol 1.0. Values are [gt_final_coverage, wm_final_coverage].",
+ "diff": {
+  "world_model": "oracle_physics",
+  "policies": {
+   "expert_eps0.5": [
+    0.36200716845878134,
+    0.36738351254480284
+   ]
+  }
+ },
+ "learned": {
+  "world_model": "oracle_physics+learned_velocity",
+  "policies": {
+   "expert_eps0.5": [
+    0.36200716845878134,
+    0.33333333333333337
+   ]
+  }
+ }
+}

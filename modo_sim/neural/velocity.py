@@ -134,3 +134,18 @@ class KalmanVelocityEstimator:
         if len(poses) < 2:
             return pose_to_state(np.asarray(poses, np.float32), self.dt)[-1]
         return _state_with_velocity(poses, self.velocities(poses)[-1], self.dt)
+
+
+# Benchmark names for the model-free estimators. Their parameters are fixed here (chosen on dev start states
+# 200000-200001, never on the locked test split): Savitzky-Golay window 3, degree 2; Kalman accel_std 2.0,
+# pos_std 1e-4.
+VELOCITY_ESTIMATORS = {"sg": lambda dt: SavitzkyGolayVelocityEstimator(dt, window=3, order=2),
+                       "kalman": lambda dt: KalmanVelocityEstimator(dt, accel_std=2.0, pos_std=1e-4)}
+VELOCITY_CHOICES = ["diff", "learned", *VELOCITY_ESTIMATORS]
+
+
+def make_velocity_estimator(name: str, dt: float):
+    """The estimator behind ``--velocity sg`` or ``--velocity kalman`` for control step ``dt``."""
+    if name not in VELOCITY_ESTIMATORS:
+        raise ValueError(f"unknown velocity estimator {name!r}; choose from {sorted(VELOCITY_ESTIMATORS)}")
+    return VELOCITY_ESTIMATORS[name](float(dt))
