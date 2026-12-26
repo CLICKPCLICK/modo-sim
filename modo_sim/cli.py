@@ -84,6 +84,13 @@ PUSHU_TRACKS: dict[str, dict] = {
 }
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
 ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
+BC_TRACKS = {
+    "bc": {"steps": (), "bc_grid": {"sizes": (10, 40, 160), "noises": (0.0, 0.3)}, "expert_eps": (0.0, 0.5),
+           "seeds": 30,
+           "about": "Push-T behaviour-cloning pool: 6 BC policies trained on scripted-expert data of 3 sizes x 2 "
+                    "action-noise levels (built once on this machine), the scripted planner at noise 0 and 0.5, "
+                    "random, hold (10 policies, 30 start states). Not a leaderboard track."},
+}
 TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
 
 
@@ -93,7 +100,7 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
     if env_id == PUSHU:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
-    return TRACKS if env_id == PUSHT else PLANNER_TRACKS
+    return {**TRACKS, **BC_TRACKS} if env_id == PUSHT else PLANNER_TRACKS
 
 
 REFERENCE_POLICIES = ("random", "hold")
@@ -110,6 +117,10 @@ def track_policies(track: dict) -> list[str]:
     """Policy names a track runs, in the benchmark's order (references last)."""
     names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
     names += [f"bc_epochs{e}" for e in track.get("bc_epochs", ())]
+    if track.get("bc_grid"):
+        from modo_sim.bench.pusht_bc_pool import policy_names
+
+        names += policy_names(track["bc_grid"]["sizes"], track["bc_grid"]["noises"])
     names += [f"expert_eps{e:g}" for e in track.get("expert_eps", ())]
     names += [f"cem_eps{e:g}" for e in track.get("cem_eps", ())]
     names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
@@ -233,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(BC_TRACKS), default="quick")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
                         "mixed planner tracks.")
@@ -314,6 +325,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.pushu_pool import build_pool
 
         bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+    if track.get("bc_grid"):
+        from modo_sim.bench.pusht_bc_pool import build_pool as build_bc_grid
+
+        bc_policies = build_bc_grid(args.pool_dir, **track["bc_grid"])
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
                            extra_specs=track.get("extra", ()),

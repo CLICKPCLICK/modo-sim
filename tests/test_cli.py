@@ -127,7 +127,8 @@ def test_frozen_world_uses_simulator_action_scale() -> None:
 
 
 def test_planner_tracks_for_push_l_and_posts():
-    assert cli.tracks_for("ModoPushT-v0") is cli.TRACKS
+    pusht = cli.tracks_for("ModoPushT-v0")   # the Push-T tracks plus the BC pool track (#120)
+    assert set(pusht) == set(cli.TRACKS) | {"bc"} and all(pusht[k] is v for k, v in cli.TRACKS.items())
     for env_id in ("ModoPushL-v0", "ModoPushTPosts-v0"):
         tracks = cli.tracks_for(env_id)
         assert set(tracks) == {"quick", "mixed"} and all(not t["steps"] for t in tracks.values())
