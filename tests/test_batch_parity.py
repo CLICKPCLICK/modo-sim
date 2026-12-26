@@ -77,14 +77,41 @@ def checkpoints(tmp_path_factory):
                 "state_dict": dp.state_dict()}, d / "dp_tiny.pt")
     bc = MLPPolicy(11, 2)
     torch.save({"state_dict": bc.state_dict(), "chunk": 1, "execute": 1}, d / "bc_tiny.pt")
-    return d / "dp_tiny.pt", d / "bc_tiny.pt"
+    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d)
 
 
-def kind_specs(checkpoints) -> dict[str, tuple]:
-    dp, bc = checkpoints
+def _lerobot_tiny(d):
+    """A randomly initialised LeRobot Diffusion Policy saved with save_pretrained, or None without lerobot."""
+    try:
+        from lerobot.configs.types import FeatureType, PolicyFeature
+        from lerobot.policies.diffusion.configuration_diffusion import DiffusionConfig
+        from lerobot.policies.diffusion.modeling_diffusion import DiffusionPolicy as LRDiffusion
+    except ImportError:
+        return None
+    cfg = DiffusionConfig(input_features={"observation.state": PolicyFeature(FeatureType.STATE, (2,)),
+                                          "observation.environment_state": PolicyFeature(FeatureType.ENV, (11,))},
+                          output_features={"action": PolicyFeature(FeatureType.ACTION, (2,))}, horizon=16,
+                          n_action_steps=8, n_obs_steps=2, down_dims=(16, 32), num_inference_steps=2, device="cpu")
+    try:
+        policy = LRDiffusion(cfg)
+    except ImportError:   # lerobot without its diffusion extra
+        return None
+    policy.save_pretrained(d / "lerobot_tiny")
+    return d / "lerobot_tiny"
+
+
+def kind_specs(checkpoints) -> dict[str, tuple | None]:
+    dp, bc, lr = checkpoints
     return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
-            "random": ("random",), "hold": ("hold",)}
+            "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr))}
+
+
+def _spec(checkpoints, kind):
+    spec = kind_specs(checkpoints)[kind]
+    if spec is None:
+        pytest.skip(f"{kind}: optional dependency not installed")
+    return spec
 
 
 def test_every_kind_is_covered(checkpoints):
@@ -96,7 +123,7 @@ def test_every_kind_is_covered(checkpoints):
 
 @pytest.mark.parametrize("kind", fb.POLICY_KINDS)
 def test_batch_and_single_give_the_same_result(kind, checkpoints, monkeypatch, tmp_path):
-    spec = kind_specs(checkpoints)[kind]
+    spec = _spec(checkpoints, kind)
     cfg = {"world_model": f"{__name__}:StandInBatchedWM", "seeds": SEEDS, "first_seed": 200_000, "horizon": HORIZON,
            "matched": True, "in_step": True, "gt_cache": str(tmp_path), "env_id": "ModoPushT-v0", "velocity": "diff"}
     monkeypatch.setenv("MODO_ALLOW_PRIVILEGED", "1")
@@ -126,7 +153,7 @@ def _mutable_parts(obj, depth=0, seen=None):
 
 @pytest.mark.parametrize("kind", fb.POLICY_KINDS)
 def test_clone_shares_no_mutable_state(kind, checkpoints):
-    spec = kind_specs(checkpoints)[kind]
+    spec = _spec(checkpoints, kind)
     pol = fb.make_policy(spec)
     clone = fb.clone_policy(spec, pol)
     pol.reset(200_000)
