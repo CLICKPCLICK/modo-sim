@@ -35,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
-from modo_sim.checkpoints import load_checkpoint, save_checkpoint, trusted_resume_load
+from modo_sim.checkpoints import load_checkpoint, save_checkpoint, load_resume_state
 
 
 @dataclass
@@ -165,7 +165,7 @@ def train(data, out, steps: int = 30000, batch: int = 16, lr: float = 3e-4, save
     rng = np.random.default_rng(seed)
     step, st = 0, None
     if state_path.exists():
-        st = trusted_resume_load(state_path, map_location=device)   # this run's own resume file
+        st = load_resume_state(state_path, map_location=device)   # this run's own resume file
         cfg = PixelConfig(**st["cfg"])
     model = build(cfg).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr)

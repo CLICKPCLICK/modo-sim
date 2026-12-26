@@ -178,9 +178,9 @@ def train_dynamics(model, d, latents, train_eps, args):
     if every and state_path.exists():
         # Resume an interrupted dynamics stage: weights, optimiser, schedule and both RNGs, so the run continues
         # exactly where it stopped (a session limit, for example) instead of starting again.
-        from modo_sim.checkpoints import trusted_resume_load
+        from modo_sim.checkpoints import load_resume_state
 
-        st = trusted_resume_load(state_path, map_location=args.device)
+        st = load_resume_state(state_path, map_location=args.device)
         model.dynamics.load_state_dict(st["dynamics"])
         opt.load_state_dict(st["opt"])
         sched.load_state_dict(st["sched"])

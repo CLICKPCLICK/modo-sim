@@ -78,6 +78,33 @@ class ModoInsertEnv(ModoPushTEnv):
         return obs, info
 
 
+def insert_delta(t: np.ndarray, yaw: float, p: np.ndarray, action_scale: float, k_yaw: float = 0.15,
+                 depth: float = 0.02) -> np.ndarray:
+    """The insert controller's delta action from the block position ``t``, its yaw and the pusher position ``p``.
+
+    Used by ``InsertExpert`` (reading the simulator) and by the benchmark's ``insertctl`` policy (reading the
+    state history), so both act identically on the same state.
+    """
+    t = np.asarray(t, np.float64)
+    p = np.asarray(p, np.float64)
+    c, s = np.cos(yaw), np.sin(yaw)
+    R = np.array([[c, -s], [s, c]])
+    top = BAR_TOP + PUSHER_RADIUS
+    contact = t + R @ np.array([float(np.clip(k_yaw * yaw, -0.06, 0.06)), top])
+    pb = R.T @ (p - t)                                    # pusher in the block's frame
+    if pb[1] < top - 0.006:                               # below the bar's top edge
+        if abs(pb[0]) < BAR_HALF + PUSHER_RADIUS + 0.01:  # under or beside the block: move out sideways
+            side = np.copysign(BAR_HALF + PUSHER_RADIUS + 0.03, pb[0] if pb[0] != 0 else 1.0)
+            target = t + R @ np.array([side, pb[1]])
+        else:                                             # clear of the bar's end: climb past it
+            target = t + R @ np.array([pb[0], top + 0.02])
+    elif np.linalg.norm(p - contact) > 0.012:             # above the bar: move onto the contact point
+        target = contact + R @ np.array([0.0, 0.004])
+    else:                                                 # press down towards the slot
+        target = contact + np.array([0.0, -depth])
+    return np.clip((target - p) / action_scale, -1, 1).astype(np.float32)
+
+
 class InsertExpert:
     """Scripted expert for ModoInsert-v0: push the T straight down from the top of its bar.
 
@@ -96,24 +123,7 @@ class InsertExpert:
     def __call__(self, obs: Any = None) -> np.ndarray:
         b = self.env.backend
         txy, yaw, _ = b.get_t_block_state()
-        t = txy.astype(np.float64)
-        p = b.get_proprio_state()[:2].astype(np.float64)
-        c, s = np.cos(yaw), np.sin(yaw)
-        R = np.array([[c, -s], [s, c]])
-        top = BAR_TOP + PUSHER_RADIUS
-        contact = t + R @ np.array([float(np.clip(self.k_yaw * yaw, -0.06, 0.06)), top])
-        pb = R.T @ (p - t)                                    # pusher in the block's frame
-        if pb[1] < top - 0.006:                               # below the bar's top edge
-            if abs(pb[0]) < BAR_HALF + PUSHER_RADIUS + 0.01:  # under or beside the block: move out sideways
-                side = np.copysign(BAR_HALF + PUSHER_RADIUS + 0.03, pb[0] if pb[0] != 0 else 1.0)
-                target = t + R @ np.array([side, pb[1]])
-            else:                                             # clear of the bar's end: climb past it
-                target = t + R @ np.array([pb[0], top + 0.02])
-        elif np.linalg.norm(p - contact) > 0.012:             # above the bar: move onto the contact point
-            target = contact + R @ np.array([0.0, 0.004])
-        else:                                                 # press down towards the slot
-            target = contact + np.array([0.0, -self.depth])
-        return np.clip((target - p) / b.action_scale, -1, 1).astype(np.float32)
+        return insert_delta(txy, float(yaw), b.get_proprio_state()[:2], b.action_scale, self.k_yaw, self.depth)
 
 
-__all__ = ["InsertExpert", "ModoInsertEnv"]
+__all__ = ["InsertExpert", "ModoInsertEnv", "insert_delta"]
