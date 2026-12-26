@@ -28,6 +28,8 @@ print(info["coverage"], info["iou"], info["is_success"])
 env.close()
 ```
 
+`reset_mode="wide"` (opt-in) draws harder, out-of-distribution start states: the block at least 10 cm from the target and turned more than 90 degrees, and the pusher at least 18 cm away. `modo_sim.bench.splits.ood_env_kwargs()` gives the matching seed range (from 600000). The default start states are unchanged.
+
 Run the demo (FPS benchmark, GIF of a solved episode, expert success rate):
 
 ```bash

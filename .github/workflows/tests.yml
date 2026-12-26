@@ -15,6 +15,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/ruff-action@v3
 
+  typecheck:
+    # Static types for the public benchmark API ([tool.mypy] in pyproject.toml lists the files).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package and mypy
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e . "mypy>=1.10"
+      - name: Type check
+        run: mypy
+
   test:
     runs-on: ubuntu-latest
     strategy:

@@ -202,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
                    help="Cache of physics rollouts, reused across world models.")
+    p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
+                   help="Score under a physics shift (Push-T only): physics and the scripted planners use a scene with "
+                        "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
+                        "(heavy), while your world model stays as trained. Runs in one process. Not a leaderboard track.")
     p.add_argument("--skip-check", action="store_true", help="Skip the API check before the run.")
     args = p.parse_args(argv)
 
@@ -218,6 +222,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.env_id != PUSHT and args.world_model == "kit":
         p.error("the kit's reference world model is trained on Push-T only; pass a model for this task")
     track = tracks[args.track]
+    run_env_id = args.env_id
+    if args.shift:
+        if args.env_id != PUSHT:
+            p.error("--shift is available for ModoPushT-v0 only")
+        from modo_sim.bench.shift import SHIFTS, register_shift
+
+        run_env_id = register_shift(args.shift)
+        if args.workers != 1:
+            print("  (--shift runs in one process: worker processes would not see the shifted task)", flush=True)
+            args.workers = 1
+        print(f"  physics shift '{args.shift}': {SHIFTS[args.shift]}", flush=True)
     print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
     if args.seeds:
         print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
@@ -225,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         kit = download_kit(args.track, args.world_model == "kit", args.kit_dir)
     else:
         kit = None
-    wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" else args.world_model
+    wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" and kit is not None else args.world_model
 
     if not args.skip_check:
         print("Checking the world model against the API...", flush=True)
@@ -251,13 +266,17 @@ def main(argv: list[str] | None = None) -> int:
                            seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
                            workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
-                           env_id=args.env_id)
+                           env_id=run_env_id)
     result["summary"]["track"] = args.track
+    if args.shift:
+        result["summary"]["shift"] = args.shift
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
-    if args.env_id != PUSHT:
+    if args.shift:
+        print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
+    elif args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
     elif args.track in ("quick", "heldout", "mixed-large"):
         print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
