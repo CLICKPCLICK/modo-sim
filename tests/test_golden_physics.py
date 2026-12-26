@@ -3,6 +3,7 @@
 """Golden physics: stored trajectories must repeat to 1e-6 (see scripts/make_golden.py)."""
 
 from pathlib import Path
+import os
 import sys
 import importlib.util
 
@@ -28,7 +29,11 @@ def test_physics_matches_golden(task):
     if mujoco.__version__ != made_with:
         # Contact outcomes differ between MuJoCo builds (3.17.0 vs 4.2.0 moved the block by up to 2 mm in 100
         # steps), so the benchmark's ground truth is defined for one pinned version (modo-sim[bench]).
-        pytest.skip(f"golden physics made with MuJoCo {made_with}, this environment has {mujoco.__version__}")
+        msg = f"golden physics made with MuJoCo {made_with}, this environment has {mujoco.__version__}"
+        if os.environ.get("MODO_REQUIRE_GOLDEN") == "1":
+            # The canonical Linux CI job installs modo-sim[bench]; there a version change must fail, not skip.
+            pytest.fail(msg + " (MODO_REQUIRE_GOLDEN=1: install modo-sim[bench])")
+        pytest.skip(msg)
     for i, seed in enumerate(stored["seeds"]):
         now = golden.rollout(task, int(seed))
         err = float(np.abs(now - stored["states"][i]).max())
@@ -54,3 +59,15 @@ def test_benchmark_pin_matches_pyproject():
 def test_golden_files_are_small():
     for task in golden.TASKS:
         assert (DATA / f"golden_{task}.npz").stat().st_size < 200_000
+
+
+def test_version_mismatch_fails_when_golden_is_required(monkeypatch):
+    import mujoco
+
+    monkeypatch.setattr(mujoco, "__version__", "0.0.0")
+    monkeypatch.setenv("MODO_REQUIRE_GOLDEN", "1")
+    with pytest.raises(pytest.fail.Exception, match="MODO_REQUIRE_GOLDEN"):
+        test_physics_matches_golden(golden.TASKS[0])
+    monkeypatch.setenv("MODO_REQUIRE_GOLDEN", "0")
+    with pytest.raises(pytest.skip.Exception):
+        test_physics_matches_golden(golden.TASKS[0])

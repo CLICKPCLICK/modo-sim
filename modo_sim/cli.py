@@ -168,19 +168,19 @@ def download_kit(track: str, need_world_model: bool, kit_dir: Path | None) -> Pa
 
 
 def verdict(result: dict) -> list[str]:
-    """Plain-language lines: overall agreement, swapped pairs, the largest scoring error."""
+    """Plain-language lines: core-pool ranking first, then all policies, swapped pairs, verdicts, largest error."""
     s, rows = result["summary"], result["policies"]
-    lines = [f"Spearman {s['spearman']:.2f}  MMRV {s['mmrv']:.3f}  mean gap {s['mean_abs_gap']:.3f}  "
-             f"({s['n_policies']} policies, {s['seeds']} start states)"]
-    ci = s.get("ci95", {}).get("spearman")
-    if ci:
-        lines.append(f"95% interval for Spearman: [{ci[0]:.2f}, {ci[1]:.2f}]")
+    lines = []
     core = s.get("core") or {}
     if core.get("spearman") is not None and core.get("n_policies", 0) >= 3:
         cci = (core.get("ci95") or {}).get("spearman")
-        lines.append(f"Core pool (without {', '.join(core.get('excluded', [])) or 'nothing'}): Spearman "
-                     f"{core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
+        lines.append(f"Core pool ({core['n_policies']} policies, without {', '.join(core.get('excluded', [])) or 'nothing'}): "
+                     f"Spearman {core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
                      + f", MMRV {core['mmrv']:.3f}")
+    ci = s.get("ci95", {}).get("spearman")
+    lines.append(f"All {s['n_policies']} policies: Spearman {s['spearman']:.2f}"
+                 + (f" [{ci[0]:.2f}, {ci[1]:.2f}]" if ci else "")
+                 + f"  MMRV {s['mmrv']:.3f}  mean gap {s['mean_abs_gap']:.3f}  ({s['seeds']} start states)")
     swaps = [(a["policy"], b["policy"]) for a in rows for b in rows
              if a["gt_final_coverage"] > b["gt_final_coverage"] + 0.02 and a["wm_final_coverage"] < b["wm_final_coverage"]]
     if swaps:
@@ -196,6 +196,13 @@ def verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = coverage >= {v.get('threshold', 0.95)}): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+        vci = v.get("ci95") or {}
+        if vci.get("kappa") or v.get("mcc") is not None:
+            kci = f" [{vci['kappa'][0]:.2f}, {vci['kappa'][1]:.2f}]" if vci.get("kappa") else ""
+            fci = f" [{vci['false_fail_rate'][0]:.2f}, {vci['false_fail_rate'][1]:.2f}]" if vci.get("false_fail_rate") else ""
+            mcc = "n/a" if v.get("mcc") is None else f"{v['mcc']:.2f}"
+            lines.append(f"  kappa{kci}, false fail{fci} (95%, start states resampled); MCC {mcc}")
+        lines += weak_verdict_warning(v)
     pee = (s.get("core") or {}).get("physics_episode_equivalent")
     if pee:
         worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
@@ -206,6 +213,18 @@ def verdict(result: dict) -> list[str]:
     lines.append(f"Largest scoring error: {worst['policy']}, {'over' if d > 0 else 'under'}-rated by {abs(d):.2f} "
                  f"(imagined {worst['wm_final_coverage']:.2f}, true {worst['gt_final_coverage']:.2f}).")
     return lines
+
+
+def weak_verdict_warning(v: dict) -> list[str]:
+    """One warning line when the model's single-episode verdicts are too unreliable to use on their own."""
+    from modo_sim.bench.verdicts import WEAK_KAPPA
+
+    kappa = v.get("kappa")
+    if kappa is not None and kappa >= WEAK_KAPPA:
+        return []
+    k = "undefined" if kappa is None else f"{kappa:.2f}"
+    return [f"Warning: episode verdicts are weak (kappa {k} < {WEAK_KAPPA}). Use this model to rank policies, "
+            "not to judge whether a single episode passes."]
 
 
 def submit_link(result: dict) -> str:
@@ -427,6 +446,7 @@ def pick_place_verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = success): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+        lines += weak_verdict_warning(v)
     sc = s.get("stage_confusion")
     if sc:
         st = sc["stages"]

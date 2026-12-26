@@ -73,6 +73,13 @@ p_o = \frac{TP + TN}{N}, \qquad p_e = p_g\,p_w + (1 - p_g)(1 - p_w), \qquad \kap
 
 A rate with nothing to count (for example false passes when physics never fails) is `null`, not 0.
 
+- `ci95` (new results): 95% intervals for `kappa`, `mcc`, `balanced_accuracy`, `false_fail_rate` and `false_pass_rate`. Start states are resampled with replacement 1000 times (seed 0), and every policy's episode on a drawn start state stays with it, because the episodes of one start state share its layout and are not independent. Resamples where a metric is undefined are left out and counted in `n_dropped`.
+- `weak` is true when kappa is below 0.6 (`WEAK_KAPPA` in `modo_sim/bench/verdicts.py`) or undefined. `modo-eval` then prints a warning: use the model to rank policies, not to judge whether a single episode passes. The threshold is a reporting convention (roughly where kappa is commonly read as substantial agreement), not a validated operating point; no Push-T world model on the locked test states is above it (kappa 0.18 to 0.28).
+
+## What to report first
+
+Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 129 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
+
 ## Replay error (per policy)
 
 `replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
@@ -81,4 +88,4 @@ A rate with nothing to count (for example false passes when physics never fails)
 
 The start states are resampled with replacement 1000 times (`--bootstrap`), with the same resample for every policy. For each resample the policy means are recomputed and Spearman, MMRV and the mean absolute gap are recalculated. The interval is the 2.5th to 97.5th percentile. Resamples where a metric is undefined are left out and counted in `n_dropped`.
 
-These intervals cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
+These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
