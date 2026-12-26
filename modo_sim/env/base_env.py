@@ -55,8 +55,11 @@ class ModoPushTEnv(ModoEnv):
         xml_path: str | Path | None = None,
         renderer: BaseRenderer | None = None,
         renderer_kwargs: dict[str, Any] | None = None,
+        reset_mode: Literal["default", "wide"] = "default",
     ) -> None:
         super().__init__()
+        if reset_mode not in ("default", "wide"):
+            raise ValueError(f"Unsupported reset_mode={reset_mode!r}. Expected 'default' or 'wide'.")
 
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(
@@ -85,6 +88,9 @@ class ModoPushTEnv(ModoEnv):
             default_width=self.width,
             default_height=self.height,
         )
+        # "wide": opt-in out-of-distribution start states (block far from the target, pusher far from the block).
+        self.reset_mode = reset_mode
+        self.backend.reset_mode = reset_mode
         self.renderer: BaseRenderer = renderer or create_renderer(
             render_backend=self.render_backend,
             backend=self.backend,
