@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         kit = download_kit(args.track, args.world_model == "kit", args.kit_dir)
     else:
         kit = None
-    wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" else args.world_model
+    wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" and kit is not None else args.world_model
 
     if not args.skip_check:
         print("Checking the world model against the API...", flush=True)
