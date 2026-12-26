@@ -7,6 +7,7 @@ Ways to score world models from other groups.
 | `jepa_wms_modo.py` | DINO-WM and JEPA-WM Push-T models on **Modo's own tracks**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (transfer: the models were trained on pymunk Push-T) |
 | `jepa_wms_pusht.py` | the same models in **their own setting** | pymunk Push-T from the same repository |
 | `lewm_modo.py` | LeWorldModel **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
+| `dreamerv3_modo.py` | a DreamerV3-style world model (discrete-latent RSSM, KL balancing, symlog) **trained on Modo's Push-T images**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
 
 ## One command on a Modo track: `jepa_wms_modo.py`
 
