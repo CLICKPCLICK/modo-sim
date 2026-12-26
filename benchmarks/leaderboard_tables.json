@@ -623,6 +623,14 @@
           "title": "Spearman, all ↑"
         },
         {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
           "metric": "mmrv",
           "digits": 3,
           "title": "MMRV ↓"

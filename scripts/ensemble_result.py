@@ -46,7 +46,7 @@ HEADLINE = {
 
 def recompute(rows: list[dict]) -> dict:
     """Summary metrics, core metrics and verdicts of per-policy rows, as ``modo_sim.bench.verify`` computes them."""
-    from modo_sim.bench.fidelity import SUCCESS_COVERAGE
+    from modo_sim.bench.fidelity import SUCCESS_COVERAGE, physics_episode_equivalent_of_rows
     from modo_sim.bench.metrics import core_metrics, kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman
     from modo_sim.bench.verdicts import verdicts_from_rows
 
@@ -58,7 +58,17 @@ def recompute(rows: list[dict]) -> dict:
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
     if v is not None:
         out["verdicts"] = v
+    pee = physics_episode_equivalent_of_rows(rows)   # as fidelity.py records it, so the leaderboard can show it
+    if pee is not None:
+        out["core"]["physics_episode_equivalent"] = pee
     return out
+
+
+def _git_commit() -> str:
+    """The commit of the code that wrote the file, as ``fidelity.py`` records it."""
+    from modo_sim.bench.fidelity import _git_commit as commit
+
+    return commit()
 
 
 def _sha256(path: Path) -> str:
@@ -109,6 +119,7 @@ def ensemble(paths: list[str | Path], label: str | None = None) -> dict:
                "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
                **({"protocol_version": PROTOCOL_VERSION[proto]} if proto in PROTOCOL_VERSION else {}),
                **recompute(rows),
+               "git_commit": _git_commit(),
                "command": "python scripts/ensemble_result.py " + " ".join(_rel(p) for p in paths)}
     return {"summary": summary, "policies": rows}
 
