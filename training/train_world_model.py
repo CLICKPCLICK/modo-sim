@@ -121,6 +121,8 @@ def train_autoencoder(model, d, train_eps, args):
     frames = torch.from_numpy(d["frames"])
     states = torch.from_numpy(d["states"])
     params = list(model.encoder.parameters()) + list(model.decoder.parameters()) + list(model.probe.parameters())
+    if model.cfg.velocity_head:
+        params += list(model.vel_probe.parameters())
     opt = torch.optim.AdamW(params, lr=3e-4, weight_decay=1e-5)
     rng = np.random.default_rng(args.seed)
     t0 = time.perf_counter()
@@ -132,6 +134,9 @@ def train_autoencoder(model, d, train_eps, args):
         loss_rec = F.mse_loss(rec, x) + 0.5 * F.l1_loss(rec, x)
         loss_probe = F.mse_loss(model.probe(z), model.pose_target(states[b].to(args.device)))
         loss = loss_rec + args.probe_weight * loss_probe
+        if model.cfg.velocity_head:
+            loss = loss + args.velocity_weight * F.mse_loss(model.vel_probe(z),
+                                                            model.velocity_target(states[b].to(args.device)))
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -158,6 +163,9 @@ def train_dynamics(model, d, latents, train_eps, args):
     states = torch.from_numpy(d["states"])
     for p in model.probe.parameters():
         p.requires_grad_(False)
+    if model.cfg.velocity_head:
+        for p in model.vel_probe.parameters():
+            p.requires_grad_(False)
     opt = torch.optim.AdamW(model.dynamics.parameters(), lr=3e-4, weight_decay=1e-5)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.dyn_steps)
     rng = np.random.default_rng(args.seed + 1)
@@ -177,6 +185,9 @@ def train_dynamics(model, d, latents, train_eps, args):
             z_pred = model.dynamics(ctx, a[:, u:u + K])
             loss_lat = loss_lat + F.mse_loss(z_pred, z[:, K + u])
             loss_pose = loss_pose + F.mse_loss(model.probe(z_pred), model.pose_target(s[:, K + u]))
+            if model.cfg.velocity_head:
+                loss_pose = loss_pose + args.velocity_weight * F.mse_loss(
+                    model.vel_probe(z_pred), model.velocity_target(s[:, K + u]))
             ctx = torch.cat([ctx[:, 1:], z_pred[:, None]], 1)
         loss = (loss_lat + args.probe_weight * loss_pose) / U
         opt.zero_grad()
@@ -296,6 +307,10 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--task", choices=sorted(TASKS), default="pusht",
                    help="Which state the probe reads and how large actions are (pick_place for ModoPickPlace-v0).")
+    p.add_argument("--velocity-head", action="store_true",
+                   help="Also train a head that predicts pusher and block velocities from the latent; the benchmark then "
+                        "gives policies those velocities inside imagination (pusht only, off by default).")
+    p.add_argument("--velocity-weight", type=float, default=1.0, help="Weight of the velocity loss.")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--out", type=Path, default=Path("runs/world_model"))
     p.add_argument("--resume-ae", type=Path, default=None, help="Skip stage 1 and load this checkpoint.")
@@ -313,7 +328,8 @@ def main() -> None:
           f"({len(train_eps)} train / {len(val_eps)} held-out); cache {(time.perf_counter() - t0) / 60:.1f} min")
 
     cfg = WorldModelConfig(width=args.width, dyn_width=args.dyn_width, task=args.task,
-                           action_dim=TASKS[args.task]["action_dim"])
+                           action_dim=TASKS[args.task]["action_dim"],
+                           **({"velocity_head": True} if args.velocity_head else {}))
     model = ModoWorldModel(cfg).to(args.device)
     print(f"Params: AE {sum(p.numel() for p in [*model.encoder.parameters(), *model.decoder.parameters()]) / 1e6:.2f}M, "
           f"dynamics {sum(p.numel() for p in model.dynamics.parameters()) / 1e6:.2f}M")

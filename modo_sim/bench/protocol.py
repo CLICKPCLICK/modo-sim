@@ -231,6 +231,8 @@ def run_imagined(policy: Policy, wm: WorldModelAPI, gt_states: np.ndarray, gt_fr
         acts.append(np.asarray(a, np.float32))
         if getattr(wm, "true_velocity", False):
             hist_states.append(wm.full_state())
+        elif getattr(wm, "predicts_velocity", False):
+            hist_states.append(_with_velocity(np.stack(poses[-2:]), wm.velocity(), backend))
         elif vel_est is not None:
             hist_states.append(vel_est.state(np.stack(poses), np.stack(acts)))
         else:
@@ -293,6 +295,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
         P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
+        V = np.asarray(wm.velocity_batch(), np.float32) if getattr(wm, "predicts_velocity", False) else None
         for b in range(B):
             p = P[b]
             if dead[b] or not _all_finite(p):
@@ -302,7 +305,9 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 continue
             poses[b].append(p)
             exe[b].append(np.asarray(acts[b], np.float32))
-            if vel_est is not None:
+            if V is not None:
+                hist[b].append(_with_velocity(np.stack(poses[b][-2:]), V[b], backend))
+            elif vel_est is not None:
                 hist[b].append(vel_est.state(np.stack(poses[b]), np.stack(exe[b])))
             else:
                 hist[b].append(pose_to_state(np.stack(poses[b][-2:]), backend.dt * 10)[-1])
@@ -310,6 +315,13 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     if nonfinite is not None:
         nonfinite.extend(dead)
     return [np.array(p) for p in poses], [np.array(c) for c in covs]
+
+
+def _with_velocity(last_poses: np.ndarray, velocity: np.ndarray, backend) -> np.ndarray:
+    """11-D state of the newest pose with the world model's own predicted velocities (``predicts_velocity``)."""
+    s = pose_to_state(last_poses, backend.dt * 10)[-1].copy()
+    s[[2, 3, 8, 9, 10]] = np.asarray(velocity, np.float32)
+    return s
 
 
 def _all_finite(poses) -> bool:
