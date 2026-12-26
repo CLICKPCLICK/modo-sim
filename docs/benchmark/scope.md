@@ -5,6 +5,9 @@ horizon, hand-over protocol and policy observation channel, **how closely does a
 preserve the policy ranking and the single-episode pass/fail calls that MuJoCo gives?** This page states the
 limits of that claim, so a result is not read as more than it is.
 
+The [benchmark datasheet](datasheet.md) collects the task, policy pools, start-state splits, metrics,
+licences and versioning in one place, with a link to the file that holds each.
+
 ## The simulator is the reference, not reality
 
 MuJoCo gives the exact answer for the scene as modelled. It is not an exact model of real contact. The
