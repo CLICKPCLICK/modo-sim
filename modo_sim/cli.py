@@ -305,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
+    p.add_argument("--bias", action="store_true",
+                   help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
@@ -401,10 +403,18 @@ def main(argv: list[str] | None = None) -> int:
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
+    if args.bias:
+        from modo_sim.bench.metrics import policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
+    if args.bias:   # opt-in per-policy bias test (issue #247)
+        from modo_sim.bench.metrics import bias_lines
+
+        print("\n".join(bias_lines(result["summary"].get("bias"))))
     if args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:

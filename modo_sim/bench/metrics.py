@@ -301,6 +301,63 @@ def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None, cross_fit: 
     return out
 
 
+# ----------------------------------------------------------------------------- per-policy bias test (issue #247)
+
+def holm(pvalues) -> list[float]:
+    """Holm-Bonferroni adjusted p-values (same order as given), each at most 1."""
+    p = np.asarray(pvalues, dtype=float)
+    order = np.argsort(p, kind="stable")
+    m = len(p)
+    adj = np.empty(m)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, (m - rank) * p[i])
+        adj[i] = min(1.0, running)
+    return [float(x) for x in adj]
+
+
+def policy_bias(rows: list[dict], n_boot: int = 2000, alpha: float = 0.05, seed: int = 0,
+                gt_key: str = "gt_final_coverage_per_seed", wm_key: str = "wm_final_coverage_per_seed") -> dict | None:
+    """Which policies does a world model systematically over- or under-rate?
+
+    For each policy the per-start-state differences ``imagined - true`` are resampled over start states (the same
+    resample for every policy, ``n_boot`` times, seeded). The policy's bias is their mean; its two-sided p-value is
+    ``min(1, 2 * min(share of resampled means <= 0, share >= 0))`` with a +1 correction; p-values are Holm-adjusted
+    over the policies, and a policy is significant when its adjusted p-value is below ``alpha``. Returns None when
+    the rows have no per-start-state scores.
+    """
+    if not rows or any(gt_key not in r or wm_key not in r for r in rows):
+        return None
+    D = np.array([np.asarray(r[wm_key], float) - np.asarray(r[gt_key], float) for r in rows])
+    n = D.shape[1]
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, (n_boot, n))
+    boots = D[:, idx].mean(axis=2)                      # (policies, n_boot)
+    p = [min(1.0, 2 * min((np.sum(b <= 0) + 1) / (n_boot + 1), (np.sum(b >= 0) + 1) / (n_boot + 1))) for b in boots]
+    p_holm = holm(p)
+    per: dict[str, dict] = {}
+    for r, d, b, pv, ph in zip(rows, D, boots, p, p_holm):
+        lo, hi = np.percentile(b, [2.5, 97.5])
+        per[r["policy"]] = {"bias": float(d.mean()), "ci95": [float(lo), float(hi)], "p": float(pv),
+                            "p_holm": ph, "significant": bool(ph < alpha)}
+    return {"method": "paired bootstrap over start states of imagined minus true, Holm-adjusted", "alpha": alpha,
+            "n_boot": int(n_boot), "seed": int(seed), "policies": per,
+            "over_rated": [k for k, v in per.items() if v["significant"] and float(v["bias"]) > 0],
+            "under_rated": [k for k, v in per.items() if v["significant"] and float(v["bias"]) < 0]}
+
+
+def bias_lines(block: dict | None) -> list[str]:
+    """A short plain-language report of a ``policy_bias`` block."""
+    if not block:
+        return ["Per-policy bias: not available (no per-start-state scores)."]
+    lines = [f"Per-policy bias (imagined minus true, Holm-adjusted at alpha {block['alpha']}):"]
+    for name, v in sorted(block["policies"].items(), key=lambda kv: kv[1]["p_holm"]):
+        flag = ("over-rated" if v["bias"] > 0 else "under-rated") if v["significant"] else "not significant"
+        lines.append(f"  {name:28s} {v['bias']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}]  "
+                     f"p_holm {v['p_holm']:.3f}  {flag}")
+    return lines
+
+
 # ----------------------------------------------------------------------------- pool difficulty (issue #246)
 
 NEAR_TIE = 0.02   # true mean coverages this close count as a near tie
