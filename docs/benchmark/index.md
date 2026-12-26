@@ -87,6 +87,8 @@ modo-eval --world-model my_package.my_module:MyWorldModel --track mixed   # lead
 
 `--track gpu` runs the GPU track (10 checkpoints, 50 start states). Try `--world-model kit` first to see the output for the reference world model.
 
+`--track mixed-long` [EXPERIMENTAL] runs the mixed pool (10 policies) on full 300-step Push-T episodes with 40 start states, where compounding errors are larger. It costs about 2.7 times the mixed track; `modo-eval --track mixed-long --dry-run` prints the cost in episode steps, plus a world-model time estimate when the model passes the API check. It is not a leaderboard track.
+
 `--env-id ModoPushL-v0` or `--env-id ModoPushTPosts-v0` scores a model of the other push tasks. Their Diffusion Policy checkpoints are not in the kit, so these tasks use a scripted-planner pool: `quick` (planner at noise 0 and 0.5, random, hold; 5 start states) and `mixed` (planner at noise 0, 0.25, 0.5 and 0.75, random, hold; 30 start states). They are checks, not leaderboard tracks. On Push-L with the physics oracle, the quick track on 2 start states takes about 6 minutes on 2 CPU cores.
 
 For full control over policies, seeds and horizon, the two steps are also scripts:

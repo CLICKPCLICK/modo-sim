@@ -55,6 +55,11 @@ TRACKS: dict[str, dict] = {
                              "budgets, random, hold (20 policies, 30 start states). Not a leaderboard track."},
     "gpu": {"steps": tuple(range(10000, 100001, 10000)), "expert_eps": (), "seeds": 50,
             "about": "GPU track: 10 Diffusion Policy checkpoints + random + hold, 50 start states."},
+    # issue #253 [EXPERIMENTAL]: full-length Push-T episodes, where compounding errors are larger.
+    "mixed-long": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 40,
+                   "horizon": 300, "experimental": True,
+                   "about": "[EXPERIMENTAL] Long-horizon track: the mixed pool (10 policies) on full 300-step Push-T "
+                            "episodes, 40 start states. About 2.7 times the cost of mixed. Not a leaderboard track."},
     "heldout": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
                 "cem_eps": (0.0, 0.5), "chase_eps": (0.0,),
                 "about": "Mixed track plus a held-out family no world model was trained on (CEM planner at noise 0 and "
@@ -136,6 +141,11 @@ def track_policies(track: dict) -> list[str]:
     names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
     names += ["_".join(str(x) for x in spec) for spec in track.get("extra", ())]
     return names + list(REFERENCE_POLICIES)
+
+
+def track_cost(track: dict, seeds: int | None = None) -> int:
+    """Episode steps a track runs: policies x start states x horizon (each in physics and in the world model)."""
+    return len(track_policies(track)) * int(seeds or track["seeds"]) * int(track.get("horizon", 150))
 
 
 def list_text() -> str:
@@ -481,6 +491,10 @@ def _dry_run(args, track: dict) -> int:
     horizon = track.get("horizon", 150)
     print(f"Dry run: {len(names)} policies x {seeds} start states ({DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}), "
           f"{horizon} steps, protocol {args.protocol}")
+    if track.get("experimental"):
+        print("  [EXPERIMENTAL] not a leaderboard track")
+    print(f"Cost: {track_cost(track, seeds)} episode steps in physics and as many in the world model "
+          f"({track_cost(track, seeds) / track_cost(TRACKS['mixed']):.1f} times the mixed track)")
     for n in names:
         print(f"  {n}")
     if track["steps"]:
