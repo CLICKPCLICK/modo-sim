@@ -119,7 +119,7 @@ class MyWorldModel(WorldModelAPI):
 
 ```bash
 pip install "modo-sim[train]"
-python -m modo_sim.bench.check --world-model my_wm:MyWorldModel     # checks shapes, units and angles
+python -m modo_sim.bench.check --world-model my_wm:MyWorldModel     # shapes, units, angles, batch parity, determinism, action response
 modo-eval --world-model my_wm:MyWorldModel                          # quick run, a few minutes on CPU
 modo-eval --world-model my_wm:MyWorldModel --track mixed            # 10 policies, 30 start states
 modo-eval --world-model my_wm:MyWorldModel --env-id ModoPushL-v0  # Push-L (or ModoPushTPosts-v0), planner pool
