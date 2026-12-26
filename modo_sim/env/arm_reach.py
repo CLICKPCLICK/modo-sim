@@ -82,7 +82,8 @@ class ModoArmReachEnv(gym.Env):
         self.observation_space = gym.spaces.Dict({"state": state_space} if obs_mode == "state" else
                                                  {"rgb": gym.spaces.Box(0, 255, (height, width, 3), np.uint8),
                                                   "state": state_space})
-        self.render_mode, self._size, self._renderer = render_mode, (width, height), None
+        self.render_mode, self._size = render_mode, (width, height)
+        self._renderer: mujoco.Renderer | None = None
         self.target = np.zeros(3)
 
     # ------------------------------------------------------------------------------------------------ helpers

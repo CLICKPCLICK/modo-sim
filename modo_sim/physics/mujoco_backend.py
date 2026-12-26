@@ -43,6 +43,10 @@ class MujocoBackend:
     directly to rigid-body world poses without touching MuJoCo internals.
     """
 
+    # Start distribution of ``reset`` ("default" or "wide"). Declared for type checkers only: a plain backend has
+    # no such attribute (``reset`` reads it with a "default" fallback); the environment sets it on its backend.
+    reset_mode: str
+
     def __init__(
         self,
         xml_path: str | Path | None = None,
