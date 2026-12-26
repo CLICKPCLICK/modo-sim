@@ -92,6 +92,7 @@ print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 | `ModoPushTContact-v0` | Push-T with elliptic friction cones and torsional friction | 2 |
 | `ModoPushTGoal-v0` | Push-T with a random target pose at every reset | 2 |
 | `ModoArmPushT-v0` | [EXPERIMENTAL] Push-T driven by an SO-ARM100 arm | 2 |
+| `ModoInsert-v0` | [EXPERIMENTAL] Planar peg insertion: push the T's stem into a tight slot | 2 |
 | `ModoPushTwo-v0` | [EXPERIMENTAL] Push two T blocks onto two targets (multi-object contact) | 2 |
 | `ModoPickPlace-v1` | Lift a cube onto a platform and let go | 4: move the hand in x, y, z and open or close the gripper |
 

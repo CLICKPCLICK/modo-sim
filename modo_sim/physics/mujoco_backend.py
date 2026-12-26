@@ -17,6 +17,7 @@ PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_p
 PUSH_T_CONTACT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_contact.xml"
 ARM_PUSH_T_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "arm_push_t.xml"
 PUSH_U_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_u.xml"
+INSERT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "insert.xml"
 PUSH_TWO_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_two.xml"
 OBSTACLE_PREFIX = "obstacle"
 SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
