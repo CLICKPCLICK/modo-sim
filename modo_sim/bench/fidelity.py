@@ -139,9 +139,10 @@ def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> di
     W = np.array([r["wm_final_coverage_per_seed"] for r in kept], dtype=float)
     if G.shape[1] < 8 or np.all(W == W[:, :1]):
         return None
-    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    r = physics_episode_equivalent(G, W, n_rep=n_rep, n_boot=100)
     return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": r["wm_metric"],
-            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"]}
+            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"], "pee_ci95": r["pee_ci95"],
+            "crossing_probability": r["crossing_probability"]}
 
 
 @torch.no_grad()
@@ -234,7 +235,7 @@ def main() -> None:
     """Command line: ``python benchmarks/fidelity.py --world-model ... --out result.json`` (see ``--help``)."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
-                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
+                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-noisy-velocity[:SCALE]', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
                         "(see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
@@ -343,7 +344,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         for spec in specs:
             rows.append(evaluate_policy(spec, cfg))
             _print_row(rows[-1], t0)
-    wm_name = load_world_model(world_model, env_id=env_id).name
+    wm_loaded = load_world_model(world_model, env_id=env_id)
+    wm_name = wm_loaded.name
+    # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
+    model_velocity = (bool(getattr(wm_loaded, "predicts_velocity", False))
+                      and not getattr(wm_loaded, "true_velocity", False))
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
@@ -352,6 +357,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),
+        **({"velocity_source": "model"} if model_velocity else {}),   # absent otherwise: other results unchanged
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
@@ -382,6 +388,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
               "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
     summary["torch_version"] = torch.__version__
+    from modo_sim.bench.environment import environment
+
+    summary["environment"] = environment()  # issue #262: the full software and hardware record
     try:
         import hashlib
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Tasks | `ModoPushT-v0`, `ModoPushL-v0` and `ModoPushTPosts-v0` (same API, actions, state and success rule), plus `ModoPickPlace-v1` (a simplified gripper on a moving carriage, not an articulated arm; 4-D actions; see [tasks](tasks.md)) |
 | Gymnasium compliance | `check_env` passes in `rgb_state` and `state` modes for all four tasks; the test suite runs on Python 3.10 to 3.12 in CI (see the Tests badge for the current count) |
-| Speed (one CPU core, Linux) | about 5,700 steps/s headless (state only); about 60 steps/s with 128 x 128 RGB; `make_vec` runs copies in parallel |
+| Speed (one CPU core, Linux; machine-specific) | 3,455 steps/s headless and 35 steps/s with 128 x 128 RGB on a GitHub runner (AMD EPYC 7763, `research/results/perf/`); about 5,700 and 60 on the development machine (not recorded); `benchmarks/perf.py` measures a machine and records it (CPU, cores, versions), and the manual "Speed record" workflow does so on a GitHub runner; `make_vec` runs copies in parallel |
 | Scripted expert (`PushTExpert`) | reaches 95% target coverage on 49 of 50 seeds (98%) within 300 steps; median 151 steps |
 | Dataset generator | random-interaction and expert episodes; about 1.4 MB and 3.5 s of CPU time per 200-step episode |
 | Behaviour cloning baseline | 30 to 34% success on unseen seeds from 1,000 expert demos (see Baselines) |

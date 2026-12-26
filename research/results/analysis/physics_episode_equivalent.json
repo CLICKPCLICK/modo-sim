@@ -1,5 +1,5 @@
 {
- "description": "Physics-episode equivalent of each stored result file: split the start states in two random halves; truth = mean physics score on half A; the world model scores all of half B; PEE = the smallest number of physics episodes from half B whose average Spearman to the truth reaches the world model's. Core pool (random and hold left out). None = beyond pee_lower_bound.",
+ "description": "Physics-episode equivalent of each stored result file: split the start states in two random halves; truth = mean physics score on half A; the world model scores all of half B; PEE = the smallest number of physics episodes from half B whose average Spearman to the truth reaches the world model's. Core pool (random and hold left out). None = beyond pee_lower_bound. pee_ci95: 2.5th-97.5th percentile of the PEE over 100 start-state resamples (50 repetitions each; a bound is None when it lies beyond half the start states); crossing_probability: share of resamples whose PEE is defined.",
  "n_rep": 300,
  "files": {
   "contact/fidelity_oracle_contact_ptdp_planner_30seeds_p10_gha51775691840.json": {
@@ -7,6 +7,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8229,
    "physics_spearman_half": 0.8298,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.93,
    "n_core_policies": 14,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -16,6 +21,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9901,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    6,
+    null
+   ],
+   "crossing_probability": 0.92,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -25,6 +35,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9901,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    6,
+    null
+   ],
+   "crossing_probability": 0.92,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -34,6 +49,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9967,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    9,
+    null
+   ],
+   "crossing_probability": 0.85,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -43,6 +63,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9928,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    7,
+    null
+   ],
+   "crossing_probability": 0.84,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -52,6 +77,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9967,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    9,
+    null
+   ],
+   "crossing_probability": 0.83,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -61,6 +91,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9967,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    9,
+    null
+   ],
+   "crossing_probability": 0.83,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -70,6 +105,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.994,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    6,
+    null
+   ],
+   "crossing_probability": 0.88,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -79,6 +119,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9809,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    5,
+    null
+   ],
+   "crossing_probability": 0.97,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -88,6 +133,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.0477,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.92,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -97,6 +147,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.0477,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.92,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -106,6 +161,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": -0.0252,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    1,
+    1
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -115,6 +175,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.0583,
    "physics_spearman_half": 0.9986,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.97,
    "n_core_policies": 6,
    "n_start_states": 80,
    "score": "success"
@@ -124,6 +189,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.4912,
    "physics_spearman_half": 0.579,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.83,
    "n_core_policies": 14,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -133,6 +203,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.758,
    "physics_spearman_half": 0.7663,
+   "pee_ci95": [
+    5,
+    null
+   ],
+   "crossing_probability": 0.76,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -142,6 +217,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.6383,
    "physics_spearman_half": 0.6088,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.73,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -151,6 +231,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.3952,
    "physics_spearman_half": 0.768,
+   "pee_ci95": [
+    1,
+    13
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -160,6 +245,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.5691,
    "physics_spearman_half": 0.768,
+   "pee_ci95": [
+    1,
+    26
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -169,6 +259,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.3253,
    "physics_spearman_half": 0.3804,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.9,
    "n_core_policies": 13,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -178,6 +273,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.2258,
    "physics_spearman_half": 0.4737,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.93,
    "n_core_policies": 13,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -187,6 +287,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.0769,
    "physics_spearman_half": 0.4818,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.97,
    "n_core_policies": 13,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -196,6 +301,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.2659,
    "physics_spearman_half": 0.4737,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.9,
    "n_core_policies": 13,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -205,6 +315,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.6561,
    "physics_spearman_half": 0.7003,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.91,
    "n_core_policies": 14,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -214,6 +329,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.9533,
    "physics_spearman_half": 0.9449,
+   "pee_ci95": [
+    6,
+    null
+   ],
+   "crossing_probability": 0.58,
    "n_core_policies": 12,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -223,6 +343,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.9508,
    "physics_spearman_half": 0.9573,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.85,
    "n_core_policies": 12,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -232,6 +357,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8272,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.97,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -241,6 +371,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8743,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.97,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -250,6 +385,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.7357,
    "physics_spearman_half": 0.7859,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.91,
    "n_core_policies": 10,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -259,6 +399,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.7087,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    7
+   ],
+   "crossing_probability": 0.99,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -268,6 +413,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.9115,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.76,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -277,6 +427,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8575,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.96,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -286,6 +441,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.7927,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    2,
+    8
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -295,6 +455,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.7308,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    8
+   ],
+   "crossing_probability": 0.99,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -304,6 +469,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8485,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    2,
+    10
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -313,6 +483,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.82,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    14
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -322,6 +497,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.6028,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    3
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -331,6 +511,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9369,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    8,
+    null
+   ],
+   "crossing_probability": 0.56,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -340,6 +525,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.892,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.89,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -349,6 +539,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8611,
    "physics_spearman_half": 0.8625,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.71,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -358,6 +553,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9097,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    7,
+    null
+   ],
+   "crossing_probability": 0.79,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -367,6 +567,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9277,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    6,
+    null
+   ],
+   "crossing_probability": 0.71,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -376,6 +581,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9274,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    14,
+    null
+   ],
+   "crossing_probability": 0.7,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -385,6 +595,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8439,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.96,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -394,6 +609,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8056,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    9
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -403,6 +623,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.7097,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    5
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -412,6 +637,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8254,
    "physics_spearman_half": 0.9066,
+   "pee_ci95": [
+    1,
+    null
+   ],
+   "crossing_probability": 0.96,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -421,6 +651,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9175,
    "physics_spearman_half": 0.8883,
+   "pee_ci95": [
+    8,
+    null
+   ],
+   "crossing_probability": 0.45,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -430,6 +665,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8926,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    3,
+    32
+   ],
+   "crossing_probability": 0.99,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -439,6 +679,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8154,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    1,
+    21
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -448,6 +693,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9522,
    "physics_spearman_half": 0.9685,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.95,
    "n_core_policies": 11,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -457,6 +707,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8073,
    "physics_spearman_half": 0.8625,
+   "pee_ci95": [
+    3,
+    null
+   ],
+   "crossing_probability": 0.91,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -466,6 +721,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8811,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.95,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -475,6 +735,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8791,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.92,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -484,6 +749,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8524,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    3,
+    17
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -493,6 +763,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8321,
    "physics_spearman_half": 0.8625,
+   "pee_ci95": [
+    3,
+    null
+   ],
+   "crossing_probability": 0.81,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -502,6 +777,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8541,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    2,
+    19
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -511,6 +791,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9241,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    4,
+    null
+   ],
+   "crossing_probability": 0.84,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -520,6 +805,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8105,
    "physics_spearman_half": 0.8625,
+   "pee_ci95": [
+    3,
+    null
+   ],
+   "crossing_probability": 0.91,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -529,6 +819,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9184,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    5,
+    null
+   ],
+   "crossing_probability": 0.8,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -538,6 +833,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.8368,
    "physics_spearman_half": 0.899,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.96,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -547,6 +847,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.868,
    "physics_spearman_half": 0.899,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.96,
    "n_core_policies": 8,
    "n_start_states": 30,
    "score": "final_coverage"
@@ -556,6 +861,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8528,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    3,
+    27
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -565,6 +875,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8743,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    3,
+    32
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -574,6 +889,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.916,
    "physics_spearman_half": 0.9685,
+   "pee_ci95": [
+    2,
+    16
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 11,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -583,6 +903,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.7869,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    2,
+    15
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -592,6 +917,25 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8015,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    1,
+    18
+   ],
+   "crossing_probability": 1.0,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_random_s2_mixed_80seeds_v02_kaggle_run90b.json": {
+   "pee": 8,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8271,
+   "physics_spearman_half": 0.9187,
+   "pee_ci95": [
+    2,
+    26
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -601,8 +945,41 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.675,
    "physics_spearman_half": 0.8625,
+   "pee_ci95": [
+    1,
+    9
+   ],
+   "crossing_probability": 0.99,
    "n_core_policies": 8,
    "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_kit_dp4_planner_20seeds_p10_controller_velocity_local.json": {
+   "pee": 1,
+   "pee_lower_bound": 10,
+   "wm_spearman_half": 0.5722,
+   "physics_spearman_half": 0.9175,
+   "pee_ci95": [
+    1,
+    2
+   ],
+   "crossing_probability": 1.0,
+   "n_core_policies": 7,
+   "n_start_states": 20,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_kit_dp4_planner_20seeds_p10_diff_velocity_local.json": {
+   "pee": 2,
+   "pee_lower_bound": 10,
+   "wm_spearman_half": 0.7322,
+   "physics_spearman_half": 0.9175,
+   "pee_ci95": [
+    1,
+    3
+   ],
+   "crossing_probability": 1.0,
+   "n_core_policies": 7,
+   "n_start_states": 20,
    "score": "final_coverage"
   },
   "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json": {
@@ -610,6 +987,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.7226,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    1,
+    11
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -619,6 +1001,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8173,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    2,
+    28
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -628,6 +1015,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.8862,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    4,
+    36
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -637,6 +1029,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.9077,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    3,
+    38
+   ],
+   "crossing_probability": 0.98,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -646,6 +1043,11 @@
    "pee_lower_bound": 40,
    "wm_spearman_half": 0.7037,
    "physics_spearman_half": 0.9293,
+   "pee_ci95": [
+    1,
+    9
+   ],
+   "crossing_probability": 1.0,
    "n_core_policies": 8,
    "n_start_states": 80,
    "score": "final_coverage"
@@ -655,6 +1057,11 @@
    "pee_lower_bound": 15,
    "wm_spearman_half": 0.7478,
    "physics_spearman_half": 0.7099,
+   "pee_ci95": [
+    2,
+    null
+   ],
+   "crossing_probability": 0.72,
    "n_core_policies": 14,
    "n_start_states": 30,
    "score": "final_coverage"

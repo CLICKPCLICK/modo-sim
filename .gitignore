@@ -26,6 +26,7 @@ coverage.xml
 
 # Website build output
 docs/benchmark/leaderboard.md
+docs/benchmark/models/
 website/site/
 uv.lock
 docs/assets/data/scatter.json

@@ -127,3 +127,18 @@ def test_files_before_metrics_v081_get_a_note_not_a_failure():
     assert status == "OK" and msgs and msgs[0].startswith(OLD_METRICS_NOTE)
     d["policies"][0]["gt_final_coverage"] = 0.123                             # structure is still checked
     assert check(d)[0] == "FAIL"
+
+
+def test_verify_runs_without_torch():
+    """modo-eval verify must work on a plain install (no PyTorch): checking stored results needs no model."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    f = root / "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json"
+    code = ("import sys; sys.modules['torch'] = None\n"
+            "from modo_sim.bench.verify import verify_file\n"
+            f"errs = verify_file({str(f)!r}); print('errors', errs); sys.exit(1 if errs else 0)")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=root)
+    assert r.returncode == 0, r.stdout + r.stderr

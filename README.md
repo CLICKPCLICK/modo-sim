@@ -26,6 +26,8 @@ flowchart LR
 
 Two references frame every result. The **physics oracle** runs exact physics through the same pipeline, which shows how well any model could do. The **frozen world**, where the block never moves, shows how badly a useless model scores.
 
+**What a Modo result shows, and what it does not.** MuJoCo is the reference, not reality: a good score means the world model ranks policies like this planar simulator does. Current world models rank policies well but call single episodes wrongly (kappa 0.18 to 0.28 on the locked test states), so use them to choose between policies, not to certify one rollout. The scored models must predict a planar pose (video models need a pose reader), the policy pool has two non-trivial families, and the real-data track is an offline dynamics replay, not a real-robot ranking test. Details: [What the benchmark shows](docs/benchmark/scope.md). Outside data and models, with their licences: [DATA_PROVENANCE.md](DATA_PROVENANCE.md).
+
 ## Who it is for
 
 | You are | Start here |
@@ -41,7 +43,7 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
 ```
 
-MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering.
+MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering (and install the EGL library if it is missing, for example `sudo apt-get install libegl1` on Ubuntu).
 
 Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
 
@@ -56,6 +58,7 @@ pytest
 
 ## Quickstart (5 minutes)
 
+<!-- smoke:start (scripts/extract_readme_snippet.py runs this code in CI) -->
 ```python
 import gymnasium as gym
 import modo_sim  # registers the Modo tasks (table below)
@@ -82,6 +85,7 @@ for t in range(300):
         break
 print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 ```
+<!-- smoke:end -->
 
 | Task | Goal | Action |
 | --- | --- | --- |
@@ -170,7 +174,7 @@ Points below the line are policies the model under-rates. On Push-T, a model tra
 | Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.50 cm with fitted friction, run 62); World Model v0 to 3.0 cm |
 | Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
-| Speed (one CPU core) | about 5,700 steps/s without images, about 60 steps/s with 128 x 128 images |
+| Speed (one CPU core; machine-specific) | 3,455 steps/s without images and 35 steps/s with 128 x 128 images on a GitHub runner (AMD EPYC 7763; [record](research/results/perf/perf_github_runner_gha51953752935.json)); about 5,700 and 60 on the development machine (not recorded). Measure your own with `python benchmarks/perf.py --out perf.json` |
 
 The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-model training seeds; brackets are 95% intervals over start states. Every number comes from a file in [`research/results/`](research/results/), and [`research/results/README.md`](research/results/README.md) names the file and the run. More: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
 

@@ -21,7 +21,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md).
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates.
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |
@@ -160,3 +160,7 @@ Covering the states good policies visit cut the world model's error there by abo
 python training/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+## Related studies
+
+- [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?

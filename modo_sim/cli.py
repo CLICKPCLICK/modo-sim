@@ -269,6 +269,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.verify import main as verify_main
 
         return verify_main(argv[1:])
+    if argv[:1] == ["reproduce"]:
+        from modo_sim.bench.reproduce import main as reproduce_main
+
+        return reproduce_main(argv[1:])
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -285,7 +289,9 @@ def main(argv: list[str] | None = None) -> int:
               + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
-              + "and exit 1 on any mismatch.")
+              + "and exit 1 on any mismatch."
+              + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
+              + "it start state by start state.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
@@ -324,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
                         "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
 
+    import importlib.util
+
+    if importlib.util.find_spec("torch") is None:   # the benchmark runs policies and world models with PyTorch
+        print('modo-eval needs PyTorch and the training extras: pip install "modo-sim[train]" '
+              "(modo-eval list and modo-eval verify work without them)", file=sys.stderr)
+        return 2
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 

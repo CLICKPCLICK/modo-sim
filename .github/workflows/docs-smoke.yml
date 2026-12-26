@@ -1,0 +1,49 @@
+name: Docs smoke test
+
+# A clean install with no extras runs the README quickstart (taken from README.md itself, between the
+# smoke markers), `modo-eval list` and a dry run, so the five-minute start stays true.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["README.md", "pyproject.toml", "modo_sim/**", "scripts/extract_readme_snippet.py", ".github/workflows/docs-smoke.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MUJOCO_GL: egl   # a headless Linux machine, as the README's quickstart notes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: System libraries for headless rendering (the README's one extra step on a server)
+        run: sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
+      - name: Clean install (no extras)
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/python -m pip install --upgrade pip
+          /tmp/clean/bin/python -m pip install .
+      - name: README quickstart
+        working-directory: /tmp
+        run: |
+          /tmp/clean/bin/python $GITHUB_WORKSPACE/scripts/extract_readme_snippet.py --out quickstart.py
+          /tmp/clean/bin/python quickstart.py
+      - name: modo-eval list and verify without extras; a clear message for runs that need PyTorch
+        working-directory: /tmp
+        run: |
+          /tmp/clean/bin/modo-eval list
+          /tmp/clean/bin/modo-eval verify $GITHUB_WORKSPACE/research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json
+          set +e; /tmp/clean/bin/modo-eval --world-model oracle --track quick --dry-run 2> err.txt; code=$?; set -e
+          cat err.txt; test "$code" = 2 && grep -q 'modo-sim\[train\]' err.txt
+      - name: Dry run with the training extras
+        working-directory: /tmp
+        run: |
+          /tmp/clean/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          /tmp/clean/bin/python -m pip install "$GITHUB_WORKSPACE[train]"
+          /tmp/clean/bin/modo-eval --world-model oracle --track quick --dry-run
