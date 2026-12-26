@@ -80,6 +80,25 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 Push-T driven by an SO-ARM100 arm (The Robot Studio; MJCF from MuJoCo Menagerie, Apache-2.0, files and licence in `modo_sim/physics/assets/so_arm100/`). The action space is Push-T's (planar pusher deltas, 2 cm per step); the environment turns the commanded position into joint targets with damped least-squares inverse kinematics, and the arm's position servos follow them. Two simplifications, both in `scripts/make_arm_scene.py`: the arm's lengths are scaled by 1.75 so that its tip reaches the whole 63 × 63 cm table (at real size it reaches about 48 cm from its base), and the pusher is a tool on a compliant mount at the arm's tip, pulled towards it by Push-T's own 800 N/m drive; the arm's links do not collide. In a local check on 50 dev start states the tip tracked the commanded position to 0.28 mm on average (95th percentile 0.62 mm), but the Push-T scripted expert, driven through the arm, solved only 2 of 50: the arm's step response differs from Push-T's pusher by about 1.3 cm under the same actions, and the expert's plans assume Push-T's. Details: `arm_results/README.md` on the branch that added the task.
 
+## Reaching with a robot arm: ModoArmReach-v0 [EXPERIMENTAL]
+
+The SO-ARM100 arm of `ModoArmPushT-v0` (MuJoCo Menagerie, Apache-2.0) on its own, without the block: move the arm's tip to a random target with joint position control. The action changes the five joint position targets (1.0 = 0.05 rad per 20 ms step); the observation is the joint positions and velocities, the tip position and the target position (16 numbers). Every target is reachable (drawn from a random joint configuration) and lies above the table. The reward is minus the tip-to-target distance, and the episode ends when the tip is within 2 cm. `modo_sim.env.arm_reach.ArmReachExpert` is a scripted controller (inverse kinematics on the tip position). This is an exploratory task for learning with an articulated arm, not part of the benchmark.
+
+```python
+import gymnasium as gym
+import modo_sim
+from modo_sim.env.arm_reach import ArmReachExpert
+
+env = gym.make("ModoArmReach-v0")
+obs, info = env.reset(seed=0)
+expert = ArmReachExpert(env.unwrapped)
+while True:
+    obs, reward, terminated, truncated, info = env.step(expert(obs))
+    if terminated or truncated:
+        break
+print(info["is_success"], info["distance"])
+```
+
 ## Generated shapes: ModoPushShape-v0 [EXPERIMENTAL]
 
 Push-T with a block of generated shape: `gym.make("ModoPushShape-v0", shape_seed=k)` builds a connected polyomino of 4 to 6 square cells (5 cm each) from `k`, by a random walk that adds cells next to the shape. The block and the target are that shape, centred on its centre of area, with Push-T's thickness, density and friction; the scene is written once per shape to `~/.cache/modo-sim/shapes` (or under `$MODO_CACHE`). The 11-number state, actions, reset, reward and coverage success rule are Push-T's, and the scripted expert plans for any shape unchanged because it reads the block's boxes from the backend. Training on some shape seeds and testing on others is a controlled study of how policies and world models generalise to unseen geometry. No benchmark track or results exist for it yet.
