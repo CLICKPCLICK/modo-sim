@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
+from modo_sim.checkpoints import load_checkpoint, save_checkpoint
 
 DT = 0.02
 
@@ -109,7 +110,7 @@ def train(data, out, members: int = 5, steps: int = 5000, batch: int = 256, lr: 
             log(f"step {i + 1}/{steps} nll {np.mean(losses[-50:]):.4f}")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state_dict": model.state_dict(), "members": members, "x_mu": x_mu, "x_sd": x_sd, "y_mu": y_mu,
+    save_checkpoint({"state_dict": model.state_dict(), "members": members, "x_mu": x_mu, "x_sd": x_sd, "y_mu": y_mu,
                 "y_sd": y_sd, "losses": losses}, out)
     return {"losses": losses}
 
@@ -125,11 +126,12 @@ class EnsembleDynamicsWM(WorldModelAPI):
         ckpt = ckpt or os.environ.get("MODO_ENSEMBLE_CKPT")
         if not ckpt:
             raise RuntimeError("set MODO_ENSEMBLE_CKPT to a checkpoint made by training/train_ensemble_dynamics.py")
-        st = torch.load(ckpt, map_location="cpu", weights_only=False)
-        self.model = build_ensemble(st["members"])
+        st = load_checkpoint(ckpt)
+        self.model = build_ensemble(int(st["members"]))
         self.model.load_state_dict(st["state_dict"])
         self.model.eval()
-        self.x_mu, self.x_sd, self.y_mu, self.y_sd = st["x_mu"], st["x_sd"], st["y_mu"], st["y_sd"]
+        self.x_mu, self.x_sd, self.y_mu, self.y_sd = (np.asarray(st[k], np.float32)
+                                                      for k in ("x_mu", "x_sd", "y_mu", "y_sd"))
         self.last_uncertainty = 0.0
 
     def reset(self, frames, actions, states=None):
