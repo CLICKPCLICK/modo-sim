@@ -69,3 +69,49 @@ def test_benchmark_batch_matches_single_and_cli_flag(pool, tmp_path):
     finally:
         sys.argv = argv
     assert [p["policy"] for p in json.loads(out.read_text())["policies"]] == ["ppo_pusht_64", "ppo_pusht_128"]
+
+
+def _state(pusher, block, yaw=0.0):
+    s = np.zeros(11, np.float32)
+    s[0:2], s[4:6], s[6], s[7] = pusher, block, np.cos(yaw), np.sin(yaw)
+    return s
+
+
+def test_shaping_rewards_progress_not_standing_still():
+    target = np.array([0.0, 0.0])
+    far = pp.shaping_potential(_state([0.25, 0.25], [0.1, 0.0]), 0.0, target)
+    near = pp.shaping_potential(_state([0.0, 0.1], [0.1, 0.0]), 0.0, target)       # pusher at the block's outline
+    pushed = pp.shaping_potential(_state([0.0, 0.1], [0.05, 0.0]), 0.0, target)    # block nearer the target
+    covered = pp.shaping_potential(_state([0.0, 0.1], [0.05, 0.0]), 0.5, target)
+    assert far < near < pushed < covered
+    # touching the outline counts as reached: moving the pusher into the block earns nothing more
+    edge = pp.shaping_potential(_state([0.0, 0.066 + 0.022 + 0.005], [0.0, 0.0]), 0.0, target)
+    inside = pp.shaping_potential(_state([0.0, 0.05], [0.0, 0.0]), 0.0, target)
+    assert edge == pytest.approx(inside)
+
+
+def test_shaped_env_keeps_the_task_and_pays_the_change_of_potential():
+    import gymnasium as gym
+
+    import modo_sim  # noqa: F401
+
+    env = pp._shaped_push_class()(gym.make("ModoPushT-v0", obs_mode="state"))
+    obs, info = env.reset(seed=200000)
+    raw = env.unwrapped._get_obs()["state"]
+    np.testing.assert_allclose(obs["state"], raw / pp.STATE_SCALE, rtol=1e-6)
+    total, phi0 = 0.0, env._phi
+    for _ in range(5):
+        obs, r, *_ = env.step(np.zeros(2, np.float32))
+        total += r
+    assert total == pytest.approx(pp.SHAPING["scale"] * (env._phi - phi0), abs=1e-9)   # telescopes: no reward for waiting
+    assert env.unwrapped.spec.id == "ModoPushT-v0"
+
+
+def test_policy_sees_the_scaled_state(pool, monkeypatch):
+    _, paths = pool
+    pol = make_policy(("ppo", str(paths[-1])))
+    seen = []
+    monkeypatch.setattr(pol.net, "predict", lambda obs, deterministic: (seen.append(obs) or np.zeros(2), None))
+    s = _state([0.1, -0.05], [0.0, 0.0])
+    pol.act_delta(s)
+    np.testing.assert_allclose(seen[0]["state"], s / pp.STATE_SCALE)
