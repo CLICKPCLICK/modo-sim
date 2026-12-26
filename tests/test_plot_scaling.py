@@ -61,4 +61,4 @@ def test_notebook_is_pinned_cleared_and_resumable():
     src = "".join("".join(c["source"]) for c in nb["cells"])
     assert re.search(r"COMMIT = '[0-9a-f]{40}'", src) and "git checkout -q {COMMIT}" in src
     assert all(not c.get("outputs") and c.get("execution_count") is None for c in nb["cells"] if c["cell_type"] == "code")
-    assert "--checkpoint-every" in src and "fidelity.json.part" in src and "point.json" in src
+    assert "--dyn-ckpt-every" in src and "fidelity.json.part" in src and "point.json" in src
