@@ -5,6 +5,7 @@ from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 import modo_sim  # noqa: E402,F401
@@ -74,7 +75,11 @@ def test_diff_and_learned_match_the_stored_reference(tmp_path):
         r = _small_run(vel, tmp_path, expert_eps=(0.5,), references=False, seeds=2, horizon=30)
         assert r["summary"]["world_model"] == ref[vel]["world_model"]
         got = {p["policy"]: [p["gt_final_coverage"], p["wm_final_coverage"]] for p in r["policies"]}
-        assert got == ref[vel]["policies"]
+        # The noisy planner's contact physics differs in the last digits across numpy versions (up to 1e-3 in
+        # final coverage on CI's Python 3.10), so the reference is matched to 5e-3, far below any real change.
+        assert got.keys() == ref[vel]["policies"].keys()
+        for name, vals in ref[vel]["policies"].items():
+            assert got[name] == pytest.approx(vals, abs=5e-3), name
 
 
 def test_sg_and_kalman_run_end_to_end_with_the_oracle(tmp_path):
