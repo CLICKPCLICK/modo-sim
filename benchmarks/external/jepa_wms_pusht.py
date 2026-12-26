@@ -429,7 +429,7 @@ def run_track(args):
     torch.set_num_threads(os.cpu_count() or 2)
     model, pre = load_model(args.repo, args.model)
     ro = readout_net()
-    ro.load_state_dict(torch.load(args.readout))
+    ro.load_state_dict(torch.load(args.readout, weights_only=True))
     ro.eval()
     seeds = list(range(args.first_seed, args.first_seed + args.seeds))
     frames, props = start_frames(seeds)

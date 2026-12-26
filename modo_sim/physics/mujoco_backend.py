@@ -17,6 +17,8 @@ PUSH_T_POSTS_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_p
 PUSH_T_CONTACT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_t_contact.xml"
 ARM_PUSH_T_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "arm_push_t.xml"
 PUSH_U_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_u.xml"
+INSERT_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "insert.xml"
+PUSH_TWO_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_two.xml"
 OBSTACLE_PREFIX = "obstacle"
 SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
 # reset_mode="wide" (out-of-distribution start states, issue #149)
@@ -359,8 +361,9 @@ class MujocoBackend:
             gl_backend = os.environ.get("MUJOCO_GL", "<unset>")
             raise RuntimeError(
                 f"Failed to initialize MuJoCo offscreen renderer (MUJOCO_GL={gl_backend}). "
-                "On headless Linux try MUJOCO_GL=egl or MUJOCO_GL=osmesa; on Windows ensure "
-                "a desktop OpenGL/WGL context or MUJOCO_GL=osmesa is available."
+                "On Linux, install libegl1 and use MUJOCO_GL=egl, or install OSMesa and use "
+                "MUJOCO_GL=osmesa. On macOS and Windows, run from a desktop session with an "
+                "available OpenGL context. If image observations are not needed, use obs_mode='state'."
             ) from exc
 
         self._renderer_size = (width, height)

@@ -194,6 +194,28 @@ def test_pick_place_results_carry_provenance(tmp_path) -> None:
     assert len(p["world_model_sha256"]) == 64
 
 
+def _auroc_pairs(score, label) -> float:
+    """AUROC by its definition: the share of (positive, negative) pairs ranked right, ties counting one half."""
+    s, y = np.asarray(score, float), np.asarray(label, bool)
+    pos, neg = s[y][:, None], s[~y][None, :]
+    return float(((pos > neg).sum() + 0.5 * (pos == neg).sum()) / (pos.size * neg.size))
+
+
+def test_auroc_matches_its_pairwise_definition_with_ties() -> None:
+    """Runs everywhere (no optional dependency): checks the rank formula against a brute-force pair count."""
+    from modo_sim.bench.fidelity import auroc
+
+    rng = np.random.default_rng(1)
+    for _ in range(200):
+        n = int(rng.integers(3, 40))
+        score = rng.integers(0, 5, n).astype(float)  # many ties
+        label = rng.random(n) < 0.4
+        if label.all() or not label.any():
+            continue
+        assert auroc(score, label) == pytest.approx(_auroc_pairs(score, label), abs=1e-12)
+    assert np.isnan(auroc([0.1, 0.2], [True, True]))
+
+
 def test_auroc_matches_sklearn_with_ties() -> None:
     sk = pytest.importorskip("sklearn.metrics")
     from modo_sim.bench.fidelity import auroc
@@ -205,7 +227,6 @@ def test_auroc_matches_sklearn_with_ties() -> None:
         if label.all() or not label.any():
             continue
         assert auroc(score, label) == pytest.approx(sk.roc_auc_score(label, score))
-    assert np.isnan(auroc([0.1, 0.2], [True, True]))
 
 
 def test_scripts_use_the_shared_metrics() -> None:

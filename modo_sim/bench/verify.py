@@ -87,7 +87,7 @@ OLD_METRICS_NOTE = "summary metrics not recomputed: file predates metrics v0.8.1
 
 def skip_reason(result) -> str | None:
     """Why a JSON document is not a push-task Fidelity result, or None if it is one."""
-    from modo_sim.bench.fidelity import PROTOCOL_VERSION
+    from modo_sim.bench.constants import PROTOCOL_VERSION
 
     if not isinstance(result, dict) or not isinstance(result.get("summary"), dict) \
             or not isinstance(result.get("policies"), list) or not result["policies"]:
@@ -125,7 +125,8 @@ def verify(result: dict, recompute_old: bool = False) -> list[str]:
     per-start-state checks; their summary metrics used older definitions and are not compared, unless
     ``recompute_old`` is set (then only the summary-metric mismatches are returned).
     """
-    from modo_sim.bench.fidelity import PROTOCOL_VERSION, SUCCESS_COVERAGE
+    from modo_sim.bench.constants import PROTOCOL_VERSION
+    from modo_sim.bench.metrics import SUCCESS_COVERAGE
     from modo_sim.bench.metrics import (
         core_metrics, kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman,
     )

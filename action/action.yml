@@ -1,0 +1,119 @@
+name: Modo Fidelity Benchmark
+description: >-
+  Score a world model on the Modo Fidelity Benchmark's quick track (or another track) in your own CI: installs
+  modo-sim, runs modo-eval, uploads the result JSON and writes a job summary (Spearman, MMRV, kappa, PEE).
+author: Priyanshu Yadav
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  world-model:
+    description: >-
+      World-model spec, as for modo-eval: package.module:Class (importable from working-directory), a path to a
+      wm.pt checkpoint, hf://owner/repo/path/wm.pt[@revision], oracle or frozen.
+    required: true
+  track:
+    description: "modo-eval track (quick is a smoke test of about 5 minutes; see `modo-eval list`)."
+    default: quick
+  env-id:
+    description: "Task, for example ModoPushT-v0 (empty: the track's own task)."
+    default: ""
+  seeds:
+    description: "Number of start states (empty: the track's default)."
+    default: ""
+  extra-args:
+    description: "Further modo-eval arguments, for example `--velocity controller`."
+    default: ""
+  install:
+    description: >-
+      What to pip install before the run so the world model can be imported, for example `.` or `-e .[models]`
+      (empty: nothing).
+    default: ""
+  modo-sim-version:
+    description: >-
+      modo-sim version from PyPI, for example 0.9.0. Empty: the modo-sim code of the action's own ref (the tag or
+      commit in `uses: CLICKPCLICK/modo-sim/action@<ref>`), so the action and the benchmark always match.
+    default: ""
+  python-version:
+    description: Python version.
+    default: "3.12"
+  working-directory:
+    description: Folder to run modo-eval in (where package.module:Class is importable).
+    default: "."
+  result-name:
+    description: Name of the result file and of the uploaded artifact.
+    default: modo-eval-result
+
+outputs:
+  result-path:
+    description: Path of the result JSON.
+    value: ${{ steps.run.outputs.result-path }}
+  spearman:
+    description: Spearman rank correlation over all policies.
+    value: ${{ steps.summary.outputs.spearman }}
+  mmrv:
+    description: MMRV over all policies.
+    value: ${{ steps.summary.outputs.mmrv }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install modo-sim
+      shell: bash
+      env:
+        MODO_VERSION: ${{ inputs.modo-sim-version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
+        fi
+        python -m pip install --upgrade pip
+        python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+        if [ -n "$MODO_VERSION" ]; then
+          python -m pip install "modo-sim[train,bench]==$MODO_VERSION"
+        else
+          python -m pip install "$ACTION_PATH/..[train,bench]"
+        fi
+
+    - name: Install the world model
+      if: inputs.install != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: python -m pip install ${{ inputs.install }}
+
+    - name: Run modo-eval
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MUJOCO_GL: egl
+        PYOPENGL_PLATFORM: egl
+        WM: ${{ inputs.world-model }}
+        TRACK: ${{ inputs.track }}
+        ENV_ID: ${{ inputs.env-id }}
+        SEEDS: ${{ inputs.seeds }}
+        EXTRA: ${{ inputs.extra-args }}
+        NAME: ${{ inputs.result-name }}
+      run: |
+        args=(--world-model "$WM" --track "$TRACK" --out "$NAME.json")
+        [ -n "$ENV_ID" ] && args+=(--env-id "$ENV_ID")
+        [ -n "$SEEDS" ] && args+=(--seeds "$SEEDS")
+        # shellcheck disable=SC2206
+        [ -n "$EXTRA" ] && args+=($EXTRA)
+        modo-eval "${args[@]}"
+        echo "result-path=$(pwd)/$NAME.json" >> "$GITHUB_OUTPUT"
+
+    - name: Job summary
+      id: summary
+      shell: bash
+      run: python "${{ github.action_path }}/summary.py" "${{ steps.run.outputs.result-path }}"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+      with:
+        name: ${{ inputs.result-name }}
+        path: ${{ steps.run.outputs.result-path }}

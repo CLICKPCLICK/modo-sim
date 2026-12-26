@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import time
 
@@ -171,7 +172,25 @@ def train_dynamics(model, d, latents, train_eps, args):
     rng = np.random.default_rng(args.seed + 1)
     ar = torch.arange(K + U)
     t0 = time.perf_counter()
-    for step in range(1, args.dyn_steps + 1):
+    first = 1
+    state_path = args.out / "dyn_state.pt"
+    every = getattr(args, "dyn_ckpt_every", 0)
+    if every and state_path.exists():
+        # Resume an interrupted dynamics stage: weights, optimiser, schedule and both RNGs, so the run continues
+        # exactly where it stopped (a session limit, for example) instead of starting again.
+        from modo_sim.checkpoints import trusted_resume_load
+
+        st = trusted_resume_load(state_path, map_location=args.device)
+        model.dynamics.load_state_dict(st["dynamics"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        rng.bit_generator.state = st["rng"]
+        torch.set_rng_state(st["torch_rng"])
+        if torch.cuda.is_available() and st.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all(st["cuda_rng"])
+        first = int(st["step"]) + 1
+        print(f"  [DYN] resumed at step {first} from {state_path}", flush=True)
+    for step in range(first, args.dyn_steps + 1):
         b = torch.from_numpy(rng.choice(starts, args.batch))
         idx = b[:, None] + ar[None]                                   # (B, K+U)
         z = latents[idx].to(args.device)                              # (B, K+U, C, H, W)
@@ -195,6 +214,16 @@ def train_dynamics(model, d, latents, train_eps, args):
         torch.nn.utils.clip_grad_norm_(model.dynamics.parameters(), 1.0)
         opt.step()
         sched.step()
+        if every and (step % every == 0) and step < args.dyn_steps:
+            tmp = state_path.with_suffix(".tmp")
+            torch.save({"step": step, "dynamics": model.dynamics.state_dict(), "opt": opt.state_dict(),
+                        "sched": sched.state_dict(), "rng": rng.bit_generator.state,
+                        "torch_rng": torch.get_rng_state(),
+                        "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}, tmp)
+            tmp.replace(state_path)
+            if step == int(os.environ.get("MODO_DYN_STOP_AT", "0")):   # tests: stop as a session limit would
+                print(f"  [DYN] stopped after step {step} (MODO_DYN_STOP_AT)", flush=True)
+                raise SystemExit(3)
         if step % args.log_every == 0 or step == args.dyn_steps:
             print(f"  [DYN] step {step}/{args.dyn_steps} latent {loss_lat.item() / U:.5f} pose {loss_pose.item() / U:.5f} "
                   f"({(time.perf_counter() - t0) / 60:.1f} min)", flush=True)
@@ -303,6 +332,13 @@ def main() -> None:
     p.add_argument("--eval-windows", type=int, default=256)
     p.add_argument("--width", type=int, default=64)
     p.add_argument("--dyn-width", type=int, default=128)
+    p.add_argument("--dyn-blocks", type=int, default=4, help="Residual blocks (conv) or layers (transformer).")
+    p.add_argument("--dyn-arch", choices=["conv", "transformer"], default="conv",
+                   help="Dynamics architecture: FiLM convolutions (default) or a transformer over the latent cells.")
+    p.add_argument("--dyn-heads", type=int, default=8, help="Attention heads (transformer only).")
+    p.add_argument("--dyn-ckpt-every", type=int, default=0,
+                   help="Save the dynamics stage's full state every N steps to OUT/dyn_state.pt and resume from it "
+                        "when it exists (0: off, the old behaviour).")
     p.add_argument("--log-every", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--task", choices=sorted(TASKS), default="pusht",
@@ -328,7 +364,8 @@ def main() -> None:
           f"({len(train_eps)} train / {len(val_eps)} held-out); cache {(time.perf_counter() - t0) / 60:.1f} min")
 
     cfg = WorldModelConfig(width=args.width, dyn_width=args.dyn_width, task=args.task,
-                           action_dim=TASKS[args.task]["action_dim"],
+                           action_dim=TASKS[args.task]["action_dim"], dyn_blocks=args.dyn_blocks,
+                           dyn_arch=args.dyn_arch, dyn_heads=args.dyn_heads,
                            **({"velocity_head": True} if args.velocity_head else {}))
     model = ModoWorldModel(cfg).to(args.device)
     print(f"Params: AE {sum(p.numel() for p in [*model.encoder.parameters(), *model.decoder.parameters()]) / 1e6:.2f}M, "
@@ -345,7 +382,9 @@ def main() -> None:
         # a trained autoencoder; with the same widths this loads the whole checkpoint as before.
         own = model.state_dict()
         ckpt = ModoWorldModel.load(args.resume_ae, args.device).state_dict()
-        keep = {k: v for k, v in ckpt.items() if k in own and own[k].shape == v.shape}
+        loaded_arch = ModoWorldModel.load(args.resume_ae, "cpu").cfg.dyn_arch
+        keep = {k: v for k, v in ckpt.items() if k in own and own[k].shape == v.shape
+                and not (k.startswith("dynamics.") and loaded_arch != cfg.dyn_arch)}
         skipped = sorted(set(ckpt) - set(keep))
         if any(not k.startswith("dynamics.") for k in skipped):
             raise ValueError(f"--resume-ae: autoencoder tensors do not match: {skipped[:5]}")
@@ -358,6 +397,7 @@ def main() -> None:
     latents = encode_all(model, d, args)
     train_dynamics(model, d, latents, train_eps, args)
     model.save(args.out / "wm.pt", args={k: str(v) for k, v in vars(args).items()})
+    (args.out / "dyn_state.pt").unlink(missing_ok=True)   # the finished model replaces the resume state
 
     res = evaluate(model, d, latents, val_eps, args)
     res["minutes"] = (time.perf_counter() - t0) / 60

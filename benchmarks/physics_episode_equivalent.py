@@ -39,9 +39,10 @@ def pee_of_file(path: Path, n_rep: int) -> dict | None:
     W = np.array([r[wk] for r in kept], float)
     if len(kept) < 3 or G.shape[1] < 8 or np.all(W == W[:, :1]):
         return None
-    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    r = physics_episode_equivalent(G, W, n_rep=n_rep, n_boot=100)
     return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": round(r["wm_metric"], 4),
-            "physics_spearman_half": round(r["physics_curve"][-1], 4), "n_core_policies": len(kept),
+            "physics_spearman_half": round(r["physics_curve"][-1], 4), "pee_ci95": r["pee_ci95"],
+            "crossing_probability": round(r["crossing_probability"], 4), "n_core_policies": len(kept),
             "n_start_states": int(G.shape[1]), "score": gk.replace("gt_", "").replace("_per_seed", "")}
 
 
@@ -63,7 +64,9 @@ def main() -> None:
                           "random halves; truth = mean physics score on half A; the world model scores all of half B; "
                           "PEE = the smallest number of physics episodes from half B whose average Spearman to the "
                           "truth reaches the world model's. Core pool (random and hold left out). None = beyond "
-                          "pee_lower_bound.", "n_rep": a.n_rep, "files": out}
+                          "pee_lower_bound. pee_ci95: 2.5th-97.5th percentile of the PEE over 100 start-state resamples (50 repetitions each; a "
+                          "bound is None when it lies beyond half the start states); crossing_probability: share of "
+                          "resamples whose PEE is defined.", "n_rep": a.n_rep, "files": out}
     if a.out:
         a.out.write_text(json.dumps(doc, indent=1))
         print(f"wrote {a.out} ({len(out)} files)")

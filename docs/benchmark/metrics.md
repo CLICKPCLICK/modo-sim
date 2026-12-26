@@ -67,12 +67,54 @@ p_o = \frac{TP + TN}{N}, \qquad p_e = p_g\,p_w + (1 - p_g)(1 - p_w), \qquad \kap
 
 A rate with nothing to count (for example false passes when physics never fails) is `null`, not 0.
 
+- `ci95` (new results): 95% intervals for `kappa`, `mcc`, `balanced_accuracy`, `false_fail_rate` and `false_pass_rate`. Start states are resampled with replacement 1000 times (seed 0), and every policy's episode on a drawn start state stays with it, because the episodes of one start state share its layout and are not independent. Resamples where a metric is undefined are left out and counted in `n_dropped`.
+- `weak` is true when kappa is below 0.6 (`WEAK_KAPPA` in `modo_sim/bench/verdicts.py`) or undefined. `modo-eval` then prints a warning: use the model to rank policies, not to judge whether a single episode passes. The threshold is a reporting convention (roughly where kappa is commonly read as substantial agreement), not a validated operating point; no Push-T world model on the locked test states is above it (kappa 0.18 to 0.28).
+
+### Verdict ceiling (`benchmarks/chaos_merge.py`)
+
+Push-T's closed loop is chaotic: moving the block by less than a millimetre can flip an episode's physics verdict, so no evaluator can reach kappa 1. `benchmarks/chaos_map.py` reruns each (policy, start state) episode with imperceptible block perturbations; for episode $j$ let $p_j$ be the share of its copies that succeed. The **flip rate** is the share of start states with $0 < p_j < 1$. The best possible evaluator knows every $p_j$ but not which copy happens, so it predicts the more likely verdict (pass when $p_j > 0.5$; at $0.5$ either, counted as half a pass, $v_j = \tfrac12$). Its expected agreement and kappa are the ceilings:
+
+```math
+A^\ast = \frac1m \sum_j \max(p_j, 1 - p_j), \qquad
+g = \frac1m \sum_j p_j, \quad w = \frac1m \sum_j v_j, \quad
+p_e = g\,w + (1 - g)(1 - w), \qquad
+\kappa^\ast = \frac{A^\ast - p_e}{1 - p_e}
+```
+
+With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+
+## What to report first
+
+Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 137 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
+
 ## Replay error (per policy)
 
 `replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
+
+## Per-policy bias (`summary.bias`, opt-in)
+
+Rankings can be right while single verdicts are wrong because of per-policy bias, for example a model that under-rates the planner. With `--bias` (in `modo-eval` and `python -m modo_sim.bench.fidelity`) the result gains a `bias` block from `policy_bias` in `modo_sim/bench/metrics.py`. For each policy $i$ it takes the per-start-state differences $d_{ij} = w_{ij} - g_{ij}$ (imagined minus true final coverage). The start states are resampled with replacement 2000 times, using the same resample for every policy and a fixed seed. For each policy the block reports:
+
+- `bias`: the mean of $d_{ij}$, with its 95% percentile interval;
+- `p`: the two-sided p-value $\min\bigl(1,\ 2\min(\Pr[\bar d^* \le 0], \Pr[\bar d^* \ge 0])\bigr)$, computed with a +1 correction;
+- `p_holm`: the Holm-adjusted p-value over the policies;
+- `significant`: true when $p_{\text{holm}} < 0.05$.
+
+`over_rated` and `under_rated` list the significant policies. Without the flag the result is unchanged.
 
 ## Confidence intervals (`summary.ci95`)
 
 The start states are resampled with replacement 1000 times (`--bootstrap`), with the same resample for every policy. For each resample the policy means are recomputed and Spearman, MMRV and the mean absolute gap are recalculated. The interval is the 2.5th to 97.5th percentile. Resamples where a metric is undefined are left out and counted in `n_dropped`.
 
-These intervals cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
+These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
+
+## Pool difficulty (`summary.pool_difficulty`)
+
+Spearman is easy to get high on a pool of clearly separated policies and hard on a pool of near ties, so rows from different pools are not directly comparable. New results therefore describe the core pool (`random` and `hold` left out) with `pool_difficulty` from `modo_sim/bench/metrics.py`:
+
+- `true_spread_std`, `true_spread_range`: the spread of the policies' mean true scores $g_i$;
+- `near_tie_share`: the share of policy pairs with $|g_i - g_j| \le 0.02$;
+- `noisy_oracle_spearman`: the mean Spearman between $g$ and the means of a bootstrap resample of the start states (500 resamples, seeded). This is the agreement an evaluator reaches when its only error is the per-episode noise of physics at this number of start states: 1 for well-separated pools, lower with near ties;
+- `spearman` and `spearman_relative_to_noisy_oracle`: the model's core Spearman, and that value divided by `noisy_oracle_spearman` (`null` when the reference is not positive or the model gives every policy the same score). This is a difficulty-adjusted ranking score that can be compared across pools.
+
+The key is absent when the result has no per-start-state scores or fewer than three core policies. All other summary keys are unchanged.

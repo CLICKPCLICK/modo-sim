@@ -5,8 +5,10 @@ Ways to score world models from other groups.
 | Script | What it scores | Setting |
 |---|---|---|
 | `jepa_wms_modo.py` | DINO-WM and JEPA-WM Push-T models on **Modo's own tracks**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (transfer: the models were trained on pymunk Push-T) |
+| `dinowm_modo.py` | a DINO-WM-style model (frozen DINOv2, learned predictor, pose read-out) **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
 | `jepa_wms_pusht.py` | the same models in **their own setting** | pymunk Push-T from the same repository |
 | `lewm_modo.py` | LeWorldModel **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
+| `dreamerv3_modo.py` | a DreamerV3-style world model (discrete-latent RSSM, KL balancing, symlog) **trained on Modo's Push-T images**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
 
 ## One command on a Modo track: `jepa_wms_modo.py`
 
@@ -76,6 +78,22 @@ in le-wm's Push-T setup); between model steps the pusher is dead-reckoned and th
 `tests/test_lewm_adapter.py` checks the training windows, preprocessing, chunking, loading and batch/non-batch
 agreement with a stand-in model.
 
+## DINO-WM trained on Modo data: `dinowm_modo.py`
+
+The in-domain counterpart of the DINO-WM transfer scores above: the DINO-WM recipe (frozen DINOv2 ViT-S/14
+encoder, a transformer predictor over pooled patch tokens, conditioned on the actions) written from the paper's
+description and trained on Modo's random-play frames, with a pose read-out trained jointly. No jepa-wms code is used.
+
+```bash
+python benchmarks/external/dinowm_modo.py train --data data/pusht_random --out runs/dinowm_modo   # GPU
+export MODO_DINOWM_CKPT=runs/dinowm_modo/dinowm_modo.pt
+modo-eval --world-model benchmarks.external.dinowm_modo:DinoWMModo --track mixed --workers 1
+```
+
+Training caches the encoded frames and resumes from `<out>/train_state.pt` after an interruption. The Kaggle
+notebook is `research/notebooks/runs/kaggle_dinowm_in_domain_gpu.ipynb`; tests with a stand-in backend are in
+`tests/test_dinowm_modo.py`.
+
 ## In their own setting: `jepa_wms_pusht.py`
 
 The release has no Push-T state read-out, so `readout` trains a small one on the model's DINOv2 patch features
@@ -106,3 +124,6 @@ when you run a script. Check the licences before you use results commercially.
 | LeWorldModel code (`jepa.py`, `module.py`) | [lucas-maes/le-wm](https://github.com/lucas-maes/le-wm) | MIT |
 | ViT encoder implementation | [huggingface/transformers](https://github.com/huggingface/transformers) | Apache-2.0 |
 | Training data for `lewm_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |
+| `dinowm_modo.py`: model code (written for Modo from the DINO-WM paper, no jepa-wms code) | this repository | Apache-2.0 |
+| `dinowm_modo.py`: DINOv2 ViT-S/14 encoder, downloaded at run time and kept frozen | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) | Apache-2.0 |
+| Training data for `dinowm_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |

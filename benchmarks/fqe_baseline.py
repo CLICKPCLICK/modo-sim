@@ -231,6 +231,9 @@ def main() -> None:
     s = np.concatenate([ep["states"][:-1] for ep in episodes])
     s2 = np.concatenate([ep["states"][1:] for ep in episodes])
     log(f"logged data: {len(episodes)} episodes, {len(s)} transitions")
+    from modo_sim.bench.splits import check_seed_range
+
+    check_seed_range(a.first_seed, a.seeds)   # the locked test range is opened only through a logged --split test
     s0 = start_states(a.first_seed, a.seeds)
 
     # 2. policy actions at next states and start states (cached)

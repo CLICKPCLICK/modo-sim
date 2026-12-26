@@ -8,8 +8,8 @@
 Each folder is a dataset written by ``training/generate_dataset.py``; its ``metadata.json`` lists the episodes.
 The reset seed of an episode is its ``seed``, or for expert-branch data (``branches_per_run`` in the metadata)
 ``seed // branches_per_run``. ``--seeds`` takes ranges ``a-b`` (inclusive) or single seeds. The seeds are
-compared with the first ``--dev-starts`` dev start states (from 200000) and the first ``--test-starts`` locked
-test start states (from 900000). Any overlap is printed with its ranges and the exit code is 1.
+compared with the whole dev range (200000-599999) and the whole locked test range (900000-999999) by default;
+``--dev-starts`` and ``--test-starts`` narrow the check to the first that many of each. Any overlap is printed with its ranges and the exit code is 1.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modo_sim.bench.splits import LEAK_CHECK_STARTS, seed_overlaps  # noqa: E402
+from modo_sim.bench.splits import LEAK_CHECK_STARTS, LEAK_CHECK_TEST_STARTS, seed_overlaps  # noqa: E402
 
 
 def dataset_seeds(folder: str | Path) -> list[int]:
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("datasets", nargs="*", type=Path, help="dataset folders with a metadata.json")
     p.add_argument("--seeds", nargs="*", default=[], help="seed ranges a-b or single seeds")
     p.add_argument("--dev-starts", type=int, default=LEAK_CHECK_STARTS)
-    p.add_argument("--test-starts", type=int, default=LEAK_CHECK_STARTS)
+    p.add_argument("--test-starts", type=int, default=LEAK_CHECK_TEST_STARTS)
     a = p.parse_args(argv)
     if not a.datasets and not a.seeds:
         p.error("give dataset folders or --seeds")
