@@ -49,11 +49,19 @@ dev = [
     "pandas",
     "pyarrow",
     "scipy",
+    # tests/test_export_onnx.py checks the ONNX export against PyTorch (#264)
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
 ]
 # The benchmark's physics ground truth is defined for this MuJoCo build; outcomes differ between builds
 # (see tests/test_golden_physics.py). MuJoCo 4.2.0 needs Python 3.11 or newer.
 bench = [
     "mujoco==4.2.0",
+]
+# scripts/export_onnx.py: the World Model v0 export for the browser demo (#264)
+onnx = [
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
 ]
 train = [
     "stable-baselines3>=2.3.0",
