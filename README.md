@@ -1,33 +1,46 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/banner-dark.webp">
-    <img alt="Modo: a solid T-block pushed in MuJoCo physics and a translucent T-block imagined by a world model, drifting apart" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/banner-light.webp" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/banner-dark.webp">
+    <img alt="Modo: a solid T-block pushed in MuJoCo physics and a translucent T-block imagined by a world model, drifting apart" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/banner-light.webp" width="100%">
   </picture>
 </p>
 
-<p align="center"><b>Can you trust a world model's opinion of your robot policy?</b><br>
-Modo runs the same policies in MuJoCo and inside a learned world model, and checks whether the world model ranks them the way physics does.</p>
-
-<p align="center">
-  <a href="https://clickpclick.github.io/modo-website/">Website</a> ·
-  <a href="https://clickpclick.github.io/modo-website/how-it-works/">How it works</a> ·
-  <a href="https://clickpclick.github.io/modo-website/gallery/">Tasks in 3D</a> ·
-  <a href="https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics">Live demo</a> ·
-  <a href="https://clickpclick.github.io/modo-website/benchmark/leaderboard/">Leaderboard</a> ·
-  <a href="https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb">Colab</a> ·
-  <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md">हिंदी</a>
-</p>
+<p align="center"><b>Can you trust a world model's opinion of your robot policy?</b></p>
 
 <p align="center">
   <a href="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg"></a>
   <a href="https://pypi.org/project/modo-sim/"><img alt="PyPI" src="https://img.shields.io/pypi/v/modo-sim"></a>
-  <a href="https://doi.org/10.5281/zenodo.24980992"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg"></a>
+  <a href="https://pypi.org/project/modo-sim/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/modo-sim"></a>
   <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <a href="https://doi.org/10.5281/zenodo.24980992"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg"></a>
 </p>
 
-![Same start, two runs: MuJoCo physics (solid T) and the world model's imagination (translucent T) from the same frames and actions, drifting apart](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/two-worlds.webp)
+<p align="center">
+  <a href="https://clickpclick.github.io/modo-website/"><b>Website</b></a> ·
+  <a href="https://clickpclick.github.io/modo-website/how-it-works/"><b>How it works</b></a> ·
+  <a href="https://clickpclick.github.io/modo-website/gallery/"><b>Tasks in 3D</b></a> ·
+  <a href="https://clickpclick.github.io/modo-website/start/"><b>Docs</b></a> ·
+  <a href="https://clickpclick.github.io/modo-website/benchmark/leaderboard/"><b>Leaderboard</b></a> ·
+  <a href="https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics"><b>Live demo</b></a> ·
+  <a href="https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb"><b>Colab</b></a> ·
+  <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md"><b>हिंदी</b></a>
+</p>
 
-Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)). Status: **alpha**. Everything runs on a laptop CPU or free Kaggle and Colab GPUs.
+**Modo** is a free, open-source MuJoCo simulator and benchmark for robot world models. It runs the same policies from the same start states twice, once in physics and once inside a learned world model, and checks whether the world model ranks them the way physics does. If it does, the world model can be used as a cheap evaluator; if not, Modo shows where and how it goes wrong.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/two-worlds.webp" width="100%" alt="Same start, two runs: the solid T is MuJoCo physics, the translucent T is what a world model imagines from the same frames and actions; they drift apart">
+</p>
+
+## Highlights
+
+- **One command to score a world model.** Write `reset` and `step`, run `modo-eval`: Spearman, MMRV, single-episode verdicts and the policy pairs your model gets wrong, always next to the physics oracle.
+- **Exact ground truth.** 11 MuJoCo tasks behind the Gymnasium API, each with a scripted expert, so every imagined score has a true score to be checked against.
+- **Honest numbers.** A fixed protocol (Fidelity Protocol 1.0), locked test start states, and every number linked to the run file and notebook that produced it.
+- **Works with your stack.** Gymnasium, Hugging Face Hub, LeRobot, Minari, JAX or PyTorch, and a GitHub Action for your own CI.
+- **Runs on a laptop.** CPU or free Kaggle and Colab GPUs; the whole project was built that way.
+
+**Contents:** [Quickstart](#quickstart-5-minutes) · [Score your own world model](#score-your-own-world-model) · [What we found](#what-we-found) · [Tasks](#tasks) · [Works with](#works-with) · [Exercises](#exercises-for-students) · [Cite](#cite)
 
 ## Quickstart (5 minutes)
 
@@ -147,6 +160,32 @@ The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity B
 
 ## Tasks
 
+Every task is read from its own MuJoCo model and solved by its scripted expert ([see them all in 3D](https://clickpclick.github.io/modo-website/gallery/)).
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushT-v0.webp" width="100%" alt="Push-T: the scripted expert solving ModoPushT-v0"><br><b>Push-T</b><br><code>ModoPushT-v0</code><br><sub>Push a T-shaped block onto the target</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushL-v0.webp" width="100%" alt="Push-L: the scripted expert solving ModoPushL-v0"><br><b>Push-L</b><br><code>ModoPushL-v0</code><br><sub>The same with an L-shaped block</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTPosts-v0.webp" width="100%" alt="Push-T with posts: the scripted expert solving ModoPushTPosts-v0"><br><b>Push-T with posts</b><br><code>ModoPushTPosts-v0</code><br><sub>Push-T between four fixed posts (harder contact)</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushU-v0.webp" width="100%" alt="Push-U: the scripted expert solving ModoPushU-v0"><br><b>Push-U</b><br><code>ModoPushU-v0</code><br><sub>The same with a U-shaped block (concave, pocket contacts)</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTContact-v0.webp" width="100%" alt="Push-T, contact-rich: the scripted expert solving ModoPushTContact-v0"><br><b>Push-T, contact-rich</b><br><code>ModoPushTContact-v0</code><br><sub>Push-T with elliptic friction cones and torsional friction</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTGoal-v0.webp" width="100%" alt="Push-T, random goal: the scripted expert solving ModoPushTGoal-v0"><br><b>Push-T, random goal</b><br><code>ModoPushTGoal-v0</code><br><sub>Push-T with a random target pose at every reset</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoArmPushT-v0.webp" width="100%" alt="Arm Push-T: the scripted expert solving ModoArmPushT-v0"><br><b>Arm Push-T</b> <sup>experimental</sup><br><code>ModoArmPushT-v0</code><br><sub>Push-T driven by an SO-ARM100 arm</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushShape-v0.webp" width="100%" alt="Push any shape: the scripted expert solving ModoPushShape-v0"><br><b>Push any shape</b> <sup>experimental</sup><br><code>ModoPushShape-v0</code><br><sub>Push a generated polyomino block (4 to 6 cells, one shape per <code>shape_seed</code>)</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoInsert-v0.webp" width="100%" alt="Peg insertion: the scripted expert solving ModoInsert-v0"><br><b>Peg insertion</b> <sup>experimental</sup><br><code>ModoInsert-v0</code><br><sub>Planar peg insertion: push the T's stem into a tight slot</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTwo-v0.webp" width="100%" alt="Push two Ts: the scripted expert solving ModoPushTwo-v0"><br><b>Push two Ts</b> <sup>experimental</sup><br><code>ModoPushTwo-v0</code><br><sub>Push two T blocks onto two targets (multi-object contact)</sub></td>
+<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPickPlace-v1.webp" width="100%" alt="Pick and place: the scripted expert solving ModoPickPlace-v1"><br><b>Pick and place</b><br><code>ModoPickPlace-v1</code><br><sub>Lift a cube onto a platform and let go</sub></td>
+</tr>
+</table>
+
+<details><summary><b>Task table: ids, goals and action sizes</b></summary>
+
 | Task | Goal | Action |
 | --- | --- | --- |
 | `ModoPushT-v0` | Push a T-shaped block onto the target | 2 numbers: move the pusher by up to 2 cm |
@@ -162,6 +201,19 @@ The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity B
 | `ModoPickPlace-v1` | Lift a cube onto a platform and let go | 4: move the hand in x, y, z and open or close the gripper |
 
 `ModoPickPlace-v0` stays registered only to reproduce 0.8.0 results; use `v1`. More: [Get started](https://clickpclick.github.io/modo-website/getting-started/) and [Tasks](https://clickpclick.github.io/modo-website/tasks/).
+
+</details>
+
+## Works with
+
+| | |
+| --- | --- |
+| [Gymnasium](https://gymnasium.farama.org/environments/third_party_environments/) | Standard `gym.make` environments; Modo is on Gymnasium's third-party environments page |
+| [Hugging Face Hub](https://huggingface.co/clickpclick) | Datasets, world models and the policy kit; `modo-eval --world-model hf://owner/repo/wm.pt@<commit>` scores a checkpoint straight from the Hub |
+| [LeRobot](https://github.com/huggingface/lerobot) | Expert data in LeRobot format, an [EnvHub environment](https://huggingface.co/spaces/clickpclick/modo-pusht-env) and [`examples/evaluate_lerobot_policy.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/evaluate_lerobot_policy.py) |
+| [Minari](https://minari.farama.org) | [`scripts/export_minari.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/scripts/export_minari.py) turns Modo episodes into an offline-RL dataset |
+| JAX or PyTorch | The world-model API is NumPy in and out; [`examples/jax_world_model.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/jax_world_model.py) is a complete Flax template |
+| GitHub Actions | [`CLICKPCLICK/modo-sim/action`](https://github.com/CLICKPCLICK/modo-sim/blob/main/action/README.md) scores your world model on every pull request |
 
 <details><summary><b>How to read the scores</b></summary>
 
