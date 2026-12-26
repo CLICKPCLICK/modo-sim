@@ -64,6 +64,12 @@ scope too; report them the same way.
   policies are PyTorch checkpoints. Since version 0.9 Modo loads them with `torch.load(..., weights_only=True)`
   (`modo_sim.checkpoints.safe_load`), which refuses files that hold Python objects beyond tensors and plain
   containers; older Modo versions used `weights_only=False`, where a checkpoint file could run code when loaded.
+  Since the version after 0.9.0 this holds for every loader in the package, including the residual and ensemble
+  baselines: a file in an older format is refused unless you pass `trust=True` or set `MODO_TRUST_CHECKPOINTS=1`
+  (with a warning), and `python -m modo_sim.checkpoints convert OLD.pt NEW.pt` re-saves a file you trust in
+  the safe format. The only full unpickling left is a training run reading back its own resume file
+  (`modo_sim.checkpoints.trusted_resume_load`); never point a resume path at a downloaded file.
+  `tests/test_safe_loading.py` fails if any other `torch.load` without `weights_only=True` is added.
 - **World models given as `package.module:Class`** in the benchmark are imported and run as Python code; only
   score models whose code you have read or trust.
 - **Pin versions** when results must stay the same: `pip install modo-sim==<version>`, and a `revision=` (a
