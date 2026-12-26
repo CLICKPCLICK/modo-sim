@@ -53,3 +53,64 @@ def test_learned_velocity_is_closer_to_the_simulator_than_the_finite_difference(
     diff_rmse = np.sqrt((np.array(diff_err)[:, :2] ** 2).mean())
     learned_rmse = np.sqrt((np.array(learned_err)[:, :2] ** 2).mean())
     assert learned_rmse < 0.5 * diff_rmse
+
+
+# --- --velocity sg | kalman in the benchmark (issue #135) ---------------------------------------------------
+
+REFERENCE = Path(__file__).resolve().parent / "data" / "velocity_reference.json"
+
+
+def _small_run(velocity, tmp_path, **kw):
+    from modo_sim.bench.fidelity import run_benchmark
+
+    return run_benchmark("oracle", bootstrap=0, velocity=velocity, gt_cache=tmp_path, **kw)
+
+
+def test_diff_and_learned_match_the_stored_reference(tmp_path):
+    import json
+
+    ref = json.loads(REFERENCE.read_text())
+    for vel in ("diff", "learned"):
+        r = _small_run(vel, tmp_path, expert_eps=(0.5,), references=False, seeds=2, horizon=30)
+        assert r["summary"]["world_model"] == ref[vel]["world_model"]
+        got = {p["policy"]: [p["gt_final_coverage"], p["wm_final_coverage"]] for p in r["policies"]}
+        assert got == ref[vel]["policies"]
+
+
+def test_sg_and_kalman_run_end_to_end_with_the_oracle(tmp_path):
+    for vel in ("sg", "kalman"):
+        r = _small_run(vel, tmp_path, seeds=1, horizon=20)
+        assert r["summary"]["world_model"] == f"oracle_physics+{vel}_velocity"
+        assert {p["policy"] for p in r["policies"]} == {"random", "hold"}
+        for p in r["policies"]:
+            assert 0.0 <= p["wm_final_coverage"] <= 1.0
+
+
+def test_velocity_choices_and_factory():
+    import pytest
+
+    from modo_sim.neural.velocity import (
+        VELOCITY_CHOICES, KalmanVelocityEstimator, SavitzkyGolayVelocityEstimator, make_velocity_estimator,
+    )
+
+    assert VELOCITY_CHOICES == ["diff", "learned", "sg", "kalman"]
+    sg = make_velocity_estimator("sg", 0.02)
+    assert isinstance(sg, SavitzkyGolayVelocityEstimator) and (sg.window, sg.order, sg.dt) == (3, 2, 0.02)
+    kf = make_velocity_estimator("kalman", 0.02)
+    assert isinstance(kf, KalmanVelocityEstimator) and kf.q == 4.0
+    with pytest.raises(ValueError):
+        make_velocity_estimator("diff", 0.02)
+
+
+def test_modo_eval_lists_the_new_choices(capsys):
+    import pytest
+
+    from modo_sim.cli import main
+
+    with pytest.raises(SystemExit) as e:
+        main(["--help"])
+    assert e.value.code == 0
+    assert "{diff,learned,sg,kalman}" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as e:
+        main(["--world-model", "oracle", "--velocity", "bogus"])
+    assert e.value.code == 2
