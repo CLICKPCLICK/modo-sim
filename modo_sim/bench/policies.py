@@ -1,0 +1,266 @@
+# Copyright 2026 Priyanshu Yadav
+# SPDX-License-Identifier: Apache-2.0
+"""Benchmark policies: the wrappers ``make_policy`` builds, and per-start-state copies (``clone_policy``).
+
+Moved out of ``modo_sim/bench/fidelity.py`` without changes; every name is still importable from there.
+"""
+
+from __future__ import annotations
+
+import functools
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import torch
+
+from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend
+
+class Policy:
+    """Position-action policy acting on a history of 11-D states."""
+
+    name = "policy"
+
+    @property
+    def fingerprint(self) -> str:
+        """What makes this policy's actions unique; part of the ground-truth cache key.
+
+        Checkpoint policies use the file hash. Scripted policies (planners, chase rule) also carry a hash of the
+        source code that decides their actions, so editing a planner does not reuse stale cached rollouts.
+        """
+        fp = getattr(self, "_fingerprint", self.name)
+        src = scripted_source_hash(self)
+        return fp if src is None else f"{fp}|src:{src}"
+
+    def reset(self, seed: int) -> None:
+        """Start a new episode; ``seed`` fixes any randomness the policy draws during it."""
+        self.queue: list[np.ndarray] = []
+
+    def __call__(self, history: list[np.ndarray]) -> np.ndarray:  # returns position action
+        raise NotImplementedError
+
+
+class DiffusionPolicyWrapper(Policy):
+    def __init__(self, path: Path) -> None:
+        from modo_sim.policies.diffusion import DDPM, load_policy
+
+        self.name = path.stem
+        self._fingerprint = _file_sha256(path)
+        self.pol = load_policy(path)
+        self.ddpm = DDPM(100)
+
+    def reset(self, seed: int) -> None:
+        """Clear the action chunk and seed the diffusion sampler for this episode."""
+        self.queue = []
+        self.gen = torch.Generator().manual_seed(seed)
+
+    def __call__(self, history):
+        if not self.queue:
+            h = [history[0]] * max(0, self.pol.To - len(history)) + list(history[-self.pol.To:])
+            o = torch.from_numpy(np.stack(h).astype(np.float32))[None]
+            self.queue = list(self.pol.act(o, self.ddpm, 16, self.gen)[0].numpy())
+        return np.clip(self.queue.pop(0), -1, 1).astype(np.float32)
+
+
+class BCPolicyWrapper(Policy):
+    """A behaviour-cloning MLP from ``training/train_bc.py`` (state -> delta action) as a policy family.
+
+    It predicts delta actions; they are turned into the position target they command, like the
+    scripted expert, so physics and the world model execute the same move.
+    """
+
+    def __init__(self, path: Path) -> None:
+        from modo_sim.policies.bc import MLPPolicy
+
+        from modo_sim.checkpoints import safe_load
+
+        ck = safe_load(path, map_location="cpu")
+        sd = ck["state_dict"]
+        self.chunk, self.execute = int(ck.get("chunk", 1)), int(ck.get("execute", 1))
+        self.model = MLPPolicy(sd["obs_mean"].shape[0], 2 * self.chunk)
+        self.model.load_state_dict(sd)
+        self.model.eval()
+        self.name = path.stem
+        self._fingerprint = _file_sha256(path)
+        self.b = MujocoBackend()
+
+    def reset(self, seed: int) -> None:
+        """Clear the action chunk; the network is deterministic, so ``seed`` is unused."""
+        self.queue = []
+
+    def __call__(self, history):
+        s = np.asarray(history[-1], np.float32)
+        if not self.queue:
+            with torch.no_grad():
+                out = self.model(torch.from_numpy(s)[None])[0].numpy()
+            self.queue = list(out.reshape(self.chunk, 2)[: self.execute])
+        delta = np.clip(self.queue.pop(0), -1, 1).astype(np.float64)
+        target = s[:2].astype(np.float64) + delta * self.b.action_scale
+        return np.clip(target / self.b.workspace_limit, -1, 1).astype(np.float32)
+
+
+class RandomPolicy(Policy):
+    name = "random"
+
+    def reset(self, seed: int) -> None:
+        """Seed the random moves of this episode."""
+        self.rng = np.random.default_rng(seed)
+
+    def __call__(self, history):
+        cur = history[-1][:2] / WORKSPACE_LIMIT
+        return np.clip(cur + self.rng.uniform(-0.06, 0.06, 2), -1, 1).astype(np.float32)
+
+
+class HoldPolicy(Policy):
+    name = "hold"
+
+    def reset(self, seed: int) -> None:
+        """Nothing to reset: the policy always commands the pusher's current position."""
+
+    def __call__(self, history):
+        return np.clip(history[-1][:2] / 0.315, -1, 1).astype(np.float32)
+
+
+class ExpertPolicy(Policy):
+    """The scripted ModoPushT expert as a second policy family, made worse by epsilon noise.
+
+    It observes only the state history it is given (inside a world model: the probed
+    state) and plans on its own MuJoCo copy synced to that state. With probability
+    ``eps`` each step's action is replaced by a uniform random delta action, which gives
+    a family of policies of graded quality that does not come from imitation learning.
+    """
+
+    def __init__(self, eps: float, xml_path: str | Path | None = None) -> None:
+        from modo_sim.experts import PushTExpert
+
+        self.eps = float(eps)
+        self.name = f"expert_eps{self.eps:g}"
+        self.b = MujocoBackend(xml_path=xml_path)
+        self.expert = PushTExpert(self.b)
+
+    def reset(self, seed: int) -> None:
+        """Reset the planner's MuJoCo copy to the episode's target and seed the noise."""
+        self.b.reset(seed=seed)  # same target pose as the episode; the state is synced below
+        self.expert.reset()
+        self.rng = np.random.default_rng(10_000 + seed)
+
+    def _sync(self, s: np.ndarray) -> None:
+        b, d, q, v = self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
+        d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]] = s[0], s[1]
+        d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]] = s[2], s[3]
+        d.qpos[q["t_x"]], d.qpos[q["t_y"]], d.qpos[q["t_yaw"]] = s[4], s[5], np.arctan2(s[7], s[6])
+        d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]] = s[8], s[9], s[10]
+        d.ctrl[0], d.ctrl[1] = s[0], s[1]
+        mujoco.mj_forward(b.model, d)
+
+    def __call__(self, history):
+        s = np.asarray(history[-1], np.float64)
+        self._sync(s)
+        delta = self.expert()
+        if self.rng.random() < self.eps:
+            delta = self.rng.uniform(-1, 1, 2)
+            self.expert.reset()  # the plan no longer matches the state: replan next step
+        target = s[:2] + np.asarray(delta, np.float64) * self.b.action_scale
+        return np.clip(target / self.b.workspace_limit, -1, 1).astype(np.float32)
+
+
+
+
+def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBackend) -> np.ndarray:
+    """Position action -> the delta action that commands the same target (as far as it can)."""
+    target = pos_action * backend.workspace_limit
+    return np.clip((target - pusher_xy) / backend.action_scale, -1, 1).astype(np.float32)
+
+
+def _file_sha256(path) -> str:
+    import hashlib
+
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class HeldOutPolicy(Policy):
+    """A policy of the held-out family (modo_sim.policies.heldout): never in any world model's training data."""
+
+    def __init__(self, kind: str, eps: float, xml_path: str | Path | None = None) -> None:
+        from modo_sim.policies.heldout import ChasePolicy, PlannerPolicy
+
+        self.inner = PlannerPolicy(eps, xml_path) if kind == "cem" else ChasePolicy(eps)
+        self.name = self.inner.name
+
+    def reset(self, seed: int) -> None:
+        """Reset the wrapped planner or chase rule for a new episode."""
+        self.queue = []
+        self.inner.reset(seed)
+
+    def __call__(self, history):
+        return self.inner(history)
+
+
+# Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
+# wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
+# per-episode state (queue, random generator) in reset() and share only read-only network weights.
+POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold")
+STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc")
+
+
+def _scripted_sources(policy) -> list | None:
+    """The classes and modules whose code decides a scripted policy's actions (None for other policies)."""
+    import modo_sim.experts as experts
+
+    if isinstance(policy, HeldOutPolicy):
+        import modo_sim.policies.heldout as heldout
+
+        return [HeldOutPolicy, heldout]
+    if isinstance(policy, ExpertPolicy):
+        own = [type(policy)] if type(policy) is not ExpertPolicy else []
+        return [ExpertPolicy, *own, experts]
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def _source_digest(objs: tuple) -> str:
+    import hashlib
+    import inspect
+
+    return hashlib.sha256("\n".join(inspect.getsource(o) for o in objs).encode()).hexdigest()[:12]
+
+
+def scripted_source_hash(policy) -> str | None:
+    """Short hash of the source of a scripted policy's behaviour, or None for checkpoint and simple policies."""
+    objs = _scripted_sources(policy)
+    return None if objs is None else _source_digest(tuple(objs))
+
+
+def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
+    """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
+    ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``
+    or ``("hold",)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+
+    ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
+    """
+    kind = spec[0]
+    if kind in ("sched", "mpc"):
+        from modo_sim.bench.extra_policies import make_extra_policy
+
+        return make_extra_policy(spec, xml_path)
+    if kind in ("cem", "chase"):
+        return HeldOutPolicy(kind, spec[1], xml_path)
+    if kind == "dp":
+        return DiffusionPolicyWrapper(Path(spec[1]))
+    if kind == "bc":
+        return BCPolicyWrapper(Path(spec[1]))
+    if kind == "expert":
+        return ExpertPolicy(spec[1], xml_path)
+    if kind == "random":
+        return RandomPolicy()
+    if kind == "hold":
+        return HoldPolicy()
+    raise ValueError(f"unknown policy kind {kind!r}; known kinds: {', '.join(POLICY_KINDS)}")
+
+
+def clone_policy(spec: tuple, pol: Policy, xml_path: str | Path | None = None) -> Policy:
+    """An independent policy object for another seed (the scripted expert owns a simulator)."""
+    import copy
+
+    return make_policy(spec, xml_path) if spec[0] in STATEFUL_KINDS else copy.copy(pol)
+
