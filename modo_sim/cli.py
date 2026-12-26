@@ -235,6 +235,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.verify import main as verify_main
 
         return verify_main(argv[1:])
+    if argv[:1] == ["reproduce"]:
+        from modo_sim.bench.reproduce import main as reproduce_main
+
+        return reproduce_main(argv[1:])
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -251,7 +255,9 @@ def main(argv: list[str] | None = None) -> int:
               + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
-              + "and exit 1 on any mismatch.")
+              + "and exit 1 on any mismatch."
+              + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
+              + "it start state by start state.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
