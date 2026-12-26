@@ -91,6 +91,8 @@ GOAL_TRACKS = {
 }
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
 ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
+PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
+PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
 TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL}  # tracks that belong to one task
 
 
@@ -244,9 +246,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS), default="quick")
-    p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
-                   help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
-                        "mixed planner tracks.")
+    p.add_argument("--env-id", choices=list(ENV_IDS) + [PICK_PLACE], default=None,
+                   help="Task (default ModoPushT-v0, or the track's own task). The other pushing tasks offer the quick "
+                        f"and mixed planner tracks; {PICK_PLACE} runs pick-and-place fidelity (pick_place_v1, its own "
+                        "policy pool, 30 start states; --track does not apply).")
     p.add_argument("--pool-dir", type=Path, default=None,
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
@@ -274,6 +277,8 @@ def main(argv: list[str] | None = None) -> int:
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
+    if args.env_id == PICK_PLACE:
+        return _run_pick_place(args, p)
     if args.env_id is None:
         args.env_id = TRACK_ENV.get(args.track, PUSHT)
     elif args.track in TRACK_ENV and args.env_id != TRACK_ENV[args.track]:
@@ -352,6 +357,71 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")
     return 0
+
+
+def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
+    """``--env-id ModoPickPlace-v1``: the pick-and-place fidelity run of ``modo_sim.bench.pick_place_fidelity``.
+
+    Same settings and JSON as ``python -m modo_sim.bench.pick_place_fidelity`` (default pool, 30 start states from
+    its first seed, 100 steps), then the same verdict summary as the pushing tracks and the stage table.
+    """
+    if args.world_model == "kit":
+        p.error("the kit's reference world model is trained on Push-T only; pass a pick-and-place model or 'oracle'")
+    if args.shift:
+        p.error("--shift is available for ModoPushT-v0 only")
+    if args.protocol != "1.0" or args.velocity != "diff":
+        p.error(f"{PICK_PLACE} is scored under its own protocol (pick_place_v1); --protocol and --velocity do not apply")
+    from modo_sim.bench import pick_place_fidelity as ppf
+
+    seeds = args.seeds or PICK_PLACE_SEEDS
+    print(f"modo-eval: {PICK_PLACE}, pick-and-place fidelity ({ppf.PROTOCOL}): the default policy pool, {seeds} start "
+          f"states from {ppf.FIRST_SEED}, {PICK_PLACE_HORIZON} steps. Not a leaderboard track.", flush=True)
+    if args.dry_run:
+        from modo_sim.env.pick_place import benchmark_policies
+
+        names = list(benchmark_policies())
+        print(f"Dry run: {len(names)} policies x {seeds} start states")
+        for n in names:
+            print(f"  {n}")
+        return 0
+    import torch
+
+    t0 = time.time()
+    res = ppf.run(args.world_model, seeds, PICK_PLACE_HORIZON, ppf.FIRST_SEED,
+                  "cuda" if torch.cuda.is_available() else "cpu")
+    args.out.write_text(json.dumps(res, indent=1))
+    print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
+    print("\n".join(pick_place_verdict(res)))
+    return 0
+
+
+def pick_place_verdict(result: dict) -> list[str]:
+    """Plain-language summary of a pick-and-place result: ranking, episode verdicts and the stage table."""
+    s = result["summary"]
+    lines = []
+    for key in ("success", "progress"):
+        m = s[key]
+        lines.append(f"{key:8s} Spearman {m['spearman']:.3f}  Kendall {m['kendall_tau_b']:.3f}  MMRV {m['mmrv']:.4f}  "
+                     f"mean gap {m['mean_abs_gap']:.3f}")
+    v = s.get("verdicts")
+    if v and v.get("agreement") is not None:
+        k = "undefined" if v["kappa"] is None else f"{v['kappa']:.2f}"
+        fp = "n/a" if v["false_pass_rate"] is None else f"{v['false_pass_rate']:.2f}"
+        ff = "n/a" if v["false_fail_rate"] is None else f"{v['false_fail_rate']:.2f}"
+        lines.append(f"Episode verdicts (pass = success): agree {v['agreement']:.2f} "
+                     f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
+                     f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+    sc = s.get("stage_confusion")
+    if sc:
+        st = sc["stages"]
+        w = max(len(x) for x in st) + 1
+        lines.append("Furthest stage reached (rows: physics, columns: imagination):")
+        lines.append(" " * (w + 2) + "".join(f"{x:>{w}}" for x in st))
+        for name, row in zip(st, sc["all"]["matrix"]):
+            lines.append(f"  {name:<{w}}" + "".join(f"{c:>{w}}" for c in row))
+        a = sc["all"]["agreement"]
+        lines.append(f"Same furthest stage in {a:.2f} of episodes" if a is not None else "No episodes")
+    return lines
 
 
 def _dry_run(args, track: dict) -> int:
