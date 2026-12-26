@@ -248,6 +248,9 @@ def main() -> None:
                         "block velocity by finite difference).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
+    p.add_argument("--rows-dir", type=Path, default=None,
+                   help="Save each policy's scores here when done and reuse saved ones: a run stopped part-way "
+                        "continues where it stopped (keyed by a hash of every setting the scores depend on).")
     args = p.parse_args()
     from modo_sim.bench.splits import resolve_first_seed
 
@@ -257,12 +260,55 @@ def main() -> None:
                            cem_eps=args.cem_eps, chase_eps=args.chase_eps,
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id)
+                           gt_cache=args.gt_cache, env_id=args.env_id, rows_dir=args.rows_dir)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
     if args.split:
         result["summary"]["split"] = args.split
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
+
+
+def _row_file_name(spec: tuple, cfg: dict) -> str:
+    """File name for one policy's saved scores: readable policy part plus a hash of all it depends on."""
+    import hashlib
+    import re
+
+    from modo_sim import __version__
+
+    def ident(x) -> str:  # a checkpoint or world-model file stands for its content
+        p = Path(str(x))
+        return f"sha256:{_file_sha256(p)}" if p.is_file() else str(x)
+
+    keys = ("world_model", "seeds", "first_seed", "horizon", "matched", "in_step", "env_id", "velocity", "start",
+            "policy_xml")
+    # the code that decides the scores: a changed protocol, policy, planner or estimator never reuses old rows
+    import modo_sim.bench.policies as pol_mod
+    import modo_sim.bench.protocol as proto_mod
+    import modo_sim.bench.world_model_api as api_mod
+    import modo_sim.experts as experts_mod
+    import modo_sim.neural.velocity as vel_mod
+
+    code = [_file_sha256(Path(m.__file__)) for m in (pol_mod, proto_mod, api_mod, experts_mod, vel_mod)]
+    code.append(_file_sha256(Path(__file__)))
+    parts = [ident(x) for x in spec] + [f"{k}={ident(cfg.get(k))}" for k in keys] + [__version__, *code]
+    digest = hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
+    label = re.sub(r"[^A-Za-z0-9_.-]+", "_", "_".join(Path(str(x)).stem if Path(str(x)).is_file() else str(x)
+                                                      for x in spec))[:60]
+    return f"{label}__{digest}.json"
+
+
+def _write_json_atomic(path: Path, obj) -> None:
+    import os
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".json.tmp")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(obj, fh)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
@@ -272,7 +318,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, rows_dir: Path | str | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -283,6 +329,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
+    ``rows_dir`` saves each policy's scores there as soon as they are done and reuses saved ones, so a run
+    stopped part-way (a 12-hour notebook limit) continues where it stopped; the file names include a hash
+    of everything a policy's scores depend on, so a changed setting never reuses an old file.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -300,20 +349,35 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
 
     t0 = time.perf_counter()
-    if workers > 1:
+    done: dict[int, dict] = {}
+    row_paths: dict[int, Path] = {}
+    if rows_dir is not None:
+        rows_dir = Path(rows_dir)
+        rows_dir.mkdir(parents=True, exist_ok=True)
+        for i, spec in enumerate(specs):
+            row_paths[i] = rows_dir / _row_file_name(spec, cfg)
+            if row_paths[i].exists():
+                done[i] = json.loads(row_paths[i].read_text())
+                print(f"reusing {row_paths[i].name}", flush=True)
+    todo = [i for i in range(len(specs)) if i not in done]
+
+    def _keep(i: int, row: dict) -> None:
+        done[i] = row
+        if i in row_paths:
+            _write_json_atomic(row_paths[i], row)
+        _print_row(row, t0)
+
+    if workers > 1 and todo:
         import multiprocessing as mp
 
         with mp.get_context("spawn").Pool(workers) as pool:
-            jobs = [pool.apply_async(evaluate_policy, (spec, cfg)) for spec in specs]
-            rows = []
-            for job in jobs:
-                rows.append(job.get())
-                _print_row(rows[-1], t0)
+            jobs = [(i, pool.apply_async(evaluate_policy, (specs[i], cfg))) for i in todo]
+            for i, job in jobs:
+                _keep(i, job.get())
     else:
-        rows = []
-        for spec in specs:
-            rows.append(evaluate_policy(spec, cfg))
-            _print_row(rows[-1], t0)
+        for i in todo:
+            _keep(i, evaluate_policy(specs[i], cfg))
+    rows = [done[i] for i in range(len(specs))]
     wm_name = load_world_model(world_model, env_id=env_id).name
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
