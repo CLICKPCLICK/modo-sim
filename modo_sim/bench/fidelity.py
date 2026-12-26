@@ -415,6 +415,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
         summary["core"]["physics_episode_equivalent"] = pee
+    from modo_sim.bench.metrics import pool_difficulty_of_rows
+
+    difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged
+    if difficulty is not None:
+        summary["pool_difficulty"] = difficulty
     return {"summary": summary, "policies": rows}
 
 
