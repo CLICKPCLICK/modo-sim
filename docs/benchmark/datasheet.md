@@ -30,7 +30,7 @@ model ranks policies like a real robot ([scope: the simulator is the reference](
 | Control step | 20 ms (10 physics steps of 2 ms) | [Protocol 1.0](protocol.md) |
 | Action | a delta of the pusher target, up to 2 cm in x and y per step | [Protocol 1.0](protocol.md) |
 | Policy observation | the 11-D state: pusher position and velocity, block position, yaw as cos and sin, block velocity and yaw rate | [`docs/tasks.md`](../tasks.md) |
-| Episode | 150 steps (3 s) by default | [Protocol 1.0](protocol.md) |
+| Episode | 150 steps (3 s) by default; the experimental `mixed-long` track uses 300 | [Protocol 1.0](protocol.md) |
 | Score | final coverage: the share of the target covered by the block at the last step | [Protocol 1.0](protocol.md), [metrics](metrics.md) |
 | Episode pass | final coverage at least 0.95, the environment's success rule | [Protocol 1.0](protocol.md) |
 | Hand-over | the world model gets the first `K` real frames and the actions between them; the policy is not restarted and is shown the states it saw in physics | [Protocol 1.0](protocol.md#one-episode-step-by-step) |
@@ -60,6 +60,7 @@ recomputed ([Protocol 1.0: what a result file holds](protocol.md#what-a-result-f
 | `gpu` | 10 Diffusion Policy checkpoints, `random`, `hold` | 50 | yes |
 | `mixed-large` | 20 policies in four families | 30 | no |
 | `heldout` | `mixed` plus the CEM planner and the chase rule | 30 | no |
+| `mixed-long` [EXPERIMENTAL] | the `mixed` pool on 300-step episodes | 40 | no |
 
 The leaderboard's Protocol 1.0 table uses the `mixed` pool on 80 dev start states ([`benchmarks/LEADERBOARD.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md)).
 Other tasks get planner pools from `PLANNER_TRACKS` in the same file.
