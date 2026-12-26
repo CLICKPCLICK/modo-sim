@@ -373,13 +373,5 @@ def _finite_fill(poses) -> list:
     return [np.where(np.isfinite(p), p, 0.0).astype(np.float32) for p in poses]
 
 
-# the MuJoCo build the benchmark's ground truth is defined for (pinned in the bench extra of pyproject.toml)
-BENCHMARK_MUJOCO = "4.2.0"
-
-# protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
-# "1.0" (Fidelity Protocol 1.0, the default of the command-line tools) rolls out exactly as "v0.2"; its results
-# also carry the core (anchor-free) metrics and protocol_version. "matched" is protocol v0.1, kept frozen as
-# legacy so that stored results stay reproducible.
-PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True)}
-PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
+from modo_sim.bench.constants import BENCHMARK_MUJOCO, PROTOCOL_VERSION, PROTOCOLS  # noqa: E402,F401  (re-exported)
 
