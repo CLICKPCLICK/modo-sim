@@ -36,6 +36,11 @@ class ModoPushTEnv(ModoEnv):
         ``action_mode="position"``: absolute pusher target, ``[-1, 1]`` spans the workspace.
 
     ``info`` always contains ``is_success``, ``coverage`` and ``iou`` (LeRobot-compatible).
+
+    Image options (off by default, the frames are then unchanged):
+      - ``occluders=N``: N grey rectangles drawn over every ``rgb`` frame, each side a fraction ``occluder_size``
+        (default 0.1 to 0.25) of the image. They are placed per episode from the reset seed and stay fixed for
+        the episode. States and physics do not change.
     """
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
@@ -56,8 +61,14 @@ class ModoPushTEnv(ModoEnv):
         renderer: BaseRenderer | None = None,
         renderer_kwargs: dict[str, Any] | None = None,
         reset_mode: Literal["default", "wide"] = "default",
+        occluders: int = 0,
+        occluder_size: tuple[float, float] = (0.1, 0.25),
     ) -> None:
         super().__init__()
+        if int(occluders) < 0:
+            raise ValueError(f"occluders must be >= 0, got {occluders}")
+        if not 0 < occluder_size[0] <= occluder_size[1] <= 1:
+            raise ValueError(f"occluder_size must be (lo, hi) with 0 < lo <= hi <= 1, got {occluder_size!r}")
         if reset_mode not in ("default", "wide"):
             raise ValueError(f"Unsupported reset_mode={reset_mode!r}. Expected 'default' or 'wide'.")
 
@@ -91,6 +102,12 @@ class ModoPushTEnv(ModoEnv):
         # "wide": opt-in out-of-distribution start states (block far from the target, pusher far from the block).
         self.reset_mode = reset_mode
         self.backend.reset_mode = reset_mode
+        # Optional random occluders on image observations (issue #128): ``occluders`` grey rectangles, each side a
+        # fraction ``occluder_size`` of the image, placed per episode from the reset seed and fixed for the episode.
+        # States, physics and the default frames are unchanged.
+        self.occluders = int(occluders)
+        self.occluder_size = (float(occluder_size[0]), float(occluder_size[1]))
+        self._occ_boxes: list[tuple[int, int, int, int, int]] = []
         self.renderer: BaseRenderer = renderer or create_renderer(
             render_backend=self.render_backend,
             backend=self.backend,
@@ -151,8 +168,23 @@ class ModoPushTEnv(ModoEnv):
             height=self.height,
             camera=self.camera_name,
         )
+        if self._occ_boxes:
+            rgb = rgb.copy()
+            for y0, y1, x0, x1, grey in self._occ_boxes:
+                rgb[y0:y1, x0:x1] = grey
         self._last_rgb = rgb
         return {"rgb": rgb, "state": state}
+
+    def _draw_occluders(self, rng: np.random.Generator) -> list[tuple[int, int, int, int, int]]:
+        """Rectangles (y0, y1, x0, x1, grey level) for this episode."""
+        boxes = []
+        for _ in range(self.occluders):
+            h = max(1, int(round(rng.uniform(*self.occluder_size) * self.height)))
+            w = max(1, int(round(rng.uniform(*self.occluder_size) * self.width)))
+            y0 = int(rng.integers(0, self.height - h + 1))
+            x0 = int(rng.integers(0, self.width - w + 1))
+            boxes.append((y0, y0 + h, x0, x0 + w, int(rng.integers(40, 200))))
+        return boxes
 
     def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
         t_xy, t_yaw, _ = self.backend.get_t_block_state()
@@ -193,6 +225,8 @@ class ModoPushTEnv(ModoEnv):
         # Derive backend seed via Gymnasium's seeded RNG for reproducible episodes.
         backend_seed = int(self.np_random.integers(0, 2**31 - 1))
         self.backend.reset(seed=backend_seed)
+        if self.occluders:
+            self._occ_boxes = self._draw_occluders(np.random.default_rng([backend_seed, 128]))
 
         obs = self._get_obs()
         _, _, info = self._compute_metrics_and_reward()
