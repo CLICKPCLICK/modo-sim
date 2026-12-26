@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
-    p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman"], default="diff",
+    p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
