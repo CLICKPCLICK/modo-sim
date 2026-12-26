@@ -235,7 +235,7 @@ def main() -> None:
     """Command line: ``python benchmarks/fidelity.py --world-model ... --out result.json`` (see ``--help``)."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
-                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
+                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-noisy-velocity[:SCALE]', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
                         "(see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
@@ -422,6 +422,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
         summary["core"]["physics_episode_equivalent"] = pee
+    from modo_sim.bench.metrics import pool_difficulty_of_rows
+
+    difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged
+    if difficulty is not None:
+        summary["pool_difficulty"] = difficulty
     return {"summary": summary, "policies": rows}
 
 
