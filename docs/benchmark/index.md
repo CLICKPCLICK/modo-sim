@@ -49,6 +49,19 @@ A headline over several world-model training seeds should include seed variance.
 
 Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
 
+## Evaluate a LeRobot policy
+
+Install the `train` extra and LeRobot, then run a pretrained Hub policy or a local
+`save_pretrained` folder on CPU:
+
+```bash
+python examples/evaluate_lerobot_policy.py clickpclick/modo-pusht-diffusion --episodes 10
+```
+
+The example uses deterministic episode seeds and prints how many episodes reached the Push-T success threshold.
+Use `--convention gym_pusht` for a checkpoint trained in LeRobot's original 0-to-512 pixel coordinate frame.
+The adapter renders images itself when the checkpoint needs them; the Modo environment stays in state-only mode.
+
 ## Score your own world model
 
 Any world model can be scored, whatever its architecture. Subclass `WorldModelAPI` in `benchmarks/world_model_api.py` and implement two methods: `reset(frames, actions)` receives the first real frames of an episode and the actions between them, and `step(action)` imagines one 20 ms step. Both return the pose the model sees, `[pusher_x, pusher_y, t_x, t_y, cos(yaw), sin(yaw)]` in metres; how the model gets it (a probe on latents, a pose estimator on decoded frames) is up to you.
