@@ -95,6 +95,7 @@ class PushTExpert:
         self.coarse_contacts = t_outline_contacts(backend.t_boxes)
         self.fine_contacts = t_outline_contacts(backend.t_boxes, spacing=0.02, inset=0.08)
         self._sim = mujoco.MjData(backend.model)
+        self._snapshot = mujoco.MjData(backend.model)   # state at the stand-off point, shared by the push depths
         q = backend._qpos_idx
         self._qx, self._qy, self._qt = q["t_x"], q["t_y"], q["t_yaw"]
         self._px, self._py = q["pusher_x"], q["pusher_y"]
@@ -157,7 +158,14 @@ class PushTExpert:
             self.b.step(a, n_substeps=self.n_substeps, data=d)
         return False
 
-    def _rollout(self, contact: np.ndarray, normal: np.ndarray, route: str, depth: float):
+    def _approach(self, contact: np.ndarray, normal: np.ndarray, route: str):
+        """Simulate the way to the stand-off point; None if it is not reached, else what the push needs.
+
+        The push depths of one contact and route share this part, so ``_best_plan`` simulates it once and
+        restarts every depth from a copy of the state at the stand-off point (issue #146). MuJoCo is
+        deterministic given the full ``MjData``, so this gives exactly the same rollouts as simulating the
+        approach again for every depth.
+        """
         d = self._sim
         mujoco.mj_copyData(d, self.b.model, self.b.data)
         c, th = self._block(d)
@@ -182,6 +190,13 @@ class PushTExpert:
 
         if not self._goto(d, standoff, acts):
             return None
+        return c, rot, n_world, acts
+
+    def _push(self, contact: np.ndarray, approach, depth: float):
+        """From the stand-off point in ``self._sim``: push ``depth`` past contact, back off, settle, score."""
+        d = self._sim
+        c, rot, n_world, prefix = approach
+        acts = list(prefix)
         # Push: drive the pusher ``depth`` metres past first contact along the inward normal.
         contact_world = c + rot @ contact
         self._goto(d, contact_world + n_world * (PUSHER_RADIUS - depth), acts, max_steps=20, tol=0.002)
@@ -196,14 +211,25 @@ class PushTExpert:
             self.b.step(np.zeros(2), n_substeps=self.n_substeps, data=d)
         return self._cost(d) + self.step_penalty * len(acts), acts
 
+    def _rollout(self, contact: np.ndarray, normal: np.ndarray, route: str, depth: float):
+        """One candidate plan, simulated from the live state: (score, actions) or None."""
+        approach = self._approach(contact, normal, route)
+        return None if approach is None else self._push(contact, approach, depth)
+
     def _best_plan(self):
         best = None
         contacts = self.fine_contacts if self._fine else self.coarse_contacts
+        snapshot = self._snapshot
         for contact, normal in contacts:
             for route in ("direct", "short_way", "long_way"):
+                approach = self._approach(contact, normal, route)
+                if approach is None:
+                    continue
+                mujoco.mj_copyData(snapshot, self.b.model, self._sim)
                 for depth in self.push_depths:
-                    result = self._rollout(contact, normal, route, depth)
-                    if result is not None and (best is None or result[0] < best[0]):
+                    mujoco.mj_copyData(self._sim, self.b.model, snapshot)
+                    result = self._push(contact, approach, depth)
+                    if best is None or result[0] < best[0]:
                         best = result
         return best
 
