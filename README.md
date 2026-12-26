@@ -58,6 +58,7 @@ pytest
 
 ## Quickstart (5 minutes)
 
+<!-- smoke:start (scripts/extract_readme_snippet.py runs this code in CI) -->
 ```python
 import gymnasium as gym
 import modo_sim  # registers the Modo tasks (table below)
@@ -84,6 +85,7 @@ for t in range(300):
         break
 print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 ```
+<!-- smoke:end -->
 
 | Task | Goal | Action |
 | --- | --- | --- |

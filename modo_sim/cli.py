@@ -309,6 +309,12 @@ def main(argv: list[str] | None = None) -> int:
                         "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
 
+    import importlib.util
+
+    if importlib.util.find_spec("torch") is None:   # the benchmark runs policies and world models with PyTorch
+        print('modo-eval needs PyTorch and the training extras: pip install "modo-sim[train]" '
+              "(modo-eval list and modo-eval verify work without them)", file=sys.stderr)
+        return 2
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
