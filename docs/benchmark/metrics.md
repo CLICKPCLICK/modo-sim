@@ -67,6 +67,19 @@ p_o = \frac{TP + TN}{N}, \qquad p_e = p_g\,p_w + (1 - p_g)(1 - p_w), \qquad \kap
 
 A rate with nothing to count (for example false passes when physics never fails) is `null`, not 0.
 
+### Verdict ceiling (`benchmarks/chaos_merge.py`)
+
+Push-T's closed loop is chaotic: moving the block by less than a millimetre can flip an episode's physics verdict, so no evaluator can reach kappa 1. `benchmarks/chaos_map.py` reruns each (policy, start state) episode with imperceptible block perturbations; for episode $j$ let $p_j$ be the share of its copies that succeed. The **flip rate** is the share of start states with $0 < p_j < 1$. The best possible evaluator knows every $p_j$ but not which copy happens, so it predicts the more likely verdict (pass when $p_j > 0.5$; at $0.5$ either, counted as half a pass, $v_j = \tfrac12$). Its expected agreement and kappa are the ceilings:
+
+```math
+A^\ast = \frac1m \sum_j \max(p_j, 1 - p_j), \qquad
+g = \frac1m \sum_j p_j, \quad w = \frac1m \sum_j v_j, \quad
+p_e = g\,w + (1 - g)(1 - w), \qquad
+\kappa^\ast = \frac{A^\ast - p_e}{1 - p_e}
+```
+
+With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+
 ## Replay error (per policy)
 
 `replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
