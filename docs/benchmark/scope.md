@@ -28,6 +28,19 @@ How much the reference itself depends on these choices is measured, not assumed:
   elliptic instead of pyramidal cone, 10 and 50 solver iterations; change in success rate and final block
   pose for the scripted planner and a random policy.
 - `benchmarks/timestep_convergence.py`: the same rollouts with smaller time steps.
+
+On the first 20 dev start states (`research/results/analysis/contact_sensitivity_planner_random_20seeds_local.json`
+and `timestep_convergence_planner_random_20seeds_local.json`, MuJoCo 4.2.0, CPU) the planner's success
+rate of 0.60 is unchanged by the solver iteration count and changes by at most 0.05 with contact impedance,
+but it falls to 0.30-0.50 when friction is scaled by 0.5 to 1.5, to 0.20 and 0.10 when the contact time
+constant is halved or doubled, and rises to 0.70 with an elliptic cone; mean final block pose moves by
+0.2 to 0.9 cm. Halving or quartering the time step keeps 70% of the 40 episode outcomes (planner and
+random policy) and moves the final block by 1.2 and 1.9 cm on average; the 2 ms step is therefore not
+converged at the level of single episodes. Both results agree with the chaos map in "Ranking fidelity is
+not episode certification": Push-T outcomes near the success line are decided by small physical details.
+The benchmark therefore fixes one physics definition (the XML above, MuJoCo 4.2.0, a golden-physics test
+in CI) as its reference, and its claims are about agreement with that definition. Whether policy *rankings*
+survive these changes is measured by the failure-boundary runs below, not by these two files.
 - The failure-boundary runs (`research/results/README.md`, runs 85b-86e) change block mass and joint friction
   and ask whether physics and the world models order policies the same way under the change.
 
@@ -38,6 +51,14 @@ On the 80 locked test start states the best world models rank the 10-policy pool
 pass/fail episodes with Cohen's kappa 0.18 to 0.28, and miss 61% to 70% of the episodes that succeed in
 physics (runs 88b-88d). Modo currently supports **choosing between policies by their mean score**, not
 deciding whether one imagined rollout passes. `modo-eval` prints a warning whenever kappa is below 0.6.
+
+Part of this gap is a floor that no evaluator can beat. When the T block is moved by at most 0.5 mm and
+turned by at most 0.1 degrees, eight copies of the same scripted-planner episode end with different
+success in 15 of the first 30 dev start states (runs 89n and 89o, `benchmarks/chaos_map.py`), although
+final coverage moves by only 0.04 to 0.06 on average. Such episodes sit on the pass/fail line, so a single
+verdict there is decided by sub-millimetre detail that no camera or world model resolves. Mean scores over
+many episodes are not affected in the same way, which is one reason ranking is much more reliable than
+single-episode verdicts.
 
 ## Which world models it can score
 
@@ -64,15 +85,31 @@ the pusher's velocity from the known position controller (runs 91a-91d) lifts th
 full pool, and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.19 to 0.27,
 0.16 and 0.11 on the same start states (`research/results/analysis/velocity_channel_comparison.json`). So the
 world models' weak single-episode verdicts come mainly from their dynamics, not from the pusher-velocity
-estimate; part of the oracle's own gap remains in the block's finite-difference velocity. Still open:
-matched noisy true velocities, and Diffusion Policies that observe only poses (issue #240).
+estimate; part of the oracle's own gap remains in the block's finite-difference velocity.
+
+The finite-difference error is mostly lag, not noise: measured in physics on training seeds, it correlates
+with the change of the true velocity over the step at -0.92 for the block's velocity and -0.85 for its yaw
+rate (`modo_sim/bench/fd_velocity_error.json`, `benchmarks/fd_velocity_error.py`). The diagnostic world
+model `oracle-noisy-velocity` gives the policies the true velocities plus white noise of the same size, so
+its verdicts separate the size of the error from its form (run 93c). Diffusion Policies that observe only
+poses (issue #240) are the other half of this test.
 
 ## The policy pool is small
 
 The headline pool has five Diffusion Policy checkpoints, the scripted planner at three noise levels, `random`
 and `hold`: eight non-trivial policies from two families. A model that ranks this pool well may not rank
 PPO, behaviour-cloning or LeRobot policies well. Further families (BC pool #120, PPO #25, goal-conditioned
-#121, LeRobot policies) are being added; per-family and leave-one-family-out results will follow them.
+#121, LeRobot policies) are being added.
+
+The 20-policy `mixed-large` track adds two planner families: the planner with scheduled noise (four
+schedules) and shooting MPC (four budgets), next to six Diffusion Policy checkpoints and the planner at four
+noise levels (runs 89h-89j, 30 dev start states). Leaving out any one family changes Spearman little: 0.96
+to 1.00 for the kit's small world model, 0.99 for the large mix-20 world model, against a pool value of
+0.98 and 0.99 (`research/results/analysis/family_holdout_mixed_large_run89{h,i,j}.json`,
+`benchmarks/family_holdout.py`, start-state bootstrap). The families are biased differently, though: the
+large world model under-predicts shooting MPC by 0.09 coverage on average and Diffusion Policy by less than
+0.01, and the kit's model under-predicts all planner families by about 0.10. All four families are still
+scripted or imitation policies of one task; learned RL and BC pools are not yet in.
 
 ## Real data is a dynamics check, not a policy-ranking test
 
