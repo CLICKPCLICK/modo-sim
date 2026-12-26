@@ -5,8 +5,6 @@
   </picture>
 </p>
 
-<p align="center"><b>Can you trust a world model's opinion of your robot policy?</b></p>
-
 <p align="center">
   <a href="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg"></a>
   <a href="https://pypi.org/project/modo-sim/"><img alt="PyPI" src="https://img.shields.io/pypi/v/modo-sim"></a>
@@ -26,10 +24,11 @@
   <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md"><b>हिंदी</b></a>
 </p>
 
-**Modo** is a free, open-source MuJoCo simulator and benchmark for robot world models. It runs the same policies from the same start states twice, once in physics and once inside a learned world model, and checks whether the world model ranks them the way physics does. If it does, the world model can be used as a cheap evaluator; if not, Modo shows where and how it goes wrong.
+**Can you trust a world model's opinion of your robot policy?** Modo is a free, open-source MuJoCo simulator and benchmark that checks. It runs the same policies from the same start states twice, once in physics and once inside a learned world model, and checks whether the world model ranks them the way physics does. If it does, the world model can be used as a cheap evaluator; if not, Modo shows where and how it goes wrong.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/two-worlds.webp" width="100%" alt="Same start, two runs: the solid T is MuJoCo physics, the translucent T is what a world model imagines from the same frames and actions; they drift apart">
+  <img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/two-worlds.webp" width="100%" alt="Same start, two runs: the solid T is MuJoCo physics, the translucent T is what a world model imagines from the same frames and actions; they drift apart"><br>
+  <sub><i>One start state, two runs: MuJoCo physics (solid) and a world model's imagination (translucent), given the same frames and actions. Real rollout of the kit's reference world model.</i></sub>
 </p>
 
 ## Highlights
@@ -40,7 +39,16 @@
 - **Works with your stack.** Gymnasium, Hugging Face Hub, LeRobot, Minari, JAX or PyTorch, and a GitHub Action for your own CI.
 - **Runs on a laptop.** CPU or free Kaggle and Colab GPUs; the whole project was built that way.
 
-**Contents:** [Quickstart](#quickstart-5-minutes) · [Score your own world model](#score-your-own-world-model) · [What we found](#what-we-found) · [Tasks](#tasks) · [Works with](#works-with) · [Exercises](#exercises-for-students) · [Cite](#cite)
+**Contents:** [How it works](#how-it-works) · [Quickstart](#quickstart-5-minutes) · [Score your own world model](#score-your-own-world-model) · [What we found](#what-we-found) · [Tasks](#tasks) · [Works with](#works-with) · [Exercises](#exercises-for-students) · [Cite](#cite)
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/how-it-works-dark.png">
+  <img alt="The same policy and start state go to MuJoCo physics (true score) and to the world model in closed loop (imagined score); many policies and start states are then compared by ranking (Spearman, MMRV) and by single-episode verdicts (Cohen's kappa)" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/how-it-works-light.png" width="100%">
+</picture>
+
+Push-T and the other tasks run in MuJoCo, so the true score of every episode is known exactly. That makes them a test bench for world models: a model that ranks policies like physics here has earned some trust; one that does not shows you where it breaks. A step-by-step, interactive version is on the website: [How it works](https://clickpclick.github.io/modo-website/how-it-works/).
 
 ## Quickstart (5 minutes)
 
@@ -106,6 +114,32 @@ modo-eval --world-model my_wm:MyWorldModel --track mixed   # 10 policies, 30 sta
 
 You get Spearman (same order as physics?), MMRV (how much the worst swap costs), the mean gap, and the list of policy pairs your model puts in the wrong order, always next to the physics oracle. Try `--world-model kit` (the reference world model) first.
 
+Example: the quick smoke track with the kit's reference world model on one CPU core (real output; only download progress lines removed):
+
+```text
+$ modo-eval --world-model kit
+modo-eval: ModoPushT-v0, track 'quick': 3 Diffusion Policy checkpoints + random + hold, 5 start states. A smoke test, not a leaderboard track.
+
+Checking the world model against the API...
+dp_pusht_state_step10000     GT cov 0.579  WM cov 0.726  replay err cm [0.1 2.1 2.6]  (0.7 min)
+dp_pusht_state_step50000     GT cov 0.862  WM cov 0.872  replay err cm [0.1 1.2 4.5]  (0.7 min)
+dp_pusht_state_step100000    GT cov 0.915  WM cov 0.829  replay err cm [0.1 1.7 4.9]  (1.3 min)
+random                       GT cov 0.209  WM cov 0.128  replay err cm [0.1 0.6 1.5]  (1.3 min)
+hold                         GT cov 0.223  WM cov 0.148  replay err cm [0.1 0.8 2. ]  (1.3 min)
+
+Done in 77 s. Result: modo_eval_result.json
+
+Spearman 0.90  MMRV 0.021  mean gap 0.080  (5 policies, 5 start states)
+95% interval for Spearman: [0.80, 1.00]
+Core pool (without random, hold): Spearman 0.50 [0.50, 1.00], MMRV 0.035
+Out of order (1 pairs more than 0.02 apart in physics; first is better in physics):
+  dp_pusht_state_step100000  vs  dp_pusht_state_step50000
+Episode verdicts (pass = coverage >= 0.95): agree 0.92 (chance 0.92, kappa 0.00), false pass 0.00, false fail 1.00, pass-rate bias -0.08
+Largest scoring error: dp_pusht_state_step10000, over-rated by 0.15 (imagined 0.73, true 0.58).
+
+The quick track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).
+```
+
 <details><summary><b>All <code>modo-eval</code> commands and protocol versions</b></summary>
 
 ```bash
@@ -138,6 +172,16 @@ modo-eval verify results.json                                      # recompute a
 - **Verdicts wrong.** It agrees with physics on single pass or fail episodes with Cohen's kappa only 0.18 to 0.28, failing 61% to 70% of true successes. Part of this is a floor no evaluator can beat: in half of the start states we checked, a sub-millimetre nudge of the block changes whether the planner succeeds.
 - **Imagined training works, mostly.** A Diffusion Policy trained only inside the world model succeeds on 81% of unseen MuJoCo seeds, against 86% from real demos (one run).
 
+**Leaderboard** (Protocol 1.0, mixed pool of 10 policies, 80 development start states; [full leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/), [submit yours](https://clickpclick.github.io/modo-website/benchmark/submit/)):
+
+| World model | Spearman, core ↑ | Spearman, all ↑ | Verdict kappa ↑ | False-fail rate ↓ |
+| --- | --- | --- | --- | --- |
+| Physics oracle, true velocities (exact ceiling) | 1.00 | 1.00 | 0.95 | 0.04 |
+| Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models) | 0.93 | 0.96 | 0.40 | 0.60 |
+| World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (3 seeds) | 0.94 ± 0.04 | 0.97 ± 0.02 | 0.22 ± 0.04 | 0.69 ± 0.04 |
+| World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds) | 0.83 ± 0.03 | 0.92 ± 0.02 | 0.05 ± 0.06 | 0.94 ± 0.03 |
+| World Model v0 from the Fidelity Kit (`world_model/wm.pt`, small dynamics, random data) | 0.81 | 0.89 | 0.02 | 0.97 |
+
 Every number comes from a run file in [research/results](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/); its [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md) names the file and the run.
 
 <details><summary><b>All results</b></summary>
@@ -164,23 +208,23 @@ Every task is read from its own MuJoCo model and solved by its scripted expert (
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushT-v0.webp" width="100%" alt="Push-T: the scripted expert solving ModoPushT-v0"><br><b>Push-T</b><br><code>ModoPushT-v0</code><br><sub>Push a T-shaped block onto the target</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushL-v0.webp" width="100%" alt="Push-L: the scripted expert solving ModoPushL-v0"><br><b>Push-L</b><br><code>ModoPushL-v0</code><br><sub>The same with an L-shaped block</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTPosts-v0.webp" width="100%" alt="Push-T with posts: the scripted expert solving ModoPushTPosts-v0"><br><b>Push-T with posts</b><br><code>ModoPushTPosts-v0</code><br><sub>Push-T between four fixed posts (harder contact)</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushT-v0.webp" width="100%" alt="Push-T: the scripted expert solving ModoPushT-v0"></a><br><b>Push-T</b><br><code>ModoPushT-v0</code><br><sub>Push a T-shaped block onto the target</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushL-v0.webp" width="100%" alt="Push-L: the scripted expert solving ModoPushL-v0"></a><br><b>Push-L</b><br><code>ModoPushL-v0</code><br><sub>The same with an L-shaped block</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTPosts-v0.webp" width="100%" alt="Push-T with posts: the scripted expert solving ModoPushTPosts-v0"></a><br><b>Push-T with posts</b><br><code>ModoPushTPosts-v0</code><br><sub>Push-T between four fixed posts (harder contact)</sub></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushU-v0.webp" width="100%" alt="Push-U: the scripted expert solving ModoPushU-v0"><br><b>Push-U</b><br><code>ModoPushU-v0</code><br><sub>The same with a U-shaped block (concave, pocket contacts)</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTContact-v0.webp" width="100%" alt="Push-T, contact-rich: the scripted expert solving ModoPushTContact-v0"><br><b>Push-T, contact-rich</b><br><code>ModoPushTContact-v0</code><br><sub>Push-T with elliptic friction cones and torsional friction</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTGoal-v0.webp" width="100%" alt="Push-T, random goal: the scripted expert solving ModoPushTGoal-v0"><br><b>Push-T, random goal</b><br><code>ModoPushTGoal-v0</code><br><sub>Push-T with a random target pose at every reset</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushU-v0.webp" width="100%" alt="Push-U: the scripted expert solving ModoPushU-v0"></a><br><b>Push-U</b><br><code>ModoPushU-v0</code><br><sub>The same with a U-shaped block (concave, pocket contacts)</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTContact-v0.webp" width="100%" alt="Push-T, contact-rich: the scripted expert solving ModoPushTContact-v0"></a><br><b>Push-T, contact-rich</b><br><code>ModoPushTContact-v0</code><br><sub>Push-T with elliptic friction cones and torsional friction</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTGoal-v0.webp" width="100%" alt="Push-T, random goal: the scripted expert solving ModoPushTGoal-v0"></a><br><b>Push-T, random goal</b><br><code>ModoPushTGoal-v0</code><br><sub>Push-T with a random target pose at every reset</sub></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoArmPushT-v0.webp" width="100%" alt="Arm Push-T: the scripted expert solving ModoArmPushT-v0"><br><b>Arm Push-T</b> <sup>experimental</sup><br><code>ModoArmPushT-v0</code><br><sub>Push-T driven by an SO-ARM100 arm</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushShape-v0.webp" width="100%" alt="Push any shape: the scripted expert solving ModoPushShape-v0"><br><b>Push any shape</b> <sup>experimental</sup><br><code>ModoPushShape-v0</code><br><sub>Push a generated polyomino block (4 to 6 cells, one shape per <code>shape_seed</code>)</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoInsert-v0.webp" width="100%" alt="Peg insertion: the scripted expert solving ModoInsert-v0"><br><b>Peg insertion</b> <sup>experimental</sup><br><code>ModoInsert-v0</code><br><sub>Planar peg insertion: push the T's stem into a tight slot</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoArmPushT-v0.webp" width="100%" alt="Arm Push-T: the scripted expert solving ModoArmPushT-v0"></a><br><b>Arm Push-T</b> <sup>experimental</sup><br><code>ModoArmPushT-v0</code><br><sub>Push-T driven by an SO-ARM100 arm</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushShape-v0.webp" width="100%" alt="Push any shape: the scripted expert solving ModoPushShape-v0"></a><br><b>Push any shape</b> <sup>experimental</sup><br><code>ModoPushShape-v0</code><br><sub>Push a generated polyomino block (4 to 6 cells, one shape per <code>shape_seed</code>)</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoInsert-v0.webp" width="100%" alt="Peg insertion: the scripted expert solving ModoInsert-v0"></a><br><b>Peg insertion</b> <sup>experimental</sup><br><code>ModoInsert-v0</code><br><sub>Planar peg insertion: push the T's stem into a tight slot</sub></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTwo-v0.webp" width="100%" alt="Push two Ts: the scripted expert solving ModoPushTwo-v0"><br><b>Push two Ts</b> <sup>experimental</sup><br><code>ModoPushTwo-v0</code><br><sub>Push two T blocks onto two targets (multi-object contact)</sub></td>
-<td align="center" width="33%"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPickPlace-v1.webp" width="100%" alt="Pick and place: the scripted expert solving ModoPickPlace-v1"><br><b>Pick and place</b><br><code>ModoPickPlace-v1</code><br><sub>Lift a cube onto a platform and let go</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPushTwo-v0.webp" width="100%" alt="Push two Ts: the scripted expert solving ModoPushTwo-v0"></a><br><b>Push two Ts</b> <sup>experimental</sup><br><code>ModoPushTwo-v0</code><br><sub>Push two T blocks onto two targets (multi-object contact)</sub></td>
+<td align="center" width="33%"><a href="https://clickpclick.github.io/modo-website/gallery/"><img src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/docs/readme-v3/docs/assets/readme/tasks/ModoPickPlace-v1.webp" width="100%" alt="Pick and place: the scripted expert solving ModoPickPlace-v1"></a><br><b>Pick and place</b><br><code>ModoPickPlace-v1</code><br><sub>Lift a cube onto a platform and let go</sub></td>
 </tr>
 </table>
 
