@@ -30,7 +30,8 @@ def test_push_only_for_releases_and_when_enabled():
     push = next(s for s in steps if s.get("id") == "push")
     assert "steps.tag.outputs.release == 'true'" in push["if"]
     assert "vars.PUBLISH_CONTAINER == 'true'" in push["if"]
-    assert "ghcr.io" in push["run"]
+    assert 'docker push "$IMAGE:$TAG"' in push["run"]
+    assert _load()["env"]["IMAGE"] == "ghcr.io/clickpclick/modo-sim"
     # the image is built from the repository's Dockerfile and tested before anything is pushed
     names = [s.get("name") for s in steps]
     assert names.index("Build image") < names.index("Smoke test in the image") < names.index(
