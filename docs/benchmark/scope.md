@@ -58,13 +58,14 @@ The DINO-WM and JEPA-WM numbers reported in their own pymunk Push-T are not comp
 ## The observation channel matters
 
 Policies receive velocities, which a pose-predicting model does not give directly. How they are estimated
-changes the verdicts a lot: with true simulator velocities the physics oracle agrees with itself at kappa 0.95
-on the mixed pool, with one-step finite differences at 0.40 (runs 79a and 79b, 80 start states), and the planner-only ablation in
-`research/results/README.md` shows the pusher's velocity is the decisive part. A full comparison of
-velocity channels on the headline pool and all three world-model seeds is in progress (controller-derived
-pusher velocity, runs 91a-91d; matched noisy true velocities; Diffusion Policies that observe only poses,
-issue #240). Until it is complete, part of the verdict gap may come from the observation channel rather than
-the dynamics.
+changes the physics oracle's verdicts a lot: with true simulator velocities it agrees with physics at kappa
+0.95 on the mixed pool, with one-step finite differences at 0.40 (runs 79a and 79b, 80 start states). Taking
+the pusher's velocity from the known position controller (runs 91a-91d) lifts the oracle only to 0.49 on the
+full pool, and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.19 to 0.27,
+0.16 and 0.11 on the same start states (`research/results/analysis/velocity_channel_comparison.json`). So the
+world models' weak single-episode verdicts come mainly from their dynamics, not from the pusher-velocity
+estimate; part of the oracle's own gap remains in the block's finite-difference velocity. Still open:
+matched noisy true velocities, and Diffusion Policies that observe only poses (issue #240).
 
 ## The policy pool is small
 
