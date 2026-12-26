@@ -97,7 +97,7 @@ The finite-difference error is mostly lag, not noise: measured in physics on tra
 with the change of the true velocity over the step at -0.92 for the block's velocity and -0.85 for its yaw
 rate (`modo_sim/bench/fd_velocity_error.json`, `benchmarks/fd_velocity_error.py`). The diagnostic world
 model `oracle-noisy-velocity` gives the policies the true velocities plus white noise of the same size, so
-its verdicts separate the size of the error from its form (planned run, not yet in this repository). Diffusion Policies that observe only
+its verdicts separate the size of the error from its form. On the same 80 dev start states (Kaggle run 93c, `push_t/fidelity_oracle_noisy_velocity_mixed_80seeds_p10_kaggle_run93c.json`) the noisy-velocity oracle reaches verdict kappa 0.36 with false-fail rate 0.64, against 0.41 and 0.59 for the finite-difference oracle (run 92a); core Spearman is 0.93 for both. Noise of the finite-difference error's size costs the verdicts about as much as the lag itself, so on this evidence the size of the velocity error, not its form, drives the loss (point estimates from one run each; no interval for the difference is computed here). Diffusion Policies that observe only
 poses (issue #240) are the other half of this test.
 
 ## The policy pool is small
