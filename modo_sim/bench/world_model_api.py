@@ -331,8 +331,13 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
     ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
     standard pose reader; Push-T only).
 
-    ``env_id`` only matters for the physics oracle, which simulates that task's scene.
+    ``env_id`` only matters for the physics oracle, which simulates that task's scene. ``hf://owner/repo/path/wm.pt``
+    (optionally ``@revision``) downloads a checkpoint from the Hugging Face Hub and loads it like a local file.
     """
+    if spec.startswith("hf://"):
+        from modo_sim.bench.hub import download
+
+        return load_world_model(str(download(spec)), device=device, env_id=env_id)
     if spec in ("oracle", "oracle-true-velocity"):
         import gymnasium as gym
 
