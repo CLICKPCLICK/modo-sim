@@ -15,6 +15,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/ruff-action@v3
 
+  citation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install cffconvert
+        run: python -m pip install cffconvert
+      - name: Validate citation metadata
+        run: cffconvert --validate
+
   typecheck:
     # Static types for the public benchmark API ([tool.mypy] in pyproject.toml lists the files).
     runs-on: ubuntu-latest

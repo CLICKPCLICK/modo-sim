@@ -7,6 +7,7 @@ from gymnasium.envs.registration import register, registry
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
 from modo_sim.env.pick_place import ModoPickPlaceEnv, PickPlaceExpert
 from modo_sim.physics.mujoco_backend import (
+    INSERT_SCENE_PATH,
     PUSH_L_SCENE_PATH,
     PUSH_T_CONTACT_SCENE_PATH,
     PUSH_T_POSTS_SCENE_PATH,
@@ -51,6 +52,31 @@ if "ModoArmPushT-v0" not in registry:
         id="ModoArmPushT-v0",
         entry_point="modo_sim.env.arm_push_t:ModoArmPushTEnv",
         max_episode_steps=300,
+    )
+
+if "ModoPushShape-v0" not in registry:
+    # [EXPERIMENTAL] Push-T with a generated polyomino block (4 to 6 cells), one shape per shape_seed.
+    register(
+        id="ModoPushShape-v0",
+        entry_point="modo_sim.env.push_shape:ModoPushShapeEnv",
+        max_episode_steps=300,
+    )
+
+if "ModoInsert-v0" not in registry:
+    # [EXPERIMENTAL] Planar peg insertion: push the T's stem into a slot with 4 mm of clearance per side.
+    register(
+        id="ModoInsert-v0",
+        entry_point="modo_sim.env.insert:ModoInsertEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(INSERT_SCENE_PATH)},
+    )
+
+if "ModoPushTwo-v0" not in registry:
+    # [EXPERIMENTAL] Two T blocks and two targets: success when both are covered (multi-object contact).
+    register(
+        id="ModoPushTwo-v0",
+        entry_point="modo_sim.env.push_two:ModoPushTwoEnv",
+        max_episode_steps=600,
     )
 
 if "ModoPushU-v0" not in registry:

@@ -90,10 +90,17 @@ GOAL_TRACKS = {
                       "0, 0.25, 0.5, random, hold (9 policies, 30 start states). Not a leaderboard track."},
 }
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
+ARM = "ModoArmPushT-v0"
+ARM_TRACKS = {
+    "arm": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+            "about": "[EXPERIMENTAL] SO-ARM100 arm pushing the T through inverse kinematics: the scripted planner "
+                     "at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
+                     "track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM)
 PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
 PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
-TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL}  # tracks that belong to one task
+TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -102,6 +109,8 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
     if env_id == PUSHU:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
+    if env_id == ARM:
+        return ARM_TRACKS
     if env_id == PUSHT_GOAL:
         return {**PLANNER_TRACKS, **GOAL_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
@@ -237,6 +246,10 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items())
               + "\nPush-U (--track pushu, chooses ModoPushU-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items())
+              + "\nRandom-goal Push-T (--track goal, chooses ModoPushTGoal-v0):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in GOAL_TRACKS.items())
+              + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
               + "and exit 1 on any mismatch.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
@@ -245,7 +258,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS), default="quick")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS),
+                   default="quick",
+                   help="Policy pool to run (see 'modo-eval list'). 'arm' is [EXPERIMENTAL]: the ModoArmPushT-v0 "
+                        "planner track, not a leaderboard track.")
     p.add_argument("--env-id", choices=list(ENV_IDS) + [PICK_PLACE], default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other pushing tasks offer the quick "
                         f"and mixed planner tracks; {PICK_PLACE} runs pick-and-place fidelity (pick_place_v1, its own "
