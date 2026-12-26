@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "spaces" / "leaderboard"))
 from leaderboard_data import BLOB, REPO, Leaderboard  # noqa: E402
 
 OUT = ROOT / "spaces" / "leaderboard_static" / "index.html"
-TITLES = {"mixed-v1": "Push-T, mixed families (Protocol 1.0)"}
+TITLES = {"mixed-v1": "Push-T, mixed families (Protocol 1.0)", "mixed-v1-ensemble": "Push-T, mixed families: ensemble of 3 training seeds (not ranked)"}
 
 
 def md_table_to_html(md: str) -> str:

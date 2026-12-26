@@ -148,6 +148,10 @@ def track_cost(track: dict, seeds: int | None = None) -> int:
     return len(track_policies(track)) * int(seeds or track["seeds"]) * int(track.get("horizon", 150))
 
 
+def _k(x) -> str:
+    return "undefined" if x is None else f"{x:.3f}"
+
+
 def list_text() -> str:
     """What ``modo-eval list`` prints: tasks, their tracks with policy and start-state counts, model forms."""
     lines = ["Tasks and tracks (policies x start states, horizon):"]
@@ -310,14 +314,18 @@ def main(argv: list[str] | None = None) -> int:
                    help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
-    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
+    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched", "1.1"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
-                        "imagination begins, core metrics reported), v0.2 (the same rollouts), or matched (legacy "
-                        "v0.1, used by the older leaderboard tables).")
+                        "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
+                        "v0.1, used by the older leaderboard tables), or 1.1 (DRAFT, docs/benchmark/protocol-1.1.md: "
+                        "the 1.0 rollouts with the controller velocity channel; not for leaderboard entries).")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
                    help="Cache of physics rollouts, reused across world models.")
+    p.add_argument("--verdict", choices=["final", "ever"], default="final",
+                   help="final (default): an episode passes if its final coverage reaches 0.95. ever: also report "
+                        "verdicts that pass an episode if coverage reached 0.95 at any step (summary.verdicts_ever).")
     p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
                    help="Score under a physics shift (Push-T only): physics and the scripted planners use a scene with "
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
@@ -339,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.env_id == PICK_PLACE:
         return _run_pick_place(args, p)
+    if args.protocol == "1.1" and args.velocity not in ("diff", "controller"):
+        p.error("--protocol 1.1 (draft) fixes the velocity channel to 'controller'; leave out --velocity")
     if args.env_id is None:
         args.env_id = TRACK_ENV.get(args.track, PUSHT)
     elif args.track in TRACK_ENV and args.env_id != TRACK_ENV[args.track]:
@@ -408,6 +418,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.metrics import policy_bias
 
         result["summary"]["bias"] = policy_bias(result["policies"])
+    if args.verdict == "ever":   # issue #238: own key; summary["verdicts"] is unchanged
+        from modo_sim.bench.verdicts import verdicts_by
+
+        result["summary"]["verdicts_ever"] = verdicts_by(result["policies"], "ever")
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
@@ -416,7 +430,13 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.metrics import bias_lines
 
         print("\n".join(bias_lines(result["summary"].get("bias"))))
-    if args.shift:
+    if args.verdict == "ever" and result["summary"].get("verdicts_ever"):
+        ve, vf = result["summary"]["verdicts_ever"], result["summary"].get("verdicts") or {}
+        print(f"Success-ever verdicts (coverage reached 0.95 at any step): kappa {_k(ve.get('kappa'))}, "
+              f"against {_k(vf.get('kappa'))} for the final-coverage verdict.")
+    if args.protocol == "1.1":
+        print("\nProtocol 1.1 is a DRAFT (docs/benchmark/protocol-1.1.md); its results are not leaderboard entries.")
+    elif args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
