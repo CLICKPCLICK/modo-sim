@@ -138,6 +138,10 @@ def track_policies(track: dict) -> list[str]:
     return names + list(REFERENCE_POLICIES)
 
 
+def _k(x) -> str:
+    return "undefined" if x is None else f"{x:.3f}"
+
+
 def list_text() -> str:
     """What ``modo-eval list`` prints: tasks, their tracks with policy and start-state counts, model forms."""
     lines = ["Tasks and tracks (policies x start states, horizon):"]
@@ -305,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
                    help="Cache of physics rollouts, reused across world models.")
+    p.add_argument("--verdict", choices=["final", "ever"], default="final",
+                   help="final (default): an episode passes if its final coverage reaches 0.95. ever: also report "
+                        "verdicts that pass an episode if coverage reached 0.95 at any step (summary.verdicts_ever).")
     p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
                    help="Score under a physics shift (Push-T only): physics and the scripted planners use a scene with "
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
@@ -391,10 +398,18 @@ def main(argv: list[str] | None = None) -> int:
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
+    if args.verdict == "ever":   # issue #238: own key; summary["verdicts"] is unchanged
+        from modo_sim.bench.verdicts import verdicts_by
+
+        result["summary"]["verdicts_ever"] = verdicts_by(result["policies"], "ever")
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
+    if args.verdict == "ever" and result["summary"].get("verdicts_ever"):
+        ve, vf = result["summary"]["verdicts_ever"], result["summary"].get("verdicts") or {}
+        print(f"Success-ever verdicts (coverage reached 0.95 at any step): kappa {_k(ve.get('kappa'))}, "
+              f"against {_k(vf.get('kappa'))} for the final-coverage verdict.")
     if args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
