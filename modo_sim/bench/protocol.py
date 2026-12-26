@@ -335,7 +335,10 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
         P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
-        V = np.asarray(wm.velocity_batch(), np.float32) if getattr(wm, "predicts_velocity", False) else None
+        # Same order as run_imagined: true velocities first, then predicted ones (issue #248).
+        T = np.asarray(wm.full_state_batch(), np.float32) if getattr(wm, "true_velocity", False) else None
+        V = (np.asarray(wm.velocity_batch(), np.float32)
+             if T is None and getattr(wm, "predicts_velocity", False) else None)
         for b in range(B):
             p = P[b]
             if dead[b] or not _all_finite(p):
@@ -345,7 +348,9 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 continue
             poses[b].append(p)
             exe[b].append(np.asarray(acts[b], np.float32))
-            if V is not None:
+            if T is not None:
+                hist[b].append(T[b])
+            elif V is not None:
                 hist[b].append(_with_velocity(np.stack(poses[b][-2:]), V[b], backend))
             elif vel_est is not None:
                 hist[b].append(vel_est.state(np.stack(poses[b]), np.stack(exe[b])))

@@ -295,6 +295,8 @@ def main() -> None:
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
+    p.add_argument("--insertctl-eps", type=float, nargs="*", default=[],
+                   help="ModoInsert-v0: the insertion feedback controller (a policy family) at these noise levels.")
     p.add_argument("--cem-eps", type=float, nargs="*", default=[],
                    help="Held-out family: a cross-entropy-method planner (modo_sim.policies.heldout) at these noise "
                         "levels; never in any world model's training data.")
@@ -321,6 +323,8 @@ def main() -> None:
     add_resume_options(p)
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
+    p.add_argument("--bias", action="store_true",
+                   help="Add a per-policy bias test (summary['bias']): paired bootstrap over start states, Holm-adjusted.")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
@@ -365,12 +369,18 @@ def main() -> None:
         result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                                expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
                                cem_eps=args.cem_eps, chase_eps=args.chase_eps,
+                               extra_specs=[("insertctl", e) for e in args.insertctl_eps],
                                first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                                workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                                gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint)
     except StoppedEarly:
         checkpoint.stop(args.max_minutes)
-    result["summary"]["first_seed"] = first_seed
+    result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
+    if args.bias:   # opt-in: without the flag the result is unchanged
+        from modo_sim.bench.metrics import bias_lines, policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
+        print("\n".join(bias_lines(result["summary"]["bias"])))
     print(json.dumps(result["summary"], indent=2))
     checkpoint.finish(args.out, result, indent=2)
 
@@ -503,9 +513,13 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         summary["core"]["ci95"] = ci_core
     from modo_sim.bench.verdicts import verdicts_from_rows
 
-    v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
+    from modo_sim.bench.metrics import success_coverage
+
+    v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", success_coverage(env_id))
     if v is not None:
         summary["verdicts"] = v
+        if success_coverage(env_id) != SUCCESS_COVERAGE:   # recorded only where a task has its own threshold
+            summary["success_coverage"] = success_coverage(env_id)
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
         summary["core"]["physics_episode_equivalent"] = pee

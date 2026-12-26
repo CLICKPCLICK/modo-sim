@@ -85,11 +85,22 @@ With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict
 
 ## What to report first
 
-Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 137 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
+Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 139 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
 
 ## Replay error (per policy)
 
 `replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
+
+## Per-policy bias (`summary.bias`, opt-in)
+
+Rankings can be right while single verdicts are wrong because of per-policy bias, for example a model that under-rates the planner. With `--bias` (in `modo-eval` and `python -m modo_sim.bench.fidelity`) the result gains a `bias` block from `policy_bias` in `modo_sim/bench/metrics.py`. For each policy $i$ it takes the per-start-state differences $d_{ij} = w_{ij} - g_{ij}$ (imagined minus true final coverage). The start states are resampled with replacement 2000 times, using the same resample for every policy and a fixed seed. For each policy the block reports:
+
+- `bias`: the mean of $d_{ij}$, with its 95% percentile interval;
+- `p`: the two-sided p-value $\min\bigl(1,\ 2\min(\Pr[\bar d^* \le 0], \Pr[\bar d^* \ge 0])\bigr)$, computed with a +1 correction;
+- `p_holm`: the Holm-adjusted p-value over the policies;
+- `significant`: true when $p_{\text{holm}} < 0.05$.
+
+`over_rated` and `under_rated` list the significant policies. Without the flag the result is unchanged.
 
 ## Confidence intervals (`summary.ci95`)
 
