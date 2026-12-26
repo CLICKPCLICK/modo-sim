@@ -306,7 +306,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None, split: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, split: str | None = None,
+                  verbose: bool = True) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -317,6 +318,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
+    Set ``verbose=False`` to omit per-policy progress and send warnings to stderr.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -345,12 +347,14 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
             rows = []
             for job in jobs:
                 rows.append(job.get())
-                _print_row(rows[-1], t0)
+                if verbose:
+                    _print_row(rows[-1], t0)
     else:
         rows = []
         for spec in specs:
             rows.append(evaluate_policy(spec, cfg))
-            _print_row(rows[-1], t0)
+            if verbose:
+                _print_row(rows[-1], t0)
     wm_loaded = load_world_model(world_model, env_id=env_id)
     wm_name = wm_loaded.name
     # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
@@ -378,7 +382,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
         summary["n_nonfinite_episodes"] = int(n_nonfinite)
         print(f"warning: the world model returned non-finite poses in {n_nonfinite} episodes; "
-              "they are scored as fails", flush=True)
+              "they are scored as fails", file=sys.stdout if verbose else sys.stderr, flush=True)
     try:
         from importlib.metadata import version
 
@@ -393,7 +397,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     summary["mujoco_matches_benchmark"] = mujoco.__version__ == BENCHMARK_MUJOCO
     if mujoco.__version__ != BENCHMARK_MUJOCO:
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
-              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
+              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds",
+              file=sys.stdout if verbose else sys.stderr, flush=True)
     summary["torch_version"] = torch.__version__
     from modo_sim.bench.environment import environment
 
