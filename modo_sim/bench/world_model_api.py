@@ -27,7 +27,9 @@ Modo World Model v0 checkpoint. ``oracle`` and ``frozen`` select the two referen
 
 from __future__ import annotations
 
+import hashlib
 import importlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -222,6 +224,43 @@ class PhysicsOracle(WorldModelAPI):
         return self._pose()
 
 
+class NoisyVelocityOracle(PhysicsOracle):
+    """Physics oracle whose policies see the true velocities plus white noise of finite-difference size.
+
+    Finite-difference velocities (what ``oracle`` gives the policies) err in two ways: by how much, and in a
+    pattern, since a difference over the last 20 ms lags the true velocity. This oracle keeps the size and
+    removes the pattern: after each step it reports the simulator's velocities plus independent Gaussian noise
+    whose standard deviation per component is the root mean square of the finite-difference error measured in
+    physics on training seeds (``modo_sim/bench/fd_velocity_error.json``, ``benchmarks/fd_velocity_error.py``).
+    ``scale`` multiplies that size. The noise is drawn from a generator seeded by the episode's start state, so
+    a run is reproducible. Its verdicts, set against ``oracle`` and ``oracle-true-velocity``, show whether the
+    verdict loss with finite differences comes from the size of the velocity error or from its form.
+    """
+
+    predicts_velocity = True
+
+    def __init__(self, xml_path=None, scale: float = 1.0) -> None:
+        super().__init__(xml_path)
+        err = json.loads((Path(__file__).with_name("fd_velocity_error.json")).read_text())["components"]
+        self.sigma = float(scale) * np.array([err[k]["rms"] for k in
+                                              ("pusher_vx", "pusher_vy", "block_vx", "block_vy", "block_w")])
+        self.scale = float(scale)
+        self.name = "oracle_physics_noisy_velocity" + ("" if self.scale == 1.0 else f"_x{self.scale:g}")
+        self._rng = np.random.default_rng(0)
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        out = super().reset(frames, actions, states)
+        key = np.asarray(states[self.context - 1], np.float64).tobytes()
+        self._rng = np.random.default_rng(int.from_bytes(hashlib.sha256(key).digest()[:8], "little"))
+        return out
+
+    def velocity(self) -> np.ndarray:
+        """Pusher vx, vy, block vx, vy (m/s), yaw rate (rad/s): the simulator's, plus the matched noise."""
+        st = self.full_state()
+        true_v = np.array([st[2], st[3], st[8], st[9], st[10]], np.float64)
+        return (true_v + self._rng.normal(0.0, self.sigma)).astype(np.float32)
+
+
 class ArmPhysicsOracle(PhysicsOracle):
     """Physics oracle of ``ModoArmPushT-v0`` [EXPERIMENTAL]: the arm task's own simulator, inverse kinematics included.
 
@@ -390,7 +429,7 @@ def import_model_module(name: str):
 
 
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
-    """``oracle`` | ``oracle-true-velocity`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
+    """``oracle`` | ``oracle-true-velocity`` | ``oracle-noisy-velocity[:SCALE]`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
     ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
     standard pose reader; Push-T only).
 
@@ -401,6 +440,13 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         from modo_sim.bench.hub import download
 
         return load_world_model(str(download(spec)), device=device, env_id=env_id)
+    if spec == "oracle-noisy-velocity" or spec.startswith("oracle-noisy-velocity:"):
+        from modo_sim.env import scene_path
+
+        if env_id == "ModoArmPushT-v0":
+            raise ValueError("oracle-noisy-velocity supports the planar Push tasks, not ModoArmPushT-v0")
+        scale = float(spec.split(":", 1)[1]) if ":" in spec else 1.0
+        return NoisyVelocityOracle(scene_path(env_id), scale=scale)
     if spec in ("oracle", "oracle-true-velocity"):
         import gymnasium as gym
 
