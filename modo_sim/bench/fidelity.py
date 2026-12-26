@@ -21,6 +21,9 @@ MuJoCo's at the same step. Policies whose state distribution differs from the wo
 model's training data (``pusht_random``) should show larger errors (Hansen & Wang,
 2026: hallucination is a data-coverage problem).
 
+Work is kept in <out>.partial.sqlite3. Without --resume an existing partial file
+is refused. --max-minutes stops after completed work, keeps the file and exits 3.
+
 Usage:
     python benchmarks/fidelity.py --world-model runs/world_model/wm.pt \
         --policies runs/dp/dp_small_step*.pt --seeds 30 --horizon 150
@@ -32,7 +35,6 @@ import argparse
 import functools  # noqa: F401  (kept importable from here)
 import json
 from pathlib import Path
-import sys
 import time
 from typing import TYPE_CHECKING, Sequence
 
@@ -46,6 +48,9 @@ from modo_sim.neural.world_model import pose_to_state  # noqa: F401  (kept impor
 from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend  # noqa: F401  (kept importable from here)
 
+from modo_sim.bench.checkpoint import (
+    Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
+)
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model  # noqa: F401  (kept importable from here)
 
 from modo_sim.bench.metrics import (  # noqa: F401  re-exported: these used to be defined here
@@ -175,46 +180,89 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         from modo_sim.neural.velocity import ControllerVelocityEstimator
 
         vel_est = ControllerVelocityEstimator(xml_path=xml)
+    checkpoint = Checkpoint(cfg["checkpoint"], cfg.get("deadline")) if cfg.get("checkpoint") else None
+    prefix = str(cfg.get("policy_index", 0))
+
+    def get_gt(seed):
+        key = f"{prefix}:gt:{seed}"
+        gt = checkpoint.get_arrays(key) if checkpoint else None
+        if gt is None:
+            gt = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
+                                     keep_frames=max(8, start + wm.context))
+            if checkpoint:
+                checkpoint.put_arrays(key, *gt)
+        return gt
+
+    def metrics(gt, ci, pr, nonfinite):
+        states, _, _, _, cov = gt
+        err = np.linalg.norm(pr[:, 2:4] - states[start: start + len(pr), 4:6], axis=1) * 100
+        return (cov[-1], ci[-1], cov.max(), ci.max(), [err[min(h, len(err) - 1)] for h in (10, 50, 100)],
+                bool(nonfinite))
+
+    def add(row):
+        g, w, gm, wm_, err, nf = row
+        gt_cov.append(np.asarray(g)[()])
+        wm_cov.append(np.asarray(w)[()])
+        gt_max.append(np.asarray(gm)[()])
+        wm_max.append(np.asarray(wm_)[()])
+        replay_err.append(err)
+        return int(nf)
+
+    seeds = list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"]))
     if cfg.get("batch") and getattr(wm, "batched", False):
-        seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
-        gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id,
-                                   keep_frames=max(8, start + wm.context)) for sd in seeds]
-        pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
-        targets = [episode_target(env_id, sd) for sd in seeds]
-        nf_c, nf_r = [], []
-        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
-                                   in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
-        poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
-                                        start=start, targets=targets, nonfinite=nf_r)
-        n_nonfinite = sum(a or b for a, b in zip(nf_c, nf_r))
-        for g, c_im, pr in zip(gts, ci, poses_r):
-            s = g[0]
-            gt_cov.append(g[4][-1])
-            wm_cov.append(c_im[-1])
-            gt_max.append(g[4].max())
-            wm_max.append(c_im.max())
-            err = np.linalg.norm(pr[:, 2:4] - s[start: start + len(pr), 4:6], axis=1) * 100
-            replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+        # Keep exactly the same full batch size and ordering on resume.
+        key = f"{prefix}:batch"
+        saved = checkpoint.get_arrays(key) if checkpoint else None
+        if saved is None:
+            gts = [get_gt(sd) for sd in seeds]
+            pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
+            targets = [episode_target(env_id, sd) for sd in seeds]
+            coverage_key = f"{prefix}:batch-closed-loop"
+            coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
+            if coverage is None:
+                nf_c = []
+                _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
+                                           in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
+                if checkpoint:
+                    checkpoint.put_arrays(coverage_key, np.asarray(nf_c), *ci)
+            else:
+                nf_c, *ci = coverage
+            nf_r = []
+            poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
+                                            start=start, targets=targets, nonfinite=nf_r)
+            saved = tuple(np.asarray(x) for x in zip(*(metrics(g, c_im, pr, a or b)
+                          for g, c_im, pr, a, b in zip(gts, ci, poses_r, nf_c, nf_r))))
+            if checkpoint:
+                checkpoint.put_arrays(key, *saved)
+        n_nonfinite = sum(add(row) for row in zip(*saved))
         return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+
     n_nonfinite = 0
-    for k in range(cfg["seeds"]):
-        seed = cfg["first_seed"] + k
-        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
-                                            keep_frames=max(8, start + wm.context))
-        dl = d if matched else None
-        target = episode_target(env_id, seed)
-        nf: list = []
-        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est,
-                             in_step=in_step, start=start, target=target, nonfinite=nf)
-        poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl,
-                                  start=start, target=target, nonfinite=nf)
-        n_nonfinite += bool(nf)
-        gt_cov.append(c[-1])
-        wm_cov.append(ci[-1])
-        gt_max.append(c.max())
-        wm_max.append(ci.max())
-        err = np.linalg.norm(poses_r[:, 2:4] - s[start: start + len(poses_r), 4:6], axis=1) * 100
-        replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+    for seed in seeds:
+        key = f"{prefix}:imag:{seed}"
+        saved = checkpoint.get_arrays(key) if checkpoint else None
+        if saved is None:
+            g = get_gt(seed)
+            states, frames, actions, deltas, _ = g
+            dl = deltas if matched else None
+            target = episode_target(env_id, seed)
+            coverage_key = f"{prefix}:closed-loop:{seed}"
+            coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
+            nf = []
+            if coverage is None:
+                _, ci = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, gt_deltas=dl,
+                                     vel_est=vel_est, in_step=in_step, start=start, target=target, nonfinite=nf)
+                closed_nf = bool(nf)
+                if checkpoint:
+                    checkpoint.put_arrays(coverage_key, ci, np.asarray(closed_nf))
+            else:
+                ci, closed_nf = coverage
+            poses_r, _ = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, replay=True,
+                                      gt_deltas=dl, start=start, target=target, nonfinite=nf)
+            saved = tuple(np.asarray(x) for x in metrics(g, ci, poses_r, closed_nf or bool(nf)))
+            if checkpoint:
+                checkpoint.put_arrays(key, *saved)
+        n_nonfinite += add(saved)
     return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
 
 
@@ -223,6 +271,10 @@ def _with_nonfinite(row: dict, n: int) -> dict:
     if n:
         row["nonfinite_episodes"] = int(n)
     return row
+
+
+def _indexed_policy(index, spec, cfg):
+    return index, evaluate_policy(spec, cfg)
 
 
 def _print_row(row: dict, t0: float) -> None:
@@ -264,6 +316,9 @@ def main() -> None:
                         "without the 1.0 label; matched: legacy protocol v0.1 (the policy restarts when imagination "
                         "begins), kept for stored results; v0: physics executes raw position targets")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
+    p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
+                   help="Physics shift for Push-T only; uses one worker, as modo-eval does.")
+    add_resume_options(p)
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
     p.add_argument("--batch", action="store_true",
@@ -277,19 +332,47 @@ def main() -> None:
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
+    deadline = time.monotonic() + 60*args.max_minutes if args.max_minutes is not None else None
+    env_id = args.env_id
+    if args.shift:
+        if env_id != "ModoPushT-v0":
+            p.error("--shift is available for ModoPushT-v0 only")
+        from modo_sim.bench.shift import register_shift
+
+        env_id = register_shift(args.shift)
+        args.workers = 1
     from modo_sim.bench.splits import resolve_first_seed
 
     first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out),
                                     n_seeds=args.seeds)
-    result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
-                           expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
-                           cem_eps=args.cem_eps, chase_eps=args.chase_eps,
-                           first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
-                           workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id, split=args.split)
-    result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    wm_input = file_identity(args.world_model)
+    if args.world_model.startswith("hf://"):
+        from modo_sim.bench.hub import download
+
+        wm_input = file_identity(download(args.world_model))
+    settings = {"kind": "fidelity",
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes")},
+                "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
+                "policies": [file_identity(c) for c in args.policies],
+                "bc_policies": [file_identity(c) for c in args.bc_policies],
+                "scene": file_identity(scene_path(env_id) or DEFAULT_SCENE_PATH),
+                "mujoco": mujoco.__version__, "modo": modo_sim.__version__, "torch": torch.__version__,
+                "numpy": np.__version__, "code": code_identity(), "commit": _git_commit()}
+    checkpoint = Checkpoint.start(args.out, settings, args.resume, deadline)
+    try:
+        result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
+                               expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
+                               cem_eps=args.cem_eps, chase_eps=args.chase_eps,
+                               first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
+                               workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
+                               gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint)
+    except StoppedEarly:
+        checkpoint.stop(args.max_minutes)
+    result["summary"]["first_seed"] = first_seed
     print(json.dumps(result["summary"], indent=2))
-    args.out.write_text(json.dumps(result, indent=2))
+    checkpoint.finish(args.out, result, indent=2)
 
 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
@@ -299,7 +382,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None, split: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, split: str | None = None,
+                  checkpoint: Checkpoint | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -330,20 +414,30 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
 
     t0 = time.perf_counter()
+    if checkpoint:
+        cfg.update(checkpoint=str(checkpoint.path), deadline=checkpoint.deadline, single_thread=True)
+    indexed = [(i, spec, {**cfg, "policy_index": i}) for i, spec in enumerate(specs)]
     if workers > 1:
         import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
 
-        with mp.get_context("spawn").Pool(workers) as pool:
-            jobs = [pool.apply_async(evaluate_policy, (spec, cfg)) for spec in specs]
-            rows = []
-            for job in jobs:
-                rows.append(job.get())
-                _print_row(rows[-1], t0)
+        by_index = {}
+        with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as pool:
+            for i, row in bounded_jobs(pool, _indexed_policy, indexed, workers,
+                                       checkpoint.deadline if checkpoint else None):
+                by_index[i] = row
+                _print_row(row, t0)
+        rows = [by_index[i] for i in range(len(specs))]
     else:
         rows = []
-        for spec in specs:
-            rows.append(evaluate_policy(spec, cfg))
-            _print_row(rows[-1], t0)
+        threads = torch.get_num_threads()
+        try:
+            for _, spec, config in indexed:
+                rows.append(evaluate_policy(spec, config))
+                _print_row(rows[-1], t0)
+        finally:
+            if checkpoint:
+                torch.set_num_threads(threads)
     wm_loaded = load_world_model(world_model, env_id=env_id)
     wm_name = wm_loaded.name
     # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
@@ -365,7 +459,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
         "protocol_version": PROTOCOL_VERSION[protocol],
         "core": {k: v for k, v in core_metrics(rows).items()},
-        "command": " ".join(sys.argv),
+        "command": command(),
     }
     n_nonfinite = sum(r.get("nonfinite_episodes", 0) for r in rows)
     if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
