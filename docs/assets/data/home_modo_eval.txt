@@ -1,0 +1,20 @@
+modo-eval: ModoPushT-v0, track 'quick': 3 Diffusion Policy checkpoints + random + hold, 5 start states. A smoke test, not a leaderboard track.
+
+Checking the world model against the API...
+dp_pusht_state_step10000     GT cov 0.579  WM cov 0.726  replay err cm [0.1 2.1 2.6]  (0.7 min)
+dp_pusht_state_step50000     GT cov 0.862  WM cov 0.872  replay err cm [0.1 1.2 4.5]  (0.7 min)
+dp_pusht_state_step100000    GT cov 0.915  WM cov 0.829  replay err cm [0.1 1.7 4.9]  (1.3 min)
+random                       GT cov 0.209  WM cov 0.128  replay err cm [0.1 0.6 1.5]  (1.3 min)
+hold                         GT cov 0.223  WM cov 0.148  replay err cm [0.1 0.8 2. ]  (1.3 min)
+
+Done in 77 s. Result: modo_eval_result.json
+
+Spearman 0.90  MMRV 0.021  mean gap 0.080  (5 policies, 5 start states)
+95% interval for Spearman: [0.80, 1.00]
+Core pool (without random, hold): Spearman 0.50 [0.50, 1.00], MMRV 0.035
+Out of order (1 pairs more than 0.02 apart in physics; first is better in physics):
+  dp_pusht_state_step100000  vs  dp_pusht_state_step50000
+Episode verdicts (pass = coverage >= 0.95): agree 0.92 (chance 0.92, kappa 0.00), false pass 0.00, false fail 1.00, pass-rate bias -0.08
+Largest scoring error: dp_pusht_state_step10000, over-rated by 0.15 (imagined 0.73, true 0.58).
+
+The quick track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).

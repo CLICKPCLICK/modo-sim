@@ -1,0 +1,94 @@
+{
+ "source": "research/results/push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json: Push-T mixed pool, 10 policies, 80 start states, protocol v0.2 (the Fidelity Protocol 1.0 rollout), world model trained with 20% expert data, training seed 2",
+ "spearman": 0.988,
+ "mmrv": 0.0022,
+ "kendall_tau_b": 0.956,
+ "policies": [
+  {
+   "name": "dp_pusht_state_step10000",
+   "label": "Diffusion Policy, 10k steps",
+   "true": 0.667,
+   "dream": 0.672,
+   "true_rank": 7,
+   "dream_rank": 7
+  },
+  {
+   "name": "dp_pusht_state_step30000",
+   "label": "Diffusion Policy, 30k steps",
+   "true": 0.784,
+   "dream": 0.819,
+   "true_rank": 6,
+   "dream_rank": 6
+  },
+  {
+   "name": "dp_pusht_state_step50000",
+   "label": "Diffusion Policy, 50k steps",
+   "true": 0.869,
+   "dream": 0.847,
+   "true_rank": 3,
+   "dream_rank": 4
+  },
+  {
+   "name": "dp_pusht_state_step70000",
+   "label": "Diffusion Policy, 70k steps",
+   "true": 0.858,
+   "dream": 0.881,
+   "true_rank": 4,
+   "dream_rank": 3
+  },
+  {
+   "name": "dp_pusht_state_step90000",
+   "label": "Diffusion Policy, 90k steps",
+   "true": 0.884,
+   "dream": 0.895,
+   "true_rank": 2,
+   "dream_rank": 2
+  },
+  {
+   "name": "expert_eps0",
+   "label": "scripted planner, noise 0",
+   "true": 0.925,
+   "dream": 0.917,
+   "true_rank": 1,
+   "dream_rank": 1
+  },
+  {
+   "name": "expert_eps0.25",
+   "label": "scripted planner, noise 0.25",
+   "true": 0.844,
+   "dream": 0.838,
+   "true_rank": 5,
+   "dream_rank": 5
+  },
+  {
+   "name": "expert_eps0.5",
+   "label": "scripted planner, noise 0.5",
+   "true": 0.524,
+   "dream": 0.516,
+   "true_rank": 8,
+   "dream_rank": 8
+  },
+  {
+   "name": "random",
+   "label": "random",
+   "true": 0.131,
+   "dream": 0.124,
+   "true_rank": 10,
+   "dream_rank": 10
+  },
+  {
+   "name": "hold",
+   "label": "hold",
+   "true": 0.131,
+   "dream": 0.147,
+   "true_rank": 9,
+   "dream_rank": 9
+  }
+ ],
+ "swapped_pairs": [
+  [
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000"
+  ]
+ ]
+}
