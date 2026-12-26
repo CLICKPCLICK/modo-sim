@@ -19,6 +19,10 @@ ARM_PUSH_T_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "arm_push_t
 PUSH_U_SCENE_PATH = Path(__file__).resolve().parent / "assets" / "push_u.xml"
 OBSTACLE_PREFIX = "obstacle"
 SPAWN_OBSTACLE_GAP = 0.01  # metres of free space required between obstacles and spawned bodies
+# reset_mode="wide" (out-of-distribution start states, issue #149)
+WIDE_MIN_TARGET_DIST = 0.10   # m between the block and the target position
+WIDE_MIN_YAW = np.pi / 2      # rad of block rotation away from the target
+WIDE_MIN_PUSHER_DIST = 0.18   # m between the pusher and the block centre
 TRACKED_BODIES = ("pusher", "t_block")
 T_BLOCK_GEOMS = ("t_block_bar", "t_block_stem")
 
@@ -123,9 +127,17 @@ class MujocoBackend:
         self.reset(seed=0)
 
     def reset(self, seed: int | None = None) -> PoseDict:
-        """Reset simulation state deterministically from ``seed``."""
+        """Reset simulation state deterministically from ``seed``.
+
+        ``self.reset_mode`` (default ``"default"``) picks the start distribution. ``"wide"`` (opt-in, for
+        out-of-distribution start states, issue #149) keeps the same table area but draws the block at least
+        10 cm from the target and turned more than 90 degrees, and the pusher at least 18 cm from the block.
+        The default draws are unchanged.
+        """
         if seed is not None:
             self._rng = np.random.default_rng(seed)
+        if getattr(self, "reset_mode", "default") == "wide":
+            return self._reset_wide()
 
         for _ in range(1000):
             mujoco.mj_resetData(self.model, self.data)
@@ -157,6 +169,33 @@ class MujocoBackend:
 
             mujoco.mj_forward(self.model, self.data)
             # Without obstacles the first draw is always kept, so existing tasks keep their seeds.
+            if self._clear_of_obstacles():
+                break
+        return self.get_object_poses()
+
+    def _reset_wide(self) -> PoseDict:
+        """``reset_mode="wide"``: block far from the target and strongly turned, pusher far from the block."""
+        for _ in range(1000):
+            mujoco.mj_resetData(self.model, self.data)
+            while True:
+                t_x = float(self._rng.uniform(-0.16, 0.16))
+                t_y = float(self._rng.uniform(-0.16, 0.16))
+                t_yaw = float(self._rng.uniform(-np.pi, np.pi))
+                if np.hypot(t_x, t_y) >= WIDE_MIN_TARGET_DIST and abs(t_yaw) >= WIDE_MIN_YAW:
+                    break
+            while True:
+                p_x = float(self._rng.uniform(-0.25, 0.25))
+                p_y = float(self._rng.uniform(-0.25, 0.25))
+                if np.hypot(p_x - t_x, p_y - t_y) >= max(self.spawn_clearance, WIDE_MIN_PUSHER_DIST):
+                    break
+            self.data.qpos[self._qpos_idx["t_x"]] = t_x
+            self.data.qpos[self._qpos_idx["t_y"]] = t_y
+            self.data.qpos[self._qpos_idx["t_yaw"]] = t_yaw
+            self.data.qpos[self._qpos_idx["pusher_x"]] = p_x
+            self.data.qpos[self._qpos_idx["pusher_y"]] = p_y
+            self.data.ctrl[0] = p_x
+            self.data.ctrl[1] = p_y
+            mujoco.mj_forward(self.model, self.data)
             if self._clear_of_obstacles():
                 break
         return self.get_object_poses()
