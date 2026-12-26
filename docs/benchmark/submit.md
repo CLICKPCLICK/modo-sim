@@ -6,6 +6,8 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
 
 **Fastest way:** drop the JSON that `modo-eval` or `benchmarks/fidelity.py --out` wrote into the box below. The world model name, track, Spearman and MMRV are filled in for you and checked against the track's seeds and horizon. Your answers are kept in this browser until you submit, so you can come back later.
 
+**JAX or Flax models:** the world-model API is plain NumPy in and out, so any framework works. [`examples/jax_world_model.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/jax_world_model.py) is a complete Flax template (a jitted dynamics step, native `reset_batch` / `step_batch`, a training loop and saved parameters) that passes `python -m modo_sim.bench.check`. Run it from `examples/` with `--world-model jax_world_model:JaxWorldModel`.
+
 <form action="https://send.pageclip.co/TqtYKQxfneMQpcnae4pwBrDZcfe81Ahu/leaderboard-submission" class="pageclip-form modo-form" method="post" data-autofill>
   <input type="hidden" name="form_type" value="leaderboard">
   <label>World model name <input type="text" name="model_name" required></label>
