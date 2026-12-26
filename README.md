@@ -1,62 +1,39 @@
-# Modo (`modo-sim`)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/banner-dark.webp">
+    <img alt="Modo: a solid T-block pushed in MuJoCo physics and a translucent T-block imagined by a world model, drifting apart" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/banner-light.webp" width="100%">
+  </picture>
+</p>
 
-[![Tests](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml) [![codecov](https://codecov.io/gh/CLICKPCLICK/modo-sim/graph/badge.svg)](https://codecov.io/gh/CLICKPCLICK/modo-sim) [![PyPI](https://img.shields.io/pypi/v/modo-sim)](https://pypi.org/project/modo-sim/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg)](https://doi.org/10.5281/zenodo.24980992) [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-world%20model%20vs%20physics-yellow)](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb)
+<p align="center"><b>Can you trust a world model's opinion of your robot policy?</b><br>
+Modo runs the same policies in MuJoCo and inside a learned world model, and checks whether the world model ranks them the way physics does.</p>
 
-**Can you trust a world model's opinion of your robot policy?** Modo is a free, open-source MuJoCo simulator and benchmark that checks this. It runs the same policies from the same start states twice, once in real physics and once inside a learned world model, and compares the scores. If the world model ranks the policies like physics does, it can be used as a cheap evaluator. If not, Modo shows where and how it goes wrong.
+<p align="center">
+  <a href="https://clickpclick.github.io/modo-website/">Website</a> ·
+  <a href="https://clickpclick.github.io/modo-website/how-it-works/">How it works</a> ·
+  <a href="https://clickpclick.github.io/modo-website/gallery/">Tasks in 3D</a> ·
+  <a href="https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics">Live demo</a> ·
+  <a href="https://clickpclick.github.io/modo-website/benchmark/leaderboard/">Leaderboard</a> ·
+  <a href="https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb">Colab</a> ·
+  <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md">हिंदी</a>
+</p>
 
-**[Website and docs](https://clickpclick.github.io/modo-website/)** · **[Live demo](https://huggingface.co/spaces/clickpclick/modo-world-model-vs-physics)** · **[Leaderboard](benchmarks/LEADERBOARD.md)** · **[Colab quickstart](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb)** · **[Push-L Colab](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart_pushl.ipynb)** · **[Explore the results](https://clickpclick.github.io/modo-website/explore/)**
+<p align="center">
+  <a href="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/CLICKPCLICK/modo-sim/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/modo-sim/"><img alt="PyPI" src="https://img.shields.io/pypi/v/modo-sim"></a>
+  <a href="https://doi.org/10.5281/zenodo.24980992"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24980992.svg"></a>
+  <a href="https://github.com/CLICKPCLICK/modo-sim/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+</p>
 
-![Modo's four tasks, each solved by its scripted expert: Push-T, Push-L, Push-T with posts and pick-and-place](docs/assets/modo_four_tasks.gif)
+![Same start, two runs: MuJoCo physics (solid T) and the world model's imagination (translucent T) from the same frames and actions, drifting apart](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/two-worlds.webp)
 
 Created and maintained by **Priyanshu Yadav** ([@CLICKPCLICK](https://github.com/CLICKPCLICK)). Status: **alpha**. Everything runs on a laptop CPU or free Kaggle and Colab GPUs.
 
-## The idea in one minute
-
-A **world model** is a learned simulator: give it the current camera frames and an action, and it predicts what happens next. People want to use world models to test robot policies cheaply, for example "which of my ten checkpoints is best?", without running a real robot each time.
-
-That only works if the world model **judges policies correctly**. Modo checks this where the right answer is known exactly, because the task runs in MuJoCo physics:
-
-```mermaid
-flowchart LR
-  P[Same policies, same start states] --> A[MuJoCo physics: true score]
-  P --> B[World model, closed loop: imagined score]
-  A --> C[Compare: ranking, errors, bias]
-  B --> C
-```
-
-Two references frame every result. The **physics oracle** runs exact physics through the same pipeline, which shows how well any model could do. The **frozen world**, where the block never moves, shows how badly a useless model scores.
-
-**What a Modo result shows, and what it does not.** MuJoCo is the reference, not reality: a good score means the world model ranks policies like this planar simulator does. Current world models rank policies well but call single episodes wrongly (kappa 0.18 to 0.28 on the locked test states), so use them to choose between policies, not to certify one rollout. The scored models must predict a planar pose (video models need a pose reader), the policy pool has two non-trivial families, and the real-data track is an offline dynamics replay, not a real-robot ranking test. Details: [What the benchmark shows](docs/benchmark/scope.md). Outside data and models, with their licences: [DATA_PROVENANCE.md](DATA_PROVENANCE.md).
-
-## Who it is for
-
-| You are | Start here |
-| --- | --- |
-| **A student** learning robot learning or world models | [Quickstart](#quickstart-5-minutes) ([हिंदी में](docs/hi/quickstart.md)), then the [Colab notebook](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb) and the [exercises](#exercises-for-students) |
-| **A researcher** with a world model | [Score your own world model](#score-your-own-world-model): two methods to write, one command to run |
-| **A researcher** training policies | Gymnasium tasks, scripted experts, datasets on Hugging Face, [LeRobot](https://clickpclick.github.io/modo-website/datasets/) support |
-| **A contributor** | [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |
-
-## Install
-
-```bash
-pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
-```
-
-MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering.
-
-Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
-
-From source, for development:
-
-```bash
-git clone https://github.com/CLICKPCLICK/modo-sim.git && cd modo-sim
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev,train]"
-pytest
-```
-
 ## Quickstart (5 minutes)
+
+```bash
+pip install modo-sim
+```
 
 <!-- smoke:start (scripts/extract_readme_snippet.py runs this code in CI) -->
 ```python
@@ -87,25 +64,9 @@ print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 ```
 <!-- smoke:end -->
 
-| Task | Goal | Action |
-| --- | --- | --- |
-| `ModoPushT-v0` | Push a T-shaped block onto the target | 2 numbers: move the pusher by up to 2 cm |
-| `ModoPushL-v0` | The same with an L-shaped block | 2 |
-| `ModoPushTPosts-v0` | Push-T between four fixed posts (harder contact) | 2 |
-| `ModoPushU-v0` | The same with a U-shaped block (concave, pocket contacts) | 2 |
-| `ModoPushTContact-v0` | Push-T with elliptic friction cones and torsional friction | 2 |
-| `ModoPushTGoal-v0` | Push-T with a random target pose at every reset | 2 |
-| `ModoArmPushT-v0` | [EXPERIMENTAL] Push-T driven by an SO-ARM100 arm | 2 |
-| `ModoPushShape-v0` | [EXPERIMENTAL] Push a generated polyomino block (4 to 6 cells, one shape per `shape_seed`) | 2 |
-| `ModoInsert-v0` | [EXPERIMENTAL] Planar peg insertion: push the T's stem into a tight slot | 2 |
-| `ModoPushTwo-v0` | [EXPERIMENTAL] Push two T blocks onto two targets (multi-object contact) | 2 |
-| `ModoPickPlace-v1` | Lift a cube onto a platform and let go | 4: move the hand in x, y, z and open or close the gripper |
-
-`ModoPickPlace-v0` stays registered only to reproduce 0.8.0 results; use `v1`. More: [Get started](https://clickpclick.github.io/modo-website/getting-started/) and [Tasks](https://clickpclick.github.io/modo-website/tasks/).
-
 ## Score your own world model
 
-Your model needs two methods. `reset` gets the first frames and returns poses; `step` gets one action and returns the next pose: pusher x and y, block x and y, and the cosine and sine of the block's angle, in metres.
+Write two methods, run one command. `reset` gets the first frames and returns poses; `step` gets one action and returns the next pose (pusher x and y, block x and y, cosine and sine of the block's angle, in metres).
 
 ```python
 # my_wm.py
@@ -126,6 +87,16 @@ class MyWorldModel(WorldModelAPI):
 
 ```bash
 pip install "modo-sim[train]"
+modo-eval --world-model my_wm:MyWorldModel                 # quick run, a few minutes on CPU
+modo-eval --world-model my_wm:MyWorldModel --track mixed   # 10 policies, 30 start states
+```
+
+You get Spearman (same order as physics?), MMRV (how much the worst swap costs), the mean gap, and the list of policy pairs your model puts in the wrong order, always next to the physics oracle. Try `--world-model kit` (the reference world model) first.
+
+<details><summary><b>All <code>modo-eval</code> commands and protocol versions</b></summary>
+
+```bash
+pip install "modo-sim[train]"
 python -m modo_sim.bench.check --world-model my_wm:MyWorldModel     # shapes, units, angles, batch parity, determinism, action response
 modo-eval list                                                      # tasks, tracks and world-model forms
 modo-eval --world-model my_wm:MyWorldModel                          # quick run, a few minutes on CPU
@@ -141,7 +112,58 @@ modo-eval verify results.json                                      # recompute a
 
 **Protocol versions.** The default is **Fidelity Protocol 1.0**: each policy is kept in step with its physics episode when imagination begins (the v0.2 rollouts), and Spearman is also reported without the trivial `random` and `hold` policies ("core"). Release 0.8.1 and older used v0.1 (`--protocol matched`), which restarts each policy when imagination begins; scores from different protocols are not comparable. The leaderboard's first table uses Protocol 1.0; older tables are kept as "legacy".
 
-### How to read the scores
+</details>
+
+## What we found
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/rank-vs-verdict-dark.png">
+  <img alt="Left: true and imagined score of ten Push-T policies, nearly in the same order. Right: 80 episodes of the scripted planner, where physics and the world model often disagree on pass or fail" src="https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/readme/rank-vs-verdict-light.png" width="100%">
+</picture>
+
+- **Rankings right.** The best world model ranks Push-T policies almost like physics: Spearman 0.97 ± 0.02 (Protocol 1.0, 80 start states, three training seeds).
+- **Verdicts wrong.** It agrees with physics on single pass or fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes.
+- **Imagined training works, mostly.** A Diffusion Policy trained only inside the world model succeeds on 81% of unseen MuJoCo seeds, against 86% from real demos (one run).
+
+Every number comes from a run file in [research/results](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/); its [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md) names the file and the run.
+
+<details><summary><b>All results</b></summary>
+
+| What | Result |
+| --- | --- |
+| Best learned world model (Push-T, 10 policies from two families) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds (30 start states); 0.97 ± 0.03 on 80 start states |
+| Rankings right, verdicts wrong (Push-T mixed pool, Protocol 1.0, 80 start states) | the best world model ranks policies with Spearman 0.97 ± 0.02 but agrees with physics on single pass/fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes; the physics oracle reaches kappa 0.95 with true velocities and 0.40 with the finite-difference velocities a pose-predicting model can give |
+| The same on locked test start states (three training seeds) | Spearman 0.92, 0.92 and 0.93 (0.83, 0.83 and 0.86 on the 8-policy core pool without `random` and `hold`); kappa 0.28, 0.24 and 0.18, failing 64%, 61% and 70% of true successes. Use these models to rank policies, not to judge single episodes |
+| Harder contact (Push-T with posts, 80 start states) | best world model 0.84 [0.52, 0.95], physics oracle 0.95 [0.75, 0.99] |
+| Grasping (`ModoPickPlace-v1`, success rate, 80 start states, three training seeds per model) | models with 20% expert data: Spearman 0.95 to 1.00; models trained on random play only: 0.28 to 0.33, because they almost never imagine a successful place |
+| Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.50 cm with fitted friction, run 62); World Model v0 to 3.0 cm |
+| Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
+| Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
+| Speed (one CPU core; machine-specific) | 3,455 steps/s without images and 35 steps/s with 128 x 128 images on a GitHub runner (AMD EPYC 7763; [record](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/perf/perf_github_runner_gha51953752935.json)); about 5,700 and 60 on the development machine (not recorded). Measure your own with `python benchmarks/perf.py --out perf.json` |
+
+The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-model training seeds; brackets are 95% intervals over start states. Every number comes from a file in [`research/results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/), and [`research/results/README.md`](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md) names the file and the run. More: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
+
+</details>
+
+## Tasks
+
+| Task | Goal | Action |
+| --- | --- | --- |
+| `ModoPushT-v0` | Push a T-shaped block onto the target | 2 numbers: move the pusher by up to 2 cm |
+| `ModoPushL-v0` | The same with an L-shaped block | 2 |
+| `ModoPushTPosts-v0` | Push-T between four fixed posts (harder contact) | 2 |
+| `ModoPushU-v0` | The same with a U-shaped block (concave, pocket contacts) | 2 |
+| `ModoPushTContact-v0` | Push-T with elliptic friction cones and torsional friction | 2 |
+| `ModoPushTGoal-v0` | Push-T with a random target pose at every reset | 2 |
+| `ModoArmPushT-v0` | [EXPERIMENTAL] Push-T driven by an SO-ARM100 arm | 2 |
+| `ModoPushShape-v0` | [EXPERIMENTAL] Push a generated polyomino block (4 to 6 cells, one shape per `shape_seed`) | 2 |
+| `ModoInsert-v0` | [EXPERIMENTAL] Planar peg insertion: push the T's stem into a tight slot | 2 |
+| `ModoPushTwo-v0` | [EXPERIMENTAL] Push two T blocks onto two targets (multi-object contact) | 2 |
+| `ModoPickPlace-v1` | Lift a cube onto a platform and let go | 4: move the hand in x, y, z and open or close the gripper |
+
+`ModoPickPlace-v0` stays registered only to reproduce 0.8.0 results; use `v1`. More: [Get started](https://clickpclick.github.io/modo-website/getting-started/) and [Tasks](https://clickpclick.github.io/modo-website/tasks/).
+
+<details><summary><b>How to read the scores</b></summary>
 
 | Number | What it says | Good value |
 | --- | --- | --- |
@@ -158,25 +180,87 @@ Example with **made-up** scores: physics gives policies A, B, C 0.90, 0.80, 0.79
 python benchmarks/plot_fidelity_scatter.py fid_*.json --out scatter.png
 ```
 
-![Imagined vs true coverage per policy on six Modo tracks](docs/assets/fidelity_scatter.png)
+![Imagined vs true coverage per policy on six Modo tracks](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/fidelity_scatter.png)
 
 Points below the line are policies the model under-rates. On Push-T, a model trained only on random play under-rates the scripted planner; adding expert data moves it back towards the line.
 
-## Results at a glance
+</details>
 
-| What | Result |
+<details><summary><b>The idea in one minute</b></summary>
+
+A **world model** is a learned simulator: give it the current camera frames and an action, and it predicts what happens next. People want to use world models to test robot policies cheaply, for example "which of my ten checkpoints is best?", without running a real robot each time.
+
+That only works if the world model **judges policies correctly**. Modo checks this where the right answer is known exactly, because the task runs in MuJoCo physics:
+
+
+Two references frame every result. The **physics oracle** runs exact physics through the same pipeline, which shows how well any model could do. The **frozen world**, where the block never moves, shows how badly a useless model scores.
+
+**What a Modo result shows, and what it does not.** MuJoCo is the reference, not reality: a good score means the world model ranks policies like this planar simulator does. Current world models rank policies well but call single episodes wrongly (kappa 0.18 to 0.28 on the locked test states), so use them to choose between policies, not to certify one rollout. The scored models must predict a planar pose (video models need a pose reader), the policy pool has two non-trivial families, and the real-data track is an offline dynamics replay, not a real-robot ranking test. Details: [What the benchmark shows](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/benchmark/scope.md). Outside data and models, with their licences: [DATA_PROVENANCE.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/DATA_PROVENANCE.md).
+
+</details>
+
+<details><summary><b>Who it is for</b></summary>
+
+| You are | Start here |
 | --- | --- |
-| Best learned world model (Push-T, 10 policies from two families) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds (30 start states); 0.97 ± 0.03 on 80 start states |
-| Rankings right, verdicts wrong (Push-T mixed pool, Protocol 1.0, 80 start states) | the best world model ranks policies with Spearman 0.97 ± 0.02 but agrees with physics on single pass/fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes; the physics oracle reaches kappa 0.95 with true velocities and 0.40 with the finite-difference velocities a pose-predicting model can give |
-| The same on locked test start states (three training seeds) | Spearman 0.92, 0.92 and 0.93 (0.83, 0.83 and 0.86 on the 8-policy core pool without `random` and `hold`); kappa 0.28, 0.24 and 0.18, failing 64%, 61% and 70% of true successes. Use these models to rank policies, not to judge single episodes |
-| Harder contact (Push-T with posts, 80 start states) | best world model 0.84 [0.52, 0.95], physics oracle 0.95 [0.75, 0.99] |
-| Grasping (`ModoPickPlace-v1`, success rate, 80 start states, three training seeds per model) | models with 20% expert data: Spearman 0.95 to 1.00; models trained on random play only: 0.28 to 0.33, because they almost never imagine a successful place |
-| Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.50 cm with fitted friction, run 62); World Model v0 to 3.0 cm |
-| Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
-| Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
-| Speed (one CPU core; machine-specific) | 3,455 steps/s without images and 35 steps/s with 128 x 128 images on a GitHub runner (AMD EPYC 7763; [record](research/results/perf/perf_github_runner_gha51953752935.json)); about 5,700 and 60 on the development machine (not recorded). Measure your own with `python benchmarks/perf.py --out perf.json` |
+| **A student** learning robot learning or world models | [Quickstart](#quickstart-5-minutes) ([हिंदी में](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md)), then the [Colab notebook](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb) and the [exercises](#exercises-for-students) |
+| **A researcher** with a world model | [Score your own world model](#score-your-own-world-model): two methods to write, one command to run |
+| **A researcher** training policies | Gymnasium tasks, scripted experts, datasets on Hugging Face, [LeRobot](https://clickpclick.github.io/modo-website/datasets/) support |
+| **A contributor** | [CONTRIBUTING.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/CONTRIBUTING.md) and the [good first issues](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |
 
-The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity Benchmark rows use protocol v0.1. `±` is the spread over world-model training seeds; brackets are 95% intervals over start states. Every number comes from a file in [`research/results/`](research/results/), and [`research/results/README.md`](research/results/README.md) names the file and the run. More: [Benchmark results](https://clickpclick.github.io/modo-website/benchmark/results/), [World Model v0](https://clickpclick.github.io/modo-website/world-model/), [Baselines](https://clickpclick.github.io/modo-website/baselines/).
+</details>
+
+<details><summary><b>Install from source, Windows, headless Linux</b></summary>
+
+```bash
+pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
+```
+
+MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering.
+
+Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
+
+From source, for development:
+
+```bash
+git clone https://github.com/CLICKPCLICK/modo-sim.git && cd modo-sim
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev,train]"
+pytest
+```
+
+</details>
+
+<details><summary><b>Models and datasets on Hugging Face</b></summary>
+
+| | Hugging Face |
+| --- | --- |
+| Fidelity kit: 10 Diffusion Policy checkpoints and the reference world model | [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit) |
+| Diffusion Policy for Push-T | [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion) |
+| World models for Push-T with posts | [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models) |
+| Push-T random-interaction and expert data | [`clickpclick/modo-pusht`](https://huggingface.co/datasets/clickpclick/modo-pusht) |
+| Push-T expert data in LeRobot format (state, pixels) | [`modo-pusht-expert-lerobot`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot), [`modo-pusht-expert-lerobot-pixels`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels) |
+| Push-L and Push-T with posts data | [`clickpclick/modo-pushl`](https://huggingface.co/datasets/clickpclick/modo-pushl), [`clickpclick/modo-pusht-posts`](https://huggingface.co/datasets/clickpclick/modo-pusht-posts) |
+| LeRobot EnvHub environment | [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) |
+
+</details>
+
+
+<details><summary><b>Repository layout</b></summary>
+
+| Folder | What is in it |
+| --- | --- |
+| [`modo_sim/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/modo_sim/) | The package (`pip install modo-sim`): tasks, MuJoCo physics, scripted experts, World Model v0, the Fidelity Benchmark and `modo-eval` |
+| [`benchmarks/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/benchmarks/) | Scripts that score world models, analyses of the results, and the [leaderboard](https://github.com/CLICKPCLICK/modo-sim/blob/main/benchmarks/LEADERBOARD.md) |
+| [`training/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/training/) | Collect data and train policies (PPO, behaviour cloning, Diffusion Policy) and world models |
+| [`examples/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/examples/) | Short examples: a rollout, and a policy trained on demos imagined in a world model |
+| [`scripts/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/scripts/) | Tools: LeRobot export, 3D Gaussian Splatting scenes, real-to-sim on public robot data, result summaries |
+| [`research/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/) | The research record: [`results/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/results/) (raw output of every run, grouped by task; [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/README.md)), [`notebooks/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/notebooks/) (the exact notebook of every run; [index](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/README.md)), [`paper/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/research/paper/) (the technical report) and fitted 3D scenes |
+| [`cards/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/cards/) | Hugging Face cards for the published datasets, models and policy kit |
+| [`docs/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/docs/) | Documentation; the same pages make up the [website](https://clickpclick.github.io/modo-website/) (built from [modo-website](https://github.com/CLICKPCLICK/modo-website)) |
+| [`tests/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/tests/) | Test suite, run on Python 3.10 to 3.12 in CI |
+
+</details>
 
 ## Exercises for students
 
@@ -193,35 +277,9 @@ The "rankings right, verdicts wrong" rows use Protocol 1.0; the other Fidelity B
 - **Few seeds in places.** The policy trained in imagination rests on one run, and some tracks on two or three training seeds.
 - **Young.** Fidelity Protocol 1.0 is fixed; scores from older protocols (v0.1) are not comparable with it.
 
-## Models and datasets
+## Cite
 
-| | Hugging Face |
-| --- | --- |
-| Fidelity kit: 10 Diffusion Policy checkpoints and the reference world model | [`clickpclick/modo-fidelity-kit`](https://huggingface.co/clickpclick/modo-fidelity-kit) |
-| Diffusion Policy for Push-T | [`clickpclick/modo-pusht-diffusion`](https://huggingface.co/clickpclick/modo-pusht-diffusion) |
-| World models for Push-T with posts | [`clickpclick/modo-posts-world-models`](https://huggingface.co/clickpclick/modo-posts-world-models) |
-| Push-T random-interaction and expert data | [`clickpclick/modo-pusht`](https://huggingface.co/datasets/clickpclick/modo-pusht) |
-| Push-T expert data in LeRobot format (state, pixels) | [`modo-pusht-expert-lerobot`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot), [`modo-pusht-expert-lerobot-pixels`](https://huggingface.co/datasets/clickpclick/modo-pusht-expert-lerobot-pixels) |
-| Push-L and Push-T with posts data | [`clickpclick/modo-pushl`](https://huggingface.co/datasets/clickpclick/modo-pushl), [`clickpclick/modo-pusht-posts`](https://huggingface.co/datasets/clickpclick/modo-pusht-posts) |
-| LeRobot EnvHub environment | [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) |
-
-## Repository layout
-
-| Folder | What is in it |
-| --- | --- |
-| [`modo_sim/`](modo_sim/) | The package (`pip install modo-sim`): tasks, MuJoCo physics, scripted experts, World Model v0, the Fidelity Benchmark and `modo-eval` |
-| [`benchmarks/`](benchmarks/) | Scripts that score world models, analyses of the results, and the [leaderboard](benchmarks/LEADERBOARD.md) |
-| [`training/`](training/) | Collect data and train policies (PPO, behaviour cloning, Diffusion Policy) and world models |
-| [`examples/`](examples/) | Short examples: a rollout, and a policy trained on demos imagined in a world model |
-| [`scripts/`](scripts/) | Tools: LeRobot export, 3D Gaussian Splatting scenes, real-to-sim on public robot data, result summaries |
-| [`research/`](research/) | The research record: [`results/`](research/results/) (raw output of every run, grouped by task; [index](research/results/README.md)), [`notebooks/`](research/notebooks/) (the exact notebook of every run; [index](research/notebooks/README.md)), [`paper/`](research/paper/) (the technical report) and fitted 3D scenes |
-| [`cards/`](cards/) | Hugging Face cards for the published datasets, models and policy kit |
-| [`docs/`](docs/) | Documentation; the same pages make up the [website](https://clickpclick.github.io/modo-website/) (built from [modo-website](https://github.com/CLICKPCLICK/modo-website)) |
-| [`tests/`](tests/) | Test suite, run on Python 3.10 to 3.12 in CI |
-
-## Citation
-
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.9.0 itself: [10.5281/zenodo.25632061](https://doi.org/10.5281/zenodo.25632061)); GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.9.0 itself: [10.5281/zenodo.25632061](https://doi.org/10.5281/zenodo.25632061)); GitHub's "Cite this repository" button uses [`CITATION.cff`](https://github.com/CLICKPCLICK/modo-sim/blob/main/CITATION.cff).
 
 ```bibtex
 @software{yadav2026modo,
@@ -234,19 +292,19 @@ If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](h
 }
 ```
 
-## Contributing and community
+## Contribute
 
 New contributors are welcome, including first-time open-source contributors.
 
 | | |
 | --- | --- |
-| How to contribute | [CONTRIBUTING.md](CONTRIBUTING.md): set-up, checks, pull requests; start with a [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |
+| How to contribute | [CONTRIBUTING.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/CONTRIBUTING.md): set-up, checks, pull requests; start with a [good first issue](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue) |
 | Questions, ideas, your world model's scores | [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions) |
 | Bugs and concrete tasks | [Issues](https://github.com/CLICKPCLICK/modo-sim/issues) |
-| Code of conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
-| Security problems (report privately) | [SECURITY.md](SECURITY.md) |
+| Code of conduct | [CODE_OF_CONDUCT.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/CODE_OF_CONDUCT.md) |
+| Security problems (report privately) | [SECURITY.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/SECURITY.md) |
 | Private feedback | [Contact form](https://clickpclick.github.io/modo-website/community/#feedback-and-contact) |
 
 ## License
 
-Copyright 2026 Priyanshu Yadav. Licensed under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Forks must keep the copyright notices and must not present themselves as the official Modo project. The [changelog](https://clickpclick.github.io/modo-website/changelog/) lists every release.
+Copyright 2026 Priyanshu Yadav. Licensed under the Apache License 2.0; see [LICENSE](https://github.com/CLICKPCLICK/modo-sim/blob/main/LICENSE) and [NOTICE](https://github.com/CLICKPCLICK/modo-sim/blob/main/NOTICE). Forks must keep the copyright notices and must not present themselves as the official Modo project. The [changelog](https://clickpclick.github.io/modo-website/changelog/) lists every release.
