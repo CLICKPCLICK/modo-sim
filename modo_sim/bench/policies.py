@@ -57,7 +57,8 @@ class DiffusionPolicyWrapper(Policy):
     def __call__(self, history):
         if not self.queue:
             h = [history[0]] * max(0, self.pol.To - len(history)) + list(history[-self.pol.To:])
-            o = torch.from_numpy(np.stack(h).astype(np.float32))[None]
+            # a pose-only policy (trained with --pose-only) gets the poses alone: velocities are dropped here
+            o = torch.from_numpy(np.stack([self.pol.observe(x) for x in h]).astype(np.float32))[None]
             self.queue = list(self.pol.act(o, self.ddpm, 16, self.gen)[0].numpy())
         return np.clip(self.queue.pop(0), -1, 1).astype(np.float32)
 

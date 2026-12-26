@@ -50,7 +50,7 @@ import torch.nn.functional as F
 import modo_sim  # noqa: F401  # Registers "ModoPushT-v0"
 from modo_sim.data import load_episode
 from modo_sim.physics.mujoco_backend import MujocoBackend
-from modo_sim.policies.diffusion import DDPM, WORKSPACE, DiffusionPolicy, Normalizer, load_policy  # noqa: F401
+from modo_sim.policies.diffusion import DDPM, WORKSPACE, DiffusionPolicy, Normalizer, load_policy, pose_obs  # noqa: F401
 
 # ----------------------------------------------------------------------------- data
 
@@ -130,7 +130,9 @@ def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
     policy = DiffusionPolicy(obs_norm, act_norm, ds.obs.shape[-1], ds.act.shape[-1],
                              args.obs_horizon, args.pred_horizon, args.action_horizon,
                              tuple(args.dims), not args.absolute).to(args.device)
+    policy.pose_only = bool(getattr(args, "pose_only", False))
     ema = copy.deepcopy(policy).eval()
+    ema.pose_only = policy.pose_only
     n_params = sum(p.numel() for p in policy.net.parameters())
     print(f"Dataset: {len(ds):,} windows from {len(episodes)} episodes; denoiser {n_params / 1e6:.1f}M params")
 
@@ -206,7 +208,8 @@ def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer:
             g = goal_obs(env_id, first_seed + k)
 
             def ob(o, g=g):
-                return o["state"] if g is None else np.concatenate([o["state"], g]).astype(np.float32)
+                s = o["state"] if g is None else np.concatenate([o["state"], g]).astype(np.float32)
+                return policy.observe(s).astype(np.float32)
             hist = [ob(obs)] * policy.To
             best = info["coverage"]
             while True:
@@ -244,6 +247,9 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=100_000, help="Gradient steps.")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--obs-horizon", type=int, default=2)
+    p.add_argument("--pose-only", action="store_true",
+                   help="Observe only poses (pusher x, y; block x, y, cos, sin), never velocities; the policy infers "
+                        "motion from its pose history, so it needs --obs-horizon 3 or more. Off by default.")
     p.add_argument("--pred-horizon", type=int, default=16)
     p.add_argument("--action-horizon", type=int, default=8)
     p.add_argument("--dims", type=int, nargs=3, default=[128, 256, 512], help="U-Net channel widths.")
@@ -259,6 +265,8 @@ def main() -> None:
     p.add_argument("--save", type=Path, default=Path("dp_pusht_state.pt"))
     p.add_argument("--eval-ckpts", type=Path, nargs="+", help="Only evaluate these checkpoints (no training).")
     args = p.parse_args()
+    if args.pose_only and args.obs_horizon < 3:
+        p.error("--pose-only needs --obs-horizon 3 or more: the policy infers motion from its pose history")
 
     if args.eval_ckpts:
         results = {}
@@ -274,6 +282,8 @@ def main() -> None:
     start = time.perf_counter()
     args.save.parent.mkdir(parents=True, exist_ok=True)
     episodes = load_episodes(args.data, only_success=not args.include_failures, env_id=args.env_id)
+    if args.pose_only:
+        episodes = [(pose_obs(states), actions) for states, actions in episodes]
     _, ema = train(episodes, args)
     save(ema, args, args.save, args.steps)
     print(f"Saved {args.save.resolve()}  ({(time.perf_counter() - start) / 60:.1f} min)")
