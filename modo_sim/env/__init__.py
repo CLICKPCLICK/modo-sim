@@ -63,6 +63,14 @@ if "ModoInsert-v0" not in registry:
         kwargs={"xml_path": str(INSERT_SCENE_PATH)},
     )
 
+if "ModoPushTwo-v0" not in registry:
+    # [EXPERIMENTAL] Two T blocks and two targets: success when both are covered (multi-object contact).
+    register(
+        id="ModoPushTwo-v0",
+        entry_point="modo_sim.env.push_two:ModoPushTwoEnv",
+        max_episode_steps=600,
+    )
+
 if "ModoPushU-v0" not in registry:
     # Fourth push shape: a U (base bar and two arms, same area as the T). Same API and state layout.
     register(
