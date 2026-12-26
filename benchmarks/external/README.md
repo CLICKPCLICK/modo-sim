@@ -7,6 +7,7 @@ Ways to score world models from other groups.
 | `jepa_wms_modo.py` | DINO-WM and JEPA-WM Push-T models on **Modo's own tracks**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (transfer: the models were trained on pymunk Push-T) |
 | `jepa_wms_pusht.py` | the same models in **their own setting** | pymunk Push-T from the same repository |
 | `lewm_modo.py` | LeWorldModel **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
+| `tdmpc2_modo.py` | a TD-MPC2-style latent world model (TD-MPC2's encoder and dynamics) **trained on Modo's Push-T data** | Modo MuJoCo Push-T (in-domain) |
 
 ## One command on a Modo track: `jepa_wms_modo.py`
 
@@ -106,3 +107,23 @@ when you run a script. Check the licences before you use results commercially.
 | LeWorldModel code (`jepa.py`, `module.py`) | [lucas-maes/le-wm](https://github.com/lucas-maes/le-wm) | MIT |
 | ViT encoder implementation | [huggingface/transformers](https://github.com/huggingface/transformers) | Apache-2.0 |
 | Training data for `lewm_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |
+
+## TD-MPC2-style latent world model: `tdmpc2_modo.py`
+
+TD-MPC2 (Hansen, Su, Wang, ICLR 2024; https://github.com/nicklashansen/tdmpc2, **MIT licence**) is used from a
+checkout made at run time, pinned to commit `332f19e4aba4bffe2dc736f45ea7f7bdc585903a`; no TD-MPC2 code is copied
+into Modo. The script builds TD-MPC2's 64 x 64 conv encoder and SimNorm MLP dynamics with its own `common.layers`
+functions, trains them on Modo episodes with TD-MPC2's latent consistency loss plus a pose read-out (in place of the
+reward and value heads), and scores the result through `load_world_model`:
+
+```bash
+git clone https://github.com/nicklashansen/tdmpc2 && git -C tdmpc2 checkout 332f19e4aba4bffe2dc736f45ea7f7bdc585903a
+pip install tensordict
+python benchmarks/external/tdmpc2_modo.py train --repo tdmpc2 --data data/pusht_random --out runs/tdmpc2
+export MODO_TDMPC2_REPO=$PWD/tdmpc2 MODO_TDMPC2_CKPT=$PWD/runs/tdmpc2/last.pt
+python -m modo_sim.bench.check --world-model benchmarks.external.tdmpc2_modo:TDMPC2Modo
+modo-eval --world-model benchmarks.external.tdmpc2_modo:TDMPC2Modo --track mixed --workers 1
+```
+
+Training saves `last.pt` every 1,000 steps and resumes from it. `tdmpc2_modo_kaggle.ipynb` runs all of it on a
+free T4.
