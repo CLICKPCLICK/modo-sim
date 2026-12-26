@@ -72,7 +72,7 @@ A rate with nothing to count (for example false passes when physics never fails)
 
 ### Success-ever verdict (`summary.verdicts_ever`, optional)
 
-The benchmark's verdict uses final coverage. Some physics episodes reach the target and are then nudged away; the final-coverage verdict counts them as failures. `--verdict ever` (in `modo-eval` and `python -m modo_sim.bench.fidelity`) additionally passes an episode when its coverage reached 0.95 at any step, as LeRobot and many papers count success. It computes the same metrics from the rows' `gt_max_coverage_per_seed` and `wm_max_coverage_per_seed` and reports them under `summary.verdicts_ever`. `summary.verdicts` stays the final-coverage verdict, and without the flag the summary is unchanged. Result files written before these per-seed fields existed cannot give the `ever` verdict.
+The benchmark's verdict uses final coverage. Some physics episodes reach the target and are then nudged away; the final-coverage verdict counts them as failures. `modo-eval --verdict ever` additionally passes an episode when its coverage reached 0.95 at any step, as LeRobot and many papers count success. It computes the same metrics from the rows' `gt_max_coverage_per_seed` and `wm_max_coverage_per_seed` and reports them under `summary.verdicts_ever`. `summary.verdicts` stays the final-coverage verdict, and without the flag the summary is unchanged. Result files written before these per-seed fields existed cannot give the `ever` verdict.
 
 ### Verdict ceiling (`benchmarks/chaos_merge.py`)
 

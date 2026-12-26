@@ -281,9 +281,6 @@ def main() -> None:
                         "block velocity by finite difference).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
-    p.add_argument("--verdict", choices=["final", "ever"], default="final",
-                   help="final (default): an episode passes if its final coverage reaches 0.95. ever: also report, "
-                        "under summary.verdicts_ever, verdicts that pass an episode if coverage reached 0.95 at any step.")
     args = p.parse_args()
     from modo_sim.bench.splits import resolve_first_seed
 
@@ -301,10 +298,6 @@ def main() -> None:
 
         result["summary"]["bias"] = policy_bias(result["policies"])
         print("\n".join(bias_lines(result["summary"]["bias"])))
-    if args.verdict == "ever":   # issue #238: an extra key; summary["verdicts"] stays the final-coverage verdict
-        from modo_sim.bench.verdicts import verdicts_by
-
-        result["summary"]["verdicts_ever"] = verdicts_by(result["policies"], "ever")
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
 

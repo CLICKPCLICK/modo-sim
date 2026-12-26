@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Optional "success ever" verdict (issue #238): pass if coverage reached 0.95 at any step."""
 import json
-import sys
 
 import pytest
 
@@ -48,20 +47,34 @@ def test_rows_carry_the_best_coverage_of_every_start_state():
     assert r["gt_max_coverage"] == pytest.approx(0.685)                 # the existing mean is unchanged
 
 
-def test_default_summary_is_unchanged_and_ever_has_its_own_key(tmp_path, monkeypatch):
+def test_modo_eval_default_summary_is_unchanged_and_ever_has_its_own_key(tmp_path, monkeypatch, capsys):
+    """modo-eval with a stubbed benchmark run: --verdict ever only adds summary.verdicts_ever."""
+    import copy
+
+    from modo_sim import cli
     from modo_sim.bench import fidelity as fb
 
-    base = ["fidelity", "--world-model", "oracle", "--expert-eps", "0", "--no-references", "--seeds", "2",
-            "--horizon", "8", "--bootstrap", "0"]
-    monkeypatch.setattr(sys, "argv", base + ["--out", str(tmp_path / "d.json")])
-    fb.main()
-    monkeypatch.setattr(sys, "argv", base + ["--verdict", "ever", "--out", str(tmp_path / "e.json")])
-    fb.main()
+    canned = fb.run_benchmark("oracle", expert_eps=[0.0, 0.5], seeds=2, horizon=8, bootstrap=0,
+                              env_id="ModoPushL-v0")                     # a real result, run once
+    monkeypatch.setattr(fb, "run_benchmark", lambda *a, **k: copy.deepcopy(canned))
+    base = ["--world-model", "oracle", "--env-id", "ModoPushL-v0", "--track", "quick", "--skip-check"]
+    assert cli.main(base + ["--out", str(tmp_path / "d.json")]) == 0
+    assert cli.main(base + ["--verdict", "ever", "--out", str(tmp_path / "e.json")]) == 0
+    out = capsys.readouterr().out
     d = json.loads((tmp_path / "d.json").read_text())
     e = json.loads((tmp_path / "e.json").read_text())
     assert "verdicts_ever" not in d["summary"] and e["summary"]["verdicts_ever"]["verdict"] == "ever"
-    skip = {"verdicts_ever", "command"}                                 # the command line names --verdict and --out
-    assert json.dumps({k: v for k, v in e["summary"].items() if k not in skip}, sort_keys=True) == \
-        json.dumps({k: v for k, v in d["summary"].items() if k not in skip}, sort_keys=True)
-    assert d["summary"]["verdicts"] == verdicts_from_rows(d["policies"], "gt_final_coverage_per_seed",
-                                                          "wm_final_coverage_per_seed", 0.95)
+    assert {k: v for k, v in e["summary"].items() if k != "verdicts_ever"} == d["summary"]
+    assert d["summary"]["verdicts"] == json.loads(json.dumps(canned["summary"]["verdicts"]))
+    assert out.count("Success-ever verdicts") == 1
+
+
+def test_fidelity_rows_from_a_real_run_carry_the_best_coverage():
+    from modo_sim.bench import fidelity as fb
+
+    res = fb.run_benchmark("oracle", expert_eps=[0.0], references=False, seeds=2, horizon=8, bootstrap=0)
+    row = res["policies"][0]
+    assert len(row["gt_max_coverage_per_seed"]) == 2
+    assert sum(row["gt_max_coverage_per_seed"]) / 2 == pytest.approx(row["gt_max_coverage"])
+    assert "verdicts_ever" not in res["summary"]                        # the benchmark itself is unchanged
+    assert verdicts_by(res["policies"], "ever")["verdict"] == "ever"
