@@ -110,6 +110,12 @@ def ensemble(paths: list[str | Path], label: str | None = None) -> dict:
                **({"protocol_version": PROTOCOL_VERSION[proto]} if proto in PROTOCOL_VERSION else {}),
                **recompute(rows),
                "command": "python scripts/ensemble_result.py " + " ".join(_rel(p) for p in paths)}
+    commits = {d["summary"].get("git_commit") for d in docs}
+    if len(commits) == 1 and None not in commits:
+        # The ensemble adds no rollouts: it carries the commit of the runs it averages (the commit that opened any
+        # locked test start states, as TEST_SEED_LOG.md records it).
+        summary["git_commit"] = commits.pop()
+        summary["git_commit_note"] = "commit of the input runs; the ensemble adds no rollouts"
     return {"summary": summary, "policies": rows}
 
 

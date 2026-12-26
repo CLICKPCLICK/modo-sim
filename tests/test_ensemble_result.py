@@ -99,3 +99,13 @@ def test_the_ensemble_row_has_its_own_section_and_is_not_ranked():
     assert ens["columns"] == tables["mixed-v1"]["columns"] and not any("rank" in c.get("text", "") for c in ens["columns"])
     page = (root / "benchmarks" / "LEADERBOARD.md").read_text(encoding="utf-8")
     assert "### Ensemble of 3 training seeds (not ranked against the single models above)" in page
+
+
+def test_the_test_split_ensemble_carries_its_inputs_commit():
+    import json as _json
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parents[1] / "research" / "results"
+    s = _json.loads((root / "analysis" / "ensemble_wm_big_mix20_s012_mixed_80seeds_p10_test.json").read_text())["summary"]
+    commits = {_json.loads((root / e["file"]).read_text())["summary"]["git_commit"] for e in s["ensemble_of"]}
+    assert commits == {s["git_commit"]} and "no rollouts" in s["git_commit_note"]

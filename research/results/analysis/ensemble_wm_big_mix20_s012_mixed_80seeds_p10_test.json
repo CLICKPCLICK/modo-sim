@@ -166,7 +166,9 @@
    "deployed_policy": "expert_eps0",
    "best_policy": "expert_eps0"
   },
-  "command": "python scripts/ensemble_result.py push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json"
+  "command": "python scripts/ensemble_result.py push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json",
+  "git_commit": "ca666ebf8ab5fcf5637fb8d1779a1c7c11be3bb4",
+  "git_commit_note": "commit of the input runs; the ensemble adds no rollouts"
  },
  "policies": [
   {
