@@ -171,7 +171,13 @@ def train_dynamics(model, d, latents, train_eps, args):
     rng = np.random.default_rng(args.seed + 1)
     ar = torch.arange(K + U)
     t0 = time.perf_counter()
-    for step in range(1, args.dyn_steps + 1):
+    every = int(getattr(args, "checkpoint_every", 0) or 0)
+    ckpt = args.out / "dyn_checkpoint.pt"
+    first = 1
+    if every and ckpt.exists():   # resume an interrupted run exactly where its last checkpoint left it
+        first = _load_dyn_checkpoint(ckpt, model, opt, sched, rng, args) + 1
+        print(f"  [DYN] resumed from step {first - 1} ({ckpt})", flush=True)
+    for step in range(first, args.dyn_steps + 1):
         b = torch.from_numpy(rng.choice(starts, args.batch))
         idx = b[:, None] + ar[None]                                   # (B, K+U)
         z = latents[idx].to(args.device)                              # (B, K+U, C, H, W)
@@ -198,6 +204,36 @@ def train_dynamics(model, d, latents, train_eps, args):
         if step % args.log_every == 0 or step == args.dyn_steps:
             print(f"  [DYN] step {step}/{args.dyn_steps} latent {loss_lat.item() / U:.5f} pose {loss_pose.item() / U:.5f} "
                   f"({(time.perf_counter() - t0) / 60:.1f} min)", flush=True)
+        if every and step % every == 0 and step < args.dyn_steps:
+            _save_dyn_checkpoint(ckpt, step, model, opt, sched, rng, args)
+    if every and ckpt.exists():
+        ckpt.unlink()   # finished: wm.pt is written next
+
+
+def _save_dyn_checkpoint(path, step, model, opt, sched, rng, args) -> None:
+    """Dynamics weights, optimiser, schedule and every random state, so a resumed run continues bit for bit."""
+    state = {"step": step, "dyn_steps": args.dyn_steps, "seed": args.seed, "dynamics": model.dynamics.state_dict(),
+             "opt": opt.state_dict(), "sched": sched.state_dict(), "rng": rng.bit_generator.state,
+             "torch_rng": torch.get_rng_state(),
+             "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}
+    tmp = path.with_suffix(".tmp")
+    torch.save(state, tmp)
+    tmp.replace(path)   # never leave a half-written checkpoint
+
+
+def _load_dyn_checkpoint(path, model, opt, sched, rng, args) -> int:
+    state = torch.load(path, map_location=args.device, weights_only=False)
+    if state["dyn_steps"] != args.dyn_steps or state["seed"] != args.seed:
+        raise ValueError(f"{path} was written by a run with other settings "
+                         f"(dyn_steps {state['dyn_steps']}, seed {state['seed']}); delete it to start again")
+    model.dynamics.load_state_dict(state["dynamics"])
+    opt.load_state_dict(state["opt"])
+    sched.load_state_dict(state["sched"])
+    rng.bit_generator.state = state["rng"]
+    torch.set_rng_state(state["torch_rng"].cpu())
+    if state["cuda_rng"] is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(state["cuda_rng"])
+    return int(state["step"])
 
 
 @torch.no_grad()
@@ -304,6 +340,9 @@ def main() -> None:
     p.add_argument("--width", type=int, default=64)
     p.add_argument("--dyn-width", type=int, default=128)
     p.add_argument("--log-every", type=int, default=500)
+    p.add_argument("--checkpoint-every", type=int, default=0,
+                   help="Save a resumable dynamics checkpoint (out/dyn_checkpoint.pt) every N steps; a rerun with the "
+                        "same --out continues from it. 0 (default) saves none.")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--task", choices=sorted(TASKS), default="pusht",
                    help="Which state the probe reads and how large actions are (pick_place for ModoPickPlace-v0).")
