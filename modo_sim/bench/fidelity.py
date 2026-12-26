@@ -344,7 +344,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         for spec in specs:
             rows.append(evaluate_policy(spec, cfg))
             _print_row(rows[-1], t0)
-    wm_name = load_world_model(world_model, env_id=env_id).name
+    wm_loaded = load_world_model(world_model, env_id=env_id)
+    wm_name = wm_loaded.name
+    # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
+    model_velocity = (bool(getattr(wm_loaded, "predicts_velocity", False))
+                      and not getattr(wm_loaded, "true_velocity", False))
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
@@ -353,6 +357,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),
+        **({"velocity_source": "model"} if model_velocity else {}),   # absent otherwise: other results unchanged
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),

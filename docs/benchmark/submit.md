@@ -38,3 +38,21 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
   <label>Notes <textarea name="notes" rows="3"></textarea></label>
   <button type="submit" class="pageclip-form__submit md-button md-button--primary"><span>Submit result</span></button>
 </form>
+
+## Optional: report your model's own velocities
+
+Policies inside imagination need velocities as well as poses. By default the benchmark estimates them from the poses your model returns (`--velocity diff`, or `sg`, `kalman`, `controller`). If your model predicts velocities itself, it can supply them, which is fairer to models that track motion well:
+
+```python
+class MyWorldModel(WorldModelAPI):
+    predicts_velocity = True
+
+    def velocity(self):            # after each step(): pusher vx, vy, block vx, vy (m/s), yaw rate (rad/s)
+        return np.array([...], np.float32)
+
+    def velocity_batch(self):      # only with a native reset_batch/step_batch: (B, 5), one row per episode
+        return np.stack([...])
+```
+
+When `predicts_velocity` is `True`, the policies read these numbers instead of an estimate, whatever `--velocity` says. The result's summary then records `"velocity_source": "model"`, so a reviewer can see where the velocities came from. `python -m modo_sim.bench.check` checks that `velocity()` returns 5 finite numbers after every step, and that `velocity_batch()` agrees with it. Models without the attribute are scored exactly as before, and their result files do not get the field.
+
