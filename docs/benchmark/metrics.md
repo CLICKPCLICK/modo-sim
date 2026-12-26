@@ -40,6 +40,12 @@ with the maximum over an empty set taken as 0. Two policies with equal true scor
 
 **Mean absolute gap** (`mean_abs_gap`): $\frac{1}{n}\sum_i |g_i - w_i|$, how far the imagined scores are from the true ones in coverage units.
 
+## Physics-episode equivalent (`summary.core.physics_episode_equivalent`, leaderboard column "PEE")
+
+Spearman depends on how spread out the pool's true scores are, so its value alone does not say what a ranking is worth. The **physics-episode equivalent** (`physics_episode_equivalent`) answers that in episodes: the number of physics episodes per policy whose ranking matches the world model's. It is computed on the core pool from the per-start-state scores. In each of 300 repetitions the start states are split into two random halves A and B; the truth is each policy's mean physics score on A. The world model's ranking uses all of B, and a physics ranking uses $k$ start states drawn from B. The PEE is the smallest $k$ whose average Spearman to the truth reaches the world model's. "$>N$" means the world model beats every physics subset up to $N$, half the start states. A world model whose errors are bias rather than noise gets a small PEE however many imagined episodes it runs.
+
+The leaderboard shows each row's PEE next to Spearman, and the physics oracle's PEE on the same pool as reference ("Oracle PEE"); rows with several dynamics seeds list one value per seed. Values are read from `research/results/analysis/physics_episode_equivalent.json` (made by `benchmarks/physics_episode_equivalent.py`) or, for newer files, from the file's `summary.core`. A dash means the result file has no per-start-state scores.
+
 ## Episode verdicts (`summary.verdicts`)
 
 Ranking metrics compare means, where errors in opposite directions cancel. Verdicts compare every (policy, start state) episode on its own. An episode **passes** when its final coverage is at least 0.95 (`SUCCESS_COVERAGE`, the environment's success rule); pick-and-place uses its success flag. With physics first, each episode is one of:

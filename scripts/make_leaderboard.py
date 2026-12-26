@@ -8,6 +8,14 @@ files, at full precision, with the functions in ``modo_sim.bench.metrics``; numb
 printed. A row with several files shows mean ± sample standard deviation over them, or the values side by
 side when the row says ``"join": " / "``.
 
+The ``pee`` column is the physics-episode equivalent of each row's result file (how many physics episodes per
+policy its ranking is worth, ``modo_sim.bench.metrics.physics_episode_equivalent``), read from
+``research/results/analysis/physics_episode_equivalent.json`` or, for newer files, from the file's
+``summary.core.physics_episode_equivalent``; it is not recomputed here. ``>N`` means the model beats every physics
+subset up to N episodes; a dash means the file has no per-start-state scores. ``oracle_pee`` repeats the PEE of the
+table's physics-oracle row (the first row whose label mentions the oracle, or the row ``oracle_row`` names) as
+the reference on the same pool.
+
 In the markdown file a generated table sits between ``<!-- leaderboard:NAME -->`` and ``<!-- /leaderboard -->``.
 
     python scripts/make_leaderboard.py           # rewrite the tables in place
@@ -17,6 +25,7 @@ In the markdown file a generated table sits between ``<!-- leaderboard:NAME -->`
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import re
@@ -34,6 +43,8 @@ from modo_sim.bench.verdicts import verdicts_from_rows  # noqa: E402
 RESULTS = ROOT / "research" / "results"
 CONFIG = ROOT / "benchmarks" / "leaderboard_tables.json"
 PAGE = ROOT / "benchmarks" / "LEADERBOARD.md"
+PEE_FILE = RESULTS / "analysis" / "physics_episode_equivalent.json"
+DASH = "–"
 BLOCK = re.compile(r"(<!-- leaderboard:(?P<name>[\w-]+) -->\n)(?P<body>.*?)(<!-- /leaderboard -->)", re.S)
 
 
@@ -89,6 +100,43 @@ def file_metrics(rows: list[dict], cfg: dict) -> dict:
             "clean": float(clean[0]) if clean else math.nan}
 
 
+@functools.lru_cache(maxsize=1)
+def _pee_analysis() -> dict:
+    if not PEE_FILE.exists():
+        return {}
+    return json.loads(PEE_FILE.read_text(encoding="utf-8")).get("files", {})
+
+
+def file_pee(spec: str | dict) -> dict | None:
+    """``{"pee", "pee_lower_bound"}`` of one result file, or None when it has no per-start-state PEE."""
+    spec = {"file": spec} if isinstance(spec, str) else spec
+    if spec.get("key") is not None:  # files holding several world models carry no per-start-state scores
+        return None
+    hit = _pee_analysis().get(spec["file"])
+    if hit is None:
+        data = json.loads((RESULTS / spec["file"]).read_text(encoding="utf-8"))
+        core = (data.get("summary") or {}).get("core") or {} if isinstance(data, dict) else {}
+        hit = core.get("physics_episode_equivalent")
+    if not hit or "pee_lower_bound" not in hit:
+        return None
+    return {"pee": hit.get("pee"), "pee_lower_bound": hit["pee_lower_bound"]}
+
+
+def fmt_pee(values: list[dict | None]) -> str:
+    """PEE cell: one value per file, ``>N`` beyond the largest physics subset, a dash without data."""
+    if not values or all(v is None for v in values):
+        return DASH
+    return " / ".join(DASH if v is None else str(v["pee"]) if v["pee"] is not None else f">{v['pee_lower_bound']}"
+                      for v in values)
+
+
+def oracle_row(cfg: dict) -> dict | None:
+    """The table's physics-oracle row: ``cfg["oracle_row"]`` (an index) or the first label naming the oracle."""
+    if "oracle_row" in cfg:
+        return cfg["rows"][cfg["oracle_row"]]
+    return next((r for r in cfg["rows"] if "oracle" in r.get("label", "").lower()), None)
+
+
 def fmt(values: list[float], digits: int, join: str | None) -> str:
     if any(math.isnan(v) for v in values):
         return "undefined" if all(math.isnan(v) for v in values) else "n/a"
@@ -102,12 +150,18 @@ def fmt(values: list[float], digits: int, join: str | None) -> str:
 def render_table(cfg: dict) -> str:
     cols = cfg["columns"]
     lines = ["| " + " | ".join(c["title"] for c in cols) + " |", "| " + " | ".join("---" for _ in cols) + " |"]
+    oracle = oracle_row(cfg)
+    oracle_pee = fmt_pee([file_pee(f) for f in oracle["files"]]) if oracle else DASH
     for row in cfg["rows"]:
         per_file = [file_metrics(load_scores(f), cfg) for f in row["files"]]
         cells = []
         for c in cols:
             if "text" in c:  # a fixed cell taken from the row, e.g. its label
                 cells.append(row.get(c["text"], ""))
+            elif c["metric"] == "pee":
+                cells.append(fmt_pee([file_pee(f) for f in row["files"]]))
+            elif c["metric"] == "oracle_pee":
+                cells.append(oracle_pee)
             elif c["metric"] == "replay":
                 cells.append(" / ".join(fmt([m[k] for m in per_file], 1, None) if len(per_file) == 1
                                         else f"{np.mean([m[k] for m in per_file]):.1f}"

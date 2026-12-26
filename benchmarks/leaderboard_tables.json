@@ -17,6 +17,14 @@
           "digits": 2
         },
         {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -83,6 +91,14 @@
           "digits": 2
         },
         {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -141,6 +157,14 @@
           "digits": 2
         },
         {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -195,6 +219,14 @@
           "title": "Spearman ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -340,6 +372,14 @@
           "digits": 2
         },
         {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -390,6 +430,14 @@
           "title": "Spearman ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -457,6 +505,14 @@
           "metric": "spearman",
           "digits": 2,
           "title": "Spearman ↑"
+        },
+        {
+          "title": "PEE (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE",
+          "metric": "oracle_pee"
         },
         {
           "metric": "core",
