@@ -87,7 +87,7 @@ print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 
 ## Score your own world model
 
-Write two methods, run one command. `reset` gets the first frames and returns poses; `step` gets one action and returns the next pose (pusher x and y, block x and y, cosine and sine of the block's angle, in metres).
+Write two methods, run one command. `reset` gets the first frames and returns poses; `step` gets one action and returns the next pose (pusher x and y, block x and y, cosine and sine of the block's angle, in metres). This is quick for a model that predicts poses. A video or latent world model also needs a pose reader (a tracker or a trained probe), and its score then measures the model and the reader together: report the reader and its training data with the result.
 
 ```python
 # my_wm.py
@@ -107,7 +107,7 @@ class MyWorldModel(WorldModelAPI):
 ```
 
 ```bash
-pip install "modo-sim[train]"
+pip install "modo-sim[train,bench]"   # bench pins MuJoCo 4.2.0, the build the benchmark's numbers are defined on (Python 3.11+)
 modo-eval --world-model my_wm:MyWorldModel                 # quick run, a few minutes on CPU
 modo-eval --world-model my_wm:MyWorldModel --track mixed   # 10 policies, 30 start states
 ```
@@ -143,7 +143,7 @@ The quick track is not a leaderboard track. For a leaderboard entry run --track 
 <details><summary><b>All <code>modo-eval</code> commands and protocol versions</b></summary>
 
 ```bash
-pip install "modo-sim[train]"
+pip install "modo-sim[train,bench]"                                # canonical numbers need the pinned MuJoCo of [bench] (Python 3.11+)
 python -m modo_sim.bench.check --world-model my_wm:MyWorldModel     # shapes, units, angles, batch parity, determinism, action response
 modo-eval list                                                      # tasks, tracks and world-model forms
 modo-eval --world-model my_wm:MyWorldModel                          # quick run, a few minutes on CPU
@@ -170,7 +170,7 @@ modo-eval verify results.json                                      # recompute a
 
 - **Rankings right.** On 80 locked test start states the best world model ranks the eight non-trivial Push-T policies with Spearman 0.83 to 0.86 (0.92 to 0.93 with the `random` and `hold` anchors; Protocol 1.0, three training seeds).
 - **Verdicts wrong.** It agrees with physics on single pass or fail episodes with Cohen's kappa only 0.18 to 0.28, failing 61% to 70% of true successes. Part of this is a floor no evaluator can beat: in half of the start states we checked, a sub-millimetre nudge of the block changes whether the planner succeeds.
-- **Imagined training works, mostly.** A Diffusion Policy trained only inside the world model succeeds on 81% of unseen MuJoCo seeds, against 86% from real demos (one run).
+- **Imagined training works, mostly.** A Diffusion Policy trained only on trajectories imagined by the world model succeeds on 81% of unseen MuJoCo seeds, against 86% from real demos (one run each). Its action labels come from the scripted expert, which plans on a MuJoCo copy synced to each imagined state, so the teacher still uses physics.
 
 **Leaderboard** (Protocol 1.0, mixed pool of 10 policies, 80 development start states; [full leaderboard](https://clickpclick.github.io/modo-website/benchmark/leaderboard/), [submit yours](https://clickpclick.github.io/modo-website/benchmark/submit/)):
 
@@ -194,7 +194,7 @@ Every number comes from a run file in [research/results](https://github.com/CLIC
 | Harder contact (Push-T with posts, 80 start states) | best world model 0.84 [0.52, 0.95], physics oracle 0.95 [0.75, 0.99] |
 | Grasping (`ModoPickPlace-v1`, success rate, 80 start states, three training seeds per model) | models with 20% expert data: Spearman 0.95 to 1.00; models trained on random play only: 0.28 to 0.33, because they almost never imagine a successful place |
 | Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.50 cm with fitted friction, run 62); World Model v0 to 3.0 cm |
-| Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
+| Policy trained on world-model-imagined trajectories, physics-informed expert labels (**one run each**) | 81% success on unseen MuJoCo seeds, against 86% from real demos (100 evaluation episodes each, standard error about 4 points) |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core; machine-specific) | 3,455 steps/s without images and 35 steps/s with 128 x 128 images on a GitHub runner (AMD EPYC 7763; [record](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/results/perf/perf_github_runner_gha51953752935.json)); about 5,700 and 60 on the development machine (not recorded). Measure your own with `python benchmarks/perf.py --out perf.json` |
 
@@ -309,10 +309,10 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 <details><summary><b>Install from source, Windows, headless Linux</b></summary>
 
 ```bash
-pip install modo-sim               # add "modo-sim[train]" for world models, policies and the benchmark
+pip install modo-sim               # add "modo-sim[train]" for world models and policies, "[train,bench]" for canonical benchmark numbers
 ```
 
-MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering (and install the EGL library if it is missing, for example `sudo apt-get install libegl1` on Ubuntu).
+MuJoCo is free and open source and comes with this install; there is no licence key or extra setup. The `bench` extra pins MuJoCo 4.2.0, because contact outcomes differ between MuJoCo builds; it needs Python 3.11 or newer. Python 3.10 can install and use the package, but its numbers are not canonical benchmark numbers. Python 3.10 or newer, Linux, macOS or Windows ([Windows notes](https://clickpclick.github.io/modo-website/windows/)). On a headless Linux machine set `MUJOCO_GL=egl` before rendering (and install the EGL library if it is missing, for example `sudo apt-get install libegl1` on Ubuntu).
 
 Modo is listed on Gymnasium's [third-party environments page](https://gymnasium.farama.org/environments/third_party_environments/).
 
@@ -321,7 +321,7 @@ From source, for development:
 ```bash
 git clone https://github.com/CLICKPCLICK/modo-sim.git && cd modo-sim
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev,train]"
+pip install -e ".[dev,train,bench]"   # drop bench on Python 3.10
 pytest
 ```
 

