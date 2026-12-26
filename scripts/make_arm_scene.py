@@ -7,7 +7,7 @@ Menagerie (``trs_so_arm100``, Apache-2.0; licence and attribution in ``modo_sim/
 This script copies its kinematic chain and visual meshes into the Push-T scene:
 
 * The arm's links, joint axes, limits and masses are kept; every length is multiplied by ``--scale`` (default
-  1.75; inertias by scale^2 for the same mass) so that the tip reaches the whole 63 x 63 cm Push-T table from a
+  1.75; inertias by scale^2 for the same mass) so that the tip reaches the whole 63 x 63 cm Push-T pusher workspace from a
   base outside the south rail. Keeping the real masses and a small rotor inertia keeps the tip light, so it
   pushes the block as gently as Push-T's pusher instead of launching it. At scale 1 the tip reaches about 48 cm from the base, which covers only part
   of the table.

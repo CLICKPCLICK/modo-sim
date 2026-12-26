@@ -16,7 +16,7 @@ from modo_sim import checkpoints  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # The only places allowed to unpickle fully: the explicit trusted helpers.
-ALLOWED_UNSAFE = {("modo_sim/checkpoints.py", "load_checkpoint"), ("modo_sim/checkpoints.py", "trusted_resume_load")}
+ALLOWED_UNSAFE = {("modo_sim/checkpoints.py", "load_checkpoint"), ("modo_sim/checkpoints.py", "load_resume_state")}
 
 
 def _torch_load_calls(path: Path):
