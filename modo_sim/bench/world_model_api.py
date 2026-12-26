@@ -97,6 +97,15 @@ class WorldModelAPI:
         episodes = cast("list[WorldModelAPI]", self._episodes)
         return np.stack([m.velocity() for m in episodes])
 
+    def full_state(self) -> np.ndarray:
+        """The true 11-D state after the last ``step``; needed only when ``true_velocity`` is True (oracles)."""
+        raise NotImplementedError
+
+    def full_state_batch(self) -> np.ndarray:
+        """Batched ``full_state``: (B, 11), one row per episode of the fallback batch."""
+        episodes = cast("list[WorldModelAPI]", self._episodes)
+        return np.stack([m.full_state() for m in episodes])
+
 
 class ModoWorldModelV0(WorldModelAPI):
     """Adapter for checkpoints of ``modo_sim.neural.world_model.ModoWorldModel``."""
