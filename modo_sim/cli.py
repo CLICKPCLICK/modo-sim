@@ -96,6 +96,40 @@ def tracks_for(env_id: str) -> dict[str, dict]:
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
 
 
+REFERENCE_POLICIES = ("random", "hold")
+WORLD_MODEL_FORMS = (
+    ("package.module:Class", "your own model, a WorldModelAPI subclass importable from the working folder"),
+    ("path/to/wm.pt", "a Modo World Model v0 checkpoint"),
+    ("kit", "the reference world model from the Fidelity Kit (Push-T)"),
+    ("oracle", "the physics oracle (upper reference)"),
+    ("frozen", "a world that never moves (lower reference)"),
+)
+
+
+def track_policies(track: dict) -> list[str]:
+    """Policy names a track runs, in the benchmark's order (references last)."""
+    names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
+    names += [f"bc_epochs{e}" for e in track.get("bc_epochs", ())]
+    names += [f"expert_eps{e:g}" for e in track.get("expert_eps", ())]
+    names += [f"cem_eps{e:g}" for e in track.get("cem_eps", ())]
+    names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
+    names += ["_".join(str(x) for x in spec) for spec in track.get("extra", ())]
+    return names + list(REFERENCE_POLICIES)
+
+
+def list_text() -> str:
+    """What ``modo-eval list`` prints: tasks, their tracks with policy and start-state counts, model forms."""
+    lines = ["Tasks and tracks (policies x start states, horizon):"]
+    for env_id in ENV_IDS:
+        lines.append(f"  {env_id}")
+        for name, t in tracks_for(env_id).items():
+            lines.append(f"    {name:12s} {len(track_policies(t)):2d} policies x {t['seeds']:2d} start states, "
+                         f"{t.get('horizon', 150)} steps")
+    lines.append("World model forms (--world-model):")
+    lines += [f"  {form:22s} {about}" for form, about in WORLD_MODEL_FORMS]
+    return "\n".join(lines)
+
+
 def kit_files(track: str, need_world_model: bool) -> list[str]:
     """Files of the Push-T Fidelity Kit that a track needs (policy checkpoints, config, optionally the model)."""
     files = [f"policies/dp_pusht_state_step{s}.pt" for s in TRACKS[track]["steps"]] + ["config.json"]
@@ -169,6 +203,9 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.verify import main as verify_main
 
         return verify_main(argv[1:])
+    if argv[:1] == ["list"]:
+        print(list_text())
+        return 0
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
               + "\nOther tasks (--env-id ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0 or "
@@ -192,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
-    p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
+    p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
@@ -207,6 +244,9 @@ def main(argv: list[str] | None = None) -> int:
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
                         "(heavy), while your world model stays as trained. Runs in one process. Not a leaderboard track.")
     p.add_argument("--skip-check", action="store_true", help="Skip the API check before the run.")
+    p.add_argument("--dry-run", action="store_true",
+                   help="Print the track's policies, start states and the time estimate from the API check, then exit "
+                        "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
 
     from modo_sim.bench.check import check
@@ -236,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
     if args.seeds:
         print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
+    if args.dry_run:
+        return _dry_run(args, track)
     if track["steps"] or args.world_model == "kit":
         kit = download_kit(args.track, args.world_model == "kit", args.kit_dir)
     else:
@@ -282,6 +324,37 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")
+    return 0
+
+
+def _dry_run(args, track: dict) -> int:
+    """``--dry-run``: show what a run would do, without downloads or benchmark rollouts."""
+    from modo_sim.bench.splits import DEV_FIRST_SEED
+
+    names = track_policies(track)
+    seeds = args.seeds or track["seeds"]
+    horizon = track.get("horizon", 150)
+    print(f"Dry run: {len(names)} policies x {seeds} start states ({DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}), "
+          f"{horizon} steps, protocol {args.protocol}")
+    for n in names:
+        print(f"  {n}")
+    if track["steps"]:
+        print(f"  (Diffusion Policy checkpoints come from the Fidelity Kit, {KIT_REPO}; not downloaded in a dry run)")
+    if args.skip_check or args.world_model == "kit":
+        print("Time estimate: skipped (" + ("--skip-check" if args.skip_check else "the kit model is not downloaded")
+              + " in a dry run)")
+        return 0
+    from modo_sim.bench.check import check
+
+    rep = check(args.world_model, env_id=args.env_id, episodes=1, steps=10, track_policies=len(names),
+                track_seeds=seeds, horizon=horizon)
+    if not rep.get("ok", False):
+        for e in rep.get("errors", []):
+            print("  error:", e)
+        print("The world model failed the API check.")
+        return 1
+    print(f"Time estimate: about {rep['estimated_track_minutes_wm_only']:.0f} min of world-model time "
+          f"({rep['step_ms']:.2f} ms per step); physics time not included")
     return 0
 
 

@@ -1,0 +1,57 @@
+name: Platform agreement
+
+# Runs the scripted planners (and the kit's Diffusion Policies, when they load) in physics (3 dev start
+# states, 100 steps, state observations: the macOS and Windows runners have no OpenGL, and nothing renders,
+# so no EGL libraries are installed) on Linux, macOS and Windows, then checks that the three summaries agree: no
+# clearly ordered policy pair flips (scripts/compare_platform_summaries.py). Physics is not bit-identical
+# across platforms; this checks whether the difference reaches the benchmark's conclusions.
+
+on:
+  # Manual only for now (review on #192); add pull_request / schedule triggers once it has been green on all
+  # three runners for a while.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physics:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[bench,train]"
+      - name: Planner quick track in physics, 3 start states
+        run: python scripts/compare_platform_summaries.py --run physics_quick_${{ runner.os }}.json --seeds 3 --horizon 100 --kit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: physics-quick-${{ runner.os }}
+          path: physics_quick_${{ runner.os }}.json
+
+  compare:
+    needs: physics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: physics-quick-*
+          merge-multiple: true
+      - name: Compare the three platforms
+        run: |
+          python scripts/compare_platform_summaries.py physics_quick_Linux.json physics_quick_macOS.json \
+            physics_quick_Windows.json --labels Linux macOS Windows | tee -a "$GITHUB_STEP_SUMMARY"

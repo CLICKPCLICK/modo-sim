@@ -53,6 +53,8 @@ from modo_sim.bench.metrics import (  # noqa: F401  re-exported: these used to b
     pairwise_agreement, pearson, spearman,
 )
 
+from modo_sim.neural.velocity import VELOCITY_CHOICES, VELOCITY_ESTIMATORS, make_velocity_estimator  # noqa: E402
+
 if TYPE_CHECKING:
     from modo_sim.neural.velocity import LinearVelocityEstimator  # noqa: F401  (kept importable from here)
 
@@ -139,6 +141,8 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         from modo_sim.neural.velocity import LinearVelocityEstimator
 
         vel_est = LinearVelocityEstimator.load()
+    elif cfg.get("velocity", "diff") in VELOCITY_ESTIMATORS:
+        vel_est = make_velocity_estimator(cfg["velocity"], backend.dt * 10)
     if cfg.get("batch") and getattr(wm, "batched", False):
         seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
         gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id,
@@ -232,9 +236,10 @@ def main() -> None:
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
-    p.add_argument("--velocity", choices=["diff", "learned"], default="diff",
+    p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
                    help="How policies inside the world model get velocities: one-step finite difference of the "
-                        "predicted poses (diff, default) or modo_sim.neural.velocity.LinearVelocityEstimator (learned).")
+                        "predicted poses (diff, default), modo_sim.neural.velocity.LinearVelocityEstimator (learned), "
+                        "a Savitzky-Golay fit over the last 3 poses (sg) or a constant-velocity Kalman filter (kalman).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
@@ -308,7 +313,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm_name + ("+learned_velocity" if velocity == "learned" else ""), "env_id": env_id,
+        "world_model": wm_name + (f"+{velocity}_velocity" if velocity != "diff" else ""), "env_id": env_id,
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),

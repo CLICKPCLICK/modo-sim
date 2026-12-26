@@ -46,6 +46,10 @@ class WorldModelAPI:
     name = "world_model"
     context = 2          # number of real frames given to reset()
     privileged = False   # True: reset() also receives the true 11-D states (oracles only)
+    # Optional: a model that predicts velocities sets ``predicts_velocity = True`` and implements ``velocity()``
+    # (and ``velocity_batch()`` if it has a native batched interface). Policies inside imagination then read
+    # those velocities instead of finite differences of the predicted poses.
+    predicts_velocity = False
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
         """Start an imagined episode from the first ``context`` real observations.
@@ -82,6 +86,15 @@ class WorldModelAPI:
         episodes = cast("list[WorldModelAPI]", self._episodes)   # set by reset_batch
         return np.stack([m.step(a) for m, a in zip(episodes, actions)])
 
+    def velocity(self) -> np.ndarray:
+        """Predicted velocities (5,) after the last ``step``: pusher vx, vy, block vx, vy (m/s), yaw rate (rad/s)."""
+        raise NotImplementedError
+
+    def velocity_batch(self) -> np.ndarray:
+        """Batched ``velocity``: (B, 5), one row per episode of the fallback batch."""
+        episodes = cast("list[WorldModelAPI]", self._episodes)
+        return np.stack([m.velocity() for m in episodes])
+
 
 class ModoWorldModelV0(WorldModelAPI):
     """Adapter for checkpoints of ``modo_sim.neural.world_model.ModoWorldModel``."""
@@ -93,6 +106,18 @@ class ModoWorldModelV0(WorldModelAPI):
         self.wm = ModoWorldModel.load(path, device)
         self.context = self.wm.cfg.context
         self.device = device
+        # A checkpoint with a velocity head gives policies its predicted velocities (issue #101).
+        self.predicts_velocity = bool(getattr(self.wm.cfg, "velocity_head", False))
+
+    @torch.no_grad()
+    def velocity(self) -> np.ndarray:
+        """Predicted velocities (5,) at the newest step: pusher vx, vy, T vx, vy, yaw rate."""
+        return self.wm.read_velocity(self.z[0, -1]).cpu().numpy()
+
+    @torch.no_grad()
+    def velocity_batch(self) -> np.ndarray:
+        """Batched ``velocity``: (B, 5)."""
+        return self.wm.read_velocity(self.zb[:, -1]).cpu().numpy()
 
     @torch.no_grad()
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
