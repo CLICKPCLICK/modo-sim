@@ -166,6 +166,36 @@ class ExpertPolicy(Policy):
 
 
 
+class InsertControllerPolicy(Policy):
+    """The insertion task's feedback controller (``ModoInsert-v0``) as a policy family, made worse by noise.
+
+    Unlike the planner it plans nothing: each step it computes the push from the current block and pusher pose
+    (``modo_sim.env.insert.insert_delta``), so inside a world model it reacts to the imagined pose directly. With
+    probability ``eps`` a step's action is replaced by a uniform random delta, as for ``ExpertPolicy``.
+    """
+
+    def __init__(self, eps: float, xml_path: str | Path | None = None) -> None:
+        from modo_sim.physics.mujoco_backend import INSERT_SCENE_PATH
+
+        self.eps = float(eps)
+        self.name = f"insertctl_eps{self.eps:g}"
+        b = MujocoBackend(xml_path=xml_path or INSERT_SCENE_PATH)
+        self.action_scale, self.workspace_limit = float(b.action_scale), float(b.workspace_limit)
+
+    def reset(self, seed: int) -> None:
+        self.rng = np.random.default_rng(20_000 + seed)
+
+    def __call__(self, history):
+        from modo_sim.env.insert import insert_delta
+
+        s = np.asarray(history[-1], np.float64)
+        delta = insert_delta(s[4:6], float(np.arctan2(s[7], s[6])), s[0:2], self.action_scale)
+        if self.rng.random() < self.eps:
+            delta = self.rng.uniform(-1, 1, 2)
+        target = s[:2] + np.asarray(delta, np.float64) * self.action_scale
+        return np.clip(target / self.workspace_limit, -1, 1).astype(np.float32)
+
+
 def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBackend) -> np.ndarray:
     """Position action -> the delta action that commands the same target (as far as it can)."""
     target = pos_action * backend.workspace_limit
@@ -199,8 +229,8 @@ class HeldOutPolicy(Policy):
 # Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
-POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc")
-STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc", "lerobot", "gbc")
+POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc")
+STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc")
 
 
 def _scripted_sources(policy) -> list | None:
@@ -214,6 +244,10 @@ def _scripted_sources(policy) -> list | None:
     if isinstance(policy, ExpertPolicy):
         own = [type(policy)] if type(policy) is not ExpertPolicy else []
         return [ExpertPolicy, *own, experts]
+    if isinstance(policy, InsertControllerPolicy):
+        from modo_sim.env import insert
+
+        return [InsertControllerPolicy, insert.insert_delta]
     return None
 
 
@@ -233,7 +267,7 @@ def scripted_source_hash(policy) -> str | None:
 
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
-    ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
+    ``("insertctl", eps)``, ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
     ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])`` or ``("gbc", checkpoint)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
@@ -259,6 +293,8 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
         return BCPolicyWrapper(Path(spec[1]))
     if kind == "expert":
         return ExpertPolicy(spec[1], xml_path)
+    if kind == "insertctl":
+        return InsertControllerPolicy(spec[1], xml_path)
     if kind == "random":
         return RandomPolicy()
     if kind == "hold":

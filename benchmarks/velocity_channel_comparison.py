@@ -29,13 +29,13 @@ from modo_sim.bench.verdicts import verdict_agreement, verdicts_from_rows  # noq
 R = ROOT / "research" / "results" / "push_t"
 # (label, finite-difference file, controller-velocity file): Protocol 1.0 / v0.2 rollouts, mixed pool, dev 200000+
 PAIRS = [
-    ("physics oracle", "fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+    ("physics oracle", "fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a.json",
      "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d.json"),
     ("large world model, 20% expert, seed 0", "fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
      "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json"),
     ("large world model, 20% expert, seed 1", "fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
      "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json"),
-    ("large world model, 20% expert, seed 2", "fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json",
+    ("large world model, 20% expert, seed 2", "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b.json",
      "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c.json"),
 ]
 GT, WM = "gt_final_coverage_per_seed", "wm_final_coverage_per_seed"
@@ -93,10 +93,10 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     out = {"description": "Finite-difference vs controller-derived pusher velocity (block velocity by finite "
                           "difference in both), same policies and 80 dev start states. kappa_change_ci95: paired "
-                          "start-state cluster bootstrap (1000 resamples, seed 0). The finite-difference files are older runs (other "
-                          "commit and environment), so Diffusion Policy physics episodes are not identical; "
-                          "physics_*_differing count them. A same-commit rerun of the finite-difference channel "
-                          "(runs 92a-92d) gives the strictly paired comparison.", "pairs": {}}
+                          "start-state cluster bootstrap (1000 resamples, seed 0). For the oracle and seed 2 the finite-difference "
+                          "files are runs 92a and 92b, rerun on the controller runs' cached physics (strictly "
+                          "paired); for seeds 0 and 1 the earlier runs 79d and 79e already have identical physics. "
+                          "physics_*_differing count physics episodes that differ between the two files.", "pairs": {}}
     for label, d, c in PAIRS:
         r = compare(d, c)
         out["pairs"][label] = r
