@@ -215,7 +215,8 @@ def verdict(result: dict) -> list[str]:
         lines += weak_verdict_warning(v)
     pee = (s.get("core") or {}).get("physics_episode_equivalent")
     if pee:
-        worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
+        from modo_sim.bench.metrics import pee_text
+        worth = pee_text(pee)
         lines.append(f"Physics-episode equivalent: the core ranking is worth {worth} physics episodes per policy "
                      "(split-half estimate)")
     worst = max(rows, key=lambda r: abs(r["wm_final_coverage"] - r["gt_final_coverage"]))

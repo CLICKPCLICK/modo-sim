@@ -8,7 +8,7 @@ arbitrary Python objects is refused with a clear message: a ``.pt`` file from so
 when unpickled, so only convert files you trust (re-save them as ``{"state_dict": ..., "cfg": {...}}``).
 
 ``load_checkpoint`` reads a file with ``weights_only=True`` and only falls back to full unpickling when the
-caller passes ``trust=True`` or sets ``MODO_TRUST_CHECKPOINTS=1``, with a warning. ``trusted_resume_load`` is
+caller passes ``trust=True`` or sets ``MODO_TRUST_CHECKPOINTS=1``, with a warning. ``load_resume_state`` is
 for a training run reading back its own resume file (optimiser and RNG states), never for a downloaded file.
 ``python -m modo_sim.checkpoints convert IN OUT`` re-saves a trusted old file in the safe format.
 """
@@ -82,7 +82,7 @@ def load_checkpoint(path: str | Path, map_location: str = "cpu", trust: bool = F
         return torch.load(path, map_location=map_location, weights_only=False)
 
 
-def trusted_resume_load(path: str | Path, map_location: str = "cpu") -> Any:
+def load_resume_state(path: str | Path, map_location: str = "cpu") -> Any:
     """Read a training run's own resume file (optimiser and RNG states need full unpickling).
 
     Only for files the same training code wrote in the same output folder; never for a downloaded file.
@@ -115,3 +115,7 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Old name, kept so that code written against it keeps working; new code calls load_resume_state.
+trusted_resume_load = load_resume_state

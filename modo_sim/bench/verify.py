@@ -126,7 +126,7 @@ def verify(result: dict, recompute_old: bool = False) -> list[str]:
     ``recompute_old`` is set (then only the summary-metric mismatches are returned).
     """
     from modo_sim.bench.constants import PROTOCOL_VERSION
-    from modo_sim.bench.metrics import SUCCESS_COVERAGE
+    from modo_sim.bench.metrics import SUCCESS_COVERAGE, success_coverage  # noqa: F401
     from modo_sim.bench.metrics import (
         core_metrics, kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman,
     )
@@ -194,7 +194,8 @@ def verify(result: dict, recompute_old: bool = False) -> list[str]:
              "core": core_metrics(rows)}
     _compare(errors, "summary", s, fresh)
     if have_seeds and isinstance(s.get("verdicts"), dict):
-        v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
+        v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed",
+                               success_coverage(s.get("env_id")))
         if v is None:
             errors.append("summary.verdicts present but the per-start-state data are incomplete")
         else:

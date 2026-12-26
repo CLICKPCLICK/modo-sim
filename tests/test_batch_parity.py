@@ -104,7 +104,7 @@ def _lerobot_tiny(d):
 
 def kind_specs(checkpoints) -> dict[str, tuple | None]:
     dp, bc, lr, gbc = checkpoints
-    return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "cem": ("cem", 0.5),
+    return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "insertctl": ("insertctl", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
             "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
             "gbc": ("gbc", str(gbc))}

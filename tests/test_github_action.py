@@ -58,3 +58,64 @@ def test_summary_table_and_outputs(tmp_path, monkeypatch):
     text = step.read_text()
     assert "| Spearman (all policies) | 0.900 |" in text and "more than 8" in text and "| Episode verdict kappa | n/a |" in text
     assert out.read_text() == "spearman=0.9000\nmmrv=0.0100\n"
+
+
+def test_no_expression_is_pasted_into_a_shell_script():
+    """GitHub expands ${{ ... }} before bash parses the script, so an input pasted into `run:` is shell source
+    (command injection). Every input must reach a script through `env:` instead."""
+    act = _yaml(ROOT / "action" / "action.yml")
+    for step in act["runs"]["steps"]:
+        assert "${{" not in step.get("run", ""), f"expression inside run: of step {step.get('name')!r}"
+
+
+def _step_script(name: str) -> str:
+    act = _yaml(ROOT / "action" / "action.yml")
+    return next(s["run"] for s in act["runs"]["steps"] if s.get("name") == name)
+
+
+@pytest.mark.parametrize("spec", ["pkg; touch {m}", "pkg && touch {m}", "$(touch {m})", "`touch {m}`",
+                                  "pkg | touch {m}", "pkg\ntouch {m}"])
+def test_install_input_cannot_run_commands(tmp_path, spec):
+    import shutil
+    import subprocess
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash not available")
+    marker = tmp_path / "pwned"
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    log = tmp_path / "pip_args"
+    (stub / "python").write_text(f'#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a" >> "{log}"; done\n')
+    (stub / "python").chmod(0o755)
+    env = {"PATH": f"{stub}:/usr/bin:/bin", "INSTALL_SPEC": spec.format(m=marker)}
+    subprocess.run([bash, "-e", "-c", _step_script("Install the world model")], env=env, cwd=tmp_path, check=True)
+    assert not marker.exists(), "the install input ran a command"
+    assert log.read_text().splitlines()[:3] == ["-m", "pip", "install"]
+
+
+def test_install_input_keeps_several_pip_arguments(tmp_path):
+    import shutil
+    import subprocess
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash not available")
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    log = tmp_path / "pip_args"
+    (stub / "python").write_text(f'#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a" >> "{log}"; done\n')
+    (stub / "python").chmod(0o755)
+    (tmp_path / "x.m").write_text("")   # would match the glob .[models] if globbing were on
+    env = {"PATH": f"{stub}:/usr/bin:/bin", "INSTALL_SPEC": "-e .[models]"}
+    subprocess.run([bash, "-e", "-c", _step_script("Install the world model")], env=env, cwd=tmp_path, check=True)
+    assert log.read_text().splitlines() == ["-m", "pip", "install", "-e", ".[models]"]
+
+
+def test_pee_text_matches_the_package_and_shows_the_interval():
+    from modo_sim.bench.metrics import pee_text
+    cases = [{}, {"pee": 8, "pee_lower_bound": 40},
+             {"pee": 8, "pee_lower_bound": 40, "pee_ci95": [3, None], "crossing_probability": 0.91},
+             {"pee": None, "pee_lower_bound": 40, "pee_ci95": [None, None], "crossing_probability": 0.2}]
+    for c in cases:
+        assert summary.pee_text(c) == pee_text(c)
+    assert pee_text(cases[2]) == "about 8 (95% interval 3 to more than 40, reached in 91% of resamples)"
+    assert pee_text(cases[3]) == "more than 40 (95% interval more than 40, reached in 20% of resamples)"
