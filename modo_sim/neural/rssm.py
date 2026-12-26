@@ -30,6 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
+from modo_sim.checkpoints import load_checkpoint, trusted_resume_load
 
 POSE_IDX = [0, 1, 4, 5, 6, 7]
 
@@ -192,7 +193,7 @@ def train(data, out, cfg: RSSMConfig | None = None, steps: int = 20000, batch: i
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     d = load_episodes(data, max_episodes)
     if ck.exists():
-        st = torch.load(ck, map_location="cpu", weights_only=False)
+        st = trusted_resume_load(ck)   # this run's own resume file
         cfg = RSSMConfig(**st["config"])
     cfg = cfg or RSSMConfig()
     torch.manual_seed(seed)
@@ -263,7 +264,7 @@ class RSSMWorldModel(WorldModelAPI):
         ckpt = ckpt or os.environ.get("MODO_RSSM_CKPT")
         if not ckpt:
             raise RuntimeError("set MODO_RSSM_CKPT to a checkpoint made by training/train_rssm.py")
-        st = torch.load(ckpt, map_location="cpu", weights_only=False)
+        st = load_checkpoint(ckpt)   # weights_only=True; refuses files that need full unpickling
         self.cfg = RSSMConfig(**st["config"])
         self.model = build_rssm(self.cfg)
         self.model.load_state_dict(st["state_dict"])
