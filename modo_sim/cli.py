@@ -55,6 +55,11 @@ TRACKS: dict[str, dict] = {
                              "budgets, random, hold (20 policies, 30 start states). Not a leaderboard track."},
     "gpu": {"steps": tuple(range(10000, 100001, 10000)), "expert_eps": (), "seeds": 50,
             "about": "GPU track: 10 Diffusion Policy checkpoints + random + hold, 50 start states."},
+    # issue #253 [EXPERIMENTAL]: full-length Push-T episodes, where compounding errors are larger.
+    "mixed-long": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 40,
+                   "horizon": 300, "experimental": True,
+                   "about": "[EXPERIMENTAL] Long-horizon track: the mixed pool (10 policies) on full 300-step Push-T "
+                            "episodes, 40 start states. About 2.7 times the cost of mixed. Not a leaderboard track."},
     "heldout": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
                 "cem_eps": (0.0, 0.5), "chase_eps": (0.0,),
                 "about": "Mixed track plus a held-out family no world model was trained on (CEM planner at noise 0 and "
@@ -82,11 +87,25 @@ PUSHU_TRACKS: dict[str, dict] = {
                        "(built once on this machine), the scripted planner at noise 0, 0.25, 0.5, 0.75, random, hold "
                        "(10 policies, 30 start states). Not a leaderboard track."},
 }
+PUSHT_GOAL = "ModoPushTGoal-v0"
+GOAL_TRACKS = {
+    "goal": {"steps": (), "gbc_epochs": (5, 20, 60, 200), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
+             "about": "Random-goal Push-T track: 4 goal-conditioned behaviour-cloning checkpoints trained on expert "
+                      "demonstrations with random targets (built once on this machine), the scripted planner at noise "
+                      "0, 0.25, 0.5, random, hold (9 policies, 30 start states). Not a leaderboard track."},
+}
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
+ARM = "ModoArmPushT-v0"
+ARM_TRACKS = {
+    "arm": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+            "about": "[EXPERIMENTAL] SO-ARM100 arm pushing the T through inverse kinematics: the scripted planner "
+                     "at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
+                     "track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM)
 PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
 PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
-TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
+TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -95,6 +114,10 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
     if env_id == PUSHU:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
+    if env_id == ARM:
+        return ARM_TRACKS
+    if env_id == PUSHT_GOAL:
+        return {**PLANNER_TRACKS, **GOAL_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
 
 
@@ -112,11 +135,17 @@ def track_policies(track: dict) -> list[str]:
     """Policy names a track runs, in the benchmark's order (references last)."""
     names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
     names += [f"bc_epochs{e}" for e in track.get("bc_epochs", ())]
+    names += [f"gbc_epochs{e}" for e in track.get("gbc_epochs", ())]
     names += [f"expert_eps{e:g}" for e in track.get("expert_eps", ())]
     names += [f"cem_eps{e:g}" for e in track.get("cem_eps", ())]
     names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
     names += ["_".join(str(x) for x in spec) for spec in track.get("extra", ())]
     return names + list(REFERENCE_POLICIES)
+
+
+def track_cost(track: dict, seeds: int | None = None) -> int:
+    """Episode steps a track runs: policies x start states x horizon (each in physics and in the world model)."""
+    return len(track_policies(track)) * int(seeds or track["seeds"]) * int(track.get("horizon", 150))
 
 
 def list_text() -> str:
@@ -149,19 +178,19 @@ def download_kit(track: str, need_world_model: bool, kit_dir: Path | None) -> Pa
 
 
 def verdict(result: dict) -> list[str]:
-    """Plain-language lines: overall agreement, swapped pairs, the largest scoring error."""
+    """Plain-language lines: core-pool ranking first, then all policies, swapped pairs, verdicts, largest error."""
     s, rows = result["summary"], result["policies"]
-    lines = [f"Spearman {s['spearman']:.2f}  MMRV {s['mmrv']:.3f}  mean gap {s['mean_abs_gap']:.3f}  "
-             f"({s['n_policies']} policies, {s['seeds']} start states)"]
-    ci = s.get("ci95", {}).get("spearman")
-    if ci:
-        lines.append(f"95% interval for Spearman: [{ci[0]:.2f}, {ci[1]:.2f}]")
+    lines = []
     core = s.get("core") or {}
     if core.get("spearman") is not None and core.get("n_policies", 0) >= 3:
         cci = (core.get("ci95") or {}).get("spearman")
-        lines.append(f"Core pool (without {', '.join(core.get('excluded', [])) or 'nothing'}): Spearman "
-                     f"{core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
+        lines.append(f"Core pool ({core['n_policies']} policies, without {', '.join(core.get('excluded', [])) or 'nothing'}): "
+                     f"Spearman {core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
                      + f", MMRV {core['mmrv']:.3f}")
+    ci = s.get("ci95", {}).get("spearman")
+    lines.append(f"All {s['n_policies']} policies: Spearman {s['spearman']:.2f}"
+                 + (f" [{ci[0]:.2f}, {ci[1]:.2f}]" if ci else "")
+                 + f"  MMRV {s['mmrv']:.3f}  mean gap {s['mean_abs_gap']:.3f}  ({s['seeds']} start states)")
     swaps = [(a["policy"], b["policy"]) for a in rows for b in rows
              if a["gt_final_coverage"] > b["gt_final_coverage"] + 0.02 and a["wm_final_coverage"] < b["wm_final_coverage"]]
     if swaps:
@@ -177,6 +206,13 @@ def verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = coverage >= {v.get('threshold', 0.95)}): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+        vci = v.get("ci95") or {}
+        if vci.get("kappa") or v.get("mcc") is not None:
+            kci = f" [{vci['kappa'][0]:.2f}, {vci['kappa'][1]:.2f}]" if vci.get("kappa") else ""
+            fci = f" [{vci['false_fail_rate'][0]:.2f}, {vci['false_fail_rate'][1]:.2f}]" if vci.get("false_fail_rate") else ""
+            mcc = "n/a" if v.get("mcc") is None else f"{v['mcc']:.2f}"
+            lines.append(f"  kappa{kci}, false fail{fci} (95%, start states resampled); MCC {mcc}")
+        lines += weak_verdict_warning(v)
     pee = (s.get("core") or {}).get("physics_episode_equivalent")
     if pee:
         worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
@@ -187,6 +223,18 @@ def verdict(result: dict) -> list[str]:
     lines.append(f"Largest scoring error: {worst['policy']}, {'over' if d > 0 else 'under'}-rated by {abs(d):.2f} "
                  f"(imagined {worst['wm_final_coverage']:.2f}, true {worst['gt_final_coverage']:.2f}).")
     return lines
+
+
+def weak_verdict_warning(v: dict) -> list[str]:
+    """One warning line when the model's single-episode verdicts are too unreliable to use on their own."""
+    from modo_sim.bench.verdicts import WEAK_KAPPA
+
+    kappa = v.get("kappa")
+    if kappa is not None and kappa >= WEAK_KAPPA:
+        return []
+    k = "undefined" if kappa is None else f"{kappa:.2f}"
+    return [f"Warning: episode verdicts are weak (kappa {k} < {WEAK_KAPPA}). Use this model to rank policies, "
+            "not to judge whether a single episode passes."]
 
 
 def submit_link(result: dict) -> str:
@@ -216,6 +264,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.verify import main as verify_main
 
         return verify_main(argv[1:])
+    if argv[:1] == ["reproduce"]:
+        from modo_sim.bench.reproduce import main as reproduce_main
+
+        return reproduce_main(argv[1:])
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -227,15 +279,24 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items())
               + "\nPush-U (--track pushu, chooses ModoPushU-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items())
+              + "\nRandom-goal Push-T (--track goal, chooses ModoPushTGoal-v0):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in GOAL_TRACKS.items())
+              + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
-              + "and exit 1 on any mismatch.")
+              + "and exit 1 on any mismatch."
+              + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
+              + "it start state by start state.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS),
+                   default="quick",
+                   help="Policy pool to run (see 'modo-eval list'). 'arm' is [EXPERIMENTAL]: the ModoArmPushT-v0 "
+                        "planner track, not a leaderboard track.")
     p.add_argument("--env-id", choices=list(ENV_IDS) + [PICK_PLACE], default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other pushing tasks offer the quick "
                         f"and mixed planner tracks; {PICK_PLACE} runs pick-and-place fidelity (pick_place_v1, its own "
@@ -244,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
+    p.add_argument("--bias", action="store_true",
+                   help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
@@ -264,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
                         "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
 
+    import importlib.util
+
+    if importlib.util.find_spec("torch") is None:   # the benchmark runs policies and world models with PyTorch
+        print('modo-eval needs PyTorch and the training extras: pip install "modo-sim[train]" '
+              "(modo-eval list and modo-eval verify work without them)", file=sys.stderr)
+        return 2
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
@@ -319,9 +388,14 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.pushu_pool import build_pool
 
         bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+    extra_specs = list(track.get("extra", ()))
+    if track.get("gbc_epochs"):
+        from modo_sim.bench.goal_pool import build_pool as build_goal_pool
+
+        extra_specs += [("gbc", str(p)) for p in build_goal_pool(args.pool_dir, epochs=track["gbc_epochs"])]
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
-                           extra_specs=track.get("extra", ()),
+                           extra_specs=extra_specs,
                            seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
                            workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
@@ -329,10 +403,18 @@ def main(argv: list[str] | None = None) -> int:
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
+    if args.bias:
+        from modo_sim.bench.metrics import policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
     args.out.write_text(json.dumps(result, indent=2))
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
+    if args.bias:   # opt-in per-policy bias test (issue #247)
+        from modo_sim.bench.metrics import bias_lines
+
+        print("\n".join(bias_lines(result["summary"].get("bias"))))
     if args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
@@ -396,6 +478,7 @@ def pick_place_verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = success): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+        lines += weak_verdict_warning(v)
     sc = s.get("stage_confusion")
     if sc:
         st = sc["stages"]
@@ -418,6 +501,10 @@ def _dry_run(args, track: dict) -> int:
     horizon = track.get("horizon", 150)
     print(f"Dry run: {len(names)} policies x {seeds} start states ({DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}), "
           f"{horizon} steps, protocol {args.protocol}")
+    if track.get("experimental"):
+        print("  [EXPERIMENTAL] not a leaderboard track")
+    print(f"Cost: {track_cost(track, seeds)} episode steps in physics and as many in the world model "
+          f"({track_cost(track, seeds) / track_cost(TRACKS['mixed']):.1f} times the mixed track)")
     for n in names:
         print(f"  {n}")
     if track["steps"]:

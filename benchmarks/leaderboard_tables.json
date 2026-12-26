@@ -12,7 +12,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -78,7 +83,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -136,7 +146,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -192,7 +207,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -335,7 +355,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -387,7 +412,12 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
         },
@@ -454,14 +484,14 @@
           "title": "World model"
         },
         {
-          "metric": "spearman",
-          "digits": 2,
-          "title": "Spearman ↑"
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
         },
         {
-          "metric": "core",
+          "metric": "spearman",
           "digits": 2,
-          "title": "Spearman, core ↑"
+          "title": "Spearman, all ↑"
         },
         {
           "metric": "mmrv",

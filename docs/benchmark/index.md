@@ -21,7 +21,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md).
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates.
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |
@@ -48,6 +48,21 @@ A headline over several world-model training seeds should include seed variance.
 | Posts mixed-family track | `ModoPushTPosts-v0` | 5 posts Diffusion Policy checkpoints, the scripted planner at 3 noise levels, `random` and `hold` | 30 |
 
 Current scores are on the [leaderboard](leaderboard.md); what they mean is in [Benchmark results](results.md).
+To inspect two result files without running another benchmark, use `python scripts/diff_results.py A.json B.json`.
+It prints summary metrics and each policy's mean true and imagined coverage side by side, and warns about different pools or start states.
+
+## Evaluate a LeRobot policy
+
+Install the `train` extra and LeRobot, then run a pretrained Hub policy or a local
+`save_pretrained` folder on CPU:
+
+```bash
+python examples/evaluate_lerobot_policy.py clickpclick/modo-pusht-diffusion --episodes 10
+```
+
+The example uses deterministic episode seeds and prints how many episodes reached the Push-T success threshold.
+Use `--convention gym_pusht` for a checkpoint trained in LeRobot's original 0-to-512 pixel coordinate frame.
+The adapter renders images itself when the checkpoint needs them; the Modo environment stays in state-only mode.
 
 ## Score your own world model
 
@@ -71,6 +86,8 @@ modo-eval --world-model my_package.my_module:MyWorldModel --track mixed   # lead
 ```
 
 `--track gpu` runs the GPU track (10 checkpoints, 50 start states). Try `--world-model kit` first to see the output for the reference world model.
+
+`--track mixed-long` [EXPERIMENTAL] runs the mixed pool (10 policies) on full 300-step Push-T episodes with 40 start states, where compounding errors are larger. It costs about 2.7 times the mixed track; `modo-eval --track mixed-long --dry-run` prints the cost in episode steps, plus a world-model time estimate when the model passes the API check. It is not a leaderboard track.
 
 `--env-id ModoPushL-v0` or `--env-id ModoPushTPosts-v0` scores a model of the other push tasks. Their Diffusion Policy checkpoints are not in the kit, so these tasks use a scripted-planner pool: `quick` (planner at noise 0 and 0.5, random, hold; 5 start states) and `mixed` (planner at noise 0, 0.25, 0.5 and 0.75, random, hold; 30 start states). They are checks, not leaderboard tracks. On Push-L with the physics oracle, the quick track on 2 start states takes about 6 minutes on 2 CPU cores.
 
@@ -145,3 +162,8 @@ Covering the states good policies visit cut the world model's error there by abo
 python training/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+## Related studies
+
+- [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
+- [Physical plausibility](plausibility.md): how often imagined rollouts put the block inside the pusher, jump, or move the block without contact.

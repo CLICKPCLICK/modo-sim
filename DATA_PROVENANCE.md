@@ -1,0 +1,36 @@
+# Data and model provenance
+
+Every outside dataset, pretrained model and outside code base that Modo's scripts download or load, with its
+licence as stated by the source, what Modo stores or redistributes, and the files that use it. Modo's own
+code, scenes and datasets are Apache-2.0 (`LICENSE`, `NOTICE`, the cards in `cards/`).
+
+A licence written here is the one the source states, with the place it was read. "Not checked" means it was
+not confirmed at the source; check it before you redistribute anything derived from that source.
+`tests/test_provenance.py` fails if a script starts using an outside source that is not in this table.
+
+## Real robot data
+
+| Source | Licence (where read) | What it is | What Modo stores or redistributes | Used by |
+| --- | --- | --- | --- | --- |
+| `lerobot/columbia_cairlab_pusht_real` (Hugging Face; the Diffusion Policy real Push-T data, Columbia, UR5, as in Open X-Embodiment `columbia_cairlab_pusht_real`) | CC BY 4.0 for the Open X-Embodiment copy (dataset card of `jxu124/OpenX-Embodiment`); the `lerobot/` copy's own card: not checked | 136 real planar-pushing episodes (122 train, 14 test) with camera images and end-effector positions | No raw frames or episodes. Derived numbers only: tracked block poses inside result JSONs (`research/results/real/`), figures (`docs/assets/real_pusht_dynamics.png`, `research/results/real/real_t_rerender.png`) and Gaussian splats of the real T (`research/scenes/push_t_real_t.ply`). Attribution: Chi et al., Diffusion Policy (RSS 2023), and the Open X-Embodiment collaboration | `scripts/real2sim/fetch_real_pusht.py`, `scripts/real2sim/dynamics/`, `scripts/real2sim/replay_episodes.py` |
+| `swarajgosavi/kikobot_pusht_real_v2` (Hugging Face) | Apache-2.0 (dataset card, checked December 2026) | 10 real Push-T episodes with an SO-100 arm at 30 Hz | Nothing redistributed; read at run time | `scripts/real2sim/load_kikobot_pusht.py`, `research/notebooks/runs/kaggle_real_pusht_kikobot_cpu.ipynb` |
+| Own recordings (Modo Bench home setup) | Apache-2.0 (made for Modo) | Home Push-T recordings | Derived numbers in `research/results/real/home_pusht_*.json` | `scripts/real2sim/home/` |
+
+## Pretrained models and outside code
+
+| Source | Licence (where read) | Revision | What Modo stores or redistributes | Used by |
+| --- | --- | --- | --- | --- |
+| `facebookresearch/dinov2` (code and DINOv2 ViT weights via Torch Hub) | Apache-2.0 (repository `LICENSE`) | commit `7764ea0f912e53c92e82eb78a2a1631e92725fc8` (pinned in `benchmarks/external/dinowm_modo.py`; or a local checkout via `MODO_DINOV2_REPO`, recorded in the checkpoint config) | Nothing; downloaded at run time | `benchmarks/external/dinowm_modo.py` |
+| `facebookresearch/jepa-wms` (code) and `facebook/jepa-wms` (weights; also `dl.fbaipublicfiles.com`) | Weights: CC BY-NC 4.0, non-commercial (`facebook/jepa-wms` model card); code: not checked | the user's clone (`MODO_JEPA_WMS_REPO`) | Nothing; result numbers only | `benchmarks/external/jepa_wms_modo.py`, `benchmarks/external/jepa_wms_pusht.py` |
+| `lucas-maes/le-wm` (LeWorldModel code) | MIT (stated by the `quentinll/lewm-pusht` model card and repository mirrors; the repository itself: not checked) | the user's clone (`--repo`) | Nothing; Modo trains its own LeWM on Modo data | `benchmarks/external/lewm_modo.py` |
+| SO-ARM100 MJCF from MuJoCo Menagerie (`google-deepmind/mujoco_menagerie`, `trs_so_arm100`; arm by The Robot Studio, `TheRobotStudio/SO-ARM100`) | Apache-2.0 (`LICENSE` copied unchanged into `modo_sim/physics/assets/so_arm100/`) | Menagerie commit `0b8773ab17a2472e819ac366cd9f73d4df352435` | `so_arm100.xml` and visual meshes, unchanged; `arm_push_t.xml` is a modified version (scaled, see that folder's README) | `modo_sim/physics/assets/so_arm100/`, `scripts/make_arm_scene.py` |
+| `huggingface/lerobot` (library, optional `lerobot` dependency) | Apache-2.0 (repository `LICENSE`) | the installed version | Nothing; Modo publishes its own environment and datasets in LeRobot format | `modo_sim/integrations/lerobot/`, `research/notebooks/publish/kaggle_publish_envhub.ipynb` |
+| LeRobot policies given by the user (`("lerobot", repo_id_or_folder)`) | The licence of the checkpoint the user names | the revision the user names | Nothing | `modo_sim/bench/lerobot_policy.py`, `examples/evaluate_lerobot_policy.py` |
+
+## Modo's own artefacts on Hugging Face and Zenodo
+
+`clickpclick/modo-fidelity-kit`, `clickpclick/modo-pusht`, `clickpclick/modo-pushl`, `clickpclick/modo-pusht-posts`,
+`clickpclick/modo-posts-world-models`, `clickpclick/modo-pusht-diffusion` and the Zenodo record
+(DOI 10.5281/zenodo.24980992): made from Modo's simulator and code, Apache-2.0 (cards in `cards/`). The
+LeRobot pixel dataset `clickpclick/modo-pusht-expert-lerobot-pixels` and the Diffusion Policy trained on it
+are Modo renders, not real robot data.

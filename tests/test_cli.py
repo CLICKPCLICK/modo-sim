@@ -160,7 +160,8 @@ def test_new_tasks_have_planner_tracks() -> None:
         tracks = tracks_for(env_id)
         assert all(tracks[k] is v for k, v in PLANNER_TRACKS.items())  # Push-U adds its own "pushu" track
     assert tracks_for("ModoPushTContact-v0") is PLANNER_TRACKS
-    assert "ModoPushTGoal-v0" in ENV_IDS and tracks_for("ModoPushTGoal-v0") is PLANNER_TRACKS
+    goal = tracks_for("ModoPushTGoal-v0")   # the planner tracks plus the goal-conditioned BC track (#121)
+    assert "ModoPushTGoal-v0" in ENV_IDS and set(goal) == set(PLANNER_TRACKS) | {"goal"}
 
 
 def test_verdict_reports_the_physics_episode_equivalent():
@@ -189,9 +190,11 @@ def test_verdict_reports_the_core_pool_with_its_interval():
     res = _result([("a", 0.9, 0.8), ("b", 0.5, 0.6), ("c", 0.3, 0.2), ("hold", 0.1, 0.1)])
     res["summary"]["core"] = {"n_policies": 3, "excluded": ["hold"], "spearman": 1.0, "mmrv": 0.0,
                               "ci95": {"spearman": [0.5, 1.0]}}
-    assert "Core pool (without hold): Spearman 1.00 [0.50, 1.00], MMRV 0.000" in cli.verdict(res)
+    lines = cli.verdict(res)
+    assert lines[0] == "Core pool (3 policies, without hold): Spearman 1.00 [0.50, 1.00], MMRV 0.000"
+    assert lines[1].startswith("All 4 policies: Spearman")   # the core pool comes first (audit P1-01)
     del res["summary"]["core"]["ci95"]
-    assert "Core pool (without hold): Spearman 1.00, MMRV 0.000" in cli.verdict(res)
+    assert "Core pool (3 policies, without hold): Spearman 1.00, MMRV 0.000" in cli.verdict(res)
 
 
 def test_pick_place_in_modo_eval(tmp_path, capsys):
@@ -220,3 +223,13 @@ def test_pick_place_rejects_pushing_options():
                   ["--world-model", "oracle", "--protocol", "v0.2"]):
         with pytest.raises(SystemExit):
             cli.main(["--env-id", "ModoPickPlace-v1", *extra])
+
+
+def test_clear_message_without_torch(monkeypatch, capsys):
+    """A clean install without the training extras gets a pip hint, not a traceback (found by the docs smoke test)."""
+    import importlib.util
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "torch" else real(name, *a))
+    assert cli.main(["--world-model", "oracle", "--track", "quick", "--dry-run"]) == 2
+    assert 'pip install "modo-sim[train]"' in capsys.readouterr().err

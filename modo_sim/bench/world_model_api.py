@@ -27,7 +27,9 @@ Modo World Model v0 checkpoint. ``oracle`` and ``frozen`` select the two referen
 
 from __future__ import annotations
 
+import hashlib
 import importlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -47,8 +49,10 @@ class WorldModelAPI:
     context = 2          # number of real frames given to reset()
     privileged = False   # True: reset() also receives the true 11-D states (oracles only)
     # Optional: a model that predicts velocities sets ``predicts_velocity = True`` and implements ``velocity()``
-    # (and ``velocity_batch()`` if it has a native batched interface). Policies inside imagination then read
-    # those velocities instead of finite differences of the predicted poses.
+    # (and ``velocity_batch()`` if it has a native batched interface): after each step, 5 numbers, pusher vx, vy,
+    # block vx, vy (m/s) and yaw rate (rad/s). Policies inside imagination then read those velocities instead of an
+    # estimate from the predicted poses (whatever ``--velocity`` says), the result's summary records
+    # ``velocity_source: "model"``, and ``modo_sim.bench.check`` validates them. See docs/benchmark/submit.md.
     predicts_velocity = False
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
@@ -94,6 +98,15 @@ class WorldModelAPI:
         """Batched ``velocity``: (B, 5), one row per episode of the fallback batch."""
         episodes = cast("list[WorldModelAPI]", self._episodes)
         return np.stack([m.velocity() for m in episodes])
+
+    def full_state(self) -> np.ndarray:
+        """The true 11-D state after the last ``step``; needed only when ``true_velocity`` is True (oracles)."""
+        raise NotImplementedError
+
+    def full_state_batch(self) -> np.ndarray:
+        """Batched ``full_state``: (B, 11), one row per episode of the fallback batch."""
+        episodes = cast("list[WorldModelAPI]", self._episodes)
+        return np.stack([m.full_state() for m in episodes])
 
 
 class ModoWorldModelV0(WorldModelAPI):
@@ -220,6 +233,105 @@ class PhysicsOracle(WorldModelAPI):
         return self._pose()
 
 
+class NoisyVelocityOracle(PhysicsOracle):
+    """Physics oracle whose policies see the true velocities plus white noise of finite-difference size.
+
+    Finite-difference velocities (what ``oracle`` gives the policies) err in two ways: by how much, and in a
+    pattern, since a difference over the last 20 ms lags the true velocity. This oracle keeps the size and
+    removes the pattern: after each step it reports the simulator's velocities plus independent Gaussian noise
+    whose standard deviation per component is the root mean square of the finite-difference error measured in
+    physics on training seeds (``modo_sim/bench/fd_velocity_error.json``, ``benchmarks/fd_velocity_error.py``).
+    ``scale`` multiplies that size. The noise is drawn from a generator seeded by the episode's start state, so
+    a run is reproducible. Its verdicts, set against ``oracle`` and ``oracle-true-velocity``, show whether the
+    verdict loss with finite differences comes from the size of the velocity error or from its form.
+    """
+
+    predicts_velocity = True
+
+    def __init__(self, xml_path=None, scale: float = 1.0) -> None:
+        super().__init__(xml_path)
+        err = json.loads((Path(__file__).with_name("fd_velocity_error.json")).read_text())["components"]
+        self.sigma = float(scale) * np.array([err[k]["rms"] for k in
+                                              ("pusher_vx", "pusher_vy", "block_vx", "block_vy", "block_w")])
+        self.scale = float(scale)
+        self.name = "oracle_physics_noisy_velocity" + ("" if self.scale == 1.0 else f"_x{self.scale:g}")
+        self._rng = np.random.default_rng(0)
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        out = super().reset(frames, actions, states)   # raises without the true states
+        assert states is not None
+        key = np.asarray(states[self.context - 1], np.float64).tobytes()
+        self._rng = np.random.default_rng(int.from_bytes(hashlib.sha256(key).digest()[:8], "little"))
+        return out
+
+    def velocity(self) -> np.ndarray:
+        """Pusher vx, vy, block vx, vy (m/s), yaw rate (rad/s): the simulator's, plus the matched noise."""
+        st = self.full_state()
+        true_v = np.array([st[2], st[3], st[8], st[9], st[10]], np.float64)
+        return (true_v + self._rng.normal(0.0, self.sigma)).astype(np.float32)
+
+
+class ArmPhysicsOracle(PhysicsOracle):
+    """Physics oracle of ``ModoArmPushT-v0`` [EXPERIMENTAL]: the arm task's own simulator, inverse kinematics included.
+
+    The 11-D state does not hold the arm's joints, so when the first context frame is an episode's start (all
+    velocities zero, as after ``reset``) the oracle rebuilds the start exactly as ``ModoArmPushTEnv.reset`` does
+    (block and tool from that state, arm joints by the same inverse kinematics) and replays the context actions.
+    A later hand-over starts from the last context state with the arm placed by inverse kinematics at rest,
+    which is close but not exact.
+    """
+
+    name = "oracle_physics_arm"
+
+    def __init__(self, true_velocity: bool = False) -> None:
+        from modo_sim.env.arm_push_t import ModoArmPushTEnv
+
+        self.env = ModoArmPushTEnv(obs_mode="state", action_mode="delta")   # as gym.make, without the wrappers
+        self.env.reset(seed=0)
+        self.b = self.env.backend
+        self.true_velocity = bool(true_velocity)
+        if self.true_velocity:
+            self.name = "oracle_physics_arm_true_velocity"
+
+    def _place(self, s: np.ndarray, velocities: bool) -> None:
+        from modo_sim.env.arm_push_t import HOME
+
+        e, b, d, q, v = self.env, self.b, self.b.data, self.b._qpos_idx, self.b._dof_idx
+        e.reset(seed=0)
+        d.qvel[:] = 0.0
+        d.qpos[q["pusher_x"]], d.qpos[q["pusher_y"]] = s[0], s[1]
+        d.qpos[q["t_x"]], d.qpos[q["t_y"]], d.qpos[q["t_yaw"]] = s[4], s[5], np.arctan2(s[7], s[6])
+        if velocities:
+            d.qvel[v["pusher_x"]], d.qvel[v["pusher_y"]] = s[2], s[3]
+            d.qvel[v["t_x"]], d.qvel[v["t_y"]], d.qvel[v["t_yaw"]] = s[8], s[9], s[10]
+        mujoco.mj_forward(b.model, d)
+        target = e._tool_xy()
+        qa = e.solve_ik(target, HOME, iterations=60)       # as in ModoArmPushTEnv.reset
+        d.qpos[e._qadr] = qa
+        d.qpos[e._roll_adr] = 0.0
+        d.ctrl[e._act] = np.append(qa, 0.0)
+        mujoco.mj_forward(b.model, d)
+        d.ctrl[0], d.ctrl[1] = target
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        """See ``WorldModelAPI.reset``: context frames and actions -> context poses (K, 6)."""
+        if states is None:
+            raise ValueError("ArmPhysicsOracle needs the true states (privileged=True).")
+        states = np.asarray(states, np.float64)
+        if np.allclose(states[0][[2, 3, 8, 9, 10]], 0.0):          # an episode's start: rebuild it and replay
+            self._place(states[0], velocities=False)
+            for a in np.asarray(actions, np.float32).reshape(-1, 2)[: self.context - 1]:
+                self.env.step(a)
+        else:
+            self._place(states[self.context - 1], velocities=True)
+        return np.asarray(states[: self.context], np.float32)[:, POSE_IDX]
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        """See ``WorldModelAPI.step``: one delta action (2,) -> next pose (6,)."""
+        self.env.step(np.asarray(action, np.float32).reshape(2))
+        return self._pose()
+
+
 class FrozenWorld(WorldModelAPI):
     """Lower bound: the pusher follows its commands but the T-block never moves."""
 
@@ -327,7 +439,7 @@ def import_model_module(name: str):
 
 
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
-    """``oracle`` | ``oracle-true-velocity`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
+    """``oracle`` | ``oracle-true-velocity`` | ``oracle-noisy-velocity[:SCALE]`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
     ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
     standard pose reader; Push-T only).
 
@@ -338,6 +450,13 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         from modo_sim.bench.hub import download
 
         return load_world_model(str(download(spec)), device=device, env_id=env_id)
+    if spec == "oracle-noisy-velocity" or spec.startswith("oracle-noisy-velocity:"):
+        from modo_sim.env import scene_path
+
+        if env_id == "ModoArmPushT-v0":
+            raise ValueError("oracle-noisy-velocity supports the planar Push tasks, not ModoArmPushT-v0")
+        scale = float(spec.split(":", 1)[1]) if ":" in spec else 1.0
+        return NoisyVelocityOracle(scene_path(env_id), scale=scale)
     if spec in ("oracle", "oracle-true-velocity"):
         import gymnasium as gym
 
@@ -347,6 +466,8 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
             gym.spec(env_id)
         except gym.error.Error as e:
             raise ValueError(f"Unknown task {env_id!r}; use ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.") from e
+        if env_id == "ModoArmPushT-v0":  # the arm's scene moves the tool through inverse kinematics
+            return ArmPhysicsOracle(true_velocity=spec == "oracle-true-velocity")
         return PhysicsOracle(scene_path(env_id), true_velocity=spec == "oracle-true-velocity")
     if spec == "oracle-readout" or spec.startswith("frames:"):
         if env_id != "ModoPushT-v0":
