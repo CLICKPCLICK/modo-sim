@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 import warnings
 
 import gymnasium as gym
@@ -13,7 +14,7 @@ import numpy as np
 import pytest
 
 import modo_sim  # noqa: F401
-from modo_sim.env import ModoPushTEnv, ModoRPCServer
+from modo_sim.env import ModoPushTEnv
 from modo_sim.experimental import ConsistencyWorldModel, WorldModelConfig
 from modo_sim.render import GaussianSplatRenderer
 
@@ -163,6 +164,11 @@ def test_3dgs_neural_and_rpc_hooks() -> None:
     with pytest.raises(NotImplementedError):
         wm.encode({"state": np.zeros(11, dtype=np.float32)})
 
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+    try:
+        from rpc_server import ModoRPCServer
+    finally:
+        sys.path.pop(0)
     rpc = ModoRPCServer(lambda: ModoPushTEnv(obs_mode="state"))
     try:
         assert rpc.handle_request({"method": "ping"})["status"] == "ready"
