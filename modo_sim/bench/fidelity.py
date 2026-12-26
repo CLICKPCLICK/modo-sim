@@ -352,6 +352,10 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         summary["world_model_sha256"] = hashlib.sha256(Path(world_model).read_bytes()).hexdigest()
     except (OSError, TypeError):  # "oracle", "frozen" or a package.module:Class
         summary["world_model_sha256"] = None
+    if str(world_model).startswith("hf://"):  # issue #158: repo, path, revision and the downloaded file's hash
+        from modo_sim.bench.hub import provenance
+
+        summary.update(provenance(str(world_model)))
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci
