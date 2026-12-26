@@ -139,9 +139,10 @@ def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> di
     W = np.array([r["wm_final_coverage_per_seed"] for r in kept], dtype=float)
     if G.shape[1] < 8 or np.all(W == W[:, :1]):
         return None
-    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    r = physics_episode_equivalent(G, W, n_rep=n_rep, n_boot=100)
     return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": r["wm_metric"],
-            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"]}
+            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"], "pee_ci95": r["pee_ci95"],
+            "crossing_probability": r["crossing_probability"]}
 
 
 @torch.no_grad()
