@@ -62,10 +62,12 @@ def test_version_prints_modo_mujoco_and_python_versions(capsys):
     assert platform.python_version() in out
 
 
-def test_run_benchmark_function_returns_summary_and_rows(tmp_path):
+@pytest.mark.parametrize("verbose", [True, False])
+def test_run_benchmark_function_returns_summary_and_rows(tmp_path, capsys, verbose):
     from modo_sim.bench.fidelity import run_benchmark
 
-    res = run_benchmark("oracle", seeds=2, horizon=20, bootstrap=0, gt_cache=tmp_path)
+    res = run_benchmark("oracle", seeds=2, horizon=20, bootstrap=0, gt_cache=tmp_path, verbose=verbose)
+    assert ("GT cov" in capsys.readouterr().out) == verbose
     assert {r["policy"] for r in res["policies"]} == {"random", "hold"}
     assert res["summary"]["n_policies"] == 2 and "spearman" in res["summary"]
 
@@ -233,3 +235,59 @@ def test_clear_message_without_torch(monkeypatch, capsys):
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "torch" else real(name, *a))
     assert cli.main(["--world-model", "oracle", "--track", "quick", "--dry-run"]) == 2
     assert 'pip install "modo-sim[train]"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags", [[], ["--quiet"], ["--summary-only"], ["--quiet", "--summary-only"]])
+def test_eval_output_modes(flags, monkeypatch, tmp_path, capsys):
+    from modo_sim.bench import check, fidelity
+
+    def benchmark(model, *, verbose=True, **kwargs):
+        if verbose:
+            print("policy progress")
+        return _result([("a", 0.9, 0.8), ("b", 0.3, 0.2)])
+
+    monkeypatch.setattr(fidelity, "run_benchmark", benchmark)
+    monkeypatch.setattr(check, "check", lambda *a, **kw: {"ok": True})
+    out = tmp_path / "result.json"
+    assert cli.main(["--world-model", "oracle", "--env-id", "ModoPushL-v0", "--out", str(out), *flags]) == 0
+    text = capsys.readouterr().out
+    saved = json.loads(out.read_text())
+    assert len(saved["policies"]) == 2
+    if "--summary-only" in flags:
+        assert json.loads(text) == saved["summary"]
+        assert saved["summary"]["track"] == "quick"
+    else:
+        assert "All 2 policies" in text
+        for message in ("modo-eval:", "Checking the world model", "policy progress"):
+            assert (message in text) == (not flags)
+
+
+def test_pick_place_summary_only(monkeypatch, tmp_path, capsys):
+    from modo_sim.bench import pick_place_fidelity as ppf
+
+    def run(*args, log=print):
+        log("pick-and-place progress")
+        return {"summary": {"success": {"spearman": float("nan")}}, "policies": []}
+
+    monkeypatch.setattr(ppf, "run", run)
+    out = tmp_path / "pp.json"
+    assert cli.main(["--world-model", "oracle", "--env-id", cli.PICK_PLACE, "--summary-only",
+                     "--out", str(out)]) == 0
+    assert json.loads(capsys.readouterr().out) == {"success": {"spearman": None}}
+    assert np.isnan(json.loads(out.read_text())["summary"]["success"]["spearman"])
+
+
+def test_summary_only_keeps_api_failures_off_stdout(monkeypatch, capsys):
+    from modo_sim.bench import check
+
+    monkeypatch.setattr(check, "check", lambda *a, **kw: {"ok": False, "errors": ["bad model"]})
+    assert cli.main(["--world-model", "oracle", "--env-id", "ModoPushL-v0", "--summary-only"]) == 1
+    captured = capsys.readouterr()
+    assert not captured.out and "bad model" in captured.err
+
+
+def test_summary_only_rejects_dry_run(capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--world-model", "oracle", "--dry-run", "--summary-only"])
+    assert exc.value.code == 2
+    assert "--summary-only requires a benchmark result" in capsys.readouterr().err

@@ -322,10 +322,17 @@ def main(argv: list[str] | None = None) -> int:
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
                         "(heavy), while your world model stays as trained. Runs in one process. Not a leaderboard track.")
     p.add_argument("--skip-check", action="store_true", help="Skip the API check before the run.")
+    p.add_argument("--quiet", action="store_true", help="Suppress progress, keeping the final verdict.")
+    p.add_argument("--summary-only", action="store_true",
+                   help="Print only the summary JSON to stdout (undefined metrics become null).")
     p.add_argument("--dry-run", action="store_true",
                    help="Print the track's policies, start states and the time estimate from the API check, then exit "
                         "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
+    if args.summary_only and args.dry_run:
+        p.error("--summary-only requires a benchmark result; omit --dry-run")
+    verbose = not (args.quiet or args.summary_only)
+    diagnostics = sys.stdout if verbose else sys.stderr
 
     import importlib.util
 
@@ -356,12 +363,15 @@ def main(argv: list[str] | None = None) -> int:
 
         run_env_id = register_shift(args.shift)
         if args.workers != 1:
-            print("  (--shift runs in one process: worker processes would not see the shifted task)", flush=True)
+            if verbose:
+                print("  (--shift runs in one process: worker processes would not see the shifted task)", flush=True)
             args.workers = 1
-        print(f"  physics shift '{args.shift}': {SHIFTS[args.shift]}", flush=True)
-    print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
-    if args.seeds:
-        print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
+        if verbose:
+            print(f"  physics shift '{args.shift}': {SHIFTS[args.shift]}", flush=True)
+    if verbose:
+        print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
+        if args.seeds:
+            print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
     if args.dry_run:
         return _dry_run(args, track)
     if track["steps"] or args.world_model == "kit":
@@ -371,14 +381,15 @@ def main(argv: list[str] | None = None) -> int:
     wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" and kit is not None else args.world_model
 
     if not args.skip_check:
-        print("Checking the world model against the API...", flush=True)
+        if verbose:
+            print("Checking the world model against the API...", flush=True)
         rep = check(wm_spec, env_id=args.env_id, episodes=2, steps=20)
         for w in rep.get("warnings", []):
-            print("  warning:", w)
+            print("  warning:", w, file=diagnostics)
         if not rep.get("ok", False):
             for e in rep.get("errors", []):
-                print("  error:", e)
-            print("The world model failed the API check; fix the errors above (or pass --skip-check).")
+                print("  error:", e, file=diagnostics)
+            print("The world model failed the API check; fix the errors above (or pass --skip-check).", file=diagnostics)
             return 1
 
     t0 = time.time()
@@ -387,19 +398,20 @@ def main(argv: list[str] | None = None) -> int:
     if track.get("bc_epochs"):
         from modo_sim.bench.pushu_pool import build_pool
 
-        bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+        bc_policies = build_pool(args.pool_dir, verbose=verbose, epochs=track["bc_epochs"], **track.get("pool", {}))
     extra_specs = list(track.get("extra", ()))
     if track.get("gbc_epochs"):
         from modo_sim.bench.goal_pool import build_pool as build_goal_pool
 
-        extra_specs += [("gbc", str(p)) for p in build_goal_pool(args.pool_dir, epochs=track["gbc_epochs"])]
+        goal_pool = build_goal_pool(args.pool_dir, verbose=verbose, epochs=track["gbc_epochs"])
+        extra_specs += [("gbc", str(path)) for path in goal_pool]
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
                            extra_specs=extra_specs,
                            seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
                            workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
-                           env_id=run_env_id)
+                           env_id=run_env_id, verbose=verbose)
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
@@ -408,6 +420,9 @@ def main(argv: list[str] | None = None) -> int:
 
         result["summary"]["bias"] = policy_bias(result["policies"])
     args.out.write_text(json.dumps(result, indent=2))
+    if args.summary_only:
+        print(_summary_json(result))
+        return 0
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
@@ -426,6 +441,12 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _summary_json(result: dict) -> str:
+    """A tied ranking can produce NaN. Emit valid JSON without changing the saved result."""
+    summary = json.loads(json.dumps(result["summary"]), parse_constant=lambda _: None)
+    return json.dumps(summary, allow_nan=False)
+
+
 def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
     """``--env-id ModoPickPlace-v1``: the pick-and-place fidelity run of ``modo_sim.bench.pick_place_fidelity``.
 
@@ -441,8 +462,10 @@ def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
     from modo_sim.bench import pick_place_fidelity as ppf
 
     seeds = args.seeds or PICK_PLACE_SEEDS
-    print(f"modo-eval: {PICK_PLACE}, pick-and-place fidelity ({ppf.PROTOCOL}): the default policy pool, {seeds} start "
-          f"states from {ppf.FIRST_SEED}, {PICK_PLACE_HORIZON} steps. Not a leaderboard track.", flush=True)
+    verbose = not (args.quiet or args.summary_only)
+    if verbose:
+        print(f"modo-eval: {PICK_PLACE}, pick-and-place fidelity ({ppf.PROTOCOL}): the default policy pool, {seeds} start "
+              f"states from {ppf.FIRST_SEED}, {PICK_PLACE_HORIZON} steps. Not a leaderboard track.", flush=True)
     if args.dry_run:
         from modo_sim.env.pick_place import benchmark_policies
 
@@ -455,8 +478,11 @@ def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
 
     t0 = time.time()
     res = ppf.run(args.world_model, seeds, PICK_PLACE_HORIZON, ppf.FIRST_SEED,
-                  "cuda" if torch.cuda.is_available() else "cpu")
+                  "cuda" if torch.cuda.is_available() else "cpu", log=print if verbose else lambda _: None)
     args.out.write_text(json.dumps(res, indent=1))
+    if args.summary_only:
+        print(_summary_json(res))
+        return 0
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(pick_place_verdict(res)))
     return 0
