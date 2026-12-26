@@ -29,14 +29,14 @@ def test_recomputed_metrics_match_verify_for_each_input(path):
 
 
 def _comparable(doc):
-    """The result without the input files' SHA-256 (a checkout may change their line endings, e.g. on Windows),
-    flattened to (path, value) pairs so numbers can be compared with a tolerance."""
+    """The result without the input files' SHA-256 (a checkout may change their line endings, e.g. on Windows) and
+    without the commit that wrote it (a later checkout regenerates it at another commit), flattened to (path, value) pairs so numbers can be compared with a tolerance."""
     flat = {}
 
     def walk(x, path):
         if isinstance(x, dict):
             for k, v in x.items():
-                if k != "sha256":
+                if k not in ("sha256", "git_commit"):
                     walk(v, f"{path}/{k}")
         elif isinstance(x, list):
             for i, v in enumerate(x):
