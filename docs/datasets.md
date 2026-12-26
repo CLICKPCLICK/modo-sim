@@ -19,6 +19,8 @@ python training/generate_dataset.py --policy expert --episodes 1000 --workers 8 
 
 At that rate, 10,000 random episodes take about 1.5 hours on an 8-core PC and about 14 GB of disk. Every episode is reproducible from its seed, and an interrupted run resumes where it stopped. Load one with `modo_sim.data.load_episode(path)`.
 
+The generator also writes `manifest.json`, the SHA-256 of every episode file. `python -m modo_sim.data verify data/pusht_random` checks a copy or a download against it and lists missing, changed or unlisted files. Add `--write` to create a manifest for a folder that has none. Datasets without a manifest load as before.
+
 ## LeRobot EnvHub
 
 Modo is on [LeRobot EnvHub](https://huggingface.co/docs/lerobot/envhub) as the Space [`clickpclick/modo-pusht-env`](https://huggingface.co/spaces/clickpclick/modo-pusht-env) (source: [`spaces/envhub_space/`](https://github.com/CLICKPCLICK/modo-website/tree/main/spaces/envhub_space) in modo-website), listed in LeRobot's [EnvHub environments](https://huggingface.co/collections/lerobot/envhub-environments-6ad0f5bf3fac8dbe626c17dc) collection. With LeRobot from GitHub main:

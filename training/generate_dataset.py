@@ -15,7 +15,8 @@ Examples:
 
 Each episode is one compressed .npz file, 1,000 per chunk_XXX sub-folder (see
 modo_sim/data.py for the arrays).
-The run also writes metadata.json (settings, versions, per-episode stats).
+The run also writes metadata.json (settings, versions, per-episode stats) and manifest.json (the SHA-256 of every
+episode file; check a copy with ``python -m modo_sim.data verify DIR``).
 Re-running with the same --out skips episodes that already exist, so an
 interrupted run can simply be started again.
 """
@@ -120,6 +121,9 @@ def main() -> None:
         "episodes": [done[k] for k in sorted(done)],
     }
     meta_path.write_text(json.dumps(meta, indent=1))
+    from modo_sim.data import write_manifest
+
+    write_manifest(args.out)  # SHA-256 of every episode file; check with python -m modo_sim.data verify DIR
     elapsed = time.perf_counter() - start
     print(f"Done in {elapsed / 60:.1f} min: {len(files)} episodes, {total_mb:,.0f} MB, "
           f"success {100 * meta['success_rate']:.0f}%, contact {100 * meta['mean_contact_fraction']:.0f}% of steps")
