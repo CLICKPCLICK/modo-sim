@@ -154,6 +154,12 @@ def verdict(result: dict) -> list[str]:
     ci = s.get("ci95", {}).get("spearman")
     if ci:
         lines.append(f"95% interval for Spearman: [{ci[0]:.2f}, {ci[1]:.2f}]")
+    core = s.get("core") or {}
+    if core.get("spearman") is not None and core.get("n_policies", 0) >= 3:
+        cci = (core.get("ci95") or {}).get("spearman")
+        lines.append(f"Core pool (without {', '.join(core.get('excluded', [])) or 'nothing'}): Spearman "
+                     f"{core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
+                     + f", MMRV {core['mmrv']:.3f}")
     swaps = [(a["policy"], b["policy"]) for a in rows for b in rows
              if a["gt_final_coverage"] > b["gt_final_coverage"] + 0.02 and a["wm_final_coverage"] < b["wm_final_coverage"]]
     if swaps:

@@ -31,3 +31,14 @@ def test_close_policies_give_wide_interval():
 
 def test_old_results_without_per_seed_values():
     assert bootstrap_ci([{"policy": "a", "gt_final_coverage": 0.5, "wm_final_coverage": 0.4}]) is None
+
+
+def test_core_interval_leaves_out_the_anchors():
+    rows = _rows([0.50, 0.51, 0.52, 0.53, 0.0, 0.9], [0.50, 0.51, 0.52, 0.53, 0.0, 0.9], 0.10)
+    rows[4]["policy"], rows[5]["policy"] = "hold", "random"
+    full = bootstrap_ci(rows, n_boot=200)
+    core = bootstrap_ci(rows, n_boot=200, exclude=("random", "hold"))
+    # the two far-apart anchors make the full pool look easy; without them the interval is wide
+    assert full["spearman"][0] > core["spearman"][0]
+    assert bootstrap_ci(rows[:4], n_boot=50, exclude=("p0", "p1")) is None  # fewer than three left
+    assert bootstrap_ci(rows[:2], n_boot=50) is not None  # no exclude: unchanged behaviour
