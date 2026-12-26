@@ -11,7 +11,7 @@ Protocol 1.0 is the default of `modo-eval`, `benchmarks/fidelity.py` and `run_be
 | Control step | 20 ms (10 MuJoCo steps of 2 ms) |
 | Action | A delta: the pusher target moves by up to 2 cm in x and y per step (values clipped to [-1, 1], scaled by 0.02 m) |
 | Episode length | 150 steps (3 s) by default (`--horizon`) |
-| Start states | Dev: seeds 200000, 200001, ...; locked test: seeds 900000, ... (`--split test`, each use logged in `research/results/TEST_SEED_LOG.md`) |
+| Start states | Dev: seeds 200000, 200001, ...; locked test: seeds 900000-999999, opened only by `--split test --log-test-use "<reason>"`, which appends the use to `research/results/TEST_SEED_LOG.md`; any other request for these seeds is refused, in the scripts and in the Python API. Every result records `summary.split` (`test`, `dev`, `custom`, or `unlocked-test` for unit tests that set `MODO_ALLOW_TEST_SEEDS=1`, which is never official) |
 | Score | Final coverage: the share of the target T covered by the block at the last step, from the block pose |
 | Episode pass | Final coverage at least 0.95, the environment's success rule |
 | Anchors | `random` and `hold` run in every track; "core" metrics leave them out |
@@ -32,6 +32,7 @@ The world model never sees the true state after the hand-over and never sees phy
 ## What a result file holds
 
 - `summary`: Spearman, Kendall tau-b, pairwise agreement, MMRV and mean absolute gap over all policies; `summary.core`, the same without `random` and `hold`; `summary.ci95`, start-state bootstrap intervals; `summary.verdicts`, the episode verdicts; `protocol_version: "1.0"`, `first_seed`, the MuJoCo and modo-sim versions, the command and the git commit.
+- `summary.environment` (newer files only): the Python, NumPy, PyTorch, MuJoCo and Gymnasium versions, the operating system, the CPU model and the GPU name (or `null`). Physics and network outputs can differ in the last digits between these builds and machines, so this record explains differences between two runs of the same command. It is not part of the protocol and is not compared by `modo-eval verify`.
 - `policies`: for each policy, the true and imagined mean final and maximum coverage, the replay errors and the per-start-state final coverages, from which every summary number can be recomputed.
 
 ## Versions

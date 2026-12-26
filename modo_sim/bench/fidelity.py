@@ -139,9 +139,10 @@ def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> di
     W = np.array([r["wm_final_coverage_per_seed"] for r in kept], dtype=float)
     if G.shape[1] < 8 or np.all(W == W[:, :1]):
         return None
-    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    r = physics_episode_equivalent(G, W, n_rep=n_rep, n_boot=100)
     return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": r["wm_metric"],
-            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"]}
+            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"], "pee_ci95": r["pee_ci95"],
+            "crossing_probability": r["crossing_probability"]}
 
 
 @torch.no_grad()
@@ -234,7 +235,7 @@ def main() -> None:
     """Command line: ``python benchmarks/fidelity.py --world-model ... --out result.json`` (see ``--help``)."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
-                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
+                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-noisy-velocity[:SCALE]', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
                         "(see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
@@ -265,6 +266,8 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
+    p.add_argument("--bias", action="store_true",
+                   help="Add a per-policy bias test (summary['bias']): paired bootstrap over start states, Holm-adjusted.")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
@@ -278,16 +281,20 @@ def main() -> None:
     args = p.parse_args()
     from modo_sim.bench.splits import resolve_first_seed
 
-    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out))
+    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out),
+                                    n_seeds=args.seeds)
     result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                            expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
                            cem_eps=args.cem_eps, chase_eps=args.chase_eps,
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id)
+                           gt_cache=args.gt_cache, env_id=args.env_id, split=args.split)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
-    if args.split:
-        result["summary"]["split"] = args.split
+    if args.bias:   # opt-in: without the flag the result is unchanged
+        from modo_sim.bench.metrics import bias_lines, policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
+        print("\n".join(bias_lines(result["summary"]["bias"])))
     print(json.dumps(result["summary"], indent=2))
     args.out.write_text(json.dumps(result, indent=2))
 
@@ -299,7 +306,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, split: str | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -313,6 +320,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
+    from modo_sim.bench.splits import check_seed_range
+
+    split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
@@ -341,7 +351,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         for spec in specs:
             rows.append(evaluate_policy(spec, cfg))
             _print_row(rows[-1], t0)
-    wm_name = load_world_model(world_model, env_id=env_id).name
+    wm_loaded = load_world_model(world_model, env_id=env_id)
+    wm_name = wm_loaded.name
+    # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
+    model_velocity = (bool(getattr(wm_loaded, "predicts_velocity", False))
+                      and not getattr(wm_loaded, "true_velocity", False))
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
@@ -350,6 +364,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),
+        **({"velocity_source": "model"} if model_velocity else {}),   # absent otherwise: other results unchanged
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
@@ -371,6 +386,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
     summary["git_commit"] = _git_commit()
+    summary["split"] = split_used   # test, dev, custom or unlocked-test (modo_sim.bench.splits)
     # Physics can differ in the last digits between MuJoCo builds, enough to flip a contact-rich
     # episode, so record the versions that produced the ground truth.
     summary["mujoco_version"] = mujoco.__version__
@@ -379,6 +395,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
               "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
     summary["torch_version"] = torch.__version__
+    from modo_sim.bench.environment import environment
+
+    summary["environment"] = environment()  # issue #262: the full software and hardware record
     try:
         import hashlib
 
@@ -403,6 +422,11 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
         summary["core"]["physics_episode_equivalent"] = pee
+    from modo_sim.bench.metrics import pool_difficulty_of_rows
+
+    difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged
+    if difficulty is not None:
+        summary["pool_difficulty"] = difficulty
     return {"summary": summary, "policies": rows}
 
 

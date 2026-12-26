@@ -69,3 +69,39 @@ def test_actions_match_the_stored_reference():
             env.step(a)
     env.close()
     np.testing.assert_array_equal(np.array(acts), ref["actions"])     # 480 actions recorded before the speed-up
+
+
+def _actions(env, seeds, steps, **kw):
+    acts = []
+    for seed in seeds:
+        env.reset(seed=seed)
+        ex = PushTExpert(env.backend, **kw)
+        for _ in range(steps):
+            a = ex()
+            acts.append(a)
+            env.step(a)
+    return np.array(acts)
+
+
+def test_parallel_candidate_search_gives_identical_actions():
+    """Issue #249: the candidates searched in worker processes give exactly the serial planner's actions."""
+    env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="delta").unwrapped
+    seeds = range(200000, 200004)
+    serial = _actions(env, seeds, 60, workers=1)
+    parallel = _actions(env, seeds, 60, workers=2)
+    env.close()
+    np.testing.assert_array_equal(parallel, serial)
+
+
+def test_parallel_search_follows_run_time_model_changes(monkeypatch):
+    """Domain randomisation edits the model at reset; the workers get the edited parameters too."""
+    env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="delta", mass_range=(0.5, 2.0),
+                   friction_range=(0.5, 2.0)).unwrapped
+    serial = _actions(env, [200007], 40, workers=1)
+    parallel = _actions(env, [200007], 40, workers=2)
+    env.close()
+    np.testing.assert_array_equal(parallel, serial)
+    monkeypatch.setenv("MODO_PLANNER_WORKERS", "2")
+    env2 = gym.make("ModoPushT-v0", obs_mode="state").unwrapped
+    assert PushTExpert(env2.backend).workers == 2 and PushTExpert(env2.backend, workers=1).workers == 1
+    env2.close()

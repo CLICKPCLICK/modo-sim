@@ -1,0 +1,31 @@
+name: Speed record
+
+# Run by hand: measures steps per second on a GitHub-hosted runner with benchmarks/perf.py and uploads the
+# JSON (CPU, cores, OS, versions, commit and the timings). The numbers belong to that runner only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    env:
+      MUJOCO_GL: egl
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install system libraries for headless MuJoCo rendering
+        run: sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
+      - name: Install
+        run: python -m pip install -e ".[bench]"
+      - name: Measure
+        run: taskset -c 0 python benchmarks/perf.py --out perf_github_runner.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: perf-record
+          path: perf_github_runner.json

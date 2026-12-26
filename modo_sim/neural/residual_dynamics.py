@@ -29,6 +29,7 @@ import mujoco
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
+from modo_sim.checkpoints import load_checkpoint, save_checkpoint
 from modo_sim.physics.mujoco_backend import MujocoBackend
 
 T_JOINTS = ("t_x", "t_y", "t_yaw")
@@ -129,7 +130,7 @@ def train(data, out, friction_scale: float = 0.5, steps: int = 3000, batch: int 
     err_hybrid = float(np.abs(Y[val] - pred).mean())
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state_dict": net.state_dict(), "x_mu": x_mu, "x_sd": x_sd, "y_sd": y_sd,
+    save_checkpoint({"state_dict": net.state_dict(), "x_mu": x_mu, "x_sd": x_sd, "y_sd": y_sd,
                 "friction_scale": friction_scale, "losses": losses,
                 "val_mae_sim": err_sim, "val_mae_hybrid": err_hybrid}, out)
     log(f"validation mean |error| per state component: mis-set sim {err_sim:.5f}, hybrid {err_hybrid:.5f}")
@@ -148,12 +149,12 @@ class HybridResidualWM(WorldModelAPI):
         if not ckpt:
             raise RuntimeError("set MODO_RESIDUAL_CKPT to a checkpoint made by "
                                "'python -m modo_sim.neural.residual_dynamics train'")
-        st = torch.load(ckpt, map_location="cpu", weights_only=False)
+        st = load_checkpoint(ckpt)
         self.net = build_mlp()
         self.net.load_state_dict(st["state_dict"])
         self.net.eval()
-        self.x_mu, self.x_sd, self.y_sd = st["x_mu"], st["x_sd"], st["y_sd"]
-        self.sim = MisSetSim(st["friction_scale"])
+        self.x_mu, self.x_sd, self.y_sd = (np.asarray(st[k], np.float32) for k in ("x_mu", "x_sd", "y_sd"))
+        self.sim = MisSetSim(float(st["friction_scale"]))
         self.use_residual = use_residual
         if not use_residual:
             self.name = "misset_sim"

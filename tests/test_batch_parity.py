@@ -77,7 +77,9 @@ def checkpoints(tmp_path_factory):
                 "state_dict": dp.state_dict()}, d / "dp_tiny.pt")
     bc = MLPPolicy(11, 2)
     torch.save({"state_dict": bc.state_dict(), "chunk": 1, "execute": 1}, d / "bc_tiny.pt")
-    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d)
+    gbc = MLPPolicy(15, 2)   # goal-conditioned BC: 11-D state + 4 goal features
+    torch.save({"state_dict": gbc.state_dict()}, d / "gbc_tiny.pt")
+    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d), d / "gbc_tiny.pt"
 
 
 def _lerobot_tiny(d):
@@ -101,10 +103,11 @@ def _lerobot_tiny(d):
 
 
 def kind_specs(checkpoints) -> dict[str, tuple | None]:
-    dp, bc, lr = checkpoints
+    dp, bc, lr, gbc = checkpoints
     return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
-            "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr))}
+            "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
+            "gbc": ("gbc", str(gbc))}
 
 
 def _spec(checkpoints, kind):
@@ -172,3 +175,86 @@ def test_copy_copy_of_a_planner_would_be_caught(checkpoints):
     clone.reset(200_001)
     a, b = _mutable_parts(pol), _mutable_parts(clone)
     assert {k for k in a.keys() & b.keys() if a[k] == b[k]}   # the check above would fail for copy.copy
+
+
+class StandInTrueVelocityWM(StandInBatchedWM):
+    """The stand-in with ``true_velocity``: policies read its own velocities, not ones estimated from poses (#248).
+
+    Its velocities are deliberately not the pose differences, so a path that ignores the flag sees other states.
+    """
+
+    name = "stand-in-true-velocity"
+    true_velocity = True
+
+    @staticmethod
+    def _state(p, v):
+        p, v = np.asarray(p, np.float64), np.asarray(v, np.float64)
+        return np.concatenate([p[..., 0:2], v[..., 0:2], p[..., 2:6], v[..., 2:5]], -1).astype(np.float32)
+
+    def step(self, action):
+        self.v = np.concatenate([np.asarray(action, np.float64) * 0.7, np.zeros(3)])
+        return super().step(action)
+
+    def full_state(self):
+        return self._state(self.p, self.v)
+
+    def step_batch(self, actions):
+        a = np.asarray(actions, np.float64)
+        self.V = np.concatenate([a * 0.7, np.zeros((len(a), 3))], -1)
+        return super().step_batch(actions)
+
+    def full_state_batch(self):
+        return self._state(self.P, self.V)
+
+
+@pytest.mark.parametrize("kind", ["expert", "random"])
+def test_true_velocity_batch_and_single_agree(kind, checkpoints, monkeypatch, tmp_path):
+    spec = _spec(checkpoints, kind)
+    base = {"seeds": SEEDS, "first_seed": 200_000, "horizon": 12, "matched": True, "in_step": True,
+            "gt_cache": str(tmp_path), "env_id": "ModoPushT-v0", "velocity": "diff"}
+    monkeypatch.setenv("MODO_ALLOW_PRIVILEGED", "1")
+    cfg = {**base, "world_model": f"{__name__}:StandInTrueVelocityWM"}
+    single = fb.evaluate_policy(spec, {**cfg, "batch": False})
+    batched = fb.evaluate_policy(spec, {**cfg, "batch": True})
+    assert single["wm_final_coverage_per_seed"] == batched["wm_final_coverage_per_seed"], kind
+
+
+def test_true_velocity_reaches_the_policy_in_the_batched_path():
+    """Directly: with the flag, each state a policy sees after a step is the model's own ``full_state_batch`` row."""
+    from modo_sim.bench.protocol import run_imagined_batch
+    from modo_sim.physics.mujoco_backend import MujocoBackend
+
+    seen: list[list[np.ndarray]] = [[], []]
+
+    class Spy:
+        def __init__(self, b):
+            self.b = b
+
+        def reset(self, seed):
+            pass
+
+        def __call__(self, hist):
+            seen[self.b].append(np.asarray(hist[-1]))
+            return np.asarray(hist[-1][:2]) + 0.01
+
+    class Logged(StandInTrueVelocityWM):
+        log: list = []
+
+        def full_state_batch(self):
+            rows = super().full_state_batch()
+            self.log.append(rows)
+            return rows
+
+    rng = np.random.default_rng(0)
+    states = rng.uniform(-0.1, 0.1, (2, 8, 11)).astype(np.float32)
+    states[..., 6], states[..., 7] = 1.0, 0.0
+    gts = [(s, np.zeros((8, 128, 128, 3), np.uint8), s[:, :2], np.zeros((8, 2), np.float32), np.zeros(8))
+           for s in states]
+    wm = Logged()
+    run_imagined_batch([Spy(0), Spy(1)], wm, gts, [1, 2], 5, MujocoBackend(), in_step=True)
+    assert len(wm.log) == 5                              # context 1: one call per imagined step, t = 0..4
+    for b in range(2):
+        after = seen[b][-4:]                             # the policy acts at t = 1..4 on the state after step t - 1
+        for t, x in enumerate(after):
+            assert np.array_equal(x, wm.log[t][b])
+            assert not np.allclose(x[2:4], 0.0)          # the model's velocities, not zeros or estimates

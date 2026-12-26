@@ -254,7 +254,8 @@ def imagined_only(rows: list[dict]) -> dict:
 
 
 def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int = FIRST_SEED,
-        device: str = "cpu", policies: list[str] | None = None, log: Callable[[str], None] = print) -> dict:
+        device: str = "cpu", policies: list[str] | None = None, log: Callable[[str], None] = print,
+        split: str | None = None) -> dict:
     """Score a pick-and-place world model checkpoint under ``pick_place_v1`` and return the result.
 
     Every policy in the benchmark pool (or the names in ``policies``) runs from start states
@@ -262,6 +263,9 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
     model. Returns ``{"summary": ..., "policies": [...]}``; success rates and progress are in [0, 1],
     ``final_cube_err_cm`` in centimetres.
     """
+    from modo_sim.bench.splits import check_seed_range
+
+    split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     api = world_model == "oracle" or (":" in world_model and not Path(world_model).exists())
     if api:
         wm = load_pick_place_model(world_model)
@@ -329,6 +333,7 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
 
     summary["verdicts"] = verdicts_from_rows(rows, "gt_success_per_seed", "wm_success_per_seed")
     summary.update(provenance(world_model))
+    summary["split"] = split_used
     return {"summary": summary, "policies": rows}
 
 

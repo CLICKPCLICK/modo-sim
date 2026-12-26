@@ -39,6 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
+from modo_sim.checkpoints import trusted_resume_load
 
 IMG = 224
 FEAT_DIM = 384           # DINOv2 ViT-S/14
@@ -62,6 +63,26 @@ def _nn():
     import torch
     from torch import nn
     return torch, nn
+
+
+# DINOv2 hub code pinned to a commit, so the same Modo commit always runs the same outside code.
+# MODO_DINOV2_REPO may point to a local checkout of facebookresearch/dinov2 (offline use); its commit is recorded.
+DINOV2_COMMIT = "7764ea0f912e53c92e82eb78a2a1631e92725fc8"
+
+
+def dinov2_source() -> dict:
+    """Where the DINOv2 code comes from: the pinned GitHub commit or a local checkout (for result provenance)."""
+    local = os.environ.get("MODO_DINOV2_REPO")
+    if local:
+        import subprocess
+
+        try:
+            rev = subprocess.run(["git", "-C", local, "rev-parse", "HEAD"], capture_output=True, text=True,
+                                 timeout=10).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            rev = ""
+        return {"repo": str(local), "commit": rev or "unknown", "source": "local"}
+    return {"repo": "facebookresearch/dinov2", "commit": DINOV2_COMMIT, "source": "github"}
 
 
 def build_encoder(kind: str = "dinov2_vits14", grid: int = 8):
@@ -97,7 +118,11 @@ def build_encoder(kind: str = "dinov2_vits14", grid: int = 8):
         torch.manual_seed(0)
         net = nn.Conv2d(3, FEAT_DIM, 3, padding=1)
     else:
-        net = torch.hub.load("facebookresearch/dinov2:main", kind)   # ":main" skips hub's branch probe
+        src = dinov2_source()
+        if src["source"] == "local":
+            net = torch.hub.load(src["repo"], kind, source="local")
+        else:
+            net = torch.hub.load(f"facebookresearch/dinov2:{DINOV2_COMMIT}", kind, trust_repo=True)
     net.eval().requires_grad_(False)
     return Encoder(net, kind)
 
@@ -282,10 +307,11 @@ def train(data: str | Path, out: str | Path, epochs: int = 20, batch: int = 32, 
     pred = build_predictor(grid, history, dim, depth).to(device)
     ro = build_readout(grid).to(device)
     opt = torch.optim.AdamW(list(pred.parameters()) + list(ro.parameters()), lr=lr, weight_decay=1e-4)
-    cfg = {"grid": grid, "history": history, "dim": dim, "depth": depth, "encoder": encoder}
+    cfg = {"grid": grid, "history": history, "dim": dim, "depth": depth, "encoder": encoder,
+           "encoder_source": None if encoder == "standin" else dinov2_source()}
     state_path, start, losses = out / "train_state.pt", 0, []
     if state_path.exists():
-        st = torch.load(state_path, map_location=device, weights_only=False)
+        st = trusted_resume_load(state_path, map_location=device)   # this run's own resume file
         pred.load_state_dict(st["predictor"])
         ro.load_state_dict(st["readout"])
         opt.load_state_dict(st["opt"])

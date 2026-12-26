@@ -127,7 +127,7 @@ def main(argv=None) -> None:
     p.add_argument("--workers", type=int, default=1, help="Start states run in parallel processes.")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    first = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out))
+    first = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out), n_seeds=a.seeds)
     specs = [("dp", c) for c in a.policies] + [("expert", e) for e in a.expert_eps] + [("cem", e) for e in a.cem_eps]
     res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id, a.workers)
     res.update({"seeds": a.seeds, "first_seed": first, "split": a.split, "horizon": a.horizon, "copies": a.copies,
