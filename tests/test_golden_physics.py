@@ -18,7 +18,8 @@ DATA = Path(__file__).parent / "data"
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="golden physics was recorded on Linux; MuJoCo results differ in the last digits between platforms (2e-5 on macOS, up to 1.4e-2 after 100 contact steps on Windows)")
-@pytest.mark.parametrize("task", golden.TASKS)
+@pytest.mark.parametrize("task", [pytest.param(t, id=f"{t}-experimental" if t in golden.EXPERIMENTAL else t)
+                                  for t in golden.TASKS])
 def test_physics_matches_golden(task):
     import mujoco
 
@@ -44,3 +45,8 @@ def test_benchmark_pin_matches_pyproject():
     assert re.search(r'"mujoco==([0-9.]+)"', text).group(1) == BENCHMARK_MUJOCO
     for task in golden.TASKS:
         assert str(np.load(DATA / f"golden_{task}.npz")["mujoco_version"]) == BENCHMARK_MUJOCO
+
+
+def test_golden_files_are_small():
+    for task in golden.TASKS:
+        assert (DATA / f"golden_{task}.npz").stat().st_size < 200_000
