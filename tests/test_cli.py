@@ -160,7 +160,8 @@ def test_new_tasks_have_planner_tracks() -> None:
         tracks = tracks_for(env_id)
         assert all(tracks[k] is v for k, v in PLANNER_TRACKS.items())  # Push-U adds its own "pushu" track
     assert tracks_for("ModoPushTContact-v0") is PLANNER_TRACKS
-    assert "ModoPushTGoal-v0" in ENV_IDS and tracks_for("ModoPushTGoal-v0") is PLANNER_TRACKS
+    goal = tracks_for("ModoPushTGoal-v0")   # the planner tracks plus the goal-conditioned BC track (#121)
+    assert "ModoPushTGoal-v0" in ENV_IDS and set(goal) == set(PLANNER_TRACKS) | {"goal"}
 
 
 def test_verdict_reports_the_physics_episode_equivalent():
