@@ -162,3 +162,74 @@ def p_better(gt, pred_a, pred_b, n_boot: int = 2000, seed: int = 0, metric=None)
     d_arr = np.asarray(diffs)
     return {"p": float(wins / len(d_arr)), "diff": float(d_arr.mean()),
             "ci95": [float(np.quantile(d_arr, 0.025)), float(np.quantile(d_arr, 0.975))], "n_used": int(len(d_arr))}
+
+
+def physics_episode_equivalent(gt, wm, exclude_rows=None, n_rep: int = 300, seed: int = 0, metric=None) -> dict:
+    """How many physics episodes per policy the world model's ranking is worth.
+
+    ``gt`` and ``wm`` are (policies x start states) arrays of final scores from the same start states.
+    In each repetition the start states are split in two random halves A and B. The truth is the policies'
+    mean physics score on A. The world model scores all of B (imagined episodes are cheap); ``physics-n``
+    scores ``n`` start states drawn from B, the same ones for every policy. The physics-episode equivalent
+    (PEE) is the smallest ``n`` whose average ``metric`` (Spearman by default) to the truth reaches the
+    world model's average. The truth is itself noisy, but it penalises both sides in the same way.
+
+    ``exclude_rows`` drops rows (for example the trivial anchors) before the analysis. Returns ``pee`` (None
+    if the world model beats every ``n`` up to half the start states, see ``pee_lower_bound``), the world
+    model's average metric, and the physics curve. A world model whose errors are bias, not noise, gets a
+    small PEE however many imagined episodes it runs: averaging more imagined episodes does not remove bias.
+    """
+    metric = metric or spearman
+    gt, wm = np.asarray(gt, dtype=float), np.asarray(wm, dtype=float)
+    if gt.shape != wm.shape or gt.ndim != 2:
+        raise ValueError(f"need two equal (policies, start states) arrays, got {gt.shape} and {wm.shape}")
+    if exclude_rows is not None:
+        keep = [i for i in range(len(gt)) if i not in set(exclude_rows)]
+        gt, wm = gt[keep], wm[keep]
+    n_pol, n = gt.shape
+    if n_pol < 3 or n < 4:
+        raise ValueError("need at least 3 policies and 4 start states")
+    half = n // 2
+    rng = np.random.default_rng(seed)
+    wm_vals, curve = [], np.zeros((n_rep, half))
+    for r in range(n_rep):
+        perm = rng.permutation(n)
+        a, b = perm[:half], perm[half:2 * half]
+        truth = gt[:, a].mean(1)
+        wm_vals.append(metric(truth, wm[:, b].mean(1)))
+        for k in range(1, half + 1):
+            curve[r, k - 1] = metric(truth, gt[:, rng.choice(b, k, replace=False)].mean(1))
+    wm_mean = float(np.nanmean(wm_vals))
+    phys = np.nanmean(curve, 0)
+    hit = np.flatnonzero(phys >= wm_mean)
+    return {"pee": int(hit[0] + 1) if hit.size else None, "pee_lower_bound": int(half),
+            "wm_metric": wm_mean, "physics_curve": [float(v) for v in phys], "n_rep": int(n_rep)}
+
+
+def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None) -> dict:
+    """Prediction-powered estimate of a policy's mean score (PPI++, Angelopoulos et al. 2023).
+
+    ``gt_paired`` and ``wm_paired`` are physics and imagined scores on the same ``n`` start states;
+    ``wm_all`` are imagined scores on all ``N`` start states (cheap). The estimate is
+    ``lam * mean(wm_all) + mean(gt_paired - lam * wm_paired)``: unbiased for the physics mean for any fixed
+    ``lam``, and with lower variance than ``mean(gt_paired)`` when episode scores of the two agree. ``lam``
+    defaults to the variance-optimal value fitted on the pairs, clipped to [0, 1] (0 = physics only).
+
+    Returns the estimate, ``lam``, and the variance ratio implied by the pairs (physics-only variance over
+    the estimate's; above 1 means the world model saves physics episodes). On Modo's Push-T files the
+    per-episode correlation of physics and imagined coverage is only about 0.2 to 0.5, so the saving is small.
+    """
+    g, w, wa = (np.asarray(v, dtype=float).ravel() for v in (gt_paired, wm_paired, wm_all))
+    if g.shape != w.shape:
+        raise ValueError(f"paired arrays differ in length: {g.size} vs {w.size}")
+    n, big_n = g.size, wa.size
+    if n < 2:
+        raise ValueError("need at least two paired episodes")
+    if lam is None:
+        vw = np.var(w, ddof=1)
+        lam = 0.0 if vw == 0 else float(np.clip(np.cov(g, w)[0, 1] / vw, 0.0, 1.0))
+    est = lam * wa.mean() + np.mean(g - lam * w)
+    var_phys = np.var(g, ddof=1) / n
+    var_ppi = np.var(g - lam * w, ddof=1) / n + lam ** 2 * np.var(wa, ddof=1) / big_n
+    ratio = float(var_phys / var_ppi) if var_ppi > 0 else float("nan")
+    return {"estimate": float(est), "lam": float(lam), "variance_ratio": ratio, "n_paired": int(n), "n_wm": int(big_n)}

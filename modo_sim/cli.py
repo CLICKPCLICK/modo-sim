@@ -169,6 +169,11 @@ def verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = coverage >= {v.get('threshold', 0.95)}): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+    pee = (s.get("core") or {}).get("physics_episode_equivalent")
+    if pee:
+        worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
+        lines.append(f"Physics-episode equivalent: the core ranking is worth {worth} physics episodes per policy "
+                     "(split-half estimate)")
     worst = max(rows, key=lambda r: abs(r["wm_final_coverage"] - r["gt_final_coverage"]))
     d = worst["wm_final_coverage"] - worst["gt_final_coverage"]
     lines.append(f"Largest scoring error: {worst['policy']}, {'over' if d > 0 else 'under'}-rated by {abs(d):.2f} "
