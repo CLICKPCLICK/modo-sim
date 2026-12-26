@@ -12,13 +12,15 @@ Per start state the output gives the spread of final coverage, the success rate 
 whether success flips. The summary gives, per policy, the share of start states whose success flips and
 the mean coverage spread; these are the noise floor for per-episode verdicts (kappa, false pass/fail).
 
+Work is kept in <out>.partial.sqlite3. Without --resume an existing partial file
+is refused. --max-minutes stops after completed work, keeps the file and exits 3.
+
     python benchmarks/chaos_map.py --expert-eps 0 --policies ckpt.pt --seeds 30 --out chaos.json
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -31,7 +33,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import modo_sim  # noqa: E402,F401  (registers the environments)
-from modo_sim.bench.fidelity import SUCCESS_COVERAGE, make_policy, to_delta  # noqa: E402
+from modo_sim.bench.checkpoint import (  # noqa: E402
+    Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
+)
+from modo_sim.bench.fidelity import SUCCESS_COVERAGE, _git_commit, make_policy, to_delta  # noqa: E402
 from modo_sim.bench.splits import resolve_first_seed  # noqa: E402
 
 
@@ -79,20 +84,44 @@ def _seed_job(args) -> tuple[int, list[float]]:
     return seed, [run_copy(pol, seed, horizon, o, env_id) for o in offsets(seed, copies, radius, yaw_deg)]
 
 
+def _checkpoint_seed_job(job, path, index, deadline=None):
+    seed, covs = _seed_job(job)
+    if path is not None:
+        Checkpoint(path, deadline).put_json(f"{index}:{seed}", covs)
+    return seed, covs
+
+
 def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, radius: float, yaw_deg: float,
-              env_id: str = "ModoPushT-v0", workers: int = 1) -> dict:
+              env_id: str = "ModoPushT-v0", workers: int = 1, checkpoint: Checkpoint | None = None) -> dict:
     out = {"policies": []}
-    for spec in specs:
+    for index, spec in enumerate(specs):
         pol = make_policy(spec, _planner_scene(env_id))
         per_seed = []
         t0 = time.time()
         jobs = [(spec, sd, horizon, copies, radius, yaw_deg, env_id) for sd in range(first_seed, first_seed + seeds)]
-        if workers > 1:
+        results = {}
+        pending = []
+        for job in jobs:
+            seed = job[1]
+            saved = checkpoint.get_json(f"{index}:{seed}") if checkpoint else None
+            if saved is None:
+                pending.append(job)
+            else:
+                results[seed] = saved
+
+        if workers > 1 and pending:
             from concurrent.futures import ProcessPoolExecutor
+
             with ProcessPoolExecutor(workers) as ex:
-                results = dict(ex.map(_seed_job, jobs))
+                deadline = checkpoint.deadline if checkpoint else None
+                arguments = ((job, checkpoint.path if checkpoint else None, index, deadline) for job in pending)
+                for seed, covs in bounded_jobs(ex, _checkpoint_seed_job, arguments, workers, deadline):
+                    results[seed] = covs
         else:
-            results = dict(map(_seed_job, jobs))
+            for job in pending:
+                seed, covs = _checkpoint_seed_job(job, checkpoint.path if checkpoint else None, index,
+                                                  checkpoint.deadline if checkpoint else None)
+                results[seed] = covs
         for seed in range(first_seed, first_seed + seeds):
             covs = results[seed]
             succ = [c >= SUCCESS_COVERAGE for c in covs]
@@ -125,17 +154,30 @@ def main(argv=None) -> None:
     p.add_argument("--yaw", type=float, default=0.1, help="Largest block turn, degrees.")
     p.add_argument("--env-id", default="ModoPushT-v0")
     p.add_argument("--workers", type=int, default=1, help="Start states run in parallel processes.")
+    add_resume_options(p)
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
+    deadline = time.monotonic() + 60*a.max_minutes if a.max_minutes is not None else None
     first = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out), n_seeds=a.seeds)
     specs = [("dp", c) for c in a.policies] + [("expert", e) for e in a.expert_eps] + [("cem", e) for e in a.cem_eps]
-    res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id, a.workers)
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    settings = {"kind": "chaos_map", **{k: v for k, v in vars(a).items() if k not in ("resume", "out", "workers", "max_minutes")},
+                "first_seed": first, "policies": [file_identity(c) for c in a.policies],
+                "scene": file_identity(_planner_scene(a.env_id) or DEFAULT_SCENE_PATH),
+                "mujoco": mujoco.__version__, "modo": modo_sim.__version__, "numpy": np.__version__,
+                "commit": _git_commit(), "code": code_identity()}
+    checkpoint = Checkpoint.start(a.out, settings, a.resume, deadline)
+    try:
+        res = chaos_map(specs, a.seeds, first, a.horizon, a.copies, a.radius, a.yaw, a.env_id, a.workers,
+                        checkpoint=checkpoint)
+    except StoppedEarly:
+        checkpoint.stop(a.max_minutes)
     res.update({"seeds": a.seeds, "first_seed": first, "split": a.split, "horizon": a.horizon, "copies": a.copies,
                 "radius_m": a.radius, "yaw_deg": a.yaw, "workers": a.workers,
                 "planner_scene": str(_planner_scene(a.env_id)), "env_id": a.env_id, "mujoco_version": mujoco.__version__,
-                "command": " ".join(sys.argv)})
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(res, indent=1))
+                "command": command()})
+    checkpoint.finish(a.out, res)
 
 
 if __name__ == "__main__":

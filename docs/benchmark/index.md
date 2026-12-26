@@ -164,3 +164,25 @@ python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp
 ## Related studies
 
 - [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
+
+
+## Long runs: stop and resume
+
+The chaos map, fidelity and FQE benchmark scripts checkpoint completed work in
+`<out>.partial.sqlite3` next to their final JSON. Keep this file (and any input
+checkpoints/caches) when moving a run to another machine. Even without
+`--resume`, a run writes a partial file and refuses to start over an existing
+one. Stop before the host's time limit using a budget that leaves room for the
+longest work unit and upload:
+
+```sh
+python benchmarks/fidelity.py --world-model oracle --out fidelity.json --max-minutes 690
+python benchmarks/fidelity.py --world-model oracle --out fidelity.json --resume
+```
+
+The time limit is checked after completed work units (a rollout, a full policy
+batch, an expert plan or an FQE estimate). Running parallel work finishes before
+exit; a timed stop exits with code 3 and keeps the partial file. Use the same
+scientific settings and inputs on resume; changing the worker count or time
+budget is allowed. The partial file is removed only after the final JSON is
+written successfully.

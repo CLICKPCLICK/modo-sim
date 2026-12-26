@@ -18,6 +18,9 @@ Off-policy evaluation baseline for the Fidelity Benchmark (issue #62). No simula
 The FQE estimate is a discounted mean coverage, the physics score is final coverage at the horizon, so only the
 ranking is compared. Actions are 2-D delta actions as executed by the matched protocol.
 
+Work is kept in <out>.partial.sqlite3. Without --resume an existing partial file
+is refused. --max-minutes stops after completed work, keeps the file and exits 3.
+
     python benchmarks/fqe_baseline.py --out analysis_results/fqe_baseline_mixed.json
 """
 
@@ -25,6 +28,8 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -40,7 +45,10 @@ sys.path.insert(0, str(ROOT))
 import gymnasium as gym  # noqa: E402
 
 import modo_sim  # noqa: E402,F401
-from modo_sim.bench.fidelity import make_policy, to_delta  # noqa: E402
+from modo_sim.bench.checkpoint import (  # noqa: E402
+    Checkpoint, StoppedEarly, add_resume_options, atomic_write, code_identity, file_identity,
+)
+from modo_sim.bench.fidelity import _git_commit, make_policy, to_delta  # noqa: E402
 from modo_sim.bench.metrics import mmrv, spearman  # noqa: E402
 from modo_sim.physics.mujoco_backend import MujocoBackend  # noqa: E402
 
@@ -100,14 +108,22 @@ def dp_actions(path: str, histories: np.ndarray, seed: int, batch: int = 1024) -
     return np.array([to_delta(p, h[-1, :2], backend) for p, h in zip(pos, histories)], np.float32)
 
 
-def expert_actions(states: np.ndarray) -> np.ndarray:
+def expert_actions(states: np.ndarray, checkpoint: Checkpoint | None = None, phase: str = "expert") -> np.ndarray:
     """Noise-free expert delta at each state, planned from scratch (the plan is reset before every query)."""
     pol, backend = make_policy(("expert", 0.0)), MujocoBackend()
     pol.reset(0)
     out = []
-    for s in states:
-        pol.expert.reset()
-        out.append(to_delta(pol([s]), s[:2], backend))
+    for i, s in enumerate(states):
+        key = f"{phase}:{i}"
+        saved = checkpoint.get_arrays(key) if checkpoint else None
+        if saved is None:
+            pol.expert.reset()
+            action = to_delta(pol([s]), s[:2], backend)
+            if checkpoint:
+                checkpoint.put_arrays(key, action)
+        else:
+            action, = saved
+        out.append(action)
     return np.array(out, np.float32)
 
 
@@ -207,24 +223,45 @@ def main() -> None:
     p.add_argument("--fqe-seeds", type=int, default=3, help="FQE training seeds per policy")
     p.add_argument("--cache", type=Path, default=Path(".fqe_cache"))
     p.add_argument("--out", type=Path, default=Path("fqe_baseline.json"))
+    add_resume_options(p)
     a = p.parse_args()
+    deadline = time.monotonic() + 60*a.max_minutes if a.max_minutes is not None else None
+    try:
+        run(a, deadline)
+    except StoppedEarly:
+        Checkpoint(str(a.out) + ".partial.sqlite3").stop(a.max_minutes)
 
+
+def run(a, deadline=None):
     from huggingface_hub import hf_hub_download
 
     from modo_sim.cli import KIT_REPO
 
+    partial = Path(str(a.out) + ".partial.sqlite3")
+    if partial.exists() and not a.resume:
+        raise ValueError(f"Partial run exists at {partial}; use --resume or remove it to start over")
     a.cache.mkdir(parents=True, exist_ok=True)
     backend, t0 = MujocoBackend(), time.time()
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+    import mujoco
+
+    # The full caches are keyed by the inputs that generated them, too.
+    identity = {"scene": file_identity(DEFAULT_SCENE_PATH), "modo": modo_sim.__version__,
+                "mujoco": mujoco.__version__, "torch": torch.__version__, "numpy": np.__version__,
+                "code": code_identity(), "commit": _git_commit()}
+    cache_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
 
     def log(msg: str) -> None:
         print(f"[{(time.time() - t0) / 60:5.1f} min] {msg}", flush=True)
 
     # 1. logged data (training seeds: random 1000.., expert 0..)
-    data_file = a.cache / f"data_r{a.random_episodes}_e{a.expert_episodes}_h{a.horizon}.npz"
+    data_file = a.cache / f"data_r{a.random_episodes}_e{a.expert_episodes}_h{a.horizon}_{cache_key}.npz"
     if not data_file.exists():
         eps = collect(("random",), range(1000, 1000 + a.random_episodes), a.horizon, backend)
         eps += collect(("expert", 0.0), range(0, a.expert_episodes), a.horizon, backend)
-        np.savez(data_file, **{f"{k}_{i}": ep[k] for i, ep in enumerate(eps) for k in ep})
+        buffer = io.BytesIO()
+        np.savez(buffer, **{f"{k}_{i}": ep[k] for i, ep in enumerate(eps) for k in ep})
+        atomic_write(data_file, buffer.getvalue())
     z = np.load(data_file)
     episodes = [{k: z[f"{k}_{i}"] for k in ("states", "deltas", "coverage")}
                 for i in range(a.random_episodes + a.expert_episodes)]
@@ -236,22 +273,37 @@ def main() -> None:
     check_seed_range(a.first_seed, a.seeds)   # the locked test range is opened only through a logged --split test
     s0 = start_states(a.first_seed, a.seeds)
 
+    paths = {f"dp_pusht_state_step{step}": hf_hub_download(KIT_REPO, f"policies/dp_pusht_state_step{step}.pt")
+             for step in DP_STEPS}
+    weights = {name: file_identity(path) for name, path in paths.items()}
+    settings = {"kind": "fqe", **{k: v for k, v in vars(a).items()
+                                if k not in ("resume", "out", "max_minutes", "workers")},
+                "data": file_identity(data_file), "starts": hashlib.sha256(s0.tobytes()).hexdigest(),
+                "pool": POOL, "weights": weights, "reference": file_identity(ROOT / "research" / "results" / REFERENCE),
+                **identity}
+    checkpoint = Checkpoint.start(a.out, settings, a.resume, deadline)
+    action_key = hashlib.sha256(json.dumps(settings["data"], sort_keys=True).encode()).hexdigest()[:16]
+
     # 2. policy actions at next states and start states (cached)
     def cached(name: str, fn):
-        f = a.cache / f"{data_file.stem}_{name}_s{a.first_seed}x{a.seeds}.npz"
+        action_identity = hashlib.sha256(json.dumps(weights.get(name), sort_keys=True).encode()).hexdigest()[:16]
+        f = a.cache / f"{data_file.stem}_{name}_s{a.first_seed}x{a.seeds}_{action_key}_{action_identity}.npz"
         if not f.exists():
             nxt, st = fn()
-            np.savez(f, nxt=nxt, st=st)
+            buffer = io.BytesIO()
+            np.savez(buffer, nxt=nxt, st=st)
+            atomic_write(f, buffer.getvalue())
             log(f"actions computed: {name}")
         g = np.load(f)
         return g["nxt"], g["st"]
 
-    exp_nxt, exp_st = cached("expert", lambda: (expert_actions(s2), expert_actions(s0)))
+    exp_nxt, exp_st = cached("expert", lambda: (expert_actions(s2, checkpoint, "next"),
+                                               expert_actions(s0, checkpoint, "start")))
     rng = np.random.default_rng(0)
     acts = {}
     for step in DP_STEPS:
         name = f"dp_pusht_state_step{step}"
-        path = hf_hub_download(KIT_REPO, f"policies/{name}.pt")
+        path = paths[name]
         to = make_policy(("dp", path)).pol.To
         h0 = np.repeat(s0[:, None], to, 1)
         nxt, st = cached(name, lambda: (dp_actions(path, histories(episodes, to, True), 0),
@@ -279,8 +331,14 @@ def main() -> None:
         nxt, st = acts[name]
         nxt = {k: (t(v) if k != "eps" else v) for k, v in nxt.items()}
         st = {k: (t(v) if k != "eps" else v) for k, v in st.items()}
-        estimates[name] = [fqe(data, nxt, (t(s0), st), a.gamma, a.iters, a.steps, a.batch, seed)
-                           for seed in range(a.fqe_seeds)]
+        estimates[name] = []
+        for seed in range(a.fqe_seeds):
+            key = f"estimate:{name}:{seed}"
+            estimate = checkpoint.get_json(key)
+            if estimate is None:
+                estimate = fqe(data, nxt, (t(s0), st), a.gamma, a.iters, a.steps, a.batch, seed)
+                checkpoint.put_json(key, estimate)
+            estimates[name].append(estimate)
         log(f"{name:26s} FQE {np.mean(estimates[name]):.3f} ± {np.std(estimates[name]):.3f}")
 
     # 4. compare with physics
@@ -290,7 +348,7 @@ def main() -> None:
     per_seed = [np.array([estimates[n][k] for n in POOL]) for k in range(a.fqe_seeds)]
     mean_est = np.mean(per_seed, 0)
     report = {
-        "setting": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items()},
+        "setting": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items() if k not in ("resume", "max_minutes")},
         "logged_data": {"random_episodes": a.random_episodes, "expert_episodes": a.expert_episodes,
                         "transitions": int(len(s)), "seeds": "random 1000.., expert 0.. (training seeds)"},
         "physics_reference": f"research/results/{REFERENCE}",
@@ -301,7 +359,7 @@ def main() -> None:
         "mmrv_per_fqe_seed": [float(mmrv(g, e)) for e in per_seed],
         "minutes": round((time.time() - t0) / 60, 1),
     }
-    a.out.write_text(json.dumps(report, indent=1) + "\n")
+    checkpoint.finish(a.out, report, newline=True)
     print(f"\n{'policy':26s} {'physics':>8s} {'FQE':>8s}")
     for n, x in zip(POOL, mean_est):
         print(f"{n:26s} {gt[n]:8.3f} {x:8.3f}")
