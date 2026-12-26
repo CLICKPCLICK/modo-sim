@@ -84,3 +84,18 @@ def test_mismatched_start_states_or_pools_are_refused(tmp_path):
         er.ensemble([INPUTS[0], INPUTS[3]])
     with pytest.raises(ValueError, match="at least two"):
         er.ensemble([a_path])
+
+
+def test_the_ensemble_row_has_its_own_section_and_is_not_ranked():
+    import json as _json
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parents[1]
+    tables = _json.loads((root / "benchmarks" / "leaderboard_tables.json").read_text(encoding="utf-8"))["tables"]
+    assert not any("nsemble" in r["label"] for r in tables["mixed-v1"]["rows"])   # single models only
+    ens = tables["mixed-v1-ensemble"]
+    models = [r for r in ens["rows"] if "oracle" not in r["label"].lower()]   # the oracle rows are references
+    assert len(models) == 1 and models[0]["label"].startswith("Ensemble of 3 training seeds")
+    assert ens["columns"] == tables["mixed-v1"]["columns"] and not any("rank" in c.get("text", "") for c in ens["columns"])
+    page = (root / "benchmarks" / "LEADERBOARD.md").read_text(encoding="utf-8")
+    assert "### Ensemble of 3 training seeds (not ranked against the single models above)" in page

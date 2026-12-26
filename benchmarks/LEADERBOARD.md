@@ -20,9 +20,20 @@ The current protocol: each policy is kept in step with its physics episode when 
 | Physics oracle, true velocities (exact ceiling) | 1.00 | 1.00 | 0.000 | 0.95 | 0.04 | 0.925 |
 | Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models) | 0.93 | 0.96 | 0.006 | 0.40 | 0.60 | 0.922 |
 | World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (3 seeds) | 0.94 ± 0.04 | 0.97 ± 0.02 | 0.009 ± 0.008 | 0.22 ± 0.04 | 0.69 ± 0.04 | 0.910 ± 0.007 |
-| World Model v0, GPU, large dynamics (256 wide), random + 20% expert data, ensemble of the 3 seeds (imagined scores averaged per start state) | 0.90 | 0.95 | 0.018 | 0.31 | 0.71 | 0.910 |
 | World Model v0, GPU, large dynamics (256 wide), random data only (2 seeds) | 0.83 ± 0.03 | 0.92 ± 0.02 | 0.029 ± 0.009 | 0.05 ± 0.06 | 0.94 ± 0.03 | 0.804 ± 0.002 |
 | World Model v0 from the Fidelity Kit (`world_model/wm.pt`, small dynamics, random data) | 0.81 | 0.89 | 0.035 | 0.02 | 0.97 | 0.761 |
+<!-- /leaderboard -->
+
+### Ensemble of 3 training seeds (not ranked against the single models above)
+
+An ensemble is a different kind of entry: it averages the imagined scores of three independently trained models per start state (`scripts/ensemble_result.py`), so it uses three times the training and imagination. It is listed here on its own, with the same columns and start states and the two physics-oracle rows as reference, and is not ranked against single-model rows.
+
+<!-- leaderboard:mixed-v1-ensemble -->
+| World model | Spearman, core ↑ | Spearman, all ↑ | MMRV ↓ | Verdict kappa ↑ | False-fail rate ↓ | Clean planner, imagined (true 0.925) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Physics oracle, true velocities (exact ceiling) | 1.00 | 1.00 | 0.000 | 0.95 | 0.04 | 0.925 |
+| Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models) | 0.93 | 0.96 | 0.006 | 0.40 | 0.60 | 0.922 |
+| Ensemble of 3 training seeds: World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (imagined scores averaged per start state) | 0.90 | 0.95 | 0.018 | 0.31 | 0.71 | 0.910 |
 <!-- /leaderboard -->
 
 ## Policy families (`mixed-large` track, Protocol 1.0, 30 start states)

@@ -41,7 +41,8 @@ class Leaderboard:
     """Tables, rows, per-policy scores and links of the Modo leaderboard."""
 
     TITLES = {"gpu": "Push-T, GPU track", "cpu": "Push-T, CPU track", "mixed-family": "Push-T, mixed families",
-              "push-l": "Push-L", "push-l-mixed": "Push-L, mixed families", "posts": "Push-T with posts"}
+              "push-l": "Push-L", "push-l-mixed": "Push-L, mixed families", "posts": "Push-T with posts",
+              "mixed-v1-ensemble": "Push-T, mixed families: ensemble of 3 training seeds (not ranked)"}
 
     def __init__(self, root: Path | None = None) -> None:
         self.root = Path(root) if root else repo_root()
