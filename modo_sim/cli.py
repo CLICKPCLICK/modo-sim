@@ -59,7 +59,16 @@ TRACKS: dict[str, dict] = {
                 "cem_eps": (0.0, 0.5), "chase_eps": (0.0,),
                 "about": "Mixed track plus a held-out family no world model was trained on (CEM planner at noise 0 and "
                          "0.5, chase rule): 13 policies, 30 start states. Not a leaderboard track."},
+    # issue #254: the same pools for state-based models, which get the true context states instead of frames
+    "quick-state": {"steps": (10000, 50000, 100000), "expert_eps": (), "seeds": 5, "state": True,
+                    "about": "[EXPERIMENTAL] the quick pool for state-based models (true context states instead of "
+                             "frames). A smoke test, not a leaderboard track."},
+    "mixed-state": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
+                    "state": True,
+                    "about": "[EXPERIMENTAL] the mixed-family pool for state-based models (true context states "
+                             "instead of frames; 10 policies, 30 start states). Not a leaderboard track."},
 }
+STATE_REFERENCES = ("oracle", "oracle-true-velocity", "frozen")  # already receive the context states
 
 
 PUSHT = "ModoPushT-v0"
@@ -124,6 +133,12 @@ WORLD_MODEL_FORMS = (
     ("oracle", "the physics oracle (upper reference)"),
     ("frozen", "a world that never moves (lower reference)"),
 )
+
+
+def state_spec(spec: str) -> str:
+    """The world-model spec used on a state track: ``state:`` + spec, which hands the model the true context
+    states (``StateContext``); the built-in references already receive them and stay as they are."""
+    return spec if spec in STATE_REFERENCES or spec.startswith("state:") else "state:" + spec
 
 
 def track_policies(track: dict) -> list[str]:
@@ -324,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.env_id != PUSHT and args.world_model == "kit":
         p.error("the kit's reference world model is trained on Push-T only; pass a model for this task")
     track = tracks[args.track]
+    if track.get("state") and args.world_model == "kit":
+        p.error("the kit's reference world model reads frames; a state track needs a state-based model")
     run_env_id = args.env_id
     if args.shift:
         if args.env_id != PUSHT:
@@ -345,6 +362,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         kit = None
     wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" and kit is not None else args.world_model
+    if track.get("state"):
+        wm_spec = state_spec(wm_spec)
 
     if not args.skip_check:
         print("Checking the world model against the API...", flush=True)
@@ -387,6 +406,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
+    elif track.get("state"):
+        print(f"\nThe {args.track} track is [EXPERIMENTAL] and not a leaderboard track.")
     elif args.track in ("quick", "heldout", "mixed-large"):
         print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
     else:
@@ -479,7 +500,8 @@ def _dry_run(args, track: dict) -> int:
         return 0
     from modo_sim.bench.check import check
 
-    rep = check(args.world_model, env_id=args.env_id, episodes=1, steps=10, track_policies=len(names),
+    spec = state_spec(args.world_model) if track.get("state") else args.world_model
+    rep = check(spec, env_id=args.env_id, episodes=1, steps=10, track_policies=len(names),
                 track_seeds=seeds, horizon=horizon)
     if not rep.get("ok", False):
         for e in rep.get("errors", []):
