@@ -58,3 +58,35 @@ def test_help_mentions_dry_run(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     assert "--dry-run" in capsys.readouterr().out
+
+
+def test_mixed_long_track_resolves_and_leaves_the_others_unchanged(capsys):
+    t = cli.TRACKS["mixed-long"]
+    assert t["horizon"] == 300 and t["seeds"] == 40 and t.get("experimental")
+    assert cli.track_policies(t) == cli.track_policies(cli.TRACKS["mixed"])     # the same pool
+    assert all("horizon" not in v for k, v in cli.TRACKS.items() if k != "mixed-long")
+    assert cli.TRACKS["mixed"]["seeds"] == 30 and cli.track_cost(cli.TRACKS["mixed"]) == 10 * 30 * 150
+    assert cli.track_cost(t) == 10 * 40 * 300
+    assert cli.main(["list"]) == 0
+    assert "mixed-long   10 policies x 40 start states, 300 steps" in capsys.readouterr().out
+
+
+def test_dry_run_reports_the_cost(no_runs, capsys):
+    assert cli.main(["--world-model", "kit", "--track", "mixed-long", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "Dry run: 10 policies x 40 start states (200000 to 200039), 300 steps" in out
+    assert "[EXPERIMENTAL] not a leaderboard track" in out
+    assert "Cost: 120000 episode steps in physics and as many in the world model (2.7 times the mixed track)" in out
+    assert cli.main(["--world-model", "kit", "--track", "mixed", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "(1.0 times the mixed track)" in out and "EXPERIMENTAL" not in out
+
+
+def test_check_submission_still_accepts_only_leaderboard_tracks():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import check_submission
+
+    assert "mixed-long" not in check_submission.LEADERBOARD_TRACKS
