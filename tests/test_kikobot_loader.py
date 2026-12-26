@@ -49,7 +49,7 @@ def test_converts_to_the_replay_format(tmp_path):
     d = pd.read_parquet(out)
     assert list(d.columns) == ["episode_index", "frame_index", "observation.state"]
     assert d.episode_index.nunique() == 2 and len(d) == 2 * 11              # 31 frames at 30 Hz -> 11 at 10 Hz
-    assert (d.groupby("episode_index").frame_index.apply(list) == [list(range(11))] * 2).all()
+    assert all(list(v) == list(range(11)) for v in d.groupby("episode_index").frame_index.apply(list))
     xy = np.stack(d["observation.state"].to_numpy())
     assert xy.shape == (22, 2) and np.all(np.abs(xy) < 0.6)                 # within the arm's reach
     rp = _load("replay_episodes", ROOT / "scripts" / "real2sim" / "replay_episodes.py")
