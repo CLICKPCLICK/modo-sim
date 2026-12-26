@@ -64,3 +64,40 @@ def test_p_better_is_half_for_identical_models_and_high_for_a_better_one():
     assert m.p_better(gt, gt, noisy, n_boot=200)["p"] > 0.9
     with pytest.raises(ValueError):
         m.p_better(gt, gt[:, :3], gt)
+
+
+def test_physics_episode_equivalent_extremes():
+    rng = np.random.default_rng(1)
+    means = np.linspace(0.2, 0.8, 6)[:, None]
+    gt = np.clip(means + 0.15 * rng.standard_normal((6, 40)), 0, 1)
+    perfect = m.physics_episode_equivalent(gt, gt.copy(), n_rep=50)
+    # imagined scores equal to physics on half B: as good as physics with all of B, so the PEE is reached
+    assert perfect["wm_metric"] == pytest.approx(perfect["physics_curve"][-1])
+    assert perfect["pee"] is not None and perfect["pee"] <= perfect["pee_lower_bound"]
+    reversed_wm = m.physics_episode_equivalent(gt, gt[::-1].copy(), n_rep=50)
+    assert reversed_wm["wm_metric"] < 0 and reversed_wm["pee"] == 1
+    assert len(reversed_wm["physics_curve"]) == 20
+
+
+def test_physics_episode_equivalent_biased_model_is_capped():
+    rng = np.random.default_rng(2)
+    means = np.linspace(0.3, 0.7, 6)[:, None]
+    gt = np.clip(means + 0.2 * rng.standard_normal((6, 60)), 0, 1)
+    biased = np.repeat(means[[0, 2, 1, 3, 5, 4]], 60, axis=1)  # noise-free but two pairs swapped
+    r = m.physics_episode_equivalent(gt, biased, n_rep=60)
+    assert r["pee"] is not None and r["pee"] < 30
+
+
+def test_ppi_mean_unbiased_and_lambda():
+    rng = np.random.default_rng(3)
+    truth = rng.random(2000)
+    wm = truth + 0.05 * rng.standard_normal(2000) + 0.1   # biased but well correlated
+    idx = rng.choice(2000, 50, replace=False)
+    r = m.ppi_mean(truth[idx], wm[idx], wm)
+    assert abs(r["estimate"] - truth.mean()) < 0.03
+    assert r["variance_ratio"] > 3 and 0.8 < r["lam"] <= 1.0
+    noise = rng.random(2000)
+    r0 = m.ppi_mean(truth[idx], noise[idx], noise)
+    assert r0["lam"] < 0.5 and r0["variance_ratio"] < 1.3
+    with pytest.raises(ValueError):
+        m.ppi_mean([0.1], [0.1], [0.1, 0.2])

@@ -125,6 +125,25 @@ def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: flo
         "n_boot": n_boot, "level": level, "n_dropped": dropped}
 
 
+def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> dict | None:
+    """``metrics.physics_episode_equivalent`` on the core pool of a result's rows.
+
+    None without per-start-state scores, with fewer than three core policies, fewer than eight start
+    states, or a world model that gives every start state the same score."""
+    from modo_sim.bench.metrics import physics_episode_equivalent
+
+    kept = [r for r in rows if r["policy"] not in set(TRIVIAL_POLICIES)]
+    if len(kept) < 3 or any("gt_final_coverage_per_seed" not in r for r in kept):
+        return None
+    G = np.array([r["gt_final_coverage_per_seed"] for r in kept], dtype=float)
+    W = np.array([r["wm_final_coverage_per_seed"] for r in kept], dtype=float)
+    if G.shape[1] < 8 or np.all(W == W[:, :1]):
+        return None
+    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": r["wm_metric"],
+            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"]}
+
+
 @torch.no_grad()
 def evaluate_policy(spec: tuple, cfg: dict) -> dict:
     """Score one policy over all seeds, in physics and inside the world model."""
@@ -375,6 +394,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
     if v is not None:
         summary["verdicts"] = v
+    pee = physics_episode_equivalent_of_rows(rows)
+    if pee is not None:
+        summary["core"]["physics_episode_equivalent"] = pee
     return {"summary": summary, "policies": rows}
 
 
