@@ -54,6 +54,14 @@ if "ModoArmPushT-v0" not in registry:
         max_episode_steps=300,
     )
 
+if "ModoArmReach-v0" not in registry:
+    # [EXPERIMENTAL] the SO-ARM100 reaching a random target with joint position control (issue #61); not a benchmark task.
+    register(
+        id="ModoArmReach-v0",
+        entry_point="modo_sim.env.arm_reach:ModoArmReachEnv",
+        max_episode_steps=200,
+    )
+
 if "ModoPushShape-v0" not in registry:
     # [EXPERIMENTAL] Push-T with a generated polyomino block (4 to 6 cells), one shape per shape_seed.
     register(
