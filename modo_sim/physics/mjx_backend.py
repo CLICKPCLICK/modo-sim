@@ -30,6 +30,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -99,7 +100,7 @@ class MjxPushT:
 
         self._step = jax.jit(jax.vmap(control_step))
         self._jnp = jnp
-        self.data = None
+        self.data: Any = None   # an mjx.Data batch after reset()
 
     def reset(self, states: list) -> None:
         """Start one episode per state in ``states``: anything with ``qpos``, ``qvel`` and ``ctrl`` (a CPU
