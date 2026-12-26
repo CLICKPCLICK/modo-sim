@@ -37,6 +37,14 @@ class ModoPushTEnv(ModoEnv):
         ``action_mode="position"``: absolute pusher target, ``[-1, 1]`` spans the workspace.
 
     ``info`` always contains ``is_success``, ``coverage`` and ``iou`` (LeRobot-compatible).
+
+    Image options (off by default, the frames are then unchanged):
+      - ``occluders=N``: N grey rectangles drawn over every ``rgb`` frame, each side a fraction ``occluder_size``
+        (default 0.1 to 0.25) of the image. They are placed per episode from the reset seed and stay fixed for
+        the episode. States and physics do not change.
+      - ``camera_shift=d``, ``camera_yaw=deg``: per episode the camera moves up to ``d`` metres in the table plane
+        and turns up to ``deg`` degrees about its axis, from the reset seed (``info["camera_offset"]``). States
+        and physics do not change.
     """
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
@@ -57,6 +65,10 @@ class ModoPushTEnv(ModoEnv):
         renderer: BaseRenderer | None = None,
         renderer_kwargs: dict[str, Any] | None = None,
         reset_mode: Literal["default", "wide"] = "default",
+        occluders: int = 0,
+        occluder_size: tuple[float, float] = (0.1, 0.25),
+        camera_shift: float = 0.0,
+        camera_yaw: float = 0.0,
         mass_range: tuple[float, float] | None = None,
         friction_range: tuple[float, float] | None = None,
     ) -> None:
@@ -64,6 +76,12 @@ class ModoPushTEnv(ModoEnv):
         for nm, rng_ in (("mass_range", mass_range), ("friction_range", friction_range)):
             if rng_ is not None and not (len(rng_) == 2 and 0 < float(rng_[0]) <= float(rng_[1])):
                 raise ValueError(f"{nm} must be (lo, hi) with 0 < lo <= hi, got {rng_!r}")
+        if camera_shift < 0 or camera_yaw < 0:
+            raise ValueError(f"camera_shift and camera_yaw must be >= 0, got {camera_shift}, {camera_yaw}")
+        if int(occluders) < 0:
+            raise ValueError(f"occluders must be >= 0, got {occluders}")
+        if not 0 < occluder_size[0] <= occluder_size[1] <= 1:
+            raise ValueError(f"occluder_size must be (lo, hi) with 0 < lo <= hi <= 1, got {occluder_size!r}")
         if reset_mode not in ("default", "wide"):
             raise ValueError(f"Unsupported reset_mode={reset_mode!r}. Expected 'default' or 'wide'.")
 
@@ -97,6 +115,23 @@ class ModoPushTEnv(ModoEnv):
         # "wide": opt-in out-of-distribution start states (block far from the target, pusher far from the block).
         self.reset_mode = reset_mode
         self.backend.reset_mode = reset_mode
+        # Optional random occluders on image observations (issue #128): ``occluders`` grey rectangles, each side a
+        # fraction ``occluder_size`` of the image, placed per episode from the reset seed and fixed for the episode.
+        # States, physics and the default frames are unchanged.
+        self.occluders = int(occluders)
+        self.occluder_size = (float(occluder_size[0]), float(occluder_size[1]))
+        self._occ_boxes: list[tuple[int, int, int, int, int]] = []
+        # Optional camera viewpoint shift (issue #129): per episode, the camera moves up to ``camera_shift`` metres
+        # in the table plane and turns up to ``camera_yaw`` degrees about its axis, drawn from the reset seed.
+        # Only rendering uses the camera, so states and physics are unchanged.
+        self.camera_shift, self.camera_yaw = float(camera_shift), float(camera_yaw)
+        self._camera_offset: dict[str, float] | None = None
+        if self.camera_shift or self.camera_yaw:
+            m = self.backend.model
+            self._cam_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_CAMERA, self.camera_name)
+            if self._cam_id < 0:
+                raise ValueError(f"camera {self.camera_name!r} not in the scene")
+            self._cam_nominal = (m.cam_pos[self._cam_id].copy(), m.cam_quat[self._cam_id].copy())
         # Domain randomisation (issue #155): opt-in per-episode scale factors for the block's mass
         # (mass and inertia) and its friction with the table (joint friction loss and damping), drawn from a
         # generator seeded by the episode's backend seed. Off by default: no draw, the model keeps its values.
@@ -171,8 +206,36 @@ class ModoPushTEnv(ModoEnv):
             height=self.height,
             camera=self.camera_name,
         )
+        if self._occ_boxes:
+            rgb = rgb.copy()
+            for y0, y1, x0, x1, grey in self._occ_boxes:
+                rgb[y0:y1, x0:x1] = grey
         self._last_rgb = rgb
         return {"rgb": rgb, "state": state}
+
+    def _shift_camera(self, rng: np.random.Generator) -> None:
+        """Move and turn the camera for this episode, starting from its nominal pose."""
+        pos0, quat0 = self._cam_nominal
+        r = self.camera_shift * np.sqrt(rng.uniform())
+        phi = rng.uniform(-np.pi, np.pi)
+        yaw = np.radians(rng.uniform(-self.camera_yaw, self.camera_yaw)) if self.camera_yaw else 0.0
+        q = np.zeros(4)
+        mujoco.mju_mulQuat(q, np.array([np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)]), quat0)
+        m = self.backend.model
+        m.cam_pos[self._cam_id] = pos0 + np.array([r * np.cos(phi), r * np.sin(phi), 0.0])
+        m.cam_quat[self._cam_id] = q
+        self._camera_offset = {"dx": float(r * np.cos(phi)), "dy": float(r * np.sin(phi)), "yaw_deg": float(np.degrees(yaw))}
+
+    def _draw_occluders(self, rng: np.random.Generator) -> list[tuple[int, int, int, int, int]]:
+        """Rectangles (y0, y1, x0, x1, grey level) for this episode."""
+        boxes = []
+        for _ in range(self.occluders):
+            h = max(1, int(round(rng.uniform(*self.occluder_size) * self.height)))
+            w = max(1, int(round(rng.uniform(*self.occluder_size) * self.width)))
+            y0 = int(rng.integers(0, self.height - h + 1))
+            x0 = int(rng.integers(0, self.width - w + 1))
+            boxes.append((y0, y0 + h, x0, x0 + w, int(rng.integers(40, 200))))
+        return boxes
 
     def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
         t_xy, t_yaw, _ = self.backend.get_t_block_state()
@@ -214,10 +277,16 @@ class ModoPushTEnv(ModoEnv):
         backend_seed = int(self.np_random.integers(0, 2**31 - 1))
         if self.mass_range or self.friction_range:
             self._apply_domain(np.random.default_rng([backend_seed, 155]))
+        if self.camera_shift or self.camera_yaw:
+            self._shift_camera(np.random.default_rng([backend_seed, 129]))
         self.backend.reset(seed=backend_seed)
+        if self.occluders:
+            self._occ_boxes = self._draw_occluders(np.random.default_rng([backend_seed, 128]))
 
         obs = self._get_obs()
         _, _, info = self._compute_metrics_and_reward()
+        if self._camera_offset is not None:
+            info["camera_offset"] = dict(self._camera_offset)
         if self._domain is not None:
             info["domain"] = dict(self._domain)
         return obs, info
