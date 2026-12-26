@@ -39,6 +39,14 @@ pass/fail episodes with Cohen's kappa 0.18 to 0.28, and miss 61% to 70% of the e
 physics (runs 88b-88d). Modo currently supports **choosing between policies by their mean score**, not
 deciding whether one imagined rollout passes. `modo-eval` prints a warning whenever kappa is below 0.6.
 
+Part of this gap is a floor that no evaluator can beat. When the T block is moved by at most 0.5 mm and
+turned by at most 0.1 degrees, eight copies of the same scripted-planner episode end with different
+success in 15 of the first 30 dev start states (runs 89n and 89o, `benchmarks/chaos_map.py`), although
+final coverage moves by only 0.04 to 0.06 on average. Such episodes sit on the pass/fail line, so a single
+verdict there is decided by sub-millimetre detail that no camera or world model resolves. Mean scores over
+many episodes are not affected in the same way, which is one reason ranking is much more reliable than
+single-episode verdicts.
+
 ## Which world models it can score
 
 The protocol needs a model that, after seeing context frames and actions, predicts the six-number planar pose
@@ -72,7 +80,17 @@ matched noisy true velocities, and Diffusion Policies that observe only poses (i
 The headline pool has five Diffusion Policy checkpoints, the scripted planner at three noise levels, `random`
 and `hold`: eight non-trivial policies from two families. A model that ranks this pool well may not rank
 PPO, behaviour-cloning or LeRobot policies well. Further families (BC pool #120, PPO #25, goal-conditioned
-#121, LeRobot policies) are being added; per-family and leave-one-family-out results will follow them.
+#121, LeRobot policies) are being added.
+
+The 20-policy `mixed-large` track adds two planner families: the planner with scheduled noise (four
+schedules) and shooting MPC (four budgets), next to six Diffusion Policy checkpoints and the planner at four
+noise levels (runs 89h-89j, 30 dev start states). Leaving out any one family changes Spearman little: 0.96
+to 1.00 for the kit's small world model, 0.99 for the large mix-20 world model, against a pool value of
+0.98 and 0.99 (`research/results/analysis/family_holdout_mixed_large_run89{h,i,j}.json`,
+`benchmarks/family_holdout.py`, start-state bootstrap). The families are biased differently, though: the
+large world model under-predicts shooting MPC by 0.09 coverage on average and Diffusion Policy by less than
+0.01, and the kit's model under-predicts all planner families by about 0.10. All four families are still
+scripted or imitation policies of one task; learned RL and BC pools are not yet in.
 
 ## Real data is a dynamics check, not a policy-ranking test
 

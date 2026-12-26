@@ -1,0 +1,96 @@
+{
+ "file": "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_large_30seeds_p10_kaggle_run89j.json",
+ "resamples": 2000,
+ "seed": 0,
+ "families": {
+  "diffusion": [
+   "dp_pusht_state_step10000",
+   "dp_pusht_state_step20000",
+   "dp_pusht_state_step30000",
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000",
+   "dp_pusht_state_step90000"
+  ],
+  "planner": [
+   "expert_eps0",
+   "expert_eps0.25",
+   "expert_eps0.5",
+   "expert_eps0.75"
+  ],
+  "scheduled": [
+   "sched_ramp1",
+   "sched_decay1",
+   "sched_burst1",
+   "sched_late1"
+  ],
+  "mpc": [
+   "mpc_n16_h10",
+   "mpc_n32_h12",
+   "mpc_n64_h16",
+   "mpc_n128_h20"
+  ]
+ },
+ "pool": {
+  "value": 0.9938080495356036,
+  "lo": 0.9627966976264191,
+  "hi": 0.9958720330237358
+ },
+ "within": {
+  "diffusion": {
+   "value": 0.8857142857142858,
+   "lo": 0.7142857142857143,
+   "hi": 1.0,
+   "n_policies": 6
+  },
+  "planner": {
+   "value": 1.0,
+   "lo": 1.0,
+   "hi": 1.0,
+   "n_policies": 4
+  },
+  "scheduled": {
+   "value": 1.0,
+   "lo": 0.39999999999999997,
+   "hi": 1.0,
+   "n_policies": 4
+  },
+  "mpc": {
+   "value": 1.0,
+   "lo": 0.7999999999999999,
+   "hi": 1.0,
+   "n_policies": 4
+  }
+ },
+ "leave_one_out": {
+  "diffusion": {
+   "value": 0.9930069930069931,
+   "lo": 0.9370629370629372,
+   "hi": 1.0,
+   "n_policies": 12
+  },
+  "planner": {
+   "value": 0.9912087912087912,
+   "lo": 0.9516483516483516,
+   "hi": 0.9956043956043955,
+   "n_policies": 14
+  },
+  "scheduled": {
+   "value": 0.9868131868131869,
+   "lo": 0.9516483516483516,
+   "hi": 0.9956043956043955,
+   "n_policies": 14
+  },
+  "mpc": {
+   "value": 0.9912087912087912,
+   "lo": 0.9252747252747253,
+   "hi": 0.9912087912087912,
+   "n_policies": 14
+  }
+ },
+ "across": {
+  "value": 1.0,
+  "lo": 0.7999999999999999,
+  "hi": 1.0,
+  "n_families": 4
+ }
+}
