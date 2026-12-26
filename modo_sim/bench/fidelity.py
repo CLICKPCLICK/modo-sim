@@ -245,6 +245,8 @@ def main() -> None:
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
+    p.add_argument("--ppo-policies", type=Path, nargs="*", default=[],
+                   help="PPO snapshots (.zip) from python -m modo_sim.bench.ppo_policy (a reinforcement-learning family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--insertctl-eps", type=float, nargs="*", default=[],
@@ -292,7 +294,8 @@ def main() -> None:
     result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                            expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
                            cem_eps=args.cem_eps, chase_eps=args.chase_eps,
-                           extra_specs=[("insertctl", e) for e in args.insertctl_eps],
+                           extra_specs=[("insertctl", e) for e in args.insertctl_eps]
+                           + [("ppo", str(x)) for x in args.ppo_policies],
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                            gt_cache=args.gt_cache, env_id=args.env_id, split=args.split)
