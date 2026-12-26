@@ -18,7 +18,8 @@ DATA = Path(__file__).parent / "data"
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="golden physics was recorded on Linux; MuJoCo results differ in the last digits between platforms (2e-5 on macOS, up to 1.4e-2 after 100 contact steps on Windows)")
-@pytest.mark.parametrize("task", golden.TASKS)
+@pytest.mark.parametrize("task", [pytest.param(t, id=f"{t}-experimental" if t in golden.EXPERIMENTAL else t)
+                                  for t in golden.TASKS])
 def test_physics_matches_golden(task):
     import mujoco
 
@@ -31,7 +32,11 @@ def test_physics_matches_golden(task):
     for i, seed in enumerate(stored["seeds"]):
         now = golden.rollout(task, int(seed))
         err = float(np.abs(now - stored["states"][i]).max())
-        assert err < 1e-6, (f"{task} seed {seed}: physics changed by {err:.2e} (golden made with MuJoCo "
+        # The experimental arm's controller solves its inverse kinematics with np.linalg.solve, whose last digits
+        # depend on the numpy / LAPACK build (1.8e-5 after 100 steps on CI's Python 3.13), so it gets a looser bound;
+        # the benchmark tasks keep 1e-6.
+        tol = 1e-4 if task in golden.EXPERIMENTAL else 1e-6
+        assert err < tol, (f"{task} seed {seed}: physics changed by {err:.2e} (golden made with MuJoCo "
                             f"{stored['mujoco_version']}); if deliberate, regenerate with scripts/make_golden.py")
 
 
@@ -44,3 +49,8 @@ def test_benchmark_pin_matches_pyproject():
     assert re.search(r'"mujoco==([0-9.]+)"', text).group(1) == BENCHMARK_MUJOCO
     for task in golden.TASKS:
         assert str(np.load(DATA / f"golden_{task}.npz")["mujoco_version"]) == BENCHMARK_MUJOCO
+
+
+def test_golden_files_are_small():
+    for task in golden.TASKS:
+        assert (DATA / f"golden_{task}.npz").stat().st_size < 200_000

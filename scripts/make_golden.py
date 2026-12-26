@@ -9,7 +9,10 @@ in the scene files, the simulator or MuJoCo's numerics that changes an outcome m
 silent ground-truth drift (as between runs 57 and 61a) is caught at once.
 
 Regenerate only on purpose (a new scene version or a deliberate MuJoCo upgrade), and say so in the changelog:
-    python scripts/make_golden.py
+    python scripts/make_golden.py                       # every task
+    python scripts/make_golden.py ModoPushU-v0          # only the tasks named
+
+``ModoArmPushT-v0`` is experimental: its golden file guards the scene, not a benchmark track.
 """
 
 from __future__ import annotations
@@ -22,7 +25,9 @@ import numpy as np
 
 import modo_sim  # noqa: F401  registers the environments
 
-TASKS = ["ModoPushT-v0", "ModoPushL-v0", "ModoPushTPosts-v0", "ModoPickPlace-v1"]
+TASKS = ["ModoPushT-v0", "ModoPushL-v0", "ModoPushTPosts-v0", "ModoPickPlace-v1",
+         "ModoPushU-v0", "ModoPushTContact-v0", "ModoPushTGoal-v0", "ModoArmPushT-v0"]
+EXPERIMENTAL = {"ModoArmPushT-v0"}
 SEEDS = [0, 1, 2, 3, 4]
 STEPS = 100
 OUT = Path(__file__).resolve().parents[1] / "tests" / "data"
@@ -46,9 +51,12 @@ def rollout(task: str, seed: int) -> np.ndarray:
     return np.stack(snaps)
 
 
-def main() -> None:
+def main(tasks: list[str] | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for task in TASKS:
+    unknown = sorted(set(tasks or ()) - set(TASKS))
+    if unknown:
+        raise SystemExit(f"unknown task(s) {unknown}; choose from {TASKS}")
+    for task in tasks or TASKS:
         states = np.stack([rollout(task, s) for s in SEEDS])
         np.savez_compressed(OUT / f"golden_{task}.npz", states=states, seeds=np.array(SEEDS),
                             mujoco_version=np.array(mujoco.__version__))
@@ -56,4 +64,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1:])
