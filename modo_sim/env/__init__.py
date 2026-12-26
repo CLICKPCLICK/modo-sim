@@ -53,6 +53,14 @@ if "ModoArmPushT-v0" not in registry:
         max_episode_steps=300,
     )
 
+if "ModoPushShape-v0" not in registry:
+    # [EXPERIMENTAL] Push-T with a generated polyomino block (4 to 6 cells), one shape per shape_seed.
+    register(
+        id="ModoPushShape-v0",
+        entry_point="modo_sim.env.push_shape:ModoPushShapeEnv",
+        max_episode_steps=300,
+    )
+
 if "ModoPushU-v0" not in registry:
     # Fourth push shape: a U (base bar and two arms, same area as the T). Same API and state layout.
     register(
