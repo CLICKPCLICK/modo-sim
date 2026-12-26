@@ -249,7 +249,8 @@ class NoisyVelocityOracle(PhysicsOracle):
         self._rng = np.random.default_rng(0)
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
-        out = super().reset(frames, actions, states)
+        out = super().reset(frames, actions, states)   # raises without the true states
+        assert states is not None
         key = np.asarray(states[self.context - 1], np.float64).tobytes()
         self._rng = np.random.default_rng(int.from_bytes(hashlib.sha256(key).digest()[:8], "little"))
         return out
