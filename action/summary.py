@@ -22,18 +22,36 @@ def _fmt(x, digits: int = 3) -> str:
     return f"{x:.{digits}f}" if isinstance(x, (int, float)) else str(x)
 
 
+# Same text as modo_sim.bench.metrics.pee_text (this file uses only the standard library; a test keeps them equal).
+def pee_text(pee: dict) -> str:
+    """A physics-episode equivalent for people to read: the point estimate always with its interval.
+
+    The point alone suggests more precision than the start states give (intervals are often censored at half the
+    start states), so the 95% interval and the share of resamples where the world model is reached at all are
+    appended whenever the result holds them."""
+    lb = pee.get("pee_lower_bound")
+    if pee.get("pee") is not None:
+        txt = f"about {pee['pee']}"
+    elif lb is not None:
+        txt = f"more than {lb}"
+    else:
+        return "n/a"
+    ci = pee.get("pee_ci95")
+    if ci:
+        hi = f"more than {lb}" if ci[1] is None else str(ci[1])
+        txt += f" (95% interval {hi}" if ci[0] is None else f" (95% interval {ci[0]} to {hi}"
+        if pee.get("crossing_probability") is not None:
+            txt += f", reached in {100 * pee['crossing_probability']:.0f}% of resamples"
+        txt += ")"
+    return txt
+
+
 def table(result: dict) -> str:
     """The Markdown summary of one result."""
     s = result["summary"]
     core = s.get("core") or {}
     v = s.get("verdicts") or {}
-    pee = core.get("physics_episode_equivalent") or {}
-    if pee.get("pee") is not None:
-        pee_txt = f"about {pee['pee']}"
-    elif pee.get("pee_lower_bound") is not None:
-        pee_txt = f"more than {pee['pee_lower_bound']}"
-    else:
-        pee_txt = "n/a"
+    pee_txt = pee_text(core.get("physics_episode_equivalent") or {})
     rows = [
         ("World model", s.get("world_model")),
         ("Task / track", f"{s.get('env_id')} / {s.get('track', '?')}"),

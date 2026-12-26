@@ -15,9 +15,9 @@ Push-T scene (`modo_sim/physics/assets/push_t.xml`) is a planar pushing task wit
 | Physics time step | 2 ms (`opt.timestep`); one control step is 20 ms (10 physics steps) |
 | Integrator, friction cone, solver iterations | implicit-fast, pyramidal, 100 |
 | T block | 0.439 kg; planar joints (x, y slide, yaw hinge); joint damping 4.0 (slides), 0.04 (yaw) |
-| Pusher | 0.085 kg cylinder; position servo with gain 800 N/m per axis; joint damping 8.0 |
+| Pusher | 0.085 kg cylinder (0.0848 kg compiled, including its 1.2 cm cap); position servo with gain 800 N/m per axis; joint damping 8.0 |
 | Sliding friction | block 0.3, pusher 0.2, table and rails 1.0 (MuJoCo combines a contact pair by the larger value) |
-| Table | 63 x 63 cm with rails |
+| Table and workspace | tabletop 90 x 90 cm; rails leave a 68 x 68 cm arena; the pusher travels 63 x 63 cm (joint range ±0.315 m) |
 
 A world model that scores well here ranks policies like *this simulator*. Whether the same model ranks
 policies like a real robot is a different question that Modo does not answer yet (see below).
@@ -82,16 +82,19 @@ Policies receive velocities, which a pose-predicting model does not give directl
 changes the physics oracle's verdicts a lot: with true simulator velocities it agrees with physics at kappa
 0.95 on the mixed pool, with one-step finite differences at 0.40 (runs 79a and 79b, 80 start states). Taking
 the pusher's velocity from the known position controller (runs 91a-91d) lifts the oracle only to 0.49 on the
-full pool (from 0.41 on the same physics episodes), and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.20 to 0.27,
-0.16 and 0.11 on the same start states (`research/results/analysis/velocity_channel_comparison.json`). So the
-world models' weak single-episode verdicts come mainly from their dynamics, not from the pusher-velocity
-estimate; part of the oracle's own gap remains in the block's finite-difference velocity.
+full pool (from 0.41 on the same physics episodes, run 92a), and shows no gain for the learned world models:
+their kappa goes from 0.27, 0.21 and 0.20 to 0.27, 0.16 and 0.11 (`research/results/analysis/velocity_channel_comparison.json`;
+every pair shares its physics episodes). These are point estimates: every paired 95% interval of the change
+includes zero (oracle +0.08 [-0.02, 0.19]; world models +0.01 [-0.10, 0.11], -0.05 [-0.16, 0.08], -0.09
+[-0.19, 0.01]). The data are consistent with the world models' weak single-episode verdicts coming mainly from
+their dynamics rather than from the pusher-velocity estimate, but they do not establish it. Part of the
+oracle's own gap remains in the block's finite-difference velocity.
 
 The finite-difference error is mostly lag, not noise: measured in physics on training seeds, it correlates
 with the change of the true velocity over the step at -0.92 for the block's velocity and -0.85 for its yaw
 rate (`modo_sim/bench/fd_velocity_error.json`, `benchmarks/fd_velocity_error.py`). The diagnostic world
 model `oracle-noisy-velocity` gives the policies the true velocities plus white noise of the same size, so
-its verdicts separate the size of the error from its form (run 93c). Diffusion Policies that observe only
+its verdicts separate the size of the error from its form (planned run, not yet in this repository). Diffusion Policies that observe only
 poses (issue #240) are the other half of this test.
 
 ## The policy pool is small
