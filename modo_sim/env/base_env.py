@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import gymnasium as gym
+import mujoco
 from gymnasium import spaces
 import numpy as np
 
@@ -61,10 +62,15 @@ class ModoPushTEnv(ModoEnv):
         renderer: BaseRenderer | None = None,
         renderer_kwargs: dict[str, Any] | None = None,
         reset_mode: Literal["default", "wide"] = "default",
+        mass_range: tuple[float, float] | None = None,
+        friction_range: tuple[float, float] | None = None,
         occluders: int = 0,
         occluder_size: tuple[float, float] = (0.1, 0.25),
     ) -> None:
         super().__init__()
+        for nm, rng_ in (("mass_range", mass_range), ("friction_range", friction_range)):
+            if rng_ is not None and not (len(rng_) == 2 and 0 < float(rng_[0]) <= float(rng_[1])):
+                raise ValueError(f"{nm} must be (lo, hi) with 0 < lo <= hi, got {rng_!r}")
         if int(occluders) < 0:
             raise ValueError(f"occluders must be >= 0, got {occluders}")
         if not 0 < occluder_size[0] <= occluder_size[1] <= 1:
@@ -102,6 +108,20 @@ class ModoPushTEnv(ModoEnv):
         # "wide": opt-in out-of-distribution start states (block far from the target, pusher far from the block).
         self.reset_mode = reset_mode
         self.backend.reset_mode = reset_mode
+        # Domain randomisation (issue #155): opt-in per-episode scale factors for the block's mass
+        # (mass and inertia) and its friction with the table (joint friction loss and damping), drawn from a
+        # generator seeded by the episode's backend seed. Off by default: no draw, the model keeps its values.
+        self.mass_range = None if mass_range is None else (float(mass_range[0]), float(mass_range[1]))
+        self.friction_range = None if friction_range is None else (float(friction_range[0]), float(friction_range[1]))
+        self._domain: dict[str, float] | None = None
+        if self.mass_range or self.friction_range:
+            m = self.backend.model
+            self._t_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "t_block")
+            self._t_dofs = [int(m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j)])
+                            for j in ("t_x", "t_y", "t_yaw")]
+            self._nominal = {"mass": float(m.body_mass[self._t_body]), "inertia": m.body_inertia[self._t_body].copy(),
+                             "frictionloss": m.dof_frictionloss[self._t_dofs].copy(),
+                             "damping": m.dof_damping[self._t_dofs].copy()}
         # Optional random occluders on image observations (issue #128): ``occluders`` grey rectangles, each side a
         # fraction ``occluder_size`` of the image, placed per episode from the reset seed and fixed for the episode.
         # States, physics and the default frames are unchanged.
@@ -224,13 +244,28 @@ class ModoPushTEnv(ModoEnv):
 
         # Derive backend seed via Gymnasium's seeded RNG for reproducible episodes.
         backend_seed = int(self.np_random.integers(0, 2**31 - 1))
+        if self.mass_range or self.friction_range:
+            self._apply_domain(np.random.default_rng([backend_seed, 155]))
         self.backend.reset(seed=backend_seed)
         if self.occluders:
             self._occ_boxes = self._draw_occluders(np.random.default_rng([backend_seed, 128]))
 
         obs = self._get_obs()
         _, _, info = self._compute_metrics_and_reward()
+        if self._domain is not None:
+            info["domain"] = dict(self._domain)
         return obs, info
+
+    def _apply_domain(self, rng: np.random.Generator) -> None:
+        """Draw this episode's scale factors and set them on the MuJoCo model (from the nominal values)."""
+        m, nom = self.backend.model, self._nominal
+        k_mass = float(rng.uniform(*self.mass_range)) if self.mass_range else 1.0
+        k_fric = float(rng.uniform(*self.friction_range)) if self.friction_range else 1.0
+        m.body_mass[self._t_body] = nom["mass"] * k_mass
+        m.body_inertia[self._t_body] = nom["inertia"] * k_mass
+        m.dof_frictionloss[self._t_dofs] = nom["frictionloss"] * k_fric
+        m.dof_damping[self._t_dofs] = nom["damping"] * k_fric
+        self._domain = {"mass_scale": k_mass, "friction_scale": k_fric, "block_mass": nom["mass"] * k_mass}
 
     def step(
         self, action: np.ndarray
@@ -246,6 +281,8 @@ class ModoPushTEnv(ModoEnv):
         obs = self._get_obs()
         reward, terminated, info = self._compute_metrics_and_reward()
         truncated = False
+        if self._domain is not None:
+            info["domain"] = dict(self._domain)
         return obs, reward, terminated, truncated, info
 
     def render(self) -> np.ndarray | None:

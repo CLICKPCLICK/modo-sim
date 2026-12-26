@@ -199,6 +199,10 @@ def _version_text() -> str:
 def main(argv: list[str] | None = None) -> int:
     """Command line entry point; returns the exit code."""
     argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["verify"]:
+        from modo_sim.bench.verify import main as verify_main
+
+        return verify_main(argv[1:])
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -209,12 +213,15 @@ def main(argv: list[str] | None = None) -> int:
               + "scripted-planner pools, not leaderboard tracks):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in PLANNER_TRACKS.items())
               + "\nPush-U (--track pushu, chooses ModoPushU-v0):\n"
-              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items()))
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in PUSHU_TRACKS.items())
+              + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
+              + "and exit 1 on any mismatch.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
     p.add_argument("--world-model", required=True,
-                   help="package.module:Class, path/to/wm.pt, 'kit' (reference model), 'oracle' or 'frozen'")
+                   help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
+                        "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
