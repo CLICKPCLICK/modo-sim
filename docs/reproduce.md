@@ -1,5 +1,23 @@
 # Notebooks and runs
 
+## Exact environment: the container image
+
+Results can differ in the last digits between MuJoCo, NumPy and PyTorch builds. For each release a container
+image with the release's code and the benchmark's pinned MuJoCo build is published to the GitHub Container
+Registry, and the release notes give its digest:
+
+```bash
+docker pull ghcr.io/clickpclick/modo-sim@sha256:<digest from the release notes>
+docker run --rm ghcr.io/clickpclick/modo-sim@sha256:<digest> modo-eval --world-model oracle --seeds 3
+docker run --rm -v "$PWD":/out ghcr.io/clickpclick/modo-sim@sha256:<digest> \
+    modo-eval --world-model oracle --track mixed --out /out/result.json
+```
+
+Pull by digest, not by tag, when you repeat a paper run: the digest names one exact image. The image is the
+repository's `Dockerfile` (Python 3.12, headless EGL rendering, the `dev`, `train` and `bench` extras, CPU PyTorch),
+built by `.github/workflows/container.yml`. Releases made before the workflow was turned on have no image; build one
+from the release's tag with `docker build -t modo-sim .`.
+
 ## Start here
 
 | Notebook |

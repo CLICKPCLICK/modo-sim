@@ -1,0 +1,83 @@
+name: Container image
+
+# Builds the Dockerfile's image (Python 3.12, headless EGL, the dev, train and bench extras) and, for a published
+# release, pushes it to the GitHub Container Registry as ghcr.io/clickpclick/modo-sim:<tag> and writes the image
+# digest into the release notes, so a paper run can be repeated in exactly the same environment.
+#
+# Pushing is off until the owner turns it on: set the repository variable PUBLISH_CONTAINER to "true"
+# (Settings -> Secrets and variables -> Actions -> Variables). Until then every trigger only builds and tests.
+#
+# Triggers:
+#   - a published release: build, test, push (if enabled), add the digest to the release notes
+#   - a tag container-test-*: build and test only, never pushes (to check the workflow)
+#   - run by hand (workflow_dispatch): build and test only
+on:
+  release:
+    types: [published]
+  push:
+    tags: ["container-test-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/clickpclick/modo-sim
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # edit the release notes
+      packages: write   # push to ghcr.io
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag for this run
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build image
+        run: docker build -t modo-sim:ci --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" --label "org.opencontainers.image.revision=${{ github.sha }}" .
+
+      - name: Smoke test in the image
+        run: |
+          docker run --rm modo-sim:ci modo-eval --version
+          docker run --rm modo-sim:ci modo-eval --world-model oracle --seeds 1 --dry-run
+          docker run --rm modo-sim:ci python -m pytest -q -x tests/test_env.py
+
+      - name: Push to ghcr.io and record the digest
+        id: push
+        if: steps.tag.outputs.release == 'true' && vars.PUBLISH_CONTAINER == 'true'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          TAG="${{ steps.tag.outputs.tag }}"
+          docker tag modo-sim:ci "$IMAGE:$TAG"
+          docker tag modo-sim:ci "$IMAGE:latest"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+          DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Pushed $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add the digest to the release notes
+        if: steps.push.outputs.digest != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > notes.md
+          printf '\n\n### Container image\n\n```\ndocker pull %s\n```\n' "$DIGEST" >> notes.md
+          gh release edit "$TAG" --notes-file notes.md
+
+      - name: Note when nothing was pushed
+        if: steps.push.outputs.digest == ''
+        run: echo "Built and tested only (pushing needs a published release and PUBLISH_CONTAINER=true)." >> "$GITHUB_STEP_SUMMARY"
