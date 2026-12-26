@@ -32,7 +32,7 @@ The world model never sees the true state after the hand-over and never sees phy
 ## What a result file holds
 
 - `summary`: Spearman, Kendall tau-b, pairwise agreement, MMRV and mean absolute gap over all policies; `summary.core`, the same without `random` and `hold`; `summary.ci95`, start-state bootstrap intervals; `summary.verdicts`, the episode verdicts; `protocol_version: "1.0"`, `first_seed`, the MuJoCo and modo-sim versions, the command and the git commit.
-- `summary.environment` (files written from modo-sim 0.9 on): the Python, NumPy, PyTorch, MuJoCo and Gymnasium versions, the operating system, the CPU model and the GPU name (or `null`). Physics and network outputs can differ in the last digits between these builds and machines, so this record explains differences between two runs of the same command. It is not part of the protocol and is not compared by `modo-eval verify`.
+- `summary.environment` (newer files only): the Python, NumPy, PyTorch, MuJoCo and Gymnasium versions, the operating system, the CPU model and the GPU name (or `null`). Physics and network outputs can differ in the last digits between these builds and machines, so this record explains differences between two runs of the same command. It is not part of the protocol and is not compared by `modo-eval verify`.
 - `policies`: for each policy, the true and imagined mean final and maximum coverage, the replay errors and the per-start-state final coverages, from which every summary number can be recomputed.
 
 ## Versions
