@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -34,7 +35,17 @@ REFERENCE_ENV = "ModoPushT-v0"
 TIE = 0.02          # physics coverage gaps below this are treated as ties when listing flipped pairs
 
 
+def label_from_path(path: Path) -> str | None:
+    """The model label in a file name ``fidelity_<model>_on_<task>...json`` (the notebook's names), else None.
+
+    Every checkpoint is called ``wm.pt``, so the result's own world-model name cannot tell the models apart."""
+    m = re.match(r"fidelity_(.+?)_on_", Path(path).name)
+    return m.group(1) if m else None
+
+
 def _model(doc: dict) -> str:
+    if doc.get("_label"):
+        return str(doc["_label"])
     s = doc.get("summary", {})
     return str(s.get("world_model_name") or s.get("world_model") or doc.get("world_model") or "?")
 
@@ -142,7 +153,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reference-env", default=REFERENCE_ENV)
     p.add_argument("--out", type=Path, default=None, help="write the analysis JSON here")
     a = p.parse_args(argv)
-    res = analyse([json.loads(f.read_text()) for f in a.results], a.reference_env)
+    docs = []
+    for f in a.results:
+        d = json.loads(f.read_text())
+        if label_from_path(f):
+            d["_label"] = label_from_path(f)
+        docs.append(d)
+    res = analyse(docs, a.reference_env)
     print("\n".join(table(res)))
     for e, pairs in res["flipped_for_every_model"].items():
         if pairs:

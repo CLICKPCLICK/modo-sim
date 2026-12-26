@@ -63,3 +63,27 @@ def test_cli(tmp_path, capsys):
     assert ct.main(["--results", *files, "--out", str(tmp_path / "a.json")]) == 0
     assert "| wm_a | ModoPushU-v0 | 1.000 | +0.000 |" in capsys.readouterr().out
     assert set(json.loads((tmp_path / "a.json").read_text())["models"]["wm_a"]) == {"ModoPushT-v0", "ModoPushU-v0"}
+
+
+def test_notebook_is_pinned_and_cleared():
+    import re
+
+    nb = json.loads((Path(__file__).resolve().parents[1] / "research/notebooks/runs/kaggle_cross_task_transfer_cpu.ipynb")
+                    .read_text())
+    src = "".join("".join(c["source"]) for c in nb["cells"])
+    assert re.search(r"git checkout -q [0-9a-f]{40}\b", src)
+    assert all(not c.get("outputs") and c.get("execution_count") is None for c in nb["cells"] if c["cell_type"] == "code")
+    assert "os.replace(out + '.part', out)" in src            # resumable: only finished runs count as done
+
+
+def test_models_are_told_apart_by_file_name(tmp_path, capsys):
+    files = []
+    for name in ("kit", "wm_big_mix20_s1"):
+        for env in ("ModoPushT-v0", "ModoPushL-v0"):
+            f = tmp_path / f"fidelity_{name}_on_{env}_planner6_30seeds_p10.json"
+            f.write_text(json.dumps(doc("wm", env, GT)))           # both checkpoints are called wm.pt
+            files.append(str(f))
+    assert ct.label_from_path(Path(files[0])) == "kit" and ct.label_from_path(Path("other.json")) is None
+    assert ct.main(["--results", *files]) == 0
+    out = capsys.readouterr().out
+    assert "| kit | ModoPushL-v0 |" in out and "| wm_big_mix20_s1 | ModoPushL-v0 |" in out
