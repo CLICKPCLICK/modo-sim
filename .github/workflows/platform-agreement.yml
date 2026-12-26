@@ -1,9 +1,9 @@
 name: Platform agreement
 
-# Runs the physics oracle on the quick track (3 start states) on Linux, macOS and Windows, then checks that
-# the three result files agree: no clearly ordered policy pair flips, Spearman and MMRV within 0.05
-# (scripts/compare_platform_summaries.py). Physics is not bit-identical across platforms; this checks
-# whether the difference reaches the benchmark's conclusions.
+# Runs the planner quick track in physics (3 dev start states, 100 steps, state observations: the macOS and
+# Windows runners have no OpenGL) on Linux, macOS and Windows, then checks that the three summaries agree: no
+# clearly ordered policy pair flips (scripts/compare_platform_summaries.py). Physics is not bit-identical
+# across platforms; this checks whether the difference reaches the benchmark's conclusions.
 
 on:
   pull_request:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  oracle:
+  physics:
     strategy:
       fail-fast: false
       matrix:
@@ -36,15 +36,15 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[bench,train]"
-      - name: Physics oracle on the quick track, 3 start states
-        run: modo-eval --world-model oracle --track quick --seeds 3 --workers 2 --out oracle_quick_${{ runner.os }}.json
+      - name: Planner quick track in physics, 3 start states
+        run: python scripts/compare_platform_summaries.py --run physics_quick_${{ runner.os }}.json --seeds 3 --horizon 100
       - uses: actions/upload-artifact@v4
         with:
-          name: oracle-quick-${{ runner.os }}
-          path: oracle_quick_${{ runner.os }}.json
+          name: physics-quick-${{ runner.os }}
+          path: physics_quick_${{ runner.os }}.json
 
   compare:
-    needs: oracle
+    needs: physics
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -53,9 +53,9 @@ jobs:
           python-version: "3.12"
       - uses: actions/download-artifact@v4
         with:
-          pattern: oracle-quick-*
+          pattern: physics-quick-*
           merge-multiple: true
       - name: Compare the three platforms
         run: |
-          python scripts/compare_platform_summaries.py oracle_quick_Linux.json oracle_quick_macOS.json \
-            oracle_quick_Windows.json --labels Linux macOS Windows | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/compare_platform_summaries.py physics_quick_Linux.json physics_quick_macOS.json \
+            physics_quick_Windows.json --labels Linux macOS Windows | tee -a "$GITHUB_STEP_SUMMARY"

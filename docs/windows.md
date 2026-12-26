@@ -69,6 +69,6 @@ pip install "modo-sim[train]"
 
 ## Are Windows results comparable with Linux ones?
 
-MuJoCo physics differs in the last digits between platforms, and after many contact steps that can flip a single episode. The `Platform agreement` workflow (`.github/workflows/platform-agreement.yml`) runs the physics oracle on the quick track on Linux, macOS and Windows, weekly and on pull requests that change `modo_sim/`. Then `scripts/compare_platform_summaries.py` checks that no pair of policies more than 0.02 apart in final coverage changes order, and that Spearman and MMRV stay within 0.05. Leaderboard numbers are still defined on Linux with the pinned MuJoCo (`modo-sim[bench]`).
+MuJoCo physics differs in the last digits between platforms, and after many contact steps that can flip a single episode. The `Platform agreement` workflow (`.github/workflows/platform-agreement.yml`) runs the planner quick track in physics (state observations, since those CI runners have no OpenGL) on Linux, macOS and Windows, weekly and on pull requests that change `modo_sim/`. Then `scripts/compare_platform_summaries.py` checks that no pair of policies more than 0.02 apart in final coverage changes order. For full result files it also checks that Spearman and MMRV stay within 0.05. Leaderboard numbers are still defined on Linux with the pinned MuJoCo (`modo-sim[bench]`).
 
 See [Get started](getting-started.md) for the rest of the API.

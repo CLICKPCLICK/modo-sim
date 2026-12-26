@@ -64,3 +64,14 @@ def test_different_policies_or_start_states_fail(tmp_path):
 def test_order_flips_ignores_near_ties():
     assert cps.order_flips({"a": 0.50, "b": 0.49}, {"a": 0.49, "b": 0.50}, 0.02) == []
     assert cps.order_flips({"a": 0.60, "b": 0.40}, {"a": 0.40, "b": 0.60}, 0.02) == [("a", "b")]
+
+
+def test_physics_only_run_and_comparison(tmp_path, capsys):
+    out = tmp_path / "phys.json"
+    assert cps.main(["--run", str(out), "--seeds", "1", "--horizon", "5"]) == 0
+    d = json.loads(out.read_text())
+    assert d["summary"]["kind"] == "physics_only" and d["summary"]["first_seed"] == 200000
+    assert [r["policy"] for r in d["policies"]] == ["expert_eps0", "expert_eps0.5", "random", "hold"]
+    assert all(len(r["gt_final_coverage_per_seed"]) == 1 and "wm_final_coverage" not in r for r in d["policies"])
+    assert cps.main([str(out), str(out), str(out)]) == 0
+    assert "gt_passes" in capsys.readouterr().out
