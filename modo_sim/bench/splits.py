@@ -21,6 +21,19 @@ import subprocess
 DEV_FIRST_SEED = 200_000
 TEST_FIRST_SEED = 900_000
 SPLITS = {"dev": DEV_FIRST_SEED, "test": TEST_FIRST_SEED}
+# Optional out-of-distribution split (issue #149): its own seed range, used together with the environment
+# option ``reset_mode="wide"``. It is not in ``SPLITS`` because ``--split`` alone would keep the default reset;
+# a caller asks for it explicitly with ``ood_env_kwargs()``.
+OOD_FIRST_SEED = 600_000
+OOD_SPLITS: dict[str, tuple[int, dict[str, str]]] = {"ood": (OOD_FIRST_SEED, {"reset_mode": "wide"})}
+
+
+def ood_env_kwargs(split: str = "ood") -> dict:
+    """First start state and ``gym.make`` keyword arguments of an out-of-distribution split."""
+    if split not in OOD_SPLITS:
+        raise ValueError(f"unknown out-of-distribution split {split!r}; choose from {sorted(OOD_SPLITS)}")
+    first_seed, env_kwargs = OOD_SPLITS[split]
+    return {"first_seed": first_seed, **env_kwargs}
 TEST_LOG = Path(__file__).resolve().parents[2] / "research" / "results" / "TEST_SEED_LOG.md"
 
 

@@ -326,5 +326,97 @@ def load_episode(path: str | Path) -> dict[str, np.ndarray]:
         return {k: data[k] for k in data.files}
 
 
+MANIFEST_NAME = "manifest.json"
+
+
+def episode_files(out_dir: str | Path) -> list[Path]:
+    """Every episode file of a dataset folder (``chunk_*/episode_*.npz``), sorted."""
+    return sorted(Path(out_dir).glob("chunk_*/episode_*.npz"))
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def write_manifest(out_dir: str | Path) -> dict:
+    """Write ``manifest.json``: the SHA-256 and size of every episode file, keyed by its path in the folder."""
+    out_dir = Path(out_dir)
+    files = {f.relative_to(out_dir).as_posix(): {"sha256": _sha256(f), "bytes": f.stat().st_size}
+             for f in episode_files(out_dir)}
+    manifest = {"version": 1, "algorithm": "sha256", "num_files": len(files), "files": files}
+    import json
+
+    (out_dir / MANIFEST_NAME).write_text(json.dumps(manifest, indent=0, sort_keys=True))
+    return manifest
+
+
+def verify_manifest(out_dir: str | Path) -> list[str]:
+    """Problems found by checking every episode file against ``manifest.json`` (empty when all match).
+
+    A file listed but missing, a file whose size or hash differs, and an episode file not listed are each
+    reported. A folder without a manifest gives one problem. Datasets without a manifest still load as before:
+    nothing else reads it.
+    """
+    import json
+
+    out_dir = Path(out_dir)
+    path = out_dir / MANIFEST_NAME
+    if not path.exists():
+        return [f"no {MANIFEST_NAME} in {out_dir} (create one with --write)"]
+    try:
+        listed = json.loads(path.read_text())["files"]
+    except (ValueError, KeyError) as e:
+        return [f"{MANIFEST_NAME} is not readable: {e}"]
+    problems = []
+    for rel, info in sorted(listed.items()):
+        f = out_dir / rel
+        if not f.exists():
+            problems.append(f"missing: {rel}")
+        elif f.stat().st_size != info["bytes"]:
+            problems.append(f"size differs: {rel} ({f.stat().st_size} bytes, manifest {info['bytes']})")
+        elif _sha256(f) != info["sha256"]:
+            problems.append(f"checksum differs: {rel}")
+    for f in episode_files(out_dir):
+        if f.relative_to(out_dir).as_posix() not in listed:
+            problems.append(f"not in the manifest: {f.relative_to(out_dir).as_posix()}")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m modo_sim.data verify DIR [--write]``: check (or create) a dataset's checksum manifest."""
+    import argparse
+
+    p = argparse.ArgumentParser(prog="python -m modo_sim.data", description="Dataset checksum manifest.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("verify", help="Check every episode file against manifest.json.")
+    v.add_argument("dir", type=Path)
+    v.add_argument("--write", action="store_true", help="Create or replace manifest.json from the files now present.")
+    a = p.parse_args(argv)
+    if a.write:
+        m = write_manifest(a.dir)
+        print(f"wrote {a.dir / MANIFEST_NAME}: {m['num_files']} episode files")
+        return 0
+    problems = verify_manifest(a.dir)
+    for line in problems:
+        print(line)
+    if problems:
+        print(f"FAIL: {len(problems)} problem(s)")
+        return 1
+    print(f"OK: {len(episode_files(a.dir))} episode files match {MANIFEST_NAME}")
+    return 0
+
+
 __all__ = ["RandomInteractionPolicy", "EpisodeStats", "branch_starts", "collect_episode", "collect_expert_branches",
-           "load_episode", "episode_path"]
+           "load_episode", "episode_path", "episode_files", "write_manifest", "verify_manifest"]
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main())

@@ -31,6 +31,7 @@ import importlib
 import os
 import sys
 from pathlib import Path
+from typing import cast
 
 import mujoco
 import numpy as np
@@ -78,7 +79,8 @@ class WorldModelAPI:
 
     def step_batch(self, actions: np.ndarray) -> np.ndarray:
         """actions (B, 2) -> poses (B, 6)."""
-        return np.stack([m.step(a) for m, a in zip(self._episodes, actions)])
+        episodes = cast("list[WorldModelAPI]", self._episodes)   # set by reset_batch
+        return np.stack([m.step(a) for m, a in zip(episodes, actions)])
 
 
 class ModoWorldModelV0(WorldModelAPI):
@@ -229,13 +231,14 @@ class FrameModel(WorldModelAPI):
         self.p = predictor
         self.context = int(getattr(predictor, "context", 2))
         self.name = f"frames:{getattr(predictor, 'name', type(predictor).__name__)}"
-        self.prev = None
+        self.prev: np.ndarray | None = None
 
     def _read(self, frame: np.ndarray) -> np.ndarray:
         from modo_sim.bench.pose_reader import read_pose
 
-        self.prev = read_pose(np.asarray(frame, np.uint8), self.prev)
-        return self.prev
+        pose = read_pose(np.asarray(frame, np.uint8), self.prev)
+        self.prev = pose
+        return pose
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
         """See ``WorldModelAPI.reset``: the context poses are read from the real context frames."""
@@ -258,13 +261,14 @@ class ReadoutOracle(PhysicsOracle):
 
     def __init__(self, xml_path=None) -> None:
         super().__init__(xml_path)
-        self.prev = None
+        self.prev: np.ndarray | None = None
 
     def _read(self, frame: np.ndarray) -> np.ndarray:
         from modo_sim.bench.pose_reader import read_pose
 
-        self.prev = read_pose(frame, self.prev)
-        return self.prev
+        pose = read_pose(frame, self.prev)
+        self.prev = pose
+        return pose
 
     def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
         """See ``WorldModelAPI.reset``: the simulator starts from the true state; poses are read from frames."""

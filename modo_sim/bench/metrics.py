@@ -159,6 +159,6 @@ def p_better(gt, pred_a, pred_b, n_boot: int = 2000, seed: int = 0, metric=None)
         wins += 1.0 if d > 0 else 0.5 if d == 0 else 0.0
     if not diffs:
         return {"p": float("nan"), "diff": float("nan"), "ci95": [float("nan"), float("nan")], "n_used": 0}
-    diffs = np.asarray(diffs)
-    return {"p": float(wins / len(diffs)), "diff": float(diffs.mean()),
-            "ci95": [float(np.quantile(diffs, 0.025)), float(np.quantile(diffs, 0.975))], "n_used": int(len(diffs))}
+    d_arr = np.asarray(diffs)
+    return {"p": float(wins / len(d_arr)), "diff": float(d_arr.mean()),
+            "ci95": [float(np.quantile(d_arr, 0.025)), float(np.quantile(d_arr, 0.975))], "n_used": int(len(d_arr))}

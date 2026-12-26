@@ -86,3 +86,10 @@ select = ["E4", "E7", "E9", "F"]
 # compact one-off calibration scripts
 "scripts/real2sim/*" = ["E401", "E702"]
 "scripts/real2sim/dynamics/*" = ["E401", "E402", "E701", "E702", "E731", "F403", "F405"]
+
+[tool.mypy]
+# Public benchmark API (issue #134): outside adapters are written against these modules.
+files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo_sim/bench/verdicts.py",
+         "modo_sim/bench/splits.py", "modo_sim/cli.py"]
+ignore_missing_imports = true
+follow_imports = "silent"

@@ -1,132 +1,35 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""Experimental RPC server/client stub for remote Modo rollouts. Not for use on a network.
+"""Deprecated: the RPC server stub moved to ``examples/rpc_server.py`` and is no longer installed (issue #147).
 
-The server shares one environment between all requests and has no authentication, request-size limits or
-input validation, so concurrent clients can interfere with each other. It binds to 127.0.0.1 by default;
-do not change ``RPCConfig.host`` to a public address.
+For one release, ``from modo_sim.env import ModoRPCServer, RPCConfig`` (and this module) still work from a
+source checkout, with a ``DeprecationWarning``. In an installed package the example file is absent, so the
+import fails with a message saying where the code went.
 """
 
 from __future__ import annotations
 
-import json
-import threading
-from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Callable
+import importlib.util
+import sys
+import warnings
+from pathlib import Path
 
-import numpy as np
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "rpc_server.py"
+MESSAGE = ("modo_sim.env.rpc_server is deprecated: the RPC server stub has no authentication or input validation "
+           "and moved to examples/rpc_server.py in the source repository; it will be removed from modo_sim in the "
+           "next release")
 
+warnings.warn(MESSAGE, DeprecationWarning, stacklevel=2)
 
-def _to_json_safe(value: Any) -> Any:
-    """Recursively convert numpy arrays and scalars into JSON-serializable types."""
-    if isinstance(value, np.ndarray):
-        return value.tolist()
-    if isinstance(value, (np.floating, np.integer)):
-        return value.item()
-    if isinstance(value, dict):
-        return {str(k): _to_json_safe(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_to_json_safe(v) for v in value]
-    return value
+if not EXAMPLE.exists():
+    raise ImportError(MESSAGE + ". This installation has no examples/ folder; copy examples/rpc_server.py from "
+                      "https://github.com/CLICKPCLICK/modo-sim if you need it.")
 
-
-@dataclass
-class RPCConfig:
-    """Network endpoint configuration for remote Modo environment serving."""
-
-    host: str = "127.0.0.1"
-    port: int = 8765
-
-
-class ModoRPCServer:
-    """Minimal JSON-over-HTTP RPC server stub wrapping a Gymnasium ``ModoEnv``."""
-
-    def __init__(self, env_factory: Callable[[], Any], config: RPCConfig | None = None) -> None:
-        self.env_factory = env_factory
-        self.config = config or RPCConfig()
-        self._env: Any | None = None
-        self._httpd: ThreadingHTTPServer | None = None
-        self._thread: threading.Thread | None = None
-
-    def _get_env(self) -> Any:
-        if self._env is None:
-            self._env = self.env_factory()
-        return self._env
-
-    def handle_request(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Dispatch an in-process or wire JSON RPC command."""
-        method = payload.get("method")
-        params = payload.get("params", {}) or {}
-
-        if method == "ping":
-            return {"ok": True, "status": "ready"}
-        if method == "reset":
-            env = self._get_env()
-            obs, info = env.reset(seed=params.get("seed"))
-            return {"ok": True, "obs": _to_json_safe(obs), "info": _to_json_safe(info)}
-        if method == "step":
-            env = self._get_env()
-            action = np.asarray(params["action"], dtype=np.float32)
-            obs, reward, terminated, truncated, info = env.step(action)
-            return {
-                "ok": True,
-                "obs": _to_json_safe(obs),
-                "reward": float(reward),
-                "terminated": bool(terminated),
-                "truncated": bool(truncated),
-                "info": _to_json_safe(info),
-            }
-        if method == "get_object_poses":
-            env = self._get_env()
-            return {"ok": True, "poses": _to_json_safe(env.unwrapped.get_object_poses())}
-        if method == "close":
-            if self._env is not None:
-                self._env.close()
-                self._env = None
-            return {"ok": True}
-
-        return {"ok": False, "error": f"Unknown RPC method: {method!r}"}
-
-    def start(self, background: bool = True) -> None:
-        """Start the lightweight HTTP JSON server."""
-        server_ref = self
-
-        class _Handler(BaseHTTPRequestHandler):
-            def do_POST(self) -> None:  # noqa: N802
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length)
-                req = json.loads(raw.decode("utf-8")) if raw else {}
-                resp = server_ref.handle_request(req)
-                body = json.dumps(resp).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-                return
-
-        self._httpd = ThreadingHTTPServer((self.config.host, self.config.port), _Handler)
-        if background:
-            self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
-            self._thread.start()
-        else:
-            self._httpd.serve_forever()
-
-    def stop(self) -> None:
-        """Shut down the HTTP server and underlying environment."""
-        if self._httpd is not None:
-            self._httpd.shutdown()
-            self._httpd.server_close()
-            self._httpd = None
-        if self._thread is not None:
-            self._thread.join(timeout=2.0)
-            self._thread = None
-        if self._env is not None:
-            self._env.close()
-            self._env = None
-
+_spec = importlib.util.spec_from_file_location("modo_examples_rpc_server", EXAMPLE)
+_mod = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = _mod          # dataclasses look the module up while the file runs
+_spec.loader.exec_module(_mod)
+ModoRPCServer = _mod.ModoRPCServer
+RPCConfig = _mod.RPCConfig
 
 __all__ = ["ModoRPCServer", "RPCConfig"]
