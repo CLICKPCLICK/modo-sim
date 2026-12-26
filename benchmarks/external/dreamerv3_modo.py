@@ -262,9 +262,9 @@ def train(data: str | Path, out: str | Path, steps: int = 30000, batch: int = 16
     rng = np.random.default_rng(seed)
     step = 0
     if last.exists():
-        from modo_sim.checkpoints import trusted_resume_load
+        from modo_sim.checkpoints import load_resume_state
 
-        st = trusted_resume_load(last, map_location=device)  # this run's own resume file
+        st = load_resume_state(last, map_location=device)  # this run's own resume file
         cfg = Config(**st["cfg"])
     model = build(cfg).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr, eps=1e-8)

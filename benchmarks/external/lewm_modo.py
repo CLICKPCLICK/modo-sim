@@ -46,7 +46,7 @@ import time
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
-from modo_sim.checkpoints import trusted_resume_load
+from modo_sim.checkpoints import load_resume_state
 
 MODO_ACTION_M = 0.02
 HALF = 0.315
@@ -293,7 +293,7 @@ def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch:
     run_key = {"epochs": epochs, "batch": batch, "max_episodes": max_episodes, "seed": seed, "config": cfg,
                "windows": len(wins)}
     if ckpt is not None and ckpt.exists():
-        st = trusted_resume_load(ckpt, map_location=device)   # this run's own resume file (optimiser and RNG states)
+        st = load_resume_state(ckpt, map_location=device)   # this run's own resume file (optimiser and RNG states)
         if st["run_key"] != run_key:
             raise ValueError(f"{ckpt} was made with other settings: {st['run_key']} (now {run_key})")
         model.load_state_dict(st["model"])

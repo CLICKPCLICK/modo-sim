@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
-from modo_sim.checkpoints import trusted_resume_load
+from modo_sim.checkpoints import load_resume_state
 
 IMG = 224
 FEAT_DIM = 384           # DINOv2 ViT-S/14
@@ -311,7 +311,7 @@ def train(data: str | Path, out: str | Path, epochs: int = 20, batch: int = 32, 
            "encoder_source": None if encoder == "standin" else dinov2_source()}
     state_path, start, losses = out / "train_state.pt", 0, []
     if state_path.exists():
-        st = trusted_resume_load(state_path, map_location=device)   # this run's own resume file
+        st = load_resume_state(state_path, map_location=device)   # this run's own resume file
         pred.load_state_dict(st["predictor"])
         ro.load_state_dict(st["readout"])
         opt.load_state_dict(st["opt"])
