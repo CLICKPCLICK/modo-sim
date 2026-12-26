@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import gymnasium as gym
 import mujoco
@@ -308,7 +308,8 @@ class ModoPushTEnv(ModoEnv):
         act = np.asarray(action, dtype=np.float32)
         if act.shape != self.action_space.shape:
             raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
-        act = np.clip(act, self.action_space.low, self.action_space.high)
+        box = cast(spaces.Box, self.action_space)
+        act = np.clip(act, box.low, box.high)
 
         self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
         self._step_count += 1

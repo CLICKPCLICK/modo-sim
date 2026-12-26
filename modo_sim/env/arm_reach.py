@@ -79,10 +79,11 @@ class ModoArmReachEnv(gym.Env):
         self._scratch = mujoco.MjData(m)
         self.action_space = gym.spaces.Box(-1.0, 1.0, (5,), np.float32)
         state_space = gym.spaces.Box(-np.inf, np.inf, (16,), np.float32)
-        self.observation_space = gym.spaces.Dict({"state": state_space} if obs_mode == "state" else
-                                                 {"rgb": gym.spaces.Box(0, 255, (height, width, 3), np.uint8),
-                                                  "state": state_space})
-        self.render_mode, self._size, self._renderer = render_mode, (width, height), None
+        obs: dict[str, gym.spaces.Space] = {"state": state_space} if obs_mode == "state" else \
+            {"rgb": gym.spaces.Box(0, 255, (height, width, 3), np.uint8), "state": state_space}
+        self.observation_space = gym.spaces.Dict(obs)
+        self.render_mode, self._size = render_mode, (width, height)
+        self._renderer: mujoco.Renderer | None = None
         self.target = np.zeros(3)
 
     # ------------------------------------------------------------------------------------------------ helpers

@@ -92,6 +92,8 @@ select = ["E4", "E7", "E9", "F"]
 [tool.mypy]
 # Public benchmark API (issue #134): outside adapters are written against these modules.
 files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo_sim/bench/verdicts.py",
-         "modo_sim/bench/splits.py", "modo_sim/cli.py", "modo_sim/bench/reproduce.py"]
+         "modo_sim/bench/splits.py", "modo_sim/cli.py", "modo_sim/bench/reproduce.py",
+         # environments and physics backend (issue #353)
+         "modo_sim/env", "modo_sim/physics"]
 ignore_missing_imports = true
 follow_imports = "silent"

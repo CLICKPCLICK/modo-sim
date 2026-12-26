@@ -19,7 +19,7 @@ The target drawn on the table is the fully inserted pose.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import mujoco
 import numpy as np
@@ -87,7 +87,7 @@ class InsertExpert:
     """
 
     def __init__(self, env: ModoInsertEnv, k_yaw: float = 0.15, depth: float = 0.02) -> None:
-        self.env = env.unwrapped if hasattr(env, "unwrapped") else env
+        self.env = cast(ModoInsertEnv, env.unwrapped if hasattr(env, "unwrapped") else env)
         self.k_yaw, self.depth = float(k_yaw), float(depth)
 
     def reset(self) -> None:

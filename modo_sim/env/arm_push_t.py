@@ -20,7 +20,9 @@ Observations, reward and success are those of Push-T (the pusher values are the 
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
+
+from gymnasium import spaces
 
 import mujoco
 import numpy as np
@@ -118,7 +120,8 @@ class ModoArmPushTEnv(ModoPushTEnv):
         act = np.asarray(action, dtype=np.float32)
         if act.shape != self.action_space.shape:
             raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
-        act = np.clip(act, self.action_space.low, self.action_space.high)
+        box = cast(spaces.Box, self.action_space)
+        act = np.clip(act, box.low, box.high)
         b, d = self.backend, self.backend.data
         b.apply_action(act, mode=self.action_mode)     # commanded position, from the tool as in Push-T
         target = np.array([d.ctrl[0], d.ctrl[1]])
@@ -144,7 +147,7 @@ class ArmPushTExpert:
     def __init__(self, env: ModoArmPushTEnv) -> None:
         from modo_sim.experts import PushTExpert
 
-        self.env = env.unwrapped if hasattr(env, "unwrapped") else env
+        self.env = cast(ModoArmPushTEnv, env.unwrapped if hasattr(env, "unwrapped") else env)
         self.plan = MujocoBackend()
         self.expert = PushTExpert(self.plan)
 

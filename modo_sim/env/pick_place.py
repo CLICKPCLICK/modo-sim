@@ -91,7 +91,7 @@ class ModoPickPlaceEnv(gym.Env):
         # Finite physical bounds (metres; quaternion in [-1, 1]); the rim keeps the cube within +-0.34 m.
         lo = np.array([-0.5, -0.5, -0.1, -0.01, -0.5, -0.5, -0.2, -1, -1, -1, -1, -0.5, -0.5], np.float32)
         hi = np.array([0.5, 0.5, 0.5, 0.05, 0.5, 0.5, 0.5, 1, 1, 1, 1, 0.5, 0.5], np.float32)
-        obs = {"state": spaces.Box(lo, hi, (STATE_DIM,), np.float32)}
+        obs: dict[str, spaces.Space] = {"state": spaces.Box(lo, hi, (STATE_DIM,), np.float32)}
         if obs_mode == "rgb_state":
             obs["rgb"] = spaces.Box(0, 255, (self.height, self.width, 3), np.uint8)
         self.observation_space = spaces.Dict(obs)
