@@ -30,6 +30,8 @@ env.close()
 
 `reset_mode="wide"` (opt-in) draws harder, out-of-distribution start states: the block at least 10 cm from the target and turned more than 90 degrees, and the pusher at least 18 cm away. `modo_sim.bench.splits.ood_env_kwargs()` gives the matching seed range (from 600000). The default start states are unchanged.
 
+`mass_range=(lo, hi)` and `friction_range=(lo, hi)` (opt-in) scale the block's mass and its friction with the table by a factor drawn per episode from the reset seed; `info["domain"]` reports the factors. Without them the physics is unchanged.
+
 Run the demo (FPS benchmark, GIF of a solved episode, expert success rate):
 
 ```bash
