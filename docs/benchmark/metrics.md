@@ -96,3 +96,14 @@ Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave
 The start states are resampled with replacement 1000 times (`--bootstrap`), with the same resample for every policy. For each resample the policy means are recomputed and Spearman, MMRV and the mean absolute gap are recalculated. The interval is the 2.5th to 97.5th percentile. Resamples where a metric is undefined are left out and counted in `n_dropped`.
 
 These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
+
+## Pool difficulty (`summary.pool_difficulty`)
+
+Spearman is easy to get high on a pool of clearly separated policies and hard on a pool of near ties, so rows from different pools are not directly comparable. New results therefore describe the core pool (`random` and `hold` left out) with `pool_difficulty` from `modo_sim/bench/metrics.py`:
+
+- `true_spread_std`, `true_spread_range`: the spread of the policies' mean true scores $g_i$;
+- `near_tie_share`: the share of policy pairs with $|g_i - g_j| \le 0.02$;
+- `noisy_oracle_spearman`: the mean Spearman between $g$ and the means of a bootstrap resample of the start states (500 resamples, seeded). This is the agreement an evaluator reaches when its only error is the per-episode noise of physics at this number of start states: 1 for well-separated pools, lower with near ties;
+- `spearman` and `spearman_relative_to_noisy_oracle`: the model's core Spearman, and that value divided by `noisy_oracle_spearman` (`null` when the reference is not positive or the model gives every policy the same score). This is a difficulty-adjusted ranking score that can be compared across pools.
+
+The key is absent when the result has no per-start-state scores or fewer than three core policies. All other summary keys are unchanged.
