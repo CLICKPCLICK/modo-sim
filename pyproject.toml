@@ -43,6 +43,7 @@ Leaderboard = "https://clickpclick.github.io/modo-website/benchmark/leaderboard/
 
 [project.optional-dependencies]
 dev = [
+    "nbformat>=5.5",
     "pytest>=8.0.0",
     # tests/test_real_replay.py reads LeRobot parquet files
     "pandas",
