@@ -33,6 +33,19 @@ If your world model or policy was evaluated on Modo, add this badge:
 [![Evaluated on Modo](https://img.shields.io/badge/evaluated%20on-Modo%20Fidelity%20Benchmark-3f51b5)](https://clickpclick.github.io/modo-website/)
 ```
 
+### A badge with your own number
+
+`scripts/make_badge.py` turns your result file into a badge, written as a local SVG (no badge service involved):
+
+```bash
+python scripts/make_badge.py my_result.json --out modo_badge.svg                     # "worth N physics episodes"
+python scripts/make_badge.py my_result.json --metric spearman --out modo_badge.svg   # core Spearman
+```
+
+Commit the SVG next to your README and link it to your result file, e.g.
+`[![Modo](modo_badge.svg)](link-to-your-result.json)`. The number comes only from the result file; if the file has
+no physics-episode equivalent (older runs), the script says so and you can use `--metric spearman`.
+
 ## Embed the demo
 
 Put the world-model-vs-physics demo on your own page or blog:
