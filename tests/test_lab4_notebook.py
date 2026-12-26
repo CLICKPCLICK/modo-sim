@@ -25,12 +25,17 @@ def test_no_numbers_or_shell_magics():
 
 def test_lab4_runs_top_to_bottom_in_smoke_mode(tmp_path):
     pytest.importorskip("torch")
+    from conftest import rendering_available   # tests/conftest.py
+
+    ok, why = rendering_available()
+    if not ok:
+        pytest.skip(f"no offscreen OpenGL renderer ({why})")
     nb = nbformat.read(LAB, as_version=4)
     code = "\n\n".join(c.source for c in nb.cells if c.cell_type == "code")
     script = tmp_path / "lab4.py"
     script.write_text(code)
     env = {**os.environ, "MODO_LAB_SMOKE": "1", "MODO_REPO": str(ROOT), "MODO_LAB_DIR": str(tmp_path / "work"),
-           "MUJOCO_GL": os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH": str(ROOT)}
+           "PYTHONPATH": str(ROOT)}
     r = subprocess.run([sys.executable, str(script)], cwd=tmp_path, env=env, capture_output=True, text=True,
                        timeout=1200)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
