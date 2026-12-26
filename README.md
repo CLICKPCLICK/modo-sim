@@ -26,6 +26,8 @@ flowchart LR
 
 Two references frame every result. The **physics oracle** runs exact physics through the same pipeline, which shows how well any model could do. The **frozen world**, where the block never moves, shows how badly a useless model scores.
 
+**What a Modo result shows, and what it does not.** MuJoCo is the reference, not reality: a good score means the world model ranks policies like this planar simulator does. Current world models rank policies well but call single episodes wrongly (kappa 0.18 to 0.28 on the locked test states), so use them to choose between policies, not to certify one rollout. The scored models must predict a planar pose (video models need a pose reader), the policy pool has two non-trivial families, and the real-data track is an offline dynamics replay, not a real-robot ranking test. Details: [What the benchmark shows](docs/benchmark/scope.md).
+
 ## Who it is for
 
 | You are | Start here |
