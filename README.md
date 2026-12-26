@@ -164,10 +164,10 @@ Points below the line are policies the model under-rates. On Push-T, a model tra
 | --- | --- |
 | Best learned world model (Push-T, 10 policies from two families) | Spearman 0.98 ± 0.01, MMRV 0.010 ± 0.005 against MuJoCo, over three training seeds (30 start states); 0.97 ± 0.03 on 80 start states |
 | Rankings right, verdicts wrong (Push-T mixed pool, Protocol 1.0, 80 start states) | the best world model ranks policies with Spearman 0.97 ± 0.02 but agrees with physics on single pass/fail episodes with Cohen's kappa only 0.22 ± 0.04, failing 69% of true successes; the physics oracle reaches kappa 0.95 with true velocities and 0.40 with the finite-difference velocities a pose-predicting model can give |
-| The same on locked test start states (two training seeds so far) | Spearman 0.92 and 0.93, kappa 0.24 and 0.18 |
+| The same on locked test start states (three training seeds) | Spearman 0.92, 0.92 and 0.93 (0.83, 0.83 and 0.86 on the 8-policy core pool without `random` and `hold`); kappa 0.28, 0.24 and 0.18, failing 64%, 61% and 70% of true successes. Use these models to rank policies, not to judge single episodes |
 | Harder contact (Push-T with posts, 80 start states) | best world model 0.84 [0.52, 0.95], physics oracle 0.95 [0.75, 0.99] |
 | Grasping (`ModoPickPlace-v1`, success rate, 80 start states, three training seeds per model) | models with 20% expert data: Spearman 0.95 to 1.00; models trained on random play only: 0.28 to 0.33, because they almost never imagine a successful place |
-| Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.45 cm with fitted friction); World Model v0 to 3.0 cm |
+| Replay of public real Push-T recordings (held-out episodes; not a live robot test) | Modo's physics predicts the T 1 s ahead to 1.1 cm (0.50 cm with fitted friction, run 62); World Model v0 to 3.0 cm |
 | Policy trained only inside a world model (**one run**) | 81% success on unseen MuJoCo seeds, against 86% from real demos |
 | Diffusion Policy baseline (Push-T) | 92% success, 0.95 final coverage on 100 unseen seeds |
 | Speed (one CPU core) | about 5,700 steps/s without images, about 60 steps/s with 128 x 128 images |
