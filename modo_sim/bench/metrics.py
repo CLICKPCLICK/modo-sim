@@ -16,6 +16,16 @@ from __future__ import annotations
 import numpy as np
 
 SUCCESS_COVERAGE = 0.95  # the task's success threshold (final coverage), shared by every verdict metric
+# Tasks whose success is not "coverage >= 0.95": the coverage threshold that best matches the task's own success
+# rule, fixed on training seeds before any benchmark run (see the file named for each).
+TASK_SUCCESS_COVERAGE: dict[str, float] = {
+    "ModoInsert-v0": 0.64,   # research/results/analysis/insert_success_threshold.json
+}
+
+
+def success_coverage(env_id: str | None) -> float:
+    """Final-coverage threshold of a pass on ``env_id`` (0.95 unless the task has its own)."""
+    return TASK_SUCCESS_COVERAGE.get(env_id or "", SUCCESS_COVERAGE)
 
 TRIVIAL_POLICIES = ("random", "hold")
 
