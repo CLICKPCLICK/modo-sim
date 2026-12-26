@@ -102,10 +102,17 @@ ARM_TRACKS = {
                      "at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
                      "track."},
 }
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM)
+PATCHES = "ModoPushTPatches-v0"
+PATCHES_TRACKS = {
+    "patches": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+                "about": "[EXPERIMENTAL] Push-T with a high- and a low-friction table patch: the scripted planner at "
+                         "noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
+                         "track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM, PATCHES)
 PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
 PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
-TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM}  # tracks that belong to one task
+TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM, "patches": PATCHES}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -116,6 +123,8 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
     if env_id == ARM:
         return ARM_TRACKS
+    if env_id == PATCHES:
+        return {**PLANNER_TRACKS, **PATCHES_TRACKS}
     if env_id == PUSHT_GOAL:
         return {**PLANNER_TRACKS, **GOAL_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
@@ -283,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in GOAL_TRACKS.items())
               + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
+              + "\nFriction patches (--track patches, chooses ModoPushTPatches-v0):\n"
+              + "\n".join(f"  {k:7s} {v['about']}" for k, v in PATCHES_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
               + "and exit 1 on any mismatch."
               + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
@@ -293,10 +304,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS),
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS)
+                   + list(PATCHES_TRACKS),
                    default="quick",
-                   help="Policy pool to run (see 'modo-eval list'). 'arm' is [EXPERIMENTAL]: the ModoArmPushT-v0 "
-                        "planner track, not a leaderboard track.")
+                   help="Policy pool to run (see 'modo-eval list'). 'arm' and 'patches' are [EXPERIMENTAL]: the "
+                        "ModoArmPushT-v0 and ModoPushTPatches-v0 planner tracks, not leaderboard tracks.")
     p.add_argument("--env-id", choices=list(ENV_IDS) + [PICK_PLACE], default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other pushing tasks offer the quick "
                         f"and mixed planner tracks; {PICK_PLACE} runs pick-and-place fidelity (pick_place_v1, its own "
