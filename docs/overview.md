@@ -31,7 +31,7 @@ Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.p
 | Real Push-T track | Demonstrated | Offline check on recorded public data; not a hardware policy-ranking test |
 | Uncertainty signals (ensembles, cross-data agreement) | Experimental | Correlate with some errors; not calibrated, and near chance at detecting changed physics |
 | 3D Gaussian Splatting renderer | Experimental | Optional visual backend; does not change the physics |
-| RPC server | Experimental | Not for network use |
+| RPC server | Example only (`examples/rpc_server.py`, not installed) | Not for network use; `modo_sim.env.rpc_server` is a deprecated shim |
 | `ConsistencyWorldModel` | Planned | Placeholder interface only |
 | Articulated robot arms, real-robot policy ranking | Planned | Not in Modo yet |
 
@@ -40,7 +40,7 @@ Numbers come from `examples/demo_rollout.py --eval 50` and `training/train_ppo.p
 ```text
 modo-sim/
 ├── modo_sim/                    # the package (pip install modo-sim)
-│   ├── env/                     # Push-T, Push-L, posts (base_env.py), pick-and-place (pick_place.py), RPC stub
+│   ├── env/                     # Push-T, Push-L, posts (base_env.py), pick-and-place (pick_place.py)
 │   ├── physics/                 # MuJoCo wrapper, pose contract, coverage/IoU; scene XMLs in assets/
 │   ├── render/                  # MuJoCo and 3D Gaussian Splatting renderers
 │   ├── neural/                  # World Model v0, velocity estimator, diffusion decoder
