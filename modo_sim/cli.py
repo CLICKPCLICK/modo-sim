@@ -82,9 +82,16 @@ PUSHU_TRACKS: dict[str, dict] = {
                        "(built once on this machine), the scripted planner at noise 0, 0.25, 0.5, 0.75, random, hold "
                        "(10 policies, 30 start states). Not a leaderboard track."},
 }
+PUSHT_GOAL = "ModoPushTGoal-v0"
+GOAL_TRACKS = {
+    "goal": {"steps": (), "gbc_epochs": (5, 20, 60, 200), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
+             "about": "Random-goal Push-T track: 4 goal-conditioned behaviour-cloning checkpoints trained on expert "
+                      "demonstrations with random targets (built once on this machine), the scripted planner at noise "
+                      "0, 0.25, 0.5, random, hold (9 policies, 30 start states). Not a leaderboard track."},
+}
 # ModoPushTGoal-v0 draws its target at reset; physics, imagination, the planners and the score all use it.
 ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0")
-TRACK_ENV = {"pushu": PUSHU}  # tracks that belong to one task
+TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -93,6 +100,8 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         raise ValueError(f"modo-eval supports {', '.join(ENV_IDS)}; got {env_id!r}")
     if env_id == PUSHU:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
+    if env_id == PUSHT_GOAL:
+        return {**PLANNER_TRACKS, **GOAL_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
 
 
@@ -110,6 +119,7 @@ def track_policies(track: dict) -> list[str]:
     """Policy names a track runs, in the benchmark's order (references last)."""
     names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
     names += [f"bc_epochs{e}" for e in track.get("bc_epochs", ())]
+    names += [f"gbc_epochs{e}" for e in track.get("gbc_epochs", ())]
     names += [f"expert_eps{e:g}" for e in track.get("expert_eps", ())]
     names += [f"cem_eps{e:g}" for e in track.get("cem_eps", ())]
     names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
@@ -233,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS), default="quick")
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS), default="quick")
     p.add_argument("--env-id", choices=list(ENV_IDS), default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other tasks offer the quick and "
                         "mixed planner tracks.")
@@ -314,9 +324,14 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.pushu_pool import build_pool
 
         bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+    extra_specs = list(track.get("extra", ()))
+    if track.get("gbc_epochs"):
+        from modo_sim.bench.goal_pool import build_pool as build_goal_pool
+
+        extra_specs += [("gbc", str(p)) for p in build_goal_pool(args.pool_dir, epochs=track["gbc_epochs"])]
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
-                           extra_specs=track.get("extra", ()),
+                           extra_specs=extra_specs,
                            seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
                            workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,

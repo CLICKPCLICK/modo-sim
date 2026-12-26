@@ -77,7 +77,9 @@ def checkpoints(tmp_path_factory):
                 "state_dict": dp.state_dict()}, d / "dp_tiny.pt")
     bc = MLPPolicy(11, 2)
     torch.save({"state_dict": bc.state_dict(), "chunk": 1, "execute": 1}, d / "bc_tiny.pt")
-    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d)
+    gbc = MLPPolicy(15, 2)   # goal-conditioned BC: 11-D state + 4 goal features
+    torch.save({"state_dict": gbc.state_dict()}, d / "gbc_tiny.pt")
+    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d), d / "gbc_tiny.pt"
 
 
 def _lerobot_tiny(d):
@@ -101,10 +103,11 @@ def _lerobot_tiny(d):
 
 
 def kind_specs(checkpoints) -> dict[str, tuple | None]:
-    dp, bc, lr = checkpoints
+    dp, bc, lr, gbc = checkpoints
     return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
-            "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr))}
+            "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
+            "gbc": ("gbc", str(gbc))}
 
 
 def _spec(checkpoints, kind):
