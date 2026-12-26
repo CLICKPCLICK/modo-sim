@@ -22,6 +22,14 @@
           "digits": 2
         },
         {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -93,6 +101,14 @@
           "digits": 2
         },
         {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -156,6 +172,14 @@
           "digits": 2
         },
         {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -215,6 +239,14 @@
           "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -365,6 +397,14 @@
           "digits": 2
         },
         {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
           "title": "MMRV ↓",
           "metric": "mmrv",
           "digits": 3
@@ -420,6 +460,14 @@
           "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -492,6 +540,14 @@
           "metric": "spearman",
           "digits": 2,
           "title": "Spearman, all ↑"
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "metric": "mmrv",
