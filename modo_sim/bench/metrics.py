@@ -299,3 +299,109 @@ def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None, cross_fit: 
         out["ci95"] = [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))]
         out["n_boot"] = int(n_boot)
     return out
+
+
+# ----------------------------------------------------------------------------- per-policy bias test (issue #247)
+
+def holm(pvalues) -> list[float]:
+    """Holm-Bonferroni adjusted p-values (same order as given), each at most 1."""
+    p = np.asarray(pvalues, dtype=float)
+    order = np.argsort(p, kind="stable")
+    m = len(p)
+    adj = np.empty(m)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, (m - rank) * p[i])
+        adj[i] = min(1.0, running)
+    return [float(x) for x in adj]
+
+
+def policy_bias(rows: list[dict], n_boot: int = 2000, alpha: float = 0.05, seed: int = 0,
+                gt_key: str = "gt_final_coverage_per_seed", wm_key: str = "wm_final_coverage_per_seed") -> dict | None:
+    """Which policies does a world model systematically over- or under-rate?
+
+    For each policy the per-start-state differences ``imagined - true`` are resampled over start states (the same
+    resample for every policy, ``n_boot`` times, seeded). The policy's bias is their mean; its two-sided p-value is
+    ``min(1, 2 * min(share of resampled means <= 0, share >= 0))`` with a +1 correction; p-values are Holm-adjusted
+    over the policies, and a policy is significant when its adjusted p-value is below ``alpha``. Returns None when
+    the rows have no per-start-state scores.
+    """
+    if not rows or any(gt_key not in r or wm_key not in r for r in rows):
+        return None
+    D = np.array([np.asarray(r[wm_key], float) - np.asarray(r[gt_key], float) for r in rows])
+    n = D.shape[1]
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, (n_boot, n))
+    boots = D[:, idx].mean(axis=2)                      # (policies, n_boot)
+    p = [min(1.0, 2 * min((np.sum(b <= 0) + 1) / (n_boot + 1), (np.sum(b >= 0) + 1) / (n_boot + 1))) for b in boots]
+    p_holm = holm(p)
+    per: dict[str, dict] = {}
+    for r, d, b, pv, ph in zip(rows, D, boots, p, p_holm):
+        lo, hi = np.percentile(b, [2.5, 97.5])
+        per[r["policy"]] = {"bias": float(d.mean()), "ci95": [float(lo), float(hi)], "p": float(pv),
+                            "p_holm": ph, "significant": bool(ph < alpha)}
+    return {"method": "paired bootstrap over start states of imagined minus true, Holm-adjusted", "alpha": alpha,
+            "n_boot": int(n_boot), "seed": int(seed), "policies": per,
+            "over_rated": [k for k, v in per.items() if v["significant"] and float(v["bias"]) > 0],
+            "under_rated": [k for k, v in per.items() if v["significant"] and float(v["bias"]) < 0]}
+
+
+def bias_lines(block: dict | None) -> list[str]:
+    """A short plain-language report of a ``policy_bias`` block."""
+    if not block:
+        return ["Per-policy bias: not available (no per-start-state scores)."]
+    lines = [f"Per-policy bias (imagined minus true, Holm-adjusted at alpha {block['alpha']}):"]
+    for name, v in sorted(block["policies"].items(), key=lambda kv: kv[1]["p_holm"]):
+        flag = ("over-rated" if v["bias"] > 0 else "under-rated") if v["significant"] else "not significant"
+        lines.append(f"  {name:28s} {v['bias']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}]  "
+                     f"p_holm {v['p_holm']:.3f}  {flag}")
+    return lines
+
+
+# ----------------------------------------------------------------------------- pool difficulty (issue #246)
+
+NEAR_TIE = 0.02   # true mean coverages this close count as a near tie
+
+
+def pool_difficulty(gt, wm_means=None, tie: float = NEAR_TIE, n_boot: int = 500, seed: int = 0) -> dict:
+    """How hard a policy pool is to rank, from its (policies x start states) true scores ``gt``.
+
+    * ``true_spread_std`` and ``true_spread_range``: spread of the policies' mean true scores;
+    * ``near_tie_share``: share of policy pairs whose mean true scores differ by at most ``tie``;
+    * ``noisy_oracle_spearman``: mean Spearman between the pool's mean true scores and those of a bootstrap
+      resample of its start states, i.e. the agreement reached by an evaluator whose only error is the per-episode
+      noise of physics at this number of start states (1 for a pool of clearly separated policies, lower with
+      near ties);
+    * with ``wm_means`` (a model's mean imagined scores, same order): ``spearman_relative_to_noisy_oracle``, the
+      model's Spearman divided by ``noisy_oracle_spearman`` (None when that is not positive), a difficulty-adjusted
+      ranking score comparable across pools.
+    """
+    G = np.asarray(gt, dtype=float)
+    if G.ndim != 2 or G.shape[0] < 2:
+        raise ValueError(f"need a (policies, start states) array with at least 2 policies, got {G.shape}")
+    g = G.mean(1)
+    n_pol, n = G.shape
+    i, j = np.triu_indices(n_pol, 1)
+    rng = np.random.default_rng(seed)
+    boots = [spearman(g, G[:, rng.integers(0, n, n)].mean(1)) for _ in range(n_boot)]
+    ref = float(np.nanmean(boots)) if not np.all(np.isnan(boots)) else None
+    out = {"n_policies": int(n_pol), "n_start_states": int(n), "true_spread_std": float(g.std(ddof=1)),
+           "true_spread_range": float(g.max() - g.min()), "near_tie_threshold": tie,
+           "near_tie_share": float(np.mean(np.abs(g[i] - g[j]) <= tie)), "noisy_oracle_spearman": ref,
+           "n_boot": int(n_boot)}
+    if wm_means is not None:
+        rho = spearman(g, np.asarray(wm_means, dtype=float))
+        out["spearman"] = None if np.isnan(rho) else float(rho)
+        out["spearman_relative_to_noisy_oracle"] = (None if ref is None or ref <= 0 or np.isnan(rho)
+                                                    else float(rho / ref))
+    return out
+
+
+def pool_difficulty_of_rows(rows: list[dict], exclude=TRIVIAL_POLICIES) -> dict | None:
+    """``pool_difficulty`` on the core pool of a result's rows (None without per-start-state scores or with fewer
+    than 3 core policies)."""
+    kept = [r for r in rows if r["policy"] not in set(exclude)]
+    if len(kept) < 3 or any("gt_final_coverage_per_seed" not in r for r in kept):
+        return None
+    G = np.array([r["gt_final_coverage_per_seed"] for r in kept], dtype=float)
+    return {"pool": "core", **pool_difficulty(G, [r["wm_final_coverage"] for r in kept])}

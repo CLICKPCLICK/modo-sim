@@ -43,6 +43,38 @@ jobs:
       - name: Type check
         run: mypy
 
+  lint-extended:
+    # Non-blocking: a wider ruff rule set and mypy over the whole benchmark, environment and physics packages.
+    # The counts go to the job summary so they can be brought down over time; this job never fails the run.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e . "mypy>=1.10" "ruff==0.16.9"
+      - name: Wider ruff rules (bugbear, pyupgrade, simplify, ruff, perflint)
+        run: |
+          {
+            echo "### Wider ruff rules (not blocking)"
+            echo '```'
+            ruff check modo_sim benchmarks scripts --select B,UP,SIM,RUF,PERF --statistics --exit-zero
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: mypy over modo_sim/bench, env and physics
+        run: |
+          {
+            echo "### mypy, wider scope (not blocking)"
+            echo '```'
+            mypy modo_sim/bench modo_sim/env modo_sim/physics --ignore-missing-imports --follow-imports=silent | tail -n 40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test:
     runs-on: ubuntu-latest
     strategy:

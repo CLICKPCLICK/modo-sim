@@ -335,7 +335,10 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
         P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
-        V = np.asarray(wm.velocity_batch(), np.float32) if getattr(wm, "predicts_velocity", False) else None
+        # Same order as run_imagined: true velocities first, then predicted ones (issue #248).
+        T = np.asarray(wm.full_state_batch(), np.float32) if getattr(wm, "true_velocity", False) else None
+        V = (np.asarray(wm.velocity_batch(), np.float32)
+             if T is None and getattr(wm, "predicts_velocity", False) else None)
         for b in range(B):
             p = P[b]
             if dead[b] or not _all_finite(p):
@@ -345,7 +348,9 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 continue
             poses[b].append(p)
             exe[b].append(np.asarray(acts[b], np.float32))
-            if V is not None:
+            if T is not None:
+                hist[b].append(T[b])
+            elif V is not None:
                 hist[b].append(_with_velocity(np.stack(poses[b][-2:]), V[b], backend))
             elif vel_est is not None:
                 hist[b].append(vel_est.state(np.stack(poses[b]), np.stack(exe[b])))
@@ -373,13 +378,5 @@ def _finite_fill(poses) -> list:
     return [np.where(np.isfinite(p), p, 0.0).astype(np.float32) for p in poses]
 
 
-# the MuJoCo build the benchmark's ground truth is defined for (pinned in the bench extra of pyproject.toml)
-BENCHMARK_MUJOCO = "4.2.0"
-
-# protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
-# "1.0" (Fidelity Protocol 1.0, the default of the command-line tools) rolls out exactly as "v0.2"; its results
-# also carry the core (anchor-free) metrics and protocol_version. "matched" is protocol v0.1, kept frozen as
-# legacy so that stored results stay reproducible.
-PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True)}
-PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
+from modo_sim.bench.constants import BENCHMARK_MUJOCO, PROTOCOL_VERSION, PROTOCOLS  # noqa: E402,F401  (re-exported)
 

@@ -21,7 +21,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md).
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates.
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |
@@ -86,6 +86,8 @@ modo-eval --world-model my_package.my_module:MyWorldModel --track mixed   # lead
 ```
 
 `--track gpu` runs the GPU track (10 checkpoints, 50 start states). Try `--world-model kit` first to see the output for the reference world model.
+
+`--track mixed-long` [EXPERIMENTAL] runs the mixed pool (10 policies) on full 300-step Push-T episodes with 40 start states, where compounding errors are larger. It costs about 2.7 times the mixed track; `modo-eval --track mixed-long --dry-run` prints the cost in episode steps, plus a world-model time estimate when the model passes the API check. It is not a leaderboard track.
 
 `--env-id ModoPushL-v0` or `--env-id ModoPushTPosts-v0` scores a model of the other push tasks. Their Diffusion Policy checkpoints are not in the kit, so these tasks use a scripted-planner pool: `quick` (planner at noise 0 and 0.5, random, hold; 5 start states) and `mixed` (planner at noise 0, 0.25, 0.5 and 0.75, random, hold; 30 start states). They are checks, not leaderboard tracks. On Push-L with the physics oracle, the quick track on 2 start states takes about 6 minutes on 2 CPU cores.
 
@@ -160,3 +162,8 @@ Covering the states good policies visit cut the world model's error there by abo
 python training/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+## Related studies
+
+- [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
+- [Physical plausibility](plausibility.md): how often imagined rollouts put the block inside the pusher, jump, or move the block without contact.

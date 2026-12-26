@@ -223,3 +223,13 @@ def test_pick_place_rejects_pushing_options():
                   ["--world-model", "oracle", "--protocol", "v0.2"]):
         with pytest.raises(SystemExit):
             cli.main(["--env-id", "ModoPickPlace-v1", *extra])
+
+
+def test_clear_message_without_torch(monkeypatch, capsys):
+    """A clean install without the training extras gets a pip hint, not a traceback (found by the docs smoke test)."""
+    import importlib.util
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "torch" else real(name, *a))
+    assert cli.main(["--world-model", "oracle", "--track", "quick", "--dry-run"]) == 2
+    assert 'pip install "modo-sim[train]"' in capsys.readouterr().err
