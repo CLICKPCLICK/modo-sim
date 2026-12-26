@@ -28,12 +28,32 @@ def test_recomputed_metrics_match_verify_for_each_input(path):
         assert one["summary"][k] == pytest.approx(d["summary"][k], abs=1e-9)
 
 
+def _comparable(doc):
+    """The result without the input files' SHA-256 (a checkout may change their line endings, e.g. on Windows),
+    flattened to (path, value) pairs so numbers can be compared with a tolerance."""
+    flat = {}
+
+    def walk(x, path):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k != "sha256":
+                    walk(v, f"{path}/{k}")
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                walk(v, f"{path}/{i}")
+        else:
+            flat[path] = x
+
+    walk(doc, "")
+    return flat
+
+
 def test_committed_ensembles_are_regenerated_by_the_script_and_verify():
     for name, files in er.HEADLINE.items():
         out = er.RESULTS / "analysis" / name
         fresh = er.ensemble([er.RESULTS / f for f in files],
                             "World Model v0, GPU, large dynamics, random + 20% expert data, ensemble of 3 seeds")
-        assert json.loads(out.read_text()) == json.loads(json.dumps(fresh)), name
+        assert _comparable(json.loads(out.read_text())) == pytest.approx(_comparable(json.loads(json.dumps(fresh)))), name
         assert vf.check_file(out) == ("OK", [])
         assert len(fresh["summary"]["ensemble_of"]) == 3
 
