@@ -11,7 +11,7 @@ Protocol 1.0 is the default of `modo-eval`, `benchmarks/fidelity.py` and `run_be
 | Control step | 20 ms (10 MuJoCo steps of 2 ms) |
 | Action | A delta: the pusher target moves by up to 2 cm in x and y per step (values clipped to [-1, 1], scaled by 0.02 m) |
 | Episode length | 150 steps (3 s) by default (`--horizon`) |
-| Start states | Dev: seeds 200000, 200001, ...; locked test: seeds 900000, ... (`--split test`, each use logged in `research/results/TEST_SEED_LOG.md`) |
+| Start states | Dev: seeds 200000, 200001, ...; locked test: seeds 900000-999999, opened only by `--split test --log-test-use "<reason>"`, which appends the use to `research/results/TEST_SEED_LOG.md`; any other request for these seeds is refused, in the scripts and in the Python API. Every result records `summary.split` (`test`, `dev`, `custom`, or `unlocked-test` for unit tests that set `MODO_ALLOW_TEST_SEEDS=1`, which is never official) |
 | Score | Final coverage: the share of the target T covered by the block at the last step, from the block pose |
 | Episode pass | Final coverage at least 0.95, the environment's success rule |
 | Anchors | `random` and `hold` run in every track; "core" metrics leave them out |

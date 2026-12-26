@@ -1,0 +1,106 @@
+# What the benchmark shows, and what it does not
+
+Modo measures one thing: given a fixed MuJoCo scene, task version, policy pool, start-state distribution,
+horizon, hand-over protocol and policy observation channel, **how closely does a learned world model
+preserve the policy ranking and the single-episode pass/fail calls that MuJoCo gives?** This page states the
+limits of that claim, so a result is not read as more than it is.
+
+## The simulator is the reference, not reality
+
+MuJoCo gives the exact answer for the scene as modelled. It is not an exact model of real contact. The
+Push-T scene (`modo_sim/physics/assets/push_t.xml`) is a planar pushing task with hand-set parameters:
+
+| Parameter | Value |
+| --- | --- |
+| Physics time step | 2 ms (`opt.timestep`); one control step is 20 ms (10 physics steps) |
+| Integrator, friction cone, solver iterations | implicit-fast, pyramidal, 100 |
+| T block | 0.439 kg; planar joints (x, y slide, yaw hinge); joint damping 4.0 (slides), 0.04 (yaw) |
+| Pusher | 0.085 kg cylinder; position servo with gain 800 N/m per axis; joint damping 8.0 |
+| Sliding friction | block 0.3, pusher 0.2, table and rails 1.0 (MuJoCo combines a contact pair by the larger value) |
+| Table | 63 x 63 cm with rails |
+
+A world model that scores well here ranks policies like *this simulator*. Whether the same model ranks
+policies like a real robot is a different question that Modo does not answer yet (see below).
+
+How much the reference itself depends on these choices is measured, not assumed:
+
+- `benchmarks/contact_sensitivity.py`: friction scaled by 0.5 to 1.5, contact time constant and impedance,
+  elliptic instead of pyramidal cone, 10 and 50 solver iterations; change in success rate and final block
+  pose for the scripted planner and a random policy.
+- `benchmarks/timestep_convergence.py`: the same rollouts with smaller time steps.
+- The failure-boundary runs (`research/results/README.md`, runs 85b-86e) change block mass and joint friction
+  and ask whether physics and the world models order policies the same way under the change.
+
+## Ranking fidelity is not episode certification
+
+On the 80 locked test start states the best world models rank the 10-policy pool with Spearman 0.92 to 0.93
+(0.83 to 0.86 on the 8-policy core pool without `random` and `hold`), but agree with physics on single
+pass/fail episodes with Cohen's kappa 0.18 to 0.28, and miss 61% to 70% of the episodes that succeed in
+physics (runs 88b-88d). Modo currently supports **choosing between policies by their mean score**, not
+deciding whether one imagined rollout passes. `modo-eval` prints a warning whenever kappa is below 0.6.
+
+## Which world models it can score
+
+The protocol needs a model that, after seeing context frames and actions, predicts the six-number planar pose
+(pusher x, y, block x, y, cos and sin of yaw) step by step (`modo_sim/bench/world_model_api.py`). A pose-
+predicting model fits directly. A pixel or latent video model needs a pose reader (a learned probe, a tracker
+or the standard pose reader in `modo_sim/bench/pose_reader.py`), and its score then includes the reader's
+errors. Results are therefore grouped as:
+
+| Group | Examples | How to read the score |
+| --- | --- | --- |
+| Privileged references | physics oracle (true or estimated velocities), frozen world | Upper and lower bounds of the protocol |
+| Native-pose models | World Model v0, ensembles, hybrid residual physics | Dynamics error and velocity estimation |
+| Probed video or latent models | DINO-WM, LeWM, V-JEPA 2-AC adapters | Dynamics plus the readout's error; say which readout was used |
+
+The DINO-WM and JEPA-WM numbers reported in their own pymunk Push-T are not comparable with the MuJoCo tracks.
+
+## The observation channel matters
+
+Policies receive velocities, which a pose-predicting model does not give directly. How they are estimated
+changes the verdicts a lot: with true simulator velocities the physics oracle agrees with itself at kappa 0.95
+on the mixed pool, with one-step finite differences at 0.40 (runs 79a and 79b, 80 start states), and the planner-only ablation in
+`research/results/README.md` shows the pusher's velocity is the decisive part. A full comparison of
+velocity channels on the headline pool and all three world-model seeds is in progress (controller-derived
+pusher velocity, runs 91a-91d; matched noisy true velocities; Diffusion Policies that observe only poses,
+issue #240). Until it is complete, part of the verdict gap may come from the observation channel rather than
+the dynamics.
+
+## The policy pool is small
+
+The headline pool has five Diffusion Policy checkpoints, the scripted planner at three noise levels, `random`
+and `hold`: eight non-trivial policies from two families. A model that ranks this pool well may not rank
+PPO, behaviour-cloning or LeRobot policies well. Further families (BC pool #120, PPO #25, goal-conditioned
+#121, LeRobot policies) are being added; per-family and leave-one-family-out results will follow them.
+
+## Real data is a dynamics check, not a policy-ranking test
+
+The real Push-T track replays held-out public real episodes open loop from real context frames and actions,
+and compares predicted block motion (fitted physics 0.50 cm after 1 s, World Model v0 3.0 cm; run 62). It does
+not test whether a world model ranks real robot policies, or predicts closed-loop real success. That needs a
+paired real-robot study with several policy families, which Modo does not have yet.
+
+## The locked test start states
+
+Start states 900000-999999 are opened only with `--split test --log-test-use "<reason>"`; every opening is
+appended to `research/results/TEST_SEED_LOG.md`, and any other request for them is refused by the code.
+Tuning choices made before the split existed (data mix, model size, thresholds) were made on the dev start
+states from 200000, and the log shows how often the test states were opened since.
+
+## Which commit made a result
+
+Every result file records `git_commit`, `modo_version`, `mujoco_version` and (since this version)
+`split`. The locked-test results of runs 88b-88d were made with modo-sim 0.8.1 at commit `ca666eb`; later
+code changes (protocol, cache, metrics) may change numbers in the last digits, so reproduce a stored result
+with the commit it names, not with the current `main`.
+
+## How it relates to other work
+
+World models have been used to evaluate robot policies before: WorldEval (Li et al., 2025,
+[arXiv:2505.19017](https://arxiv.org/abs/2505.19017)) and WorldGym (Quevedo et al., 2025,
+[arXiv:2506.00613](https://arxiv.org/abs/2506.00613)) rank real robot policies with video world models and
+compare with real evaluations; SIMPLER (Li et al., CoRL 2024, PMLR 270,
+[proceedings](https://proceedings.mlr.press/v270/li25c.html)) does the same with physics simulators and
+introduced MMRV, which Modo uses. Modo's contribution is narrower and complementary: a controlled setting
+where the exact answer is known, so the parts of an evaluator's error (dynamics, observation channel,
+readout, ranking metric, single-episode calls) can be separated and measured.

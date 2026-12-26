@@ -101,3 +101,47 @@ def test_ppi_mean_unbiased_and_lambda():
     assert r0["lam"] < 0.5 and r0["variance_ratio"] < 1.3
     with pytest.raises(ValueError):
         m.ppi_mean([0.1], [0.1], [0.1, 0.2])
+
+
+def test_pee_reports_its_uncertainty():
+    rng = np.random.default_rng(3)
+    quality = np.linspace(0.2, 0.9, 6)[:, None]
+    gt = np.clip(quality + rng.normal(0, 0.2, (6, 40)), 0, 1)
+    wm = np.clip(quality + 0.05 + rng.normal(0, 0.2, (6, 40)), 0, 1)
+    r = m.physics_episode_equivalent(gt, wm, n_rep=80, n_boot=30, boot_rep=20)
+    lo, hi = r["pee_ci95"]
+    assert 0.0 <= r["crossing_probability"] <= 1.0
+    assert lo is None or (1 <= lo <= r["pee_lower_bound"])
+    assert "pee_ci95" not in m.physics_episode_equivalent(gt, wm, n_rep=20)   # off by default
+    band_lo, band_hi = r["physics_curve_ci95"]
+    assert len(band_lo) == len(r["physics_curve"]) and all(a <= b for a, b in zip(band_lo, band_hi))
+    again = m.physics_episode_equivalent(gt, wm, n_rep=80, n_boot=30, boot_rep=20)
+    assert again["pee"] == r["pee"] and again["pee_ci95"] == r["pee_ci95"]
+
+
+def test_ppi_cross_fit_is_unbiased_and_its_interval_covers():
+    """Simulation: cross-fitted lambda keeps the estimate unbiased and the bootstrap interval near 95%."""
+    rng = np.random.default_rng(0)
+    true_mean, errs, cover = 0.6, [], 0
+    trials = 300
+    for _ in range(trials):
+        latent = rng.normal(0, 1, 400)
+        gt_all = true_mean + 0.2 * latent + rng.normal(0, 0.1, 400)
+        wm_all = 0.55 + 0.15 * latent + rng.normal(0, 0.1, 400)        # biased but correlated imagination
+        idx = rng.choice(400, 40, replace=False)
+        r = m.ppi_mean(gt_all[idx], wm_all[idx], wm_all, cross_fit=True, n_boot=200, seed=1)
+        errs.append(r["estimate"] - true_mean)
+        cover += r["ci95"][0] <= true_mean <= r["ci95"][1]
+    se = np.std(errs) / np.sqrt(trials)
+    assert abs(np.mean(errs)) < 3 * se + 0.005
+    assert 0.88 <= cover / trials <= 0.99
+
+
+def test_ppi_default_is_unchanged():
+    g, w = np.array([0.1, 0.4, 0.5, 0.9]), np.array([0.2, 0.3, 0.6, 0.8])
+    wa = np.array([0.2, 0.3, 0.6, 0.8, 0.5, 0.4])
+    r = m.ppi_mean(g, w, wa)
+    vw = np.var(w, ddof=1)
+    lam = float(np.clip(np.cov(g, w)[0, 1] / vw, 0, 1))
+    assert r["lam"] == pytest.approx(lam) and r["estimate"] == pytest.approx(lam * wa.mean() + np.mean(g - lam * w))
+    assert r["cross_fit"] is False and "ci95" not in r

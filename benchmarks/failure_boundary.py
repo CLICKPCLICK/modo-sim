@@ -73,7 +73,7 @@ def _run_value(job) -> dict:
                         expert_eps=args["expert_eps"], references=False, seeds=args["seeds"],
                         first_seed=args["first_seed"], horizon=args["horizon"], protocol=args["protocol"],
                         workers=1, bootstrap=0, batch=args["batch"], env_id=env_id,
-                        start=args.get("start", 0), policy_xml=args.get("policy_xml"))
+                        start=args.get("start", 0), policy_xml=args.get("policy_xml"), split=args.get("split"))
     out = {"factor": factor, "k": k, "summary": {key: res["summary"].get(key) for key in
                                                   ("spearman", "mean_abs_gap", "mmrv", "world_model", "protocol")},
            "policies": {}}
@@ -132,10 +132,11 @@ def main() -> None:
     a = p.parse_args()
     from modo_sim.bench.splits import resolve_first_seed
 
-    a.first_seed = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out))
+    a.first_seed = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out), n_seeds=a.seeds)
     args = {"world_model": a.world_model, "policies": [str(x) for x in a.policies],
             "bc_policies": [str(x) for x in a.bc_policies], "expert_eps": a.expert_eps, "seeds": a.seeds,
-            "first_seed": a.first_seed, "horizon": a.horizon, "protocol": a.protocol, "batch": a.batch,
+            "first_seed": a.first_seed, "split": a.split, "horizon": a.horizon, "protocol": a.protocol,
+            "batch": a.batch,
             "start": a.start_step, "policy_xml": str(DEFAULT_SCENE_PATH) if a.planner_scene == "nominal" else None}
     xml_dir = tempfile.mkdtemp(prefix="modo_boundary_")
     jobs = [(f, k, xml_dir, args) for f in a.factor for k in (a.values or SCANS[f])]
