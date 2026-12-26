@@ -180,7 +180,7 @@ def rebuild(summary: dict, out: Path, gt_cache: Path, seeds: int | None, workers
             continue
         i = args.index(opt) + 1
         while i < len(args) and not args[i].startswith("--"):
-            special = opt == "--world-model" and (args[i] in ("oracle", "oracle-true-velocity", "oracle-readout",
+            special = opt == "--world-model" and (args[i] in ("oracle", "oracle-true-velocity", "oracle-noisy-velocity", "oracle-readout",
                                                               "frozen", "kit") or ":" in args[i].split("/")[-1]
                                                   or args[i].startswith("hf://"))
             if not special:

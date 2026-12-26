@@ -85,8 +85,14 @@ the pusher's velocity from the known position controller (runs 91a-91d) lifts th
 full pool, and does not help the learned world models: their kappa goes from 0.27, 0.21 and 0.19 to 0.27,
 0.16 and 0.11 on the same start states (`research/results/analysis/velocity_channel_comparison.json`). So the
 world models' weak single-episode verdicts come mainly from their dynamics, not from the pusher-velocity
-estimate; part of the oracle's own gap remains in the block's finite-difference velocity. Still open:
-matched noisy true velocities, and Diffusion Policies that observe only poses (issue #240).
+estimate; part of the oracle's own gap remains in the block's finite-difference velocity.
+
+The finite-difference error is mostly lag, not noise: measured in physics on training seeds, it correlates
+with the change of the true velocity over the step at -0.92 for the block's velocity and -0.85 for its yaw
+rate (`modo_sim/bench/fd_velocity_error.json`, `benchmarks/fd_velocity_error.py`). The diagnostic world
+model `oracle-noisy-velocity` gives the policies the true velocities plus white noise of the same size, so
+its verdicts separate the size of the error from its form (run 93c). Diffusion Policies that observe only
+poses (issue #240) are the other half of this test.
 
 ## The policy pool is small
 
