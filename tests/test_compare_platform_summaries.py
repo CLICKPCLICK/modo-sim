@@ -6,6 +6,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("cps", ROOT / "scripts" / "compare_platform_summaries.py")
 cps = importlib.util.module_from_spec(_spec)
@@ -86,8 +88,7 @@ def test_kit_policies_that_do_not_load_are_left_out(tmp_path, monkeypatch, capsy
 
 def test_workflow_is_manual_only_and_uses_the_kit():
     text = (ROOT / ".github" / "workflows" / "platform-agreement.yml").read_text()
-    import yaml
-
+    yaml = pytest.importorskip("yaml")
     triggers = yaml.safe_load(text)[True]          # YAML reads the key "on" as True
     assert list(triggers) == ["workflow_dispatch"]
     assert "--kit" in text and "libegl" not in text
