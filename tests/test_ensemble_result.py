@@ -29,14 +29,15 @@ def test_recomputed_metrics_match_verify_for_each_input(path):
 
 
 def _comparable(doc):
-    """The result without the input files' SHA-256 (a checkout may change their line endings, e.g. on Windows),
+    """The result without the input files' SHA-256 (a checkout may change their line endings, e.g. on Windows) and
+    without the code commit the script records (it is the commit of whatever checkout regenerates the file),
     flattened to (path, value) pairs so numbers can be compared with a tolerance."""
     flat = {}
 
     def walk(x, path):
         if isinstance(x, dict):
             for k, v in x.items():
-                if k != "sha256":
+                if k not in ("sha256", "git_commit"):
                     walk(v, f"{path}/{k}")
         elif isinstance(x, list):
             for i, v in enumerate(x):
@@ -99,3 +100,14 @@ def test_the_ensemble_row_has_its_own_section_and_is_not_ranked():
     assert ens["columns"] == tables["mixed-v1"]["columns"] and not any("rank" in c.get("text", "") for c in ens["columns"])
     page = (root / "benchmarks" / "LEADERBOARD.md").read_text(encoding="utf-8")
     assert "### Ensemble of 3 training seeds (not ranked against the single models above)" in page
+
+
+def test_regeneration_check_does_not_depend_on_the_checkout_commit(monkeypatch):
+    """The comparison above must hold on a checkout at another commit (CI runners, forks)."""
+    monkeypatch.setattr(er, "_git_commit", lambda: "0" * 40)
+    name, files = next(iter(er.HEADLINE.items()))
+    fresh = er.ensemble([er.RESULTS / f for f in files],
+                        "World Model v0, GPU, large dynamics, random + 20% expert data, ensemble of 3 seeds")
+    stored = json.loads((er.RESULTS / "analysis" / name).read_text())
+    assert fresh["summary"]["git_commit"] != stored["summary"]["git_commit"]
+    assert _comparable(stored) == pytest.approx(_comparable(json.loads(json.dumps(fresh))))
