@@ -330,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="Score under a physics shift (Push-T only): physics and the scripted planners use a scene with "
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
                         "(heavy), while your world model stays as trained. Runs in one process. Not a leaderboard track.")
+    p.add_argument("--strict", action="store_true",
+                   help="Refuse to run unless MuJoCo is the benchmark's pinned build, so a local run cannot produce "
+                        "non-canonical numbers that look canonical. Every result records summary.canonical either way.")
     p.add_argument("--skip-check", action="store_true", help="Skip the API check before the run.")
     p.add_argument("--dry-run", action="store_true",
                    help="Print the track's policies, start states and the time estimate from the API check, then exit "
@@ -341,6 +344,16 @@ def main(argv: list[str] | None = None) -> int:
     if importlib.util.find_spec("torch") is None:   # the benchmark runs policies and world models with PyTorch
         print('modo-eval needs PyTorch and the training extras: pip install "modo-sim[train]" '
               "(modo-eval list and modo-eval verify work without them)", file=sys.stderr)
+        return 2
+    import mujoco
+
+    from modo_sim.bench.constants import BENCHMARK_MUJOCO
+
+    if args.strict and mujoco.__version__ != BENCHMARK_MUJOCO:   # issue #379
+        print(f"modo-eval --strict: MuJoCo {mujoco.__version__} is installed, but the benchmark's ground truth is "
+              f"defined for MuJoCo {BENCHMARK_MUJOCO}. Install it with: pip install \"modo-sim[bench]\" "
+              f"(or pip install mujoco=={BENCHMARK_MUJOCO}), or run without --strict for a non-canonical result.",
+              file=sys.stderr)
         return 2
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
@@ -414,6 +427,12 @@ def main(argv: list[str] | None = None) -> int:
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
+    from modo_sim.bench.constants import canonical_reasons
+
+    reasons = canonical_reasons(mujoco.__version__, args.protocol, args.shift, args.velocity)
+    result["summary"]["canonical"] = not reasons     # issue #379: comparable with the leaderboard
+    if reasons:
+        result["summary"]["canonical_reasons"] = reasons
     if args.bias:
         from modo_sim.bench.metrics import policy_bias
 
@@ -426,6 +445,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
+    if reasons:
+        print("Not a canonical result (not comparable with the leaderboard): " + "; ".join(reasons) + ".")
     if args.bias:   # opt-in per-policy bias test (issue #247)
         from modo_sim.bench.metrics import bias_lines
 
