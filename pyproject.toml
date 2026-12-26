@@ -55,6 +55,10 @@ dev = [
 bench = [
     "mujoco==4.2.0",
 ]
+# [EXPERIMENTAL] modo_sim.physics.mjx_backend: batched Push-T stepping in MJX (#265); matches the pinned MuJoCo
+mjx = [
+    "mujoco-mjx==4.2.0",
+]
 train = [
     "stable-baselines3>=2.3.0",
     "torch>=2.1",
