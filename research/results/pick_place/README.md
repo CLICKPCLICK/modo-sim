@@ -70,3 +70,10 @@ Inside a world model, `pick_place_v1` judges success with `imagined_success`: th
 - This is agreement on true trajectories. A world model can produce states and transitions these rollouts never contain, so the rule still has to be checked on generated states.
 - The imagined rule is slightly more lenient than physics: most of its 69 extra successes come from the 10%-noise expert, whose random actions move a released cube on the platform.
 
+
+## Failure stages (`stage_confusion`, issue #58)
+
+Each episode is labelled with the furthest stage it reaches: none, reach, grasp, lift, carry, place or release. The labels come from `modo_sim.env.pick_place.stage_of`, using the 13-number state only, so physics and imagined episodes get the same rule. `summary.stage_confusion` crosses physics stages (rows) with imagined ones (columns), for all episodes and per policy.
+
+- **Hand check** (`../analysis/pick_place_stage_check.json`, from `benchmarks/validate_pick_place_stages.py --episodes 10`). On 10 scripted-expert episodes, the state rule's grasp step matches MuJoCo's two-finger contact to within one step (same step in 8 of 10). Its place and release steps equal the environment's `placed` and success steps exactly. In random play, a two-finger contact can come from closed fingers resting on top of the cube, which is not a hold; the state rule correctly leaves such an episode at none.
+- **`fidelity_pp_oracle_v1_80seeds_stages.json`** (physics oracle, task v1, 80 start states from 100000, horizon 100, commit `929d2dc`). Stage agreement is 1.0 on all 640 episodes, with every episode on the diagonal. The furthest stages are none 163, reach 38, grasp 61, lift 177, carry 8, place 18, release 175. This checks the pipeline; the world models' tables come from `research/notebooks/runs/kaggle_pick_place_stages_cpu.ipynb`, which re-scores the models of runs 77c, 80a and 80b.
