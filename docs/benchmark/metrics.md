@@ -72,7 +72,7 @@ A rate with nothing to count (for example false passes when physics never fails)
 
 ## What to report first
 
-Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 133 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
+Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave the block where it starts, so any model ranks them below the others for free. They lift the all-policy Spearman (by a median of 0.047 over 137 stored files, `research/results/analysis/core_metrics_all.json`). `modo-eval` and the leaderboard therefore show the **core pool** (without the anchors, with its size) first and the all-policy numbers second; quote the core pool when you report a ranking result, and the verdict metrics next to it.
 
 ## Replay error (per policy)
 
