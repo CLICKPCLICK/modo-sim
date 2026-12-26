@@ -95,9 +95,17 @@ def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
             "wm_final_coverage_per_seed": [float(x) for x in wm_cov]}
 
 
-def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95) -> dict | None:
+def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95,
+                 exclude: Sequence[str] = ()) -> dict | None:
     """95% intervals for Spearman, MMRV and mean |gap| by resampling start states (the same
-    resample for every policy). Returns None if the rows carry no per-seed values."""
+    resample for every policy). Returns None if the rows carry no per-seed values.
+
+    ``exclude`` leaves policies out by name first: ``TRIVIAL_POLICIES`` gives the intervals that go with the
+    core metrics Protocol 1.0 reports; then None if fewer than three policies are left."""
+    if exclude:
+        rows = [r for r in rows if r["policy"] not in set(exclude)]
+        if len(rows) < 3:
+            return None
     if not rows or any("gt_final_coverage_per_seed" not in r for r in rows):
         return None
     G = np.array([r["gt_final_coverage_per_seed"] for r in rows])
@@ -378,6 +386,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     ci = bootstrap_ci(rows, bootstrap) if bootstrap > 0 else None
     if ci is not None:
         summary["ci95"] = ci
+    ci_core = bootstrap_ci(rows, bootstrap, exclude=TRIVIAL_POLICIES) if bootstrap > 0 else None
+    if ci_core is not None:
+        summary["core"]["ci95"] = ci_core
     from modo_sim.bench.verdicts import verdicts_from_rows
 
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)

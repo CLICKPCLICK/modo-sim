@@ -182,3 +182,12 @@ def test_physics_episode_equivalent_of_rows():
     pee = physics_episode_equivalent_of_rows(rows, n_rep=30)
     assert pee is not None and pee["pee_lower_bound"] == 10
     assert physics_episode_equivalent_of_rows(rows[:2] + rows[4:]) is None  # two core policies only
+
+
+def test_verdict_reports_the_core_pool_with_its_interval():
+    res = _result([("a", 0.9, 0.8), ("b", 0.5, 0.6), ("c", 0.3, 0.2), ("hold", 0.1, 0.1)])
+    res["summary"]["core"] = {"n_policies": 3, "excluded": ["hold"], "spearman": 1.0, "mmrv": 0.0,
+                              "ci95": {"spearman": [0.5, 1.0]}}
+    assert "Core pool (without hold): Spearman 1.00 [0.50, 1.00], MMRV 0.000" in cli.verdict(res)
+    del res["summary"]["core"]["ci95"]
+    assert "Core pool (without hold): Spearman 1.00, MMRV 0.000" in cli.verdict(res)
