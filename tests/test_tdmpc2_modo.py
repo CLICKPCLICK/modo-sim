@@ -117,8 +117,15 @@ def test_training_losses_and_resume(repo, dataset, tmp_path):
     assert a["step"] == 2 and all(np.isfinite(h["consistency"]) and np.isfinite(h["pose"]) for h in a["losses"])
     b = tm.train(repo, dataset, tmp_path / "r", steps=4, batch=2, save_every=1, device="cpu", log=lambda m: None)
     assert b["step"] == 4 and len(b["losses"]) == 2                     # resumed, with the saved settings
-    st = torch.load(tmp_path / "r" / "last.pt", weights_only=False)
+    from modo_sim.checkpoints import trusted_resume_load
+
+    st = trusted_resume_load(tmp_path / "r" / "last.pt")
     assert st["config"]["latent_dim"] == 64 and st["tdmpc2_commit"] == tm.TDMPC2_COMMIT
+    # a run stopped at step 2 and resumed gives the same weights as one straight run
+    tm.train(repo, dataset, tmp_path / "straight", steps=4, batch=2, save_every=1, device="cpu", log=lambda m: None,
+             **TINY)
+    sa, sb = st["state_dict"], trusted_resume_load(tmp_path / "straight" / "last.pt")["state_dict"]
+    assert all(torch.allclose(sa[k], sb[k], atol=1e-6) for k in sa)
 
 
 def test_adapter_single_matches_batch(repo, ckpt, dataset):

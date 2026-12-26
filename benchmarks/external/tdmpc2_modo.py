@@ -38,6 +38,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from modo_sim.bench.world_model_api import WorldModelAPI
+from modo_sim.checkpoints import load_checkpoint, trusted_resume_load
 
 POSE_IDX = [0, 1, 4, 5, 6, 7]
 POS_SCALE = 0.315                     # metres -> about [-1, 1] for the read-out targets
@@ -159,7 +160,7 @@ def train(repo, data, out, steps: int = 30000, batch: int = 256, max_episodes: i
     out.mkdir(parents=True, exist_ok=True)
     ck = out / "last.pt"
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    st = torch.load(ck, map_location="cpu", weights_only=False) if ck.exists() else None
+    st = trusted_resume_load(ck) if ck.exists() else None   # this run's own resume file
     cfg = st["config"] if st else {**DEFAULTS, **overrides}
     d = load_episodes(data, max_episodes)
     torch.manual_seed(seed)
@@ -216,7 +217,6 @@ class TDMPC2Modo(WorldModelAPI):
     context = 2
 
     def __init__(self, ckpt: str | Path | None = None, repo: str | Path | None = None, layers=None) -> None:
-        import torch
 
         ckpt = ckpt or os.environ.get("MODO_TDMPC2_CKPT")
         if not ckpt:
@@ -227,7 +227,7 @@ class TDMPC2Modo(WorldModelAPI):
                 raise RuntimeError("set MODO_TDMPC2_REPO to a clone of https://github.com/nicklashansen/tdmpc2")
             layers = tdmpc2_layers(repo)
         self.layers = layers
-        st = torch.load(ckpt, map_location="cpu", weights_only=False)
+        st = load_checkpoint(ckpt)   # weights_only=True; refuses files that need full unpickling
         self.model = build(layers, st["config"])
         self.model.load_state_dict(st["state_dict"])
         self.model.eval()
