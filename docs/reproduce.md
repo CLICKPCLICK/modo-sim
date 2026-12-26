@@ -1,5 +1,40 @@
 # Notebooks and runs
 
+## Rerun a result file with one command
+
+Every benchmark result file records the command that wrote it, the modo-sim version and commit, the MuJoCo and
+PyTorch versions and, for a checkpoint, the world model's SHA-256. `modo-eval reproduce` reads those, reruns the
+same command and compares the new run with the file, start state by start state:
+
+```bash
+modo-eval reproduce result.json              # the full recorded run
+modo-eval reproduce result.json --seeds 3    # only the first 3 start states, much quicker
+modo-eval reproduce result.json --dry-run    # print the checks and the command, run nothing
+```
+
+What it does:
+
+1. **Checks versions.** Each recorded version or hash that differs on your machine is printed (for example
+   "MuJoCo: the result used 4.2.0, this machine has 3.3.0"). A different MuJoCo build or PyTorch version can
+   change the last digits, enough to flip a contact-rich episode; `pip install "modo-sim[bench]"` pins the
+   benchmark's MuJoCo build.
+2. **Rebuilds the command.** The recorded `modo-eval` or `fidelity.py` command is run again with a new output
+   file and a new, empty physics cache, so physics is really rerun and not read back from a cache. Bootstrap
+   intervals and the API check are skipped, because they change no per-start-state value. A policy or world-model
+   path from a Hugging Face cache on another machine (`.../models--OWNER--REPO/snapshots/REVISION/FILE`) is
+   downloaded again at that exact revision.
+3. **Compares.** For every policy, the physics and imagined final coverage of each start state are compared with
+   the file. Each policy is reported as identical or different, with the start states that differ.
+
+The exit code is 0 when everything matches (within `--tol`, default 1e-9), 1 when some values differ and 2 when
+the file cannot be rerun (not a pushing-task result, no recorded command, a missing world model or policy).
+`--out rerun.json` keeps the new result file.
+
+Results on the locked test start states (`--split test`, from 900000) are rerun only with
+`--log-test-use "<reason>"`; the reason is added to the test-seed log like any other use of the test set.
+`modo-eval verify result.json` is the quicker check that needs no rerun: it recomputes a file's summary from the
+per-start-state values it already holds.
+
 ## Start here
 
 | Notebook |
@@ -63,6 +98,27 @@ Every number in the README and on the website comes from one of these runs. Each
 | 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
 | 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
 
+## Shared physics cache for long runs
+
+Physics rollouts do not depend on the world model, so every scoring run of a track computes the same ones; on
+Kaggle that is most of a run's CPU time. `scripts/gt_cache_sync.py` fetches a cache that was already filled and
+checks it before use:
+
+```python
+# first cell of a Kaggle or Colab notebook, after installing modo-sim
+!python scripts/gt_cache_sync.py download --repo clickpclick/modo-gt-cache --out /kaggle/working/gt_cache
+!modo-eval --world-model ... --track mixed --gt-cache /kaggle/working/gt_cache
+```
+
+The download needs no token. Every file is checked against the cache's `manifest.json` (SHA-256 and size) and must
+open with the expected arrays before it is moved into the cache folder, so a partial or changed file is never used.
+The cache keys in the file names still decide what the benchmark uses: entries made with another modo-sim or
+MuJoCo version, another policy checkpoint or another scene are not found, and those rollouts are recomputed.
+
+To publish a finished cache, the owner runs `python scripts/gt_cache_sync.py upload /kaggle/working/gt_cache
+--repo clickpclick/modo-gt-cache` with a write token in `HF_TOKEN` (a Kaggle secret); the token is not stored.
+Nothing is uploaded otherwise.
+
 ## Publishing
 
 Notebooks that upload datasets and models to Hugging Face.
@@ -73,3 +129,21 @@ Notebooks that upload datasets and models to Hugging Face.
 | [Publish the Fidelity Kit to Hugging Face](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/publish/kaggle_publish_fidelity_kit.ipynb) |
 | [Publish the LeRobot datasets to Hugging Face](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/publish/kaggle_publish_lerobot.ipynb) |
 | [Publish updates to Hugging Face (Space README, policy kit README, Push-L datasets)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/publish/kaggle_publish_updates.ipynb) |
+
+## Exact environment: the container image
+
+Results can differ in the last digits between MuJoCo, NumPy and PyTorch builds. For each release a container
+image with the release's code and the benchmark's pinned MuJoCo build is published to the GitHub Container
+Registry, and the release notes give its digest:
+
+```bash
+docker pull ghcr.io/clickpclick/modo-sim@sha256:<digest from the release notes>
+docker run --rm ghcr.io/clickpclick/modo-sim@sha256:<digest> modo-eval --world-model oracle --seeds 3
+docker run --rm -v "$PWD":/out ghcr.io/clickpclick/modo-sim@sha256:<digest> \
+    modo-eval --world-model oracle --track mixed --out /out/result.json
+```
+
+Pull by digest, not by tag, when you repeat a paper run: the digest names one exact image. The image is the
+repository's `Dockerfile` (Python 3.12, headless EGL rendering, the `dev`, `train` and `bench` extras, CPU PyTorch),
+built by `.github/workflows/container.yml`. Releases made before the workflow was turned on have no image; build one
+from the release's tag with `docker build -t modo-sim .`.
