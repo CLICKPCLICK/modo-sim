@@ -299,3 +299,52 @@ def ppi_mean(gt_paired, wm_paired, wm_all, lam: float | None = None, cross_fit: 
         out["ci95"] = [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))]
         out["n_boot"] = int(n_boot)
     return out
+
+
+# ----------------------------------------------------------------------------- pool difficulty (issue #246)
+
+NEAR_TIE = 0.02   # true mean coverages this close count as a near tie
+
+
+def pool_difficulty(gt, wm_means=None, tie: float = NEAR_TIE, n_boot: int = 500, seed: int = 0) -> dict:
+    """How hard a policy pool is to rank, from its (policies x start states) true scores ``gt``.
+
+    * ``true_spread_std`` and ``true_spread_range``: spread of the policies' mean true scores;
+    * ``near_tie_share``: share of policy pairs whose mean true scores differ by at most ``tie``;
+    * ``noisy_oracle_spearman``: mean Spearman between the pool's mean true scores and those of a bootstrap
+      resample of its start states, i.e. the agreement reached by an evaluator whose only error is the per-episode
+      noise of physics at this number of start states (1 for a pool of clearly separated policies, lower with
+      near ties);
+    * with ``wm_means`` (a model's mean imagined scores, same order): ``spearman_relative_to_noisy_oracle``, the
+      model's Spearman divided by ``noisy_oracle_spearman`` (None when that is not positive), a difficulty-adjusted
+      ranking score comparable across pools.
+    """
+    G = np.asarray(gt, dtype=float)
+    if G.ndim != 2 or G.shape[0] < 2:
+        raise ValueError(f"need a (policies, start states) array with at least 2 policies, got {G.shape}")
+    g = G.mean(1)
+    n_pol, n = G.shape
+    i, j = np.triu_indices(n_pol, 1)
+    rng = np.random.default_rng(seed)
+    boots = [spearman(g, G[:, rng.integers(0, n, n)].mean(1)) for _ in range(n_boot)]
+    ref = float(np.nanmean(boots)) if not np.all(np.isnan(boots)) else None
+    out = {"n_policies": int(n_pol), "n_start_states": int(n), "true_spread_std": float(g.std(ddof=1)),
+           "true_spread_range": float(g.max() - g.min()), "near_tie_threshold": tie,
+           "near_tie_share": float(np.mean(np.abs(g[i] - g[j]) <= tie)), "noisy_oracle_spearman": ref,
+           "n_boot": int(n_boot)}
+    if wm_means is not None:
+        rho = spearman(g, np.asarray(wm_means, dtype=float))
+        out["spearman"] = None if np.isnan(rho) else float(rho)
+        out["spearman_relative_to_noisy_oracle"] = (None if ref is None or ref <= 0 or np.isnan(rho)
+                                                    else float(rho / ref))
+    return out
+
+
+def pool_difficulty_of_rows(rows: list[dict], exclude=TRIVIAL_POLICIES) -> dict | None:
+    """``pool_difficulty`` on the core pool of a result's rows (None without per-start-state scores or with fewer
+    than 3 core policies)."""
+    kept = [r for r in rows if r["policy"] not in set(exclude)]
+    if len(kept) < 3 or any("gt_final_coverage_per_seed" not in r for r in kept):
+        return None
+    G = np.array([r["gt_final_coverage_per_seed"] for r in kept], dtype=float)
+    return {"pool": "core", **pool_difficulty(G, [r["wm_final_coverage"] for r in kept])}
