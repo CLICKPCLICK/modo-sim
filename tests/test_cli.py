@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """modo-eval: track presets, the plain-language verdict and the pre-filled submit link."""
 
+import json
 from urllib.parse import parse_qs, urlparse
 
 import numpy as np
@@ -191,3 +192,31 @@ def test_verdict_reports_the_core_pool_with_its_interval():
     assert "Core pool (without hold): Spearman 1.00 [0.50, 1.00], MMRV 0.000" in cli.verdict(res)
     del res["summary"]["core"]["ci95"]
     assert "Core pool (without hold): Spearman 1.00, MMRV 0.000" in cli.verdict(res)
+
+
+def test_pick_place_in_modo_eval(tmp_path, capsys):
+    """``--env-id ModoPickPlace-v1`` runs pick-and-place fidelity; its JSON equals the script's (issue #152)."""
+    from modo_sim.bench import pick_place_fidelity as ppf
+
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    assert "ModoPickPlace-v1" in capsys.readouterr().out
+    out = tmp_path / "pp.json"
+    assert cli.main(["--world-model", "oracle", "--env-id", "ModoPickPlace-v1", "--seeds", "1", "--out",
+                     str(out)]) == 0
+    text = capsys.readouterr().out
+    assert "Furthest stage reached" in text and "success  Spearman" in text
+    got = json.loads(out.read_text())
+    want = json.loads(json.dumps(ppf.run("oracle", 1, cli.PICK_PLACE_HORIZON, ppf.FIRST_SEED, "cpu",
+                                         log=lambda m: None)))
+    for r in (got, want):
+        r["summary"].pop("seconds")
+        r["summary"].pop("command")
+    assert got == want
+
+
+def test_pick_place_rejects_pushing_options():
+    for extra in (["--world-model", "kit"], ["--world-model", "oracle", "--shift", "slippery"],
+                  ["--world-model", "oracle", "--protocol", "v0.2"]):
+        with pytest.raises(SystemExit):
+            cli.main(["--env-id", "ModoPickPlace-v1", *extra])
