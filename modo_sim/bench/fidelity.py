@@ -240,6 +240,8 @@ def main() -> None:
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
+    p.add_argument("--ppo-policies", type=Path, nargs="*", default=[],
+                   help="PPO snapshots (.zip) from python -m modo_sim.bench.ppo_policy (a reinforcement-learning family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--cem-eps", type=float, nargs="*", default=[],
@@ -284,7 +286,8 @@ def main() -> None:
                            cem_eps=args.cem_eps, chase_eps=args.chase_eps,
                            first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                            workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id)
+                           gt_cache=args.gt_cache, env_id=args.env_id,
+                           extra_specs=[("ppo", str(x)) for x in args.ppo_policies])
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
     if args.split:
         result["summary"]["split"] = args.split

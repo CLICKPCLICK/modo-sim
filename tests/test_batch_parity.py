@@ -79,7 +79,21 @@ def checkpoints(tmp_path_factory):
     torch.save({"state_dict": bc.state_dict(), "chunk": 1, "execute": 1}, d / "bc_tiny.pt")
     gbc = MLPPolicy(15, 2)   # goal-conditioned BC: 11-D state + 4 goal features
     torch.save({"state_dict": gbc.state_dict()}, d / "gbc_tiny.pt")
-    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d), d / "gbc_tiny.pt"
+    return d / "dp_tiny.pt", d / "bc_tiny.pt", _lerobot_tiny(d), d / "gbc_tiny.pt", _ppo_tiny(d)
+
+
+def _ppo_tiny(d):
+    """An untrained Stable-Baselines3 PPO snapshot, or None without stable-baselines3."""
+    try:
+        from stable_baselines3 import PPO
+    except ImportError:
+        return None
+    import gymnasium as gym
+
+    env = gym.make("ModoPushT-v0", obs_mode="state")
+    PPO("MultiInputPolicy", env, n_steps=64, batch_size=32, seed=0, device="cpu").save(str(d / "ppo_tiny.zip"))
+    env.close()
+    return d / "ppo_tiny.zip"
 
 
 def _lerobot_tiny(d):
@@ -103,11 +117,11 @@ def _lerobot_tiny(d):
 
 
 def kind_specs(checkpoints) -> dict[str, tuple | None]:
-    dp, bc, lr, gbc = checkpoints
+    dp, bc, lr, gbc, ppo = checkpoints
     return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
             "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
-            "gbc": ("gbc", str(gbc))}
+            "gbc": ("gbc", str(gbc)), "ppo": None if ppo is None else ("ppo", str(ppo))}
 
 
 def _spec(checkpoints, kind):
