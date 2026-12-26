@@ -35,3 +35,6 @@ docs/assets/qr-*.svg
 
 # Output of examples/demo_rollout.py
 /demo_rollout*.gif
+
+# ground-truth cache written by benchmark runs
+.modo_gt_cache/

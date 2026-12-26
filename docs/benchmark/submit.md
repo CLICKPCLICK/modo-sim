@@ -41,6 +41,27 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
   <button type="submit" class="pageclip-form__submit md-button md-button--primary"><span>Submit result</span></button>
 </form>
 
+## State-based models (state-context track) [EXPERIMENTAL]
+
+Model-based RL dynamics models (PETS and MBPO ensembles, TD-MPC2-style latent models on states) take states, not
+images. The state-context tracks let them in: `reset` receives the true states of the context steps (11 numbers
+each, the ModoPushT-v0 state) instead of having to read poses from frames. After the hand-over everything is as on
+the image track: the model gets only delta actions and returns poses, and the policies, start states, metrics and
+verdicts are the same.
+
+```bash
+cd examples
+modo-eval --track quick-state --world-model state_model_template:ConstantVelocityModel   # the template
+MODO_ENSEMBLE_CKPT=runs/ensemble/ensemble.pt \
+    modo-eval --track mixed-state --world-model modo_sim.bench.state_models:EnsembleStateWM # Modo's PETS-style ensemble
+```
+
+Your model sets `state_context = True` and takes `states` in `reset(frames, actions, states)`; start from
+[`examples/state_model_template.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/state_model_template.py).
+On a state track `modo-eval` loads it as `state:package.module:Class`, and the result's world-model name ends in
+`+state_context`. `quick-state` and `mixed-state` are the `quick` and `mixed` pools; they are not leaderboard tracks,
+and their results are not comparable with image-track results, because the model starts from the true state.
+
 ## Optional: report your model's own velocities
 
 Policies inside imagination need velocities as well as poses. By default the benchmark estimates them from the poses your model returns (`--velocity diff`, or `sg`, `kalman`, `controller`). If your model predicts velocities itself, it can supply them, which is fairer to models that track motion well:
