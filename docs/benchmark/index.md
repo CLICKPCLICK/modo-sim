@@ -160,3 +160,7 @@ Covering the states good policies visit cut the world model's error there by abo
 python training/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+## Related studies
+
+- [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
