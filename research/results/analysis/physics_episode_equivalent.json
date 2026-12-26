@@ -1,0 +1,663 @@
+{
+ "description": "Physics-episode equivalent of each stored result file: split the start states in two random halves; truth = mean physics score on half A; the world model scores all of half B; PEE = the smallest number of physics episodes from half B whose average Spearman to the truth reaches the world model's. Core pool (random and hold left out). None = beyond pee_lower_bound.",
+ "n_rep": 300,
+ "files": {
+  "contact/fidelity_oracle_contact_ptdp_planner_30seeds_p10_gha51775691840.json": {
+   "pee": 10,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8229,
+   "physics_spearman_half": 0.8298,
+   "n_core_policies": 14,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "pick_place/fidelity_pp_big_mix20_s0_v1_80seeds_kaggle_run76.json": {
+   "pee": 18,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9901,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_big_mix20_s0_v1_80seeds_kaggle_run77c.json": {
+   "pee": 18,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9901,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_big_mix20_s1_v1_80seeds_kaggle_run80a.json": {
+   "pee": 27,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9967,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_big_mix20_s2_v1_80seeds_kaggle_run80b.json": {
+   "pee": 19,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9928,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_mix20_s0_v1_80seeds_kaggle_run76.json": {
+   "pee": 27,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9967,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_mix20_s0_v1_80seeds_kaggle_run77b.json": {
+   "pee": 27,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9967,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_mix20_s1_v1_80seeds_kaggle_run80a.json": {
+   "pee": 23,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.994,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_mix20_s2_v1_80seeds_kaggle_run80b.json": {
+   "pee": 11,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9809,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_random_s0_v1_80seeds_kaggle_run76.json": {
+   "pee": 1,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.0477,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_random_s0_v1_80seeds_kaggle_run77a.json": {
+   "pee": 1,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.0477,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_random_s1_v1_80seeds_kaggle_run80a.json": {
+   "pee": 1,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": -0.0252,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "pick_place/fidelity_pp_random_s2_v1_80seeds_kaggle_run80b.json": {
+   "pee": 1,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.0583,
+   "physics_spearman_half": 0.9986,
+   "n_core_policies": 6,
+   "n_start_states": 80,
+   "score": "success"
+  },
+  "posts/fidelity_oracle_posts_ptdp_planner_30seeds_p10_gha51726303414.json": {
+   "pee": 8,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.4912,
+   "physics_spearman_half": 0.579,
+   "n_core_policies": 14,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json": {
+   "pee": 34,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.758,
+   "physics_spearman_half": 0.7663,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_posts_oracle_true_velocity_kaggle_run58.json": {
+   "pee": null,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.6383,
+   "physics_spearman_half": 0.6088,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_big_mix20_s0_80seeds_kaggle_run73a.json": {
+   "pee": 3,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.3952,
+   "physics_spearman_half": 0.768,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_big_mix20_s1_80seeds_kaggle_run73b.json": {
+   "pee": 9,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.5691,
+   "physics_spearman_half": 0.768,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_mix20_s0_ptdp_planner_30seeds_p10_gha51815782938.json": {
+   "pee": 10,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.3253,
+   "physics_spearman_half": 0.3804,
+   "n_core_policies": 13,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_mix20_s1_ptdp_planner_30seeds_p10_gha51815788804.json": {
+   "pee": 2,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.2258,
+   "physics_spearman_half": 0.4737,
+   "n_core_policies": 13,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_random_s0_ptdp_planner_30seeds_p10_gha51815794909.json": {
+   "pee": 1,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.0769,
+   "physics_spearman_half": 0.4818,
+   "n_core_policies": 13,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "posts/fidelity_wm_posts_random_s1_ptdp_planner_30seeds_p10_gha51815801115.json": {
+   "pee": 4,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.2659,
+   "physics_spearman_half": 0.4737,
+   "n_core_policies": 13,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_l/fidelity_oracle_pushl_ptdp_planner_30seeds_p10_gha51726298716.json": {
+   "pee": 10,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.6561,
+   "physics_spearman_half": 0.7003,
+   "n_core_policies": 14,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json": {
+   "pee": null,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.9533,
+   "physics_spearman_half": 0.9449,
+   "n_core_policies": 12,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_bc_family_oracle_true_velocity_kaggle_run57.json": {
+   "pee": 14,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.9508,
+   "physics_spearman_half": 0.9573,
+   "n_core_policies": 12,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_capacity_wm_big_mix80_s0.json": {
+   "pee": 5,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8272,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_capacity_wm_big_mix80_s1.json": {
+   "pee": 8,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8743,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_gpu_track_oracle_true_velocity_80seeds_kaggle_run60.json": {
+   "pee": 21,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.7357,
+   "physics_spearman_half": 0.7859,
+   "n_core_policies": 10,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_kit_wm_kaggle_run65a.json": {
+   "pee": 2,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.7087,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_oracle_kaggle_run65a.json": {
+   "pee": null,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.9115,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_big_mix40_s1_kaggle_run65c.json": {
+   "pee": 7,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8575,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_big_mix40_s2_kaggle_run65c.json": {
+   "pee": 4,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.7927,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_mix2_s0_kaggle_run65d.json": {
+   "pee": 3,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.7308,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_mix40_s0_kaggle_run65b.json": {
+   "pee": 6,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8485,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_mix40_s1_kaggle_run65b.json": {
+   "pee": 4,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.82,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_learned_velocity_wm_mix4_s0_kaggle_run65d.json": {
+   "pee": 2,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.6028,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_learned_velocity_mixed_80seeds_v02_kaggle_run83c.json": {
+   "pee": null,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9369,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json": {
+   "pee": 17,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.892,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_mixed_80seeds_p10_test_kaggle_run89b.json": {
+   "pee": 40,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8611,
+   "physics_spearman_half": 0.8625,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json": {
+   "pee": 21,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9097,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_true_velocity_mixed_80seeds_matched_kaggle_run82a.json": {
+   "pee": 37,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9277,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json": {
+   "pee": 37,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9274,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json": {
+   "pee": 6,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8439,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json": {
+   "pee": 4,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8056,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json": {
+   "pee": 2,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.7097,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_targeted_wm_mix4_s1_kaggle_run64b.json": {
+   "pee": 5,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8254,
+   "physics_spearman_half": 0.9066,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_80seeds_first300000_kaggle_run78b.json": {
+   "pee": null,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9175,
+   "physics_spearman_half": 0.8883,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json": {
+   "pee": 17,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8926,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_80seeds_learned_velocity_kaggle_run78a.json": {
+   "pee": 6,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8154,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_heldout_80seeds_p10_kaggle_run87a.json": {
+   "pee": 17,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9522,
+   "physics_spearman_half": 0.9685,
+   "n_core_policies": 11,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json": {
+   "pee": 8,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8073,
+   "physics_spearman_half": 0.8625,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json": {
+   "pee": 14,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8811,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_learned_velocity_kaggle_run82b.json": {
+   "pee": 14,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8791,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s1_80seeds_kaggle_run75b.json": {
+   "pee": 9,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8524,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json": {
+   "pee": 13,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8321,
+   "physics_spearman_half": 0.8625,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json": {
+   "pee": 9,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8541,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json": {
+   "pee": 34,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9241,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json": {
+   "pee": 8,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8105,
+   "physics_spearman_half": 0.8625,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json": {
+   "pee": 30,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9184,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json": {
+   "pee": 5,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.8368,
+   "physics_spearman_half": 0.899,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json": {
+   "pee": 8,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.868,
+   "physics_spearman_half": 0.899,
+   "n_core_policies": 8,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json": {
+   "pee": 9,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8528,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json": {
+   "pee": 12,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8743,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json": {
+   "pee": 6,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.916,
+   "physics_spearman_half": 0.9685,
+   "n_core_policies": 11,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json": {
+   "pee": 5,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.7869,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json": {
+   "pee": 6,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8015,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_big_s0_mixed_80seeds_p10_test_kaggle_run89g.json": {
+   "pee": 3,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.675,
+   "physics_spearman_half": 0.8625,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json": {
+   "pee": 3,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.7226,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json": {
+   "pee": 6,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8173,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json": {
+   "pee": 16,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.8862,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json": {
+   "pee": 21,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.9077,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json": {
+   "pee": 3,
+   "pee_lower_bound": 40,
+   "wm_spearman_half": 0.7037,
+   "physics_spearman_half": 0.9293,
+   "n_core_policies": 8,
+   "n_start_states": 80,
+   "score": "final_coverage"
+  },
+  "push_u/fidelity_oracle_pushu_ptdp_planner_30seeds_p10_gha51755836604.json": {
+   "pee": null,
+   "pee_lower_bound": 15,
+   "wm_spearman_half": 0.7478,
+   "physics_spearman_half": 0.7099,
+   "n_core_policies": 14,
+   "n_start_states": 30,
+   "score": "final_coverage"
+  }
+ }
+}

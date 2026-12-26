@@ -154,6 +154,12 @@ def verdict(result: dict) -> list[str]:
     ci = s.get("ci95", {}).get("spearman")
     if ci:
         lines.append(f"95% interval for Spearman: [{ci[0]:.2f}, {ci[1]:.2f}]")
+    core = s.get("core") or {}
+    if core.get("spearman") is not None and core.get("n_policies", 0) >= 3:
+        cci = (core.get("ci95") or {}).get("spearman")
+        lines.append(f"Core pool (without {', '.join(core.get('excluded', [])) or 'nothing'}): Spearman "
+                     f"{core['spearman']:.2f}" + (f" [{cci[0]:.2f}, {cci[1]:.2f}]" if cci else "")
+                     + f", MMRV {core['mmrv']:.3f}")
     swaps = [(a["policy"], b["policy"]) for a in rows for b in rows
              if a["gt_final_coverage"] > b["gt_final_coverage"] + 0.02 and a["wm_final_coverage"] < b["wm_final_coverage"]]
     if swaps:
@@ -169,6 +175,11 @@ def verdict(result: dict) -> list[str]:
         lines.append(f"Episode verdicts (pass = coverage >= {v.get('threshold', 0.95)}): agree {v['agreement']:.2f} "
                      f"(chance {v['chance_agreement']:.2f}, kappa {k}), false pass {fp}, false fail {ff}, "
                      f"pass-rate bias {v['pass_rate_bias']:+.2f}")
+    pee = (s.get("core") or {}).get("physics_episode_equivalent")
+    if pee:
+        worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
+        lines.append(f"Physics-episode equivalent: the core ranking is worth {worth} physics episodes per policy "
+                     "(split-half estimate)")
     worst = max(rows, key=lambda r: abs(r["wm_final_coverage"] - r["gt_final_coverage"]))
     d = worst["wm_final_coverage"] - worst["gt_final_coverage"]
     lines.append(f"Largest scoring error: {worst['policy']}, {'over' if d > 0 else 'under'}-rated by {abs(d):.2f} "

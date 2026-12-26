@@ -199,8 +199,8 @@ class HeldOutPolicy(Policy):
 # Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
-POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold")
-STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc")
+POLICY_KINDS = ("dp", "bc", "expert", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot")
+STATEFUL_KINDS = ("bc", "expert", "cem", "chase", "sched", "mpc", "lerobot")
 
 
 def _scripted_sources(policy) -> list | None:
@@ -233,8 +233,8 @@ def scripted_source_hash(policy) -> str | None:
 
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
-    ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``
-    or ``("hold",)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
+    ``("hold",)`` or ``("lerobot", repo_id_or_folder[, convention])``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
@@ -245,6 +245,10 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
         return make_extra_policy(spec, xml_path)
     if kind in ("cem", "chase"):
         return HeldOutPolicy(kind, spec[1], xml_path)
+    if kind == "lerobot":   # ("lerobot", repo_id or folder[, convention]); see modo_sim.bench.lerobot_policy
+        from modo_sim.bench.lerobot_policy import LeRobotPolicy
+
+        return LeRobotPolicy(spec[1], *spec[2:3], xml_path=xml_path)
     if kind == "dp":
         return DiffusionPolicyWrapper(Path(spec[1]))
     if kind == "bc":

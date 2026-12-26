@@ -31,6 +31,8 @@ MUJOCO_GL=egl lerobot-eval --policy.path=<checkpoint> --env.type=envhub \
   --env.hub_path=clickpclick/modo-pusht-env@<commit> --env.trust_remote_code=true
 ```
 
+Other tasks: pass `"task"` in `--env.make_env_kwargs` (or `make_env(task, ...)` in Python). The options are `ModoPushT-v0` (the default), `ModoPushL-v0`, `ModoPushTPosts-v0`, `ModoPushU-v0`, `ModoPushTContact-v0`, `ModoPushTGoal-v0` and `ModoPickPlace-v1`. The push tasks use Push-T's keys. On `ModoPushTGoal-v0`, `environment_state` also ends with the episode's target pose (x, y, yaw). On `ModoPickPlace-v1`, `agent_pos` is the hand position and finger opening, `environment_state` is the 13-number task state, and the action is the 4-D delta (`action_mode="delta"`).
+
 ## LeRobot format
 
 `scripts/export_lerobot.py` converts the episodes into a [LeRobot](https://github.com/huggingface/lerobot) v3 dataset (128x128 video, pusher position, full 11-D state, position and delta actions, reward, coverage, success), so LeRobot's own policies can train on Modo data directly:

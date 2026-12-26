@@ -43,6 +43,7 @@ from modo_sim.integrations.lerobot.env import (
     ROBOT_TYPE,
     STATE_NAMES,
     TASK,
+    TASK_SPECS,
     TASK_DESCRIPTION,
     ModoPushTLeRobotEnv,
     lerobot_features,
@@ -65,14 +66,16 @@ def make_env(task: str = TASK, **kwargs: Any) -> ModoPushTLeRobotEnv:
     ``episode_length`` is accepted as an alias of ``max_episode_steps`` (LeRobot's
     config name), and ``instruction`` of ``task_description``; a ``None`` value keeps the default.
     """
-    if task != TASK:
-        raise ValueError(f"Unknown Modo task {task!r}; available: {TASK!r}")
+    if task not in TASK_SPECS:
+        raise ValueError(f"Unknown Modo task {task!r}; available: {sorted(TASK_SPECS)}")
     kwargs = dict(kwargs)
     for alias, name in (("episode_length", "max_episode_steps"), ("instruction", "task_description")):
         value = kwargs.pop(alias, None)
         if value is not None:
             kwargs[name] = value
     kwargs = {key: value for key, value in kwargs.items() if value is not None or key == "render_mode"}
+    if task != TASK:
+        kwargs["task"] = task
     return ModoPushTLeRobotEnv(**kwargs)
 
 
@@ -92,6 +95,7 @@ __all__ = [
     "ROBOT_TYPE",
     "STATE_NAMES",
     "TASK",
+    "TASK_SPECS",
     "TASK_DESCRIPTION",
     "ModoPushTLeRobotEnv",
     "envhub_path",

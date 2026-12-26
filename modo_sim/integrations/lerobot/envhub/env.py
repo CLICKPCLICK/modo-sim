@@ -13,7 +13,8 @@ LeRobot itself::
 It needs ``modo-sim`` installed (``requirements.txt`` next to this file). Options in
 ``--env.make_env_kwargs`` are those of ``ModoPushTLeRobotEnv``: ``obs_type``,
 ``action_mode``, ``observation_width``/``observation_height``, ``success_coverage``,
-``max_episode_steps``, ``task_description``.
+``max_episode_steps``, ``task_description``, and ``task`` (any of ``TASK_SPECS``: ModoPushT-v0, ModoPushL-v0,
+ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0, ModoPushTGoal-v0, ModoPickPlace-v1; default ModoPushT-v0).
 """
 
 from __future__ import annotations
@@ -38,7 +39,8 @@ LEROBOT_SIM = {key: value for key, value in _sim_settings(TASK).items() if key !
 
 
 def make_env(n_envs: int = 1, use_async_envs: bool = False, **kwargs: Any) -> dict[str, dict[int, gym.vector.VectorEnv]]:
-    """The EnvHub entry point: ``{"ModoPushT-v0": {0: vector env of n_envs envs}}``."""
-    factory = partial(_make_single_env, TASK, **kwargs)
+    """The EnvHub entry point: ``{task: {0: vector env of n_envs envs}}`` (``task`` defaults to ModoPushT-v0)."""
+    task = kwargs.pop("task", None) or TASK
+    factory = partial(_make_single_env, task, **kwargs)
     vector_cls = gym.vector.AsyncVectorEnv if use_async_envs else gym.vector.SyncVectorEnv
-    return {TASK: {0: vector_cls([factory] * n_envs)}}
+    return {task: {0: vector_cls([factory] * n_envs)}}
