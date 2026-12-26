@@ -37,4 +37,5 @@ out = {"env_id": env_id, "first_seed": first, "seeds": n, "horizon": 300,
        "seconds": time.time() - t0, "episodes": rows}
 print(json.dumps({k: v for k, v in out.items() if k != "episodes"}))
 if len(sys.argv) > 4:
-    open(sys.argv[4], "w").write(json.dumps(out, indent=1) + "\n")
+    with open(sys.argv[4], "w") as fh:
+        fh.write(json.dumps(out, indent=1) + "\n")
