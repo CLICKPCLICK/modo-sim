@@ -143,6 +143,10 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         vel_est = LinearVelocityEstimator.load()
     elif cfg.get("velocity", "diff") in VELOCITY_ESTIMATORS:
         vel_est = make_velocity_estimator(cfg["velocity"], backend.dt * 10)
+    elif cfg.get("velocity", "diff") == "controller":
+        from modo_sim.neural.velocity import ControllerVelocityEstimator
+
+        vel_est = ControllerVelocityEstimator(xml_path=xml)
     if cfg.get("batch") and getattr(wm, "batched", False):
         seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
         gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id,
@@ -239,7 +243,9 @@ def main() -> None:
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
                    help="How policies inside the world model get velocities: one-step finite difference of the "
                         "predicted poses (diff, default), modo_sim.neural.velocity.LinearVelocityEstimator (learned), "
-                        "a Savitzky-Golay fit over the last 3 poses (sg) or a constant-velocity Kalman filter (kalman).")
+                        "a Savitzky-Golay fit over the last 3 poses (sg), a constant-velocity Kalman filter (kalman), or the "
+                        "pusher's velocity from the known position controller and the executed actions (controller; "
+                        "block velocity by finite difference).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()

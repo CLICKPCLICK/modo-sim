@@ -4,7 +4,8 @@
 
 Status labels:
 * ``current``: produced under the protocol the docs and leaderboard use now;
-* ``exploratory``: an early protocol kept for the record (pick-and-place 0.8.0, scored by progress only);
+* ``exploratory``: an early protocol kept for the record (pick-and-place 0.8.0, scored by progress only), or a
+  small local run (``_local`` at the end of the file name) too short for a leaderboard row;
 * ``legacy``: superseded by a later protocol (Fidelity Benchmark v0, before matched actions);
 * ``validation``: checks of the benchmark itself rather than world-model results;
 * ``superseded``: a run whose design was later found flawed and redone (kept for the record).
@@ -52,6 +53,8 @@ def entry(path: Path) -> dict:
     elif rel.startswith("pick_place/") and "validation" in name:
         status = "validation"
     elif rel.startswith("pick_place/") and protocol != "pick_place_v1":
+        status = "exploratory"
+    elif path.stem.endswith("_local"):
         status = "exploratory"
     else:
         status = "current"

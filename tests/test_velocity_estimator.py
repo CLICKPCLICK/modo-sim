@@ -99,7 +99,7 @@ def test_velocity_choices_and_factory():
         VELOCITY_CHOICES, KalmanVelocityEstimator, SavitzkyGolayVelocityEstimator, make_velocity_estimator,
     )
 
-    assert VELOCITY_CHOICES == ["diff", "learned", "sg", "kalman"]
+    assert VELOCITY_CHOICES == ["diff", "learned", "sg", "kalman", "controller"]
     sg = make_velocity_estimator("sg", 0.02)
     assert isinstance(sg, SavitzkyGolayVelocityEstimator) and (sg.window, sg.order, sg.dt) == (3, 2, 0.02)
     kf = make_velocity_estimator("kalman", 0.02)
@@ -116,7 +116,41 @@ def test_modo_eval_lists_the_new_choices(capsys):
     with pytest.raises(SystemExit) as e:
         main(["--help"])
     assert e.value.code == 0
-    assert "{diff,learned,sg,kalman}" in capsys.readouterr().out
+    assert "{diff,learned,sg,kalman,controller}" in capsys.readouterr().out
     with pytest.raises(SystemExit) as e:
         main(["--world-model", "oracle", "--velocity", "bogus"])
     assert e.value.code == 2
+
+
+def test_controller_estimator_is_exact_without_contact():
+    from modo_sim.neural.velocity import ControllerVelocityEstimator, fit_pusher_map
+
+    pm = fit_pusher_map()
+    assert pm["check"] < 1e-9
+    est = ControllerVelocityEstimator(pm)
+    env = gym.make("ModoPushT-v0", obs_mode="state").unwrapped
+    obs, _ = env.reset(seed=3)
+    env.backend.data.qpos[env.backend._qpos_idx["t_x"]] = 5.0  # block out of reach: no contact
+    rng = np.random.default_rng(0)
+    states, deltas = [obs["state"]], []
+    for _ in range(12):
+        a = rng.uniform(-0.5, 0.5, 2).astype(np.float32)
+        obs, *_ = env.step(a)
+        states.append(obs["state"])
+        deltas.append(a)
+    S = np.array(states)
+    poses = S[:, [0, 1, 4, 5, 6, 7]]
+    v = est.state(poses, np.array(deltas))[2:4]
+    assert np.allclose(v, S[-1, 2:4], atol=1e-4)
+
+
+def test_controller_map_is_the_same_in_every_push_scene():
+    from modo_sim.neural.velocity import fit_pusher_map
+    from modo_sim.env import scene_path
+
+    base = fit_pusher_map()
+    for env_id in ("ModoPushL-v0", "ModoPushTPosts-v0"):
+        pm = fit_pusher_map(scene_path(env_id))
+        assert pm["check"] < 1e-9  # contacts are off, so posts or another block shape change nothing
+        for k in ("alpha", "beta", "gamma", "delta"):
+            assert pm[k] == pytest.approx(base[k], rel=1e-9)

@@ -136,12 +136,84 @@ class KalmanVelocityEstimator:
         return _state_with_velocity(poses, self.velocities(poses)[-1], self.dt)
 
 
+def fit_pusher_map(xml_path: str | Path | None = None, n_substeps: int = 10) -> dict:
+    """The pusher's one-step response, measured in MuJoCo with contacts switched off.
+
+    The pusher is a position-controlled slide joint pair, so without contact one control step is affine:
+    ``dx = alpha * v0 + beta * du`` and ``v1 = gamma * v0 + delta * du``, with ``v0`` the velocity at the start
+    of the step, ``du`` the change of the actuator target and ``v1`` the velocity at the end. The four numbers
+    are read off three short simulations; ``check`` is the error of the affine map on a fourth.
+    """
+    import mujoco
+
+    from modo_sim.physics.mujoco_backend import MujocoBackend
+
+    b = MujocoBackend(xml_path=xml_path)
+    m, q, v = b.model, b._qpos_idx, b._dof_idx
+    m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)  # this backend is used for the fit only
+    d = mujoco.MjData(m)
+
+    def sim(x0: float, v0: float, du: float) -> tuple[float, float]:
+        mujoco.mj_resetData(m, d)
+        d.qpos[q["pusher_x"]], d.qvel[v["pusher_x"]] = x0, v0
+        d.ctrl[0], d.ctrl[1] = x0 + du, 0.0
+        mujoco.mj_forward(m, d)
+        mujoco.mj_step(m, d, nstep=int(n_substeps))
+        return float(d.qpos[q["pusher_x"]] - x0), float(d.qvel[v["pusher_x"]])
+
+    dx0, v00 = sim(0.0, 0.0, 0.0)
+    dxv, vv = sim(0.0, 0.1, 0.0)
+    dxu, vu = sim(0.0, 0.0, 0.01)
+    out = {"alpha": (dxv - dx0) / 0.1, "beta": (dxu - dx0) / 0.01, "gamma": (vv - v00) / 0.1,
+           "delta": (vu - v00) / 0.01, "dt": b.dt * n_substeps, "action_scale": b.action_scale,
+           "workspace_limit": b.workspace_limit}
+    dxc, vc = sim(0.05, 0.2, -0.015)
+    out["check"] = abs(dxc - (out["alpha"] * 0.2 + out["beta"] * -0.015)) + abs(vc - (out["gamma"] * 0.2 + out["delta"] * -0.015))
+    return out
+
+
+class ControllerVelocityEstimator:
+    """Pusher velocity from the known position controller; block velocity from finite differences.
+
+    A world model returns poses, and a one-step finite difference of the pusher's pose is its mean velocity
+    over the step, not the velocity at the end of it that the simulator reports and that policies were
+    trained on. The pusher's own dynamics are not part of what a world model has to learn: they follow from
+    the executed actions and the controller, which the benchmark knows. This estimator runs the measured
+    affine map of ``fit_pusher_map`` forward over the last few executed actions (contact with the block is
+    ignored, so during a push the estimate is approximate). It needs no training and uses nothing a world model does not also have: its own poses and the
+    executed delta actions.
+    """
+
+    def __init__(self, pusher_map: dict | None = None, xml_path: str | Path | None = None, memory: int = 8) -> None:
+        self.pm = pusher_map or fit_pusher_map(xml_path)
+        self.dt = float(self.pm["dt"])
+        self.memory = int(memory)
+
+    def state(self, poses: np.ndarray, deltas: np.ndarray) -> np.ndarray:
+        """11-D state for the newest pose; same arguments as ``LinearVelocityEstimator.state``."""
+        poses = np.asarray(poses, np.float64)
+        deltas = np.asarray(deltas, np.float64).reshape(-1, 2)
+        s = pose_to_state(poses[-2:].astype(np.float32), self.dt)[-1].astype(np.float64)
+        n = min(self.memory, len(deltas), len(poses) - 1)
+        if n < 1:
+            return s.astype(np.float32)
+        lim, scale = self.pm["workspace_limit"], self.pm["action_scale"]
+        first = len(poses) - 1 - n
+        v = (poses[first, :2] - poses[first - 1, :2]) / self.dt if first >= 1 else np.zeros(2)
+        for i in range(first, len(poses) - 1):
+            x0 = poses[i, :2]
+            du = np.clip(x0 + np.clip(deltas[i], -1, 1) * scale, -lim, lim) - x0
+            v = self.pm["gamma"] * v + self.pm["delta"] * du
+        s[2:4] = v
+        return s.astype(np.float32)
+
+
 # Benchmark names for the model-free estimators. Their parameters are fixed here (chosen on dev start states
 # 200000-200001, never on the locked test split): Savitzky-Golay window 3, degree 2; Kalman accel_std 2.0,
 # pos_std 1e-4.
 VELOCITY_ESTIMATORS = {"sg": lambda dt: SavitzkyGolayVelocityEstimator(dt, window=3, order=2),
                        "kalman": lambda dt: KalmanVelocityEstimator(dt, accel_std=2.0, pos_std=1e-4)}
-VELOCITY_CHOICES = ["diff", "learned", *VELOCITY_ESTIMATORS]
+VELOCITY_CHOICES = ["diff", "learned", *VELOCITY_ESTIMATORS, "controller"]
 
 
 def make_velocity_estimator(name: str, dt: float):
