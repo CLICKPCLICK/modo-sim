@@ -297,10 +297,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
-    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
+    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched", "1.1"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
-                        "imagination begins, core metrics reported), v0.2 (the same rollouts), or matched (legacy "
-                        "v0.1, used by the older leaderboard tables).")
+                        "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
+                        "v0.1, used by the older leaderboard tables), or 1.1 (DRAFT, docs/benchmark/protocol-1.1.md: "
+                        "the 1.0 rollouts with the controller velocity channel; not for leaderboard entries).")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
@@ -326,6 +327,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.env_id == PICK_PLACE:
         return _run_pick_place(args, p)
+    if args.protocol == "1.1" and args.velocity not in ("diff", "controller"):
+        p.error("--protocol 1.1 (draft) fixes the velocity channel to 'controller'; leave out --velocity")
     if args.env_id is None:
         args.env_id = TRACK_ENV.get(args.track, PUSHT)
     elif args.track in TRACK_ENV and args.env_id != TRACK_ENV[args.track]:
@@ -395,7 +398,9 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
-    if args.shift:
+    if args.protocol == "1.1":
+        print("\nProtocol 1.1 is a DRAFT (docs/benchmark/protocol-1.1.md); its results are not leaderboard entries.")
+    elif args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")

@@ -44,4 +44,6 @@ The world model never sees the true state after the hand-over and never sees phy
 | v0.2 | `--protocol v0.2` | As 1.0, without core metrics and `protocol_version` |
 | **1.0** | `--protocol 1.0` (default) | The v0.2 rollouts, plus core metrics and `protocol_version` |
 
+A draft of the next version, with the evidence each proposed change needs, is on [Protocol 1.1 (draft)](protocol-1.1.md); `--protocol 1.1` runs it but is never used for leaderboard entries.
+
 Results from different protocols are not comparable. Physics rollouts are cached per policy, scene file, modo-sim version and MuJoCo version (`--gt-cache`), so a change to any of them gives new rollouts rather than reusing old ones.

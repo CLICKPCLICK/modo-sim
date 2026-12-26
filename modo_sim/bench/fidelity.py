@@ -70,6 +70,7 @@ from modo_sim.bench.protocol import (  # noqa: E402,F401
     _ground_truth_key, _planner_backends, cached_ground_truth, coverage_of, episode_target, reset_policy,
     run_ground_truth, run_imagined, run_imagined_batch, set_backend_target,
 )
+from modo_sim.bench.constants import PROTOCOL_VELOCITY  # noqa: E402
 
 
 
@@ -317,6 +318,12 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
 
     split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
+    if protocol in PROTOCOL_VELOCITY:  # issue #250: the draft Protocol 1.1 fixes the velocity channel
+        fixed = PROTOCOL_VELOCITY[protocol]
+        if velocity not in ("diff", fixed):
+            raise ValueError(f"protocol {protocol} fixes the policy velocity channel to {fixed!r}; "
+                             f"got velocity={velocity!r}")
+        velocity = fixed
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
@@ -364,6 +371,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "pairwise_agreement_tol0.02": pairwise_agreement(gt, im, 0.02),
         "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
         "protocol_version": PROTOCOL_VERSION[protocol],
+        **({"velocity": velocity} if protocol in PROTOCOL_VELOCITY else {}),
         "core": {k: v for k, v in core_metrics(rows).items()},
         "command": " ".join(sys.argv),
     }
