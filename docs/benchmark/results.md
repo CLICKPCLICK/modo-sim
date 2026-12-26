@@ -199,3 +199,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_u/fidelity_frozen_pushu_ptdp_planner_30seeds_p10_gha51775696533.json` | ModoPushU-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
 | `push_u/fidelity_oracle_pushu_ptdp_planner_30seeds_p10_gha51755836604.json` | ModoPushU-v0 | 30 | 0.90 [0.72, 0.96] | diffusion: 1.00 [1.00, 1.00]; planner: 0.76 [0.39, 0.90]; reference: 0.85 [0.59, 0.93] |
 <!-- /family-holdout-all -->
+
+## Do different world models make the same scoring mistakes?
+
+`benchmarks/error_agreement.py` takes the models of the `mixed-v1` leaderboard table, which share the same 10 policies and the same 80 physics episodes, and compares their errors (imagined minus true final coverage) pair by pair. It reports the correlation of the policies' mean errors, the correlation of the errors of all 800 episodes, and the share of wrongly ordered policy pairs the two models have in common. Each value has a 95% interval from start states resampled jointly. Pairs are grouped by how the models differ: seed, model size, training data, or against the finite-difference oracle. Correlated errors across seeds point at a cause that more seeds or an ensemble will not remove; uncorrelated ones are noise that averaging should cancel. Values are in `research/results/analysis/error_agreement.json`, made without new runs.
