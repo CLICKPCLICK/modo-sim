@@ -56,6 +56,21 @@ Put the world-model-vs-physics demo on your own page or blog:
         style="width:100%;height:1500px;border:0;border-radius:8px"></iframe>
 ```
 
+## A video of one episode
+
+`scripts/render_episode.py` renders one scored episode with physics on the left, the world model's imagination on
+the right and both coverage curves below, as an MP4, a GIF or PNG frames. It runs on CPU and needs no OpenGL; the
+same episode always gives the same frames.
+
+```bash
+python scripts/render_episode.py --world-model oracle --policy expert_eps0.25 --start-state 200003 --out episode.mp4
+# a row of your own result file: task, protocol, horizon and world model come from the file
+python scripts/render_episode.py --result my_result.json --policy expert_eps0.5 --start-state 200007 --out row.gif
+```
+
+`--policy` is the policy name of a result row (`expert_eps0.25`, `random`, `mpc_64_16`, ...); checkpoint rows take
+`--policy-path`, and the kit's `dp_pusht_state_step*` rows are downloaded. MP4 needs `pip install imageio imageio-ffmpeg`.
+
 ## Text for a post
 
 <div id="modo-post-short" markdown>
