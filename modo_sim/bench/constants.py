@@ -11,5 +11,10 @@ BENCHMARK_MUJOCO = "4.2.0"
 # "1.0" (Fidelity Protocol 1.0, the default of the command-line tools) rolls out exactly as "v0.2"; its results
 # also carry the core (anchor-free) metrics and protocol_version. "matched" is protocol v0.1, kept frozen as
 # legacy so that stored results stay reproducible.
-PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True)}
-PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
+# "1.1" is a DRAFT (docs/benchmark/protocol-1.1.md, issue #250): the 1.0 rollouts with the policy's velocity channel
+# fixed to the pusher's known position controller. It is opt-in and never the default until the draft is accepted.
+PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True),
+             "1.1": (True, True)}
+PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0", "1.1": "1.1-draft"}
+# the velocity channel a protocol fixes (protocols not listed leave it to --velocity, default "diff")
+PROTOCOL_VELOCITY = {"1.1": "controller"}
