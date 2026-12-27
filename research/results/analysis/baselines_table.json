@@ -1,0 +1,338 @@
+{
+ "description": "Rollout-free ranking baselines against the headline world model (issue #429), from committed result files only; benchmarks/baselines_table.py",
+ "physics": {
+  "files": [
+   "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json",
+   "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json",
+   "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json"
+  ],
+  "env_id": "ModoPushT-v0",
+  "protocol": "1.0",
+  "split": "test",
+  "first_seed": 900000,
+  "n_start_states": 80,
+  "horizon": 150,
+  "policies": [
+   "dp_pusht_state_step10000",
+   "dp_pusht_state_step30000",
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000",
+   "dp_pusht_state_step90000",
+   "expert_eps0",
+   "expert_eps0.25",
+   "expert_eps0.5",
+   "random",
+   "hold"
+  ],
+  "core": [
+   "dp_pusht_state_step10000",
+   "dp_pusht_state_step30000",
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000",
+   "dp_pusht_state_step90000",
+   "expert_eps0",
+   "expert_eps0.25",
+   "expert_eps0.5"
+  ]
+ },
+ "bootstrap": {
+  "resamples": 2000,
+  "seed": 0,
+  "level": 0.95,
+  "levels": "replicates with replacement, then start states with replacement"
+ },
+ "rows": [
+  {
+   "signal": "world model (headline, large, 20% expert data)",
+   "kind": "world model",
+   "source": "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json, push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json, push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json",
+   "higher_is_better": true,
+   "n_replicates": 3,
+   "description": "imagined final coverage, matched actions, Protocol 1.0",
+   "all": {
+    "point": {
+     "spearman": 0.9191919191919192,
+     "kendall_tau_b": 0.837037037037037,
+     "mmrv": 0.007498506571087249
+    },
+    "ci95": {
+     "spearman": [
+      0.8343434343434343,
+      0.9838383838383837
+     ],
+     "kendall_tau_b": [
+      0.688888888888889,
+      0.9407407407407408
+     ],
+     "mmrv": [
+      0.002656698028673868,
+      0.03208363201911594
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.9151515151515152,
+     "kendall_tau_b": 0.8222222222222222,
+     "mmrv": 0.00750672043010755
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.8412698412698414,
+     "kendall_tau_b": 0.7380952380952381,
+     "mmrv": 0.009373133213859061
+    },
+    "ci95": {
+     "spearman": [
+      0.6904761904761906,
+      0.9761904761904763
+     ],
+     "kendall_tau_b": [
+      0.5476190476190476,
+      0.9285714285714285
+     ],
+     "mmrv": [
+      0.002832707959976255,
+      0.039542964083034426
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.8333333333333335,
+     "kendall_tau_b": 0.7142857142857143,
+     "mmrv": 0.009383400537634437
+    }
+   }
+  },
+  {
+   "signal": "FQE, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/fqe_baseline_mixed_g095_5seeds_kaggle_run89a.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "fitted Q evaluation on logged random and expert episodes (training seeds); Q at 30 start states from seed 200000",
+   "all": {
+    "point": {
+     "spearman": 0.33818181818181814,
+     "kendall_tau_b": 0.23555555555555552,
+     "mmrv": 0.34193682795698926
+    },
+    "ci95": {
+     "spearman": [
+      0.15393939393939393,
+      0.5684848484848485
+     ],
+     "kendall_tau_b": [
+      0.09333333333333332,
+      0.4311111111111111
+     ],
+     "mmrv": [
+      0.24289527329749117,
+      0.4377454749103941
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5393939393939393,
+     "kendall_tau_b": 0.4222222222222222,
+     "mmrv": 0.10997087813620073
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.08571428571428573,
+     "kendall_tau_b": 0.04285714285714285,
+     "mmrv": 0.17757672491039433
+    },
+    "ci95": {
+     "spearman": [
+      -0.1142857142857143,
+      0.43821428571428517
+     ],
+     "kendall_tau_b": [
+      -0.11428571428571428,
+      0.34285714285714286
+     ],
+     "mmrv": [
+      0.12579051859318993,
+      0.23074572972670268
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.11904761904761905,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.13585069444444448
+    }
+   }
+  },
+  {
+   "signal": "FQE, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/fqe_baseline_mixed_g098_5seeds_kaggle_run89a.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "fitted Q evaluation on logged random and expert episodes (training seeds); Q at 30 start states from seed 200000",
+   "all": {
+    "point": {
+     "spearman": 0.4545454545454545,
+     "kendall_tau_b": 0.33333333333333337,
+     "mmrv": 0.2834829749103943
+    },
+    "ci95": {
+     "spearman": [
+      0.24848484848484848,
+      0.6339393939393939
+     ],
+     "kendall_tau_b": [
+      0.20888888888888885,
+      0.5022222222222222
+     ],
+     "mmrv": [
+      0.18505535394265238,
+      0.3881143817204301
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5030303030303029,
+     "kendall_tau_b": 0.3333333333333333,
+     "mmrv": 0.1267674731182796
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.17619047619047623,
+     "kendall_tau_b": 0.12857142857142856,
+     "mmrv": 0.16825436827956994
+    },
+    "ci95": {
+     "spearman": [
+      -0.10000000000000005,
+      0.46190476190476193
+     ],
+     "kendall_tau_b": [
+      -0.04285714285714286,
+      0.3571428571428571
+     ],
+     "mmrv": [
+      0.12511589941756288,
+      0.21709818828405006
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.04761904761904763,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.15684643817204308
+    }
+   }
+  },
+  {
+   "signal": "policy action error",
+   "kind": "rollout-free",
+   "source": "push_t/offline_mixed_ranking_heldout700000.json",
+   "higher_is_better": false,
+   "n_replicates": 1,
+   "description": "first-action error (cm) against the expert on 7963 held-out expert windows",
+   "all": {
+    "point": {
+     "spearman": 0.4787878787878787,
+     "kendall_tau_b": 0.4666666666666667,
+     "mmrv": 0.2782504480286738
+    },
+    "ci95": {
+     "spearman": [
+      0.43030303030303024,
+      0.6848484848484848
+     ],
+     "kendall_tau_b": [
+      0.3333333333333333,
+      0.5555555555555556
+     ],
+     "mmrv": [
+      0.2602045250896056,
+      0.29684627016129034
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.4787878787878787,
+     "kendall_tau_b": 0.4666666666666667,
+     "mmrv": 0.2782504480286738
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.1666666666666667,
+     "kendall_tau_b": 0.2857142857142857,
+     "mmrv": 0.13585069444444448
+    },
+    "ci95": {
+     "spearman": [
+      0.07142857142857144,
+      0.5000000000000001
+     ],
+     "kendall_tau_b": [
+      0.07142857142857142,
+      0.42857142857142855
+     ],
+     "mmrv": [
+      0.11447356630824373,
+      0.15786108310931884
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.1666666666666667,
+     "kendall_tau_b": 0.2857142857142857,
+     "mmrv": 0.13585069444444448
+    }
+   }
+  }
+ ],
+ "not_in_table": [
+  {
+   "signal": "policy validation loss",
+   "source": "push_t/offline_checkpoint_ranking_gpu_pool_heldout700000.json",
+   "reason": "denoising loss exists only for Diffusion Policy checkpoints (10 GPU-pool checkpoints); the scripted planner, random and hold have no such loss, so it cannot rank the mixed pool"
+  },
+  {
+   "signal": "world-model validation loss on each policy's data",
+   "source": null,
+   "reason": "needs new world-model evaluations on each policy's transitions; added as a baseline_scores file"
+  }
+ ]
+}
