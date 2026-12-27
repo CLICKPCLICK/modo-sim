@@ -68,6 +68,11 @@ onnx = [
     "onnx>=1.16",
     "onnxruntime>=1.18",
 ]
+# modo_sim.real.trifinger.read_zarr: the TriFinger RL Datasets are LMDB Zarr stores (zarr 3 dropped LMDBStore) (#400)
+trifinger = [
+    "zarr<3",
+    "lmdb",
+]
 train = [
     "stable-baselines3>=2.3.0",
     "torch>=2.1",
