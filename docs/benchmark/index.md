@@ -191,3 +191,7 @@ exit; a timed stop exits with code 3 and keeps the partial file. Use the same
 scientific settings and inputs on resume; changing the worker count or time
 budget is allowed. The partial file is removed only after the final JSON is
 written successfully.
+
+## Where a run spends its time
+
+`benchmarks/fidelity.py --profile` (or `run_benchmark(..., profile=True)`) adds `summary.profile` to the result: wall-clock seconds and call counts per component, exclusive (time in a component that calls another measured component is counted once, in the inner one). The components are MuJoCo stepping (`physics_step`), rendering, state readouts (`observation`), policy calls, world-model calls, pose reading from frames or latents, reading and writing the ground-truth cache, the rest of the two rollout loops, and `other`. A policy's own planning (the scripted expert simulates its plans) counts as `policy`, and the physics oracle's simulation as `world_model`. The profile also records the batch sizes of `--batch`, how many ground-truth episodes came from `--gt-cache` and how many were rolled out, the time to serialise the result, the number of workers and the CPU. With several workers the component times are summed over processes. With `--resume`, only the work done in that run is timed. The numbers describe one machine: compare them only between runs on the same machine. The scores do not change with `--profile`, and the flag is not part of the `--resume` settings. Code: `modo_sim/bench/profiling.py`.
