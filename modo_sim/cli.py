@@ -121,6 +121,13 @@ PATCHES_TRACKS = {
 ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM, PATCHES)
 PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
 PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
+BC_TRACKS = {
+    "bc": {"steps": (), "bc_grid": {"sizes": (10, 40, 160), "noises": (0.0, 0.3)}, "expert_eps": (0.0, 0.5),
+           "seeds": 30,
+           "about": "Push-T behaviour-cloning pool: 6 BC policies trained on scripted-expert data of 3 sizes x 2 "
+                    "action-noise levels (built once on this machine), the scripted planner at noise 0 and 0.5, "
+                    "random, hold (10 policies, 30 start states). Not a leaderboard track."},
+}
 TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM, "patches": PATCHES}  # tracks that belong to one task
 
 
@@ -136,7 +143,7 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         return {**PLANNER_TRACKS, **PATCHES_TRACKS}
     if env_id == PUSHT_GOAL:
         return {**PLANNER_TRACKS, **GOAL_TRACKS}
-    return TRACKS if env_id == PUSHT else PLANNER_TRACKS
+    return {**TRACKS, **BC_TRACKS} if env_id == PUSHT else PLANNER_TRACKS
 
 
 REFERENCE_POLICIES = ("random", "hold")
@@ -159,6 +166,10 @@ def track_policies(track: dict) -> list[str]:
     """Policy names a track runs, in the benchmark's order (references last)."""
     names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
     names += [f"bc_epochs{e}" for e in track.get("bc_epochs", ())]
+    if track.get("bc_grid"):
+        from modo_sim.bench.pusht_bc_pool import policy_names
+
+        names += policy_names(track["bc_grid"]["sizes"], track["bc_grid"]["noises"])
     names += [f"gbc_epochs{e}" for e in track.get("gbc_epochs", ())]
     names += [f"expert_eps{e:g}" for e in track.get("expert_eps", ())]
     names += [f"cem_eps{e:g}" for e in track.get("cem_eps", ())]
@@ -191,7 +202,8 @@ def list_text() -> str:
 
 def kit_files(track: str, need_world_model: bool) -> list[str]:
     """Files of the Push-T Fidelity Kit that a track needs (policy checkpoints, config, optionally the model)."""
-    files = [f"policies/dp_pusht_state_step{s}.pt" for s in TRACKS[track]["steps"]] + ["config.json"]
+    steps = {**TRACKS, **BC_TRACKS}[track].get("steps", ())   # the bc track uses no kit policies, only its model
+    files = [f"policies/dp_pusht_state_step{s}.pt" for s in steps] + ["config.json"]
     return files + (["world_model/wm.pt"] if need_world_model else [])
 
 
@@ -312,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in GOAL_TRACKS.items())
               + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
+              + "\nPush-T behaviour-cloning pool (--track bc, ModoPushT-v0):\n"
+              + "\n".join(f"  {k:6s} {v['about']}" for k, v in BC_TRACKS.items())
               + "\nFriction patches (--track patches, chooses ModoPushTPatches-v0):\n"
               + "\n".join(f"  {k:7s} {v['about']}" for k, v in PATCHES_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
@@ -325,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
     p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS)
-                   + list(PATCHES_TRACKS),
+                   + list(PATCHES_TRACKS) + list(BC_TRACKS),
                    default="quick",
                    help="Policy pool to run (see 'modo-eval list'). 'arm' and 'patches' are [EXPERIMENTAL]: the "
                         "ModoArmPushT-v0 and ModoPushTPatches-v0 planner tracks, not leaderboard tracks.")
@@ -460,6 +474,10 @@ def main(argv: list[str] | None = None) -> int:
 
         goal_pool = build_goal_pool(args.pool_dir, verbose=verbose, epochs=track["gbc_epochs"])
         extra_specs += [("gbc", str(path)) for path in goal_pool]
+    if track.get("bc_grid"):
+        from modo_sim.bench.pusht_bc_pool import build_pool as build_bc_grid
+
+        bc_policies = build_bc_grid(args.pool_dir, verbose=verbose, **track["bc_grid"])
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
                            extra_specs=extra_specs,

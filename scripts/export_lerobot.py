@@ -64,7 +64,12 @@ TASKS = {
     "ModoPushU-v0": "Push the U-shaped block into the target zone.",
     "ModoPushTContact-v0": "Push the T-shaped block into the target zone.",
     "ModoPushTGoal-v0": "Push the T-shaped block to the target pose shown.",
+    "ModoPushTPatches-v0": "Push the T-shaped block into the target zone across the friction patches.",
+    "ModoArmPushT-v0": "Push the T-shaped block into the target zone with the arm's pusher tip.",
 }
+# The arm task moves the same pusher tip through the SO-ARM100 arm's inverse kinematics; the others are the bare
+# pusher. State and actions are the tip's in both cases.
+ROBOT_TYPES = {"ModoArmPushT-v0": "so100_arm_pusher"}
 GOAL_NAMES = ["target_x", "target_y", "target_yaw"]
 
 
@@ -104,8 +109,12 @@ def export(paths: list[Path], repo_id: str, root: Path | None, env_id: str = "Mo
     first = load_episode(paths[0])
     h, w = first["rgb"].shape[1:3]
     ds = LeRobotDataset.create(repo_id=repo_id, fps=FPS, features=features(h, w, env_state, goal), root=root,
-                               robot_type=ROBOT_TYPE, use_videos=True)
-    backend = MujocoBackend(xml_path=scene_path(env_id))
+                               robot_type=ROBOT_TYPES.get(env_id, ROBOT_TYPE), use_videos=True)
+    from modo_sim.physics.mujoco_backend import ARM_PUSH_T_SCENE_PATH
+
+    # The arm's registered spec names no scene file (its class picks the arm scene).
+    xml = ARM_PUSH_T_SCENE_PATH if env_id == "ModoArmPushT-v0" else scene_path(env_id)
+    backend = MujocoBackend(xml_path=xml)
     task = TASKS[env_id]
     for i, path in enumerate(paths):
         ep = load_episode(path)
