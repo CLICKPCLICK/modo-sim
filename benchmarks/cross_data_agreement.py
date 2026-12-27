@@ -63,7 +63,7 @@ def track(name, random_runs, mixed_runs, thr=0.05):
 
 
 def main():
-    j = lambda f: json.load(open(find_result(R, f)))  # noqa: E731
+    j = lambda f: json.loads(find_result(R, f).read_text())  # noqa: E731
     res = {}
     res['pusht_mixed_families'] = track(
         'Push-T mixed families', [j(f'fidelity_datamix_wm_random_s{i}.json') for i in range(3)],

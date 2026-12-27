@@ -1,0 +1,64 @@
+{
+ "description": "Steps per second on one process with random actions (state, rgb_state at the default 128x128) and the scripted expert (state mode). Median over repeats after a warm-up. Machine-specific.",
+ "quick": false,
+ "machine": {
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "logical_cores": 4,
+  "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16",
+  "mujoco": "4.2.0",
+  "numpy": "2.5.5",
+  "modo_version": "0.9.0",
+  "git_commit": "d8bf5c9ee232d7f8c180820229edec147223c6a5",
+  "mujoco_gl": "egl",
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": null
+  }
+ },
+ "results": {
+  "state": {
+   "median": 3454.9341706965943,
+   "min": 3436.584771321148,
+   "max": 3495.755854554167,
+   "repeats": 5,
+   "values": [
+    3436.584771321148,
+    3454.9341706965943,
+    3476.440861479874,
+    3495.755854554167,
+    3452.245098727659
+   ],
+   "steps_per_repeat": 5000
+  },
+  "rgb_state": {
+   "median": 35.30670177801102,
+   "min": 35.112528258369636,
+   "max": 36.63456381671134,
+   "repeats": 5,
+   "values": [
+    35.112528258369636,
+    36.509939191108124,
+    36.63456381671134,
+    35.26760332595709,
+    35.30670177801102
+   ],
+   "steps_per_repeat": 300
+  },
+  "expert": {
+   "median": 45.26741757988766,
+   "min": 44.121774754018894,
+   "max": 45.35702258426626,
+   "repeats": 5,
+   "values": [
+    45.26741757988766,
+    45.35264363442812,
+    44.121774754018894,
+    45.35702258426626,
+    44.54406449284939
+   ],
+   "steps_per_repeat": 1000
+  }
+ },
+ "time_utc": "2026-12-26T13:26:26Z"
+}

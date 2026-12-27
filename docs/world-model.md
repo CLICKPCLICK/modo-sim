@@ -28,3 +28,21 @@ The scripted expert collects 500 Push-T demonstrations (seeds 0 to 499) **inside
 **The gate is passed with the larger world model:** a policy that never saw a MuJoCo state during training succeeds on 81% of unseen seeds, 5 points below the policy trained on real demos. With one training run per policy and 100 evaluation episodes (standard error about 4 points), the two are close; the random-data kit model gives a clearly weaker policy, partly because the expert solves only 59% of its episodes inside it, so it yields fewer demos.
 
 Two caveats. First, the actions in the imagined demos come from the scripted expert, which plans on its own MuJoCo copy synced to each imagined state; the policy never sees physics, but its teacher does, so this tests whether imagined *states* are good enough to learn from, not whether a policy can be found without physics. Second, imagined trajectories drift: replaying the imagined action sequences open-loop in MuJoCo succeeds in only 0.2% (kit) and 3.6% (large model) of episodes, even though the closed-loop policies trained on them work. File: `research/results/push_t/phase2_policy_in_world_model.json`.
+
+## A pixel-space world model
+
+`modo_sim/neural/pixel_world_model.py` is a world model of a different kind: it imagines the next 128x128 frame (a
+small convolutional U-Net, the action entering every resolution, predicting the change from the last frame), and the
+benchmark reads poses from its frames with the standard pose reader, exactly as for any image model (the `frames:`
+form). Trained on the same data as World Model v0, it shows whether frame prediction ranks policies better or worse
+than a latent model with a probe. Before training it predicts "nothing moves", so an untrained model is a frozen world.
+
+```bash
+python training/train_pixel_world_model.py --data data/pusht_random --out runs/pixel_wm --steps 30000   # GPU; resumable
+MODO_PIXEL_WM_CKPT=runs/pixel_wm/pixel_wm.pt \
+    modo-eval --world-model frames:modo_sim.neural.pixel_world_model:PixelWorldModel --track mixed
+```
+
+Compare it with the `oracle-readout` reference (the physics oracle seen through the same pose reader), which is the
+best any frame-predicting model can score. The Kaggle notebook is
+`research/notebooks/runs/kaggle_pixel_world_model_gpu.ipynb`.

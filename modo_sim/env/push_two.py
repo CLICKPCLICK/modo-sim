@@ -19,7 +19,7 @@ synced to the pusher and the block it is working on, with that block's target.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from gymnasium import spaces
 import mujoco
@@ -46,7 +46,7 @@ class ModoPushTwoEnv(ModoPushTEnv):
         self._block2_geoms = [m.geom(n).id for n in ("t2_bar", "t2_stem")]
         state = spaces.Box(low=-100.0, high=100.0, shape=(STATE_DIM,), dtype=np.float32)
         if self.obs_mode == "rgb_state":
-            self.observation_space = spaces.Dict({"rgb": self.observation_space["rgb"], "state": state})
+            self.observation_space = spaces.Dict({"rgb": cast(spaces.Dict, self.observation_space)["rgb"], "state": state})
         else:
             self.observation_space = spaces.Dict({"state": state})
 
@@ -126,7 +126,7 @@ class PushTwoExpert:
     def __init__(self, env: ModoPushTwoEnv) -> None:
         from modo_sim.experts import PushTExpert
 
-        self.env = env.unwrapped if hasattr(env, "unwrapped") else env
+        self.env = cast(ModoPushTwoEnv, env.unwrapped if hasattr(env, "unwrapped") else env)
         self.plan = MujocoBackend()
         self.expert = PushTExpert(self.plan)
         self.active: int | None = None

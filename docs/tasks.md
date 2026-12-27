@@ -78,7 +78,26 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 ## Push-T with a robot arm: ModoArmPushT-v0 [EXPERIMENTAL]
 
-Push-T driven by an SO-ARM100 arm (The Robot Studio; MJCF from MuJoCo Menagerie, Apache-2.0, files and licence in `modo_sim/physics/assets/so_arm100/`). The action space is Push-T's (planar pusher deltas, 2 cm per step); the environment turns the commanded position into joint targets with damped least-squares inverse kinematics, and the arm's position servos follow them. Two simplifications, both in `scripts/make_arm_scene.py`: the arm's lengths are scaled by 1.75 so that its tip reaches the whole 63 × 63 cm table (at real size it reaches about 48 cm from its base), and the pusher is a tool on a compliant mount at the arm's tip, pulled towards it by Push-T's own 800 N/m drive; the arm's links do not collide. In a local check on 50 dev start states the tip tracked the commanded position to 0.28 mm on average (95th percentile 0.62 mm), but the Push-T scripted expert, driven through the arm, solved only 2 of 50: the arm's step response differs from Push-T's pusher by about 1.3 cm under the same actions, and the expert's plans assume Push-T's. Details: `arm_results/README.md` on the branch that added the task.
+Push-T driven by an SO-ARM100 arm (The Robot Studio; MJCF from MuJoCo Menagerie, Apache-2.0, files and licence in `modo_sim/physics/assets/so_arm100/`). The action space is Push-T's (planar pusher deltas, 2 cm per step); the environment turns the commanded position into joint targets with damped least-squares inverse kinematics, and the arm's position servos follow them. Two simplifications, both in `scripts/make_arm_scene.py`: the arm's lengths are scaled by 1.75 so that its tip reaches the whole 63 × 63 cm pusher workspace (at real size it reaches about 48 cm from its base), and the pusher is a tool on a compliant mount at the arm's tip, pulled towards it by Push-T's own 800 N/m drive; the arm's links do not collide. In a local check on 50 dev start states the tip tracked the commanded position to 0.28 mm on average (95th percentile 0.62 mm), but the Push-T scripted expert, driven through the arm, solved only 2 of 50: the arm's step response differs from Push-T's pusher by about 1.3 cm under the same actions, and the expert's plans assume Push-T's. Details: `arm_results/README.md` on the branch that added the task.
+
+## Reaching with a robot arm: ModoArmReach-v0 [EXPERIMENTAL]
+
+The SO-ARM100 arm of `ModoArmPushT-v0` (MuJoCo Menagerie, Apache-2.0) on its own, without the block: move the arm's tip to a random target with joint position control. The action changes the five joint position targets (1.0 = 0.05 rad per 20 ms step); the observation is the joint positions and velocities, the tip position and the target position (16 numbers). Every target is reachable (drawn from a random joint configuration) and lies above the table. The reward is minus the tip-to-target distance, and the episode ends when the tip is within 2 cm. `modo_sim.env.arm_reach.ArmReachExpert` is a scripted controller (inverse kinematics on the tip position). This is an exploratory task for learning with an articulated arm, not part of the benchmark.
+
+```python
+import gymnasium as gym
+import modo_sim
+from modo_sim.env.arm_reach import ArmReachExpert
+
+env = gym.make("ModoArmReach-v0")
+obs, info = env.reset(seed=0)
+expert = ArmReachExpert(env.unwrapped)
+while True:
+    obs, reward, terminated, truncated, info = env.step(expert(obs))
+    if terminated or truncated:
+        break
+print(info["is_success"], info["distance"])
+```
 
 ## Generated shapes: ModoPushShape-v0 [EXPERIMENTAL]
 
@@ -103,6 +122,21 @@ Benchmark track: `modo-eval --track pushu --world-model <your model>` scores a w
 ## Contact-rich variant: ModoPushTContact-v0 [EXPERIMENTAL]
 
 Push-T with a richer contact model: elliptic friction cones (`impratio` 10) and `condim` 4 on the block and the pusher, so the block's contacts with the pusher and the rails also resist spinning about the contact normal (torsional coefficient 0.02). As in Push-T, the block sits 2 mm above the table and never touches it, so there is no block/table contact. Everything else, including the spaces, reward and success rule, is Push-T's; the scene is `modo_sim/physics/assets/push_t_contact.xml` and Push-T itself is unchanged. Tools take `--env-id ModoPushTContact-v0`; `scripts/eval_expert.py` measures the scripted expert's success on it, and `training/make_contact_dataset.py` writes expert and random episodes in the Push-T dataset format. No benchmark results exist for it yet.
+
+## Friction patches: ModoPushTPatches-v0 [EXPERIMENTAL]
+
+Push-T on a table with two friction patches, so a world model has to infer contact that changes across the table. In Modo the block slides on its joints' friction (`frictionloss` on `t_x`, `t_y` and `t_yaw`), not on table contact: as in Push-T, it sits 2 mm above the table. Before every control step, `MujocoBackend` scales those three values by the mean patch factor over a grid of points on the block's footprint (113 for the T). The factor is 1 off the patches.
+
+| Patch | Region (m) | Factor | Colour in the image |
+|---|---|---|---|
+| `friction_patch_high` | x from -0.30 to -0.14, y from -0.30 to 0.30 | 3.0 | rubber brown (west) |
+| `friction_patch_low` | x from 0.14 to 0.30, y from -0.30 to 0.30 | 0.25 | sand yellow (east) |
+
+The target sits between the patches, and the patches are drawn on the table, so image models can see them. The spaces, the 11-number state, the reward and the success rule are Push-T's. The scene is `modo_sim/physics/assets/push_t_patches.xml`, and the factors are its custom numerics. Push-T and every other scene are unchanged. Because the change lives in the backend, physics ground truth, the physics oracle and the scripted planner all see the patches. The held-out CEM planner steps MuJoCo directly and plans without them.
+
+Tools take `--env-id ModoPushTPatches-v0`. `modo-eval` offers the `quick` and `mixed` planner tracks and `--track patches` (6 policies, 30 start states), all marked experimental. They are not leaderboard tracks, and no benchmark results exist yet.
+
+In a local check (`scripts/eval_expert.py`, dev start states 200000 to 200049, at most 300 steps), the scripted expert solved 49 of 50, with mean final coverage 0.962 and a median of 138 steps when solved. Push-T on the same start states: 49 of 50, 0.965 and 141 steps. In 15 of the first 20 of those episodes the block was over a patch at some step; in 14 it started on one.
 
 ## Random goal: ModoPushTGoal-v0
 

@@ -108,3 +108,120 @@ Ensemble disagreement ranks a world model's step-level errors well (above). Two 
 | Dim key light (physics unchanged) | 2.9 cm | 1.32 cm | 0.54 | 0.66 |
 
 A slippery table almost triples the error and a sticky one doubles it, yet disagreement cannot tell either world from the nominal one (AUROC 0.50 to 0.54, chance is 0.5); it still ranks the hard steps *inside* each world. Round-trip error behaves the same. So seeds trained on the same data share the same blind spots: the ensemble measures difficulty within the training world, not distance from it. A score from a learned world model therefore needs a ground-truth check, which is what the Fidelity Benchmark provides. Results: `research/results/push_t/dynamics_shift_cpu.json`.
+
+## Leave one family out, for every stored mixed-family file
+
+Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` runs `benchmarks/family_holdout.py` on every committed result file with per-start-state scores, without new runs. For each file the table gives the pool's Spearman and the Spearman with each family left out, with 95% intervals from start states resampled jointly for all policies (2000 resamples, seed 0). The files fall into two groups. Files with at least three families besides `random` and `hold` are analysed as `family_holdout.py` does by default. In the two-family mixed files (Diffusion Policy and the scripted planner, or Diffusion Policy and behaviour cloning), `random` and `hold` are kept as a third family, "reference". The "without reference" value then shows how much of the score the two anchors carry. Only files the registry marks current are listed. All files are in `research/results/analysis/family_holdout_all.json`. The table is generated; `python benchmarks/family_holdout_all.py --check` fails when it is out of date.
+
+<!-- family-holdout-all -->
+**Files with at least three policy families (random and hold left out)** (7 files, registry status current)
+
+| Result file | Task | Start states | Spearman, pool | Spearman without each family |
+| --- | --- | --- | --- | --- |
+| `push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json` | ModoPushT-v0 | 30 | 0.98 [0.91, 1.00] | diffusion: 1.00 [0.86, 1.00]; bc: 0.93 [0.79, 1.00]; planner: 0.95 [0.88, 1.00] |
+| `push_t/fidelity_bc_family_oracle_true_velocity_kaggle_run57.json` | ModoPushT-v0 | 30 | 0.96 [0.91, 0.99] | diffusion: 0.96 [0.86, 1.00]; bc: 0.90 [0.79, 1.00]; planner: 0.92 [0.87, 0.98] |
+| `push_t/fidelity_oracle_mixed_large_30seeds_p10_kaggle_run89h.json` | ModoPushT-v0 | 30 | 0.99 [0.95, 0.99] | diffusion: 1.00 [0.95, 1.00]; planner: 0.98 [0.93, 0.99]; scheduled: 0.99 [0.93, 1.00]; mpc: 0.98 [0.90, 0.99] |
+| `push_t/fidelity_wm_big_mix20_s0_heldout_80seeds_p10_kaggle_run87a.json` | ModoPushT-v0 | 80 | 0.97 [0.91, 0.99] | diffusion: 1.00 [0.94, 1.00]; planner: 0.93 [0.88, 1.00]; cem: 0.95 [0.83, 1.00]; chase: 0.96 [0.88, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_large_30seeds_p10_kaggle_run89j.json` | ModoPushT-v0 | 30 | 0.99 [0.96, 1.00] | diffusion: 0.99 [0.94, 1.00]; planner: 0.99 [0.95, 1.00]; scheduled: 0.99 [0.95, 1.00]; mpc: 0.99 [0.93, 0.99] |
+| `push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.98] | diffusion: 1.00 [0.89, 1.00]; planner: 1.00 [0.90, 1.00]; cem: 0.90 [0.73, 0.97]; chase: 0.93 [0.81, 0.98] |
+| `push_t/fidelity_wm_kit_mixed_large_30seeds_p10_kaggle_run89i.json` | ModoPushT-v0 | 30 | 0.98 [0.93, 0.98] | diffusion: 0.99 [0.92, 0.99]; planner: 0.99 [0.94, 0.99]; scheduled: 0.96 [0.89, 0.98]; mpc: 0.96 [0.86, 0.96] |
+
+**Two-family mixed files, random and hold kept as a third family ("reference")** (69 files, registry status current)
+
+| Result file | Task | Start states | Spearman, pool | Spearman without each family |
+| --- | --- | --- | --- | --- |
+| `contact/fidelity_frozen_contact_ptdp_planner_30seeds_p10_gha51794970282.json` | ModoPushTContact-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
+| `contact/fidelity_oracle_contact_ptdp_planner_30seeds_p10_gha51775691840.json` | ModoPushTContact-v0 | 30 | 0.89 [0.80, 0.96] | diffusion: 1.00 [1.00, 1.00]; planner: 0.76 [0.62, 0.92]; reference: 0.84 [0.70, 0.94] |
+| `posts/fidelity_frozen_posts_ptdp_planner_30seeds_p10_gha51726305720.json` | ModoPushTPosts-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
+| `posts/fidelity_oracle_posts_ptdp_planner_30seeds_p10_gha51726303414.json` | ModoPushTPosts-v0 | 30 | 0.72 [0.52, 0.91] | diffusion: 0.94 [0.94, 1.00]; planner: 0.76 [0.38, 0.93]; reference: 0.59 [0.29, 0.87] |
+| `posts/fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json` | ModoPushTPosts-v0 | 80 | 0.95 [0.76, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.93 [0.64, 1.00]; reference: 0.90 [0.52, 0.98] |
+| `posts/fidelity_posts_oracle_true_velocity_kaggle_run58.json` | ModoPushTPosts-v0 | 30 | 0.92 [0.65, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.89 [0.54, 0.96]; reference: 0.83 [0.31, 0.95] |
+| `posts/fidelity_wm_posts_big_mix20_s0_80seeds_kaggle_run73a.json` | ModoPushTPosts-v0 | 80 | 0.77 [0.52, 0.92] | diffusion: 0.90 [0.80, 1.00]; planner: 0.89 [0.54, 0.96]; reference: 0.55 [0.07, 0.83] |
+| `posts/fidelity_wm_posts_big_mix20_s1_80seeds_kaggle_run73b.json` | ModoPushTPosts-v0 | 80 | 0.93 [0.54, 0.96] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.39, 0.96]; reference: 0.86 [0.10, 0.93] |
+| `posts/fidelity_wm_posts_big_mix20_s1_mixed_80seeds_p10_kaggle_run89k.json` | ModoPushTPosts-v0 | 80 | 0.94 [0.60, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.57, 1.00]; reference: 0.88 [0.21, 0.95] |
+| `posts/fidelity_wm_posts_mix20_s0_ptdp_planner_30seeds_p10_gha51815782938.json` | ModoPushTPosts-v0 | 30 | 0.65 [0.32, 0.80] | diffusion: 1.00 [0.80, 1.00]; planner: 0.85 [0.30, 0.86]; reference: 0.46 [-0.05, 0.69] |
+| `posts/fidelity_wm_posts_mix20_s1_ptdp_planner_30seeds_p10_gha51815788804.json` | ModoPushTPosts-v0 | 30 | 0.45 [0.25, 0.79] | diffusion: 0.90 [0.80, 1.00]; planner: 0.47 [0.19, 0.85]; reference: 0.16 [-0.15, 0.69] |
+| `posts/fidelity_wm_posts_random_s0_ptdp_planner_30seeds_p10_gha51815794909.json` | ModoPushTPosts-v0 | 30 | 0.41 [0.23, 0.67] | diffusion: 0.80 [0.60, 1.00]; planner: 0.55 [0.26, 0.76]; reference: 0.10 [-0.18, 0.49] |
+| `posts/fidelity_wm_posts_random_s1_ptdp_planner_30seeds_p10_gha51815801115.json` | ModoPushTPosts-v0 | 30 | 0.54 [0.24, 0.75] | diffusion: 0.90 [0.60, 1.00]; planner: 0.62 [0.18, 0.83]; reference: 0.29 [-0.17, 0.62] |
+| `push_l/fidelity_frozen_pushl_ptdp_planner_30seeds_p10_gha51726301142.json` | ModoPushL-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
+| `push_l/fidelity_oracle_pushl_ptdp_planner_30seeds_p10_gha51726298716.json` | ModoPushL-v0 | 30 | 0.88 [0.66, 0.94] | diffusion: 1.00 [0.94, 1.00]; planner: 0.71 [0.23, 0.87]; reference: 0.82 [0.49, 0.90] |
+| `push_t/fidelity_capacity_wm_big_mix80_s0.json` | ModoPushT-v0 | 30 | 0.94 [0.79, 0.99] | diffusion: 0.90 [0.90, 1.00]; planner: 0.86 [0.64, 0.96]; reference: 0.90 [0.62, 0.98] |
+| `push_t/fidelity_capacity_wm_big_mix80_s1.json` | ModoPushT-v0 | 30 | 0.99 [0.84, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.75, 1.00]; reference: 0.98 [0.69, 0.98] |
+| `push_t/fidelity_learned_velocity_kit_wm_kaggle_run65a.json` | ModoPushT-v0 | 30 | 0.88 [0.62, 0.96] | diffusion: 0.90 [0.80, 1.00]; planner: 0.86 [0.43, 0.96]; reference: 0.79 [0.29, 0.95] |
+| `push_t/fidelity_learned_velocity_oracle_kaggle_run65a.json` | ModoPushT-v0 | 30 | 0.96 [0.89, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.86, 1.00]; reference: 0.93 [0.79, 1.00] |
+| `push_t/fidelity_learned_velocity_wm_big_mix40_s1_kaggle_run65c.json` | ModoPushT-v0 | 30 | 0.95 [0.83, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.75, 1.00]; reference: 0.90 [0.67, 0.98] |
+| `push_t/fidelity_learned_velocity_wm_big_mix40_s2_kaggle_run65c.json` | ModoPushT-v0 | 30 | 0.89 [0.79, 0.98] | diffusion: 1.00 [0.90, 1.00]; planner: 0.75 [0.68, 0.96]; reference: 0.79 [0.60, 0.95] |
+| `push_t/fidelity_learned_velocity_wm_mix2_s0_kaggle_run65d.json` | ModoPushT-v0 | 30 | 0.93 [0.70, 0.96] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.68, 1.00]; reference: 0.86 [0.43, 0.93] |
+| `push_t/fidelity_learned_velocity_wm_mix40_s0_kaggle_run65b.json` | ModoPushT-v0 | 30 | 0.99 [0.85, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.75, 1.00]; reference: 0.98 [0.71, 0.98] |
+| `push_t/fidelity_learned_velocity_wm_mix40_s1_kaggle_run65b.json` | ModoPushT-v0 | 30 | 0.95 [0.78, 0.98] | diffusion: 0.90 [0.90, 1.00]; planner: 0.93 [0.68, 0.96]; reference: 0.93 [0.60, 0.98] |
+| `push_t/fidelity_learned_velocity_wm_mix4_s0_kaggle_run65d.json` | ModoPushT-v0 | 30 | 0.76 [0.66, 0.89] | diffusion: 0.90 [0.90, 1.00]; planner: 0.71 [0.64, 0.96]; reference: 0.55 [0.36, 0.81] |
+| `push_t/fidelity_oracle_learned_velocity_mixed_80seeds_v02_kaggle_run83c.json` | ModoPushT-v0 | 80 | 0.99 [0.92, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.96 [0.88, 1.00]; reference: 0.98 [0.83, 1.00] |
+| `push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d.json` | ModoPushT-v0 | 80 | 0.96 [0.92, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.89 [0.86, 1.00]; reference: 0.93 [0.83, 1.00] |
+| `push_t/fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a.json` | ModoPushT-v0 | 80 | 0.96 [0.89, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.93 [0.79, 1.00] |
+| `push_t/fidelity_oracle_mixed_80seeds_p10_test_kaggle_run89b.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json` | ModoPushT-v0 | 80 | 0.96 [0.89, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.93 [0.79, 1.00] |
+| `push_t/fidelity_oracle_noisy_velocity_mixed_80seeds_p10_kaggle_run93c.json` | ModoPushT-v0 | 80 | 0.96 [0.90, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.89 [0.86, 1.00]; reference: 0.93 [0.81, 1.00] |
+| `push_t/fidelity_oracle_true_velocity_mixed_80seeds_matched_kaggle_run82a.json` | ModoPushT-v0 | 80 | 0.99 [0.90, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.98 [0.81, 1.00] |
+| `push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json` | ModoPushT-v0 | 80 | 1.00 [0.98, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 1.00 [0.96, 1.00]; reference: 1.00 [0.95, 1.00] |
+| `push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json` | ModoPushT-v0 | 30 | 0.95 [0.81, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.93 [0.68, 1.00]; reference: 0.90 [0.62, 0.98] |
+| `push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json` | ModoPushT-v0 | 30 | 0.92 [0.77, 0.98] | diffusion: 0.90 [0.80, 1.00]; planner: 0.86 [0.71, 1.00]; reference: 0.86 [0.57, 0.98] |
+| `push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json` | ModoPushT-v0 | 30 | 0.94 [0.68, 0.95] | diffusion: 0.90 [0.90, 1.00]; planner: 0.96 [0.64, 1.00]; reference: 0.90 [0.40, 0.93] |
+| `push_t/fidelity_targeted_wm_mix4_s1_kaggle_run64b.json` | ModoPushT-v0 | 30 | 0.92 [0.78, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.82 [0.64, 1.00]; reference: 0.83 [0.57, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s0_80seeds_first300000_kaggle_run78b.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 1.00] | diffusion: 0.90 [0.90, 1.00]; planner: 0.93 [0.75, 1.00]; reference: 0.95 [0.79, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json` | ModoPushT-v0 | 80 | 0.98 [0.85, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.75, 1.00]; reference: 0.95 [0.71, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_80seeds_learned_velocity_kaggle_run78a.json` | ModoPushT-v0 | 80 | 0.95 [0.79, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.64, 1.00]; reference: 0.90 [0.60, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json` | ModoPushT-v0 | 80 | 0.96 [0.87, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json` | ModoPushT-v0 | 80 | 0.92 [0.81, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.75, 1.00]; reference: 0.83 [0.62, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_learned_velocity_kaggle_run82b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.90 [0.74, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s1_80seeds_kaggle_run75b.json` | ModoPushT-v0 | 80 | 0.94 [0.84, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.86 [0.71, 0.96]; reference: 0.88 [0.69, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json` | ModoPushT-v0 | 80 | 0.99 [0.91, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.98 [0.83, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json` | ModoPushT-v0 | 80 | 0.92 [0.83, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.83 [0.67, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json` | ModoPushT-v0 | 80 | 0.95 [0.83, 0.98] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.79, 0.96]; reference: 0.90 [0.69, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json` | ModoPushT-v0 | 80 | 0.99 [0.88, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.98 [0.79, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c.json` | ModoPushT-v0 | 80 | 0.98 [0.89, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.95 [0.81, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b.json` | ModoPushT-v0 | 80 | 0.99 [0.88, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.98 [0.76, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json` | ModoPushT-v0 | 80 | 0.93 [0.83, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.86 [0.69, 0.98] |
+| `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json` | ModoPushT-v0 | 80 | 0.99 [0.89, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.98 [0.81, 1.00] |
+| `push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json` | ModoPushT-v0 | 30 | 0.92 [0.81, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.71, 1.00]; reference: 0.83 [0.62, 0.98] |
+| `push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json` | ModoPushT-v0 | 30 | 0.94 [0.84, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.86 [0.75, 1.00]; reference: 0.88 [0.69, 1.00] |
+| `push_t/fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json` | ModoPushT-v0 | 80 | 0.95 [0.82, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.68, 1.00]; reference: 0.90 [0.64, 0.98] |
+| `push_t/fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json` | ModoPushT-v0 | 80 | 0.94 [0.85, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.86 [0.79, 0.96]; reference: 0.88 [0.71, 0.98] |
+| `push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json` | ModoPushT-v0 | 80 | 0.93 [0.79, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.86 [0.62, 0.95] |
+| `push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json` | ModoPushT-v0 | 80 | 0.90 [0.76, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.81 [0.55, 0.95] |
+| `push_t/fidelity_wm_big_random_s2_mixed_80seeds_v02_kaggle_run90b.json` | ModoPushT-v0 | 80 | 0.95 [0.83, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.90 [0.67, 0.98] |
+| `push_t/fidelity_wm_big_s0_mixed_80seeds_p10_test_kaggle_run89g.json` | ModoPushT-v0 | 80 | 0.82 [0.73, 0.95] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.64 [0.48, 0.90] |
+| `push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json` | ModoPushT-v0 | 80 | 0.89 [0.70, 0.96] | diffusion: 0.90 [0.80, 1.00]; planner: 0.93 [0.71, 1.00]; reference: 0.81 [0.43, 0.95] |
+| `push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json` | ModoPushT-v0 | 80 | 0.95 [0.79, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.64, 1.00]; reference: 0.90 [0.60, 0.98] |
+| `push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json` | ModoPushT-v0 | 80 | 0.98 [0.87, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.95 [0.74, 0.98] |
+| `push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json` | ModoPushT-v0 | 80 | 0.98 [0.88, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.95 [0.76, 0.98] |
+| `push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json` | ModoPushT-v0 | 80 | 0.90 [0.70, 0.96] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.68, 1.00]; reference: 0.81 [0.43, 0.95] |
+| `push_u/fidelity_frozen_pushu_ptdp_planner_30seeds_p10_gha51775696533.json` | ModoPushU-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
+| `push_u/fidelity_oracle_pushu_ptdp_planner_30seeds_p10_gha51755836604.json` | ModoPushU-v0 | 30 | 0.90 [0.72, 0.96] | diffusion: 1.00 [1.00, 1.00]; planner: 0.76 [0.39, 0.90]; reference: 0.85 [0.59, 0.93] |
+<!-- /family-holdout-all -->
+
+## Do different world models make the same scoring mistakes?
+
+`benchmarks/error_agreement.py` takes the models of the `mixed-v1` leaderboard table, which share the same 10 policies and the same 80 physics episodes, and compares their errors (imagined minus true final coverage) pair by pair. It reports the correlation of the policies' mean errors, the correlation of the errors of all 800 episodes, and the share of wrongly ordered policy pairs the two models have in common. Each value has a 95% interval from start states resampled jointly. Pairs are grouped by how the models differ: seed, model size, training data, or against the finite-difference oracle. Correlated errors across seeds point at a cause that more seeds or an ensemble will not remove; uncorrelated ones are noise that averaging should cancel. Values are in `research/results/analysis/error_agreement.json`, made without new runs.
+
+## Cross-task transfer (Kaggle run 96b)
+
+Two Push-T world models, the Fidelity Kit model and `wm_big_mix20_s0`, scored six planner policies (noise 0 to 0.75,
+random, hold) on Push-T and on three tasks they were never trained on, with 30 dev start states each
+(`research/results/cross_task/`, summary in `cross_task_analysis.json`, made by `benchmarks/cross_task.py`).
+
+| Model | Task | Spearman | Core Spearman | Verdict kappa | False-fail rate |
+| --- | --- | --- | --- | --- | --- |
+| kit | ModoPushT-v0 | 0.94 | 1.00 | 0.08 | 0.95 |
+| kit | ModoPushL-v0 | 0.43 | 0.80 | 0.00 | 1.00 |
+| kit | ModoPushTPosts-v0 | 0.94 | 0.80 | 0.00 | 1.00 |
+| kit | ModoPushU-v0 | 0.94 | 0.80 | 0.00 | 1.00 |
+| wm_big_mix20_s0 | ModoPushT-v0 | 1.00 | 1.00 | 0.44 | 0.55 |
+| wm_big_mix20_s0 | ModoPushL-v0 | 0.94 | 1.00 | 0.00 | 1.00 |
+| wm_big_mix20_s0 | ModoPushTPosts-v0 | 0.94 | 0.80 | -0.01 | 1.00 |
+| wm_big_mix20_s0 | ModoPushU-v0 | 1.00 | 1.00 | 0.00 | 1.00 |
+
+On these six policies the ranking mostly survives a change of task, but the per-episode verdicts do not: on every
+unseen task both models fail every episode that physics passes. One run, six policies and 30 start states, so the
+Spearman values move in steps of about 0.06.
