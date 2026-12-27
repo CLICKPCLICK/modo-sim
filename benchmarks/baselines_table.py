@@ -11,11 +11,14 @@ next to cheap rollout-free ranking signals on the same policy pool and the same 
   physics values (checked);
 * **world model**: the imagined per-start-state coverage of the same three files (three training seeds);
 * **fitted Q evaluation** (``benchmarks/fqe_baseline.py``, run 89a) at gamma 0.95 and 0.98, five FQE seeds each;
+* **world-model replay error** (issue #430): the block error 10 steps after the hand-over when the model replays
+  each policy's executed physics actions open-loop, stored in the same three files (lower is better). The model
+  predicts, but no policy acts inside it;
 * **policy action error** (``benchmarks/offline_mixed_ranking.py``): distance of each policy's first action from
   the expert's recorded action on held-out expert windows (lower is better);
 * any committed file whose top level has ``"kind": "baseline_scores"`` (see ``BASELINE_SCHEMA`` below). This is
-  how later baselines (world-model action error, linear and k-NN dynamics, a direct success predictor,
-  importance sampling) add a row: they commit one such file and this script picks it up.
+  how later baselines (world-model action error on training seeds from ``benchmarks/wm_action_error.py``,
+  linear and k-NN dynamics, a direct success predictor, importance sampling) add a row: they commit one such file and this script picks it up.
 
 Each row is scored against physics with Spearman, Kendall tau-b and MMRV on all policies and on the core pool
 (without ``random`` and ``hold``). A row's point value is the mean over its replicates (world-model seeds, FQE
@@ -67,6 +70,7 @@ FQE = {0.95: "push_t/fqe_baseline_mixed_g095_5seeds_kaggle_run89a.json",
        0.98: "push_t/fqe_baseline_mixed_g098_5seeds_kaggle_run89a.json"}
 ACTION_ERROR = "push_t/offline_mixed_ranking_heldout700000.json"
 VAL_LOSS = "push_t/offline_checkpoint_ranking_gpu_pool_heldout700000.json"
+REPLAY_KEY = "replay_t_err_cm@10/50/100"
 
 BASELINE_SCHEMA = """A ``baseline_scores`` result file:
     {"kind": "baseline_scores",
@@ -120,6 +124,14 @@ def builtin_baselines(results: Path | None = None) -> tuple[list[dict], list[dic
                                     f"Q at {d['setting']['seeds']} start states from seed {d['setting']['first_seed']}",
                      "replicates": [{p["policy"]: float(p["fqe_discounted_coverage"][k]) for p in d["policies"]}
                                     for k in range(reps)]})
+    # issue #430: the world model's open-loop error when it replays each policy's own physics actions, stored in
+    # every headline file (10 steps after the hand-over; the shortest stored horizon); lower is better
+    rows.append({"signal": "world-model replay error, 10 steps", "source": ", ".join(HEADLINE),
+                 "higher_is_better": False,
+                 "description": "block error (cm) 10 steps after the hand-over when the model replays the "
+                                "policy's executed physics actions open-loop, on the same start states as physics",
+                 "replicates": [{r["policy"]: float(r[REPLAY_KEY][0]) for r in _load(rel, results)["policies"]}
+                                for rel in HEADLINE]})
     d = _load(ACTION_ERROR, results)
     rows.append({"signal": "policy action error", "source": ACTION_ERROR, "higher_is_better": False,
                  "description": f"first-action error (cm) against the expert on {d['held_out_windows']} held-out "
@@ -131,8 +143,8 @@ def builtin_baselines(results: Path | None = None) -> tuple[list[dict], list[dic
                           f"({len(v['scores'])} GPU-pool checkpoints); the scripted planner, random and hold "
                           "have no such loss, so it cannot rank the mixed pool"},
                {"signal": "world-model validation loss on each policy's data", "source": None,
-                "reason": "needs new world-model evaluations on each policy's transitions; added as a "
-                          "baseline_scores file"}]
+                "reason": "needs new world-model evaluations on each policy's transitions; it can be added "
+                          "as a baseline_scores file"}]
     return rows, missing
 
 
@@ -234,6 +246,9 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
                      "higher_is_better": b["higher_is_better"], "n_replicates": len(preds),
                      "description": b["description"], "preds": preds})
 
+    signals = [r["signal"] for r in rows]
+    if len(set(signals)) != len(signals):
+        raise ValueError(f"two rows share a signal name: {sorted(s for s in signals if signals.count(s) > 1)}")
     out_rows = []
     for i, r in enumerate(rows):
         scored = {pool: score_row(G, r["preds"], keep, n_boot, seed + i) for pool, keep in pools.items()}
@@ -264,7 +279,7 @@ def table(res: dict) -> str:
              f"{res['bootstrap']['level']:.0%} two-level bootstrap interval "
              f"({res['bootstrap']['resamples']} resamples). MMRV: lower is better.",
              "",
-             "| Signal | Needs rollouts | Replicates | Spearman (all) | Spearman (core) | Kendall tau-b (core) "
+             "| Signal | Closed-loop rollouts | Replicates | Spearman (all) | Spearman (core) | Kendall tau-b (core) "
              "| MMRV (core) | Source |",
              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in res["rows"]:
