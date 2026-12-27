@@ -90,3 +90,20 @@ Download the stores with the `trifinger_rl_datasets` package or from the Edmond 
 
 - Licence: CC BY 4.0 (DataCite record of doi:10.17617/3.DXZ7TL).
 - Citation: N. Gürtler, S. Blaes, P. Kolev, F. Widmaier, M. Wuthrich, S. Bauer, B. Schölkopf and G. Martius, Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the dataset, doi:10.17617/3.DXZ7TL.
+
+### TriFinger push policies (released checkpoints)
+
+`modo_sim.real.trifinger_policy` turns the released training checkpoints of the expert TriFinger policies into Modo policies, so that checkpoints from different points of training form a pool of policies of different skill.
+
+```python
+from modo_sim.real.trifinger_policy import build_pool
+pool = build_pool("checkpoints/push", pattern="*push*")   # sorted by training step, with SHA-256
+policy = pool[-1].load()                                   # TriFingerTorchPolicy
+torques = policy(observation)                              # flat 97-D push observation -> 9 torques (N m)
+```
+
+- Where they come from: "Training checkpoints for the TriFinger Cube Push and Lift tasks", Edmond, doi:10.17617/3.JA8ZW4, CC BY 4.0 (policies trained in Isaac Gym; the expert push and lift policies of the datasets above). Download and unpack the archive yourself; Modo does not download it.
+- A policy runs on CPU in float32 and clips its torques to the robot's limit of 0.397 N m per joint, as the reference policy in `trifinger-rl-example` does (`clip=False` turns this off).
+- The training step is read from the file name: the last group of digits in it (`push_120000.pt` is step 120000); a file with no digits has no step and goes last. `build_pool` refuses two files with the same step, and `pool_manifest(pool)` gives name, file, step and SHA-256 rows to store with a result. `Checkpoint.load` refuses a file whose SHA-256 changed after the pool was built.
+- The checkpoints are TorchScript files and need `torch.jit.load`. PyTorch 2.15 marks it as deprecated and 2.16 no longer has it; with such a version loading fails with an error that says so (`pip install "torch<2.16"`). Listing and hashing a pool works with any PyTorch.
+- Citation: N. Gürtler et al., Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the checkpoints, doi:10.17617/3.JA8ZW4.
