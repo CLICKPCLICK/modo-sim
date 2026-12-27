@@ -31,12 +31,13 @@ def _episodes(d: Path, env_id="ModoPushT-v0", n=2, T=4):
     return sorted(d.glob("chunk_*/episode_*.npz"))
 
 
-@pytest.mark.parametrize("env_id", ["ModoPushU-v0", "ModoPushTGoal-v0"])
+@pytest.mark.parametrize("env_id", ["ModoPushU-v0", "ModoPushTGoal-v0", "ModoArmPushT-v0", "ModoPushTPatches-v0"])
 def test_round_trip(tmp_path, env_id):
     paths = _episodes(tmp_path / "src", env_id)
     ex.export(paths, f"local/modo-{env_id.lower()}", tmp_path / "out", env_id)
     ds = LeRobotDataset(f"local/modo-{env_id.lower()}", root=tmp_path / "out")
     assert ds.num_episodes == 2 and ds.num_frames == 8
+    assert ds.meta.robot_type == ("so100_arm_pusher" if env_id == "ModoArmPushT-v0" else "modo_pusher")
     ep = np.load(paths[0])
     np.testing.assert_allclose(ds[0]["observation.environment_state"].numpy(), ep["state"][0], atol=1e-6)
     item = ds[0]
