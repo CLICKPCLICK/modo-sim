@@ -4,6 +4,8 @@
 
 A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
 
+[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`.
+
 ## The two numbers
 
 - **Spearman rank correlation** (higher is better, 1.0 is perfect): does the world model put the policies in the same order as physics?
@@ -21,7 +23,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md).
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates.
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |
@@ -86,6 +88,8 @@ modo-eval --world-model my_package.my_module:MyWorldModel --track mixed   # lead
 ```
 
 `--track gpu` runs the GPU track (10 checkpoints, 50 start states). Try `--world-model kit` first to see the output for the reference world model.
+
+`--track mixed-long` [EXPERIMENTAL] runs the mixed pool (10 policies) on full 300-step Push-T episodes with 40 start states, where compounding errors are larger. It costs about 2.7 times the mixed track; `modo-eval --track mixed-long --dry-run` prints the cost in episode steps, plus a world-model time estimate when the model passes the API check. It is not a leaderboard track.
 
 `--env-id ModoPushL-v0` or `--env-id ModoPushTPosts-v0` scores a model of the other push tasks. Their Diffusion Policy checkpoints are not in the kit, so these tasks use a scripted-planner pool: `quick` (planner at noise 0 and 0.5, random, hold; 5 start states) and `mixed` (planner at noise 0, 0.25, 0.5 and 0.75, random, hold; 30 start states). They are checks, not leaderboard tracks. On Push-L with the physics oracle, the quick track on 2 start states takes about 6 minutes on 2 CPU cores.
 
@@ -160,3 +164,30 @@ Covering the states good policies visit cut the world model's error there by abo
 python training/train_world_model.py --data data/pusht_random --episodes 3000
 python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp_pusht_state_step*.pt --seeds 50
 ```
+
+## Related studies
+
+- [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
+- [Physical plausibility](plausibility.md): how often imagined rollouts put the block inside the pusher, jump, or move the block without contact.
+
+
+## Long runs: stop and resume
+
+The chaos map, fidelity and FQE benchmark scripts checkpoint completed work in
+`<out>.partial.sqlite3` next to their final JSON. Keep this file (and any input
+checkpoints/caches) when moving a run to another machine. Even without
+`--resume`, a run writes a partial file and refuses to start over an existing
+one. Stop before the host's time limit using a budget that leaves room for the
+longest work unit and upload:
+
+```sh
+python benchmarks/fidelity.py --world-model oracle --out fidelity.json --max-minutes 690
+python benchmarks/fidelity.py --world-model oracle --out fidelity.json --resume
+```
+
+The time limit is checked after completed work units (a rollout, a full policy
+batch, an expert plan or an FQE estimate). Running parallel work finishes before
+exit; a timed stop exits with code 3 and keeps the partial file. Use the same
+scientific settings and inputs on resume; changing the worker count or time
+budget is allowed. The partial file is removed only after the final JSON is
+written successfully.

@@ -160,6 +160,10 @@ def collect_episode(
         backend = env.unwrapped.backend
         if policy == "random":
             act = RandomInteractionPolicy(backend, np.random.default_rng(seed + 1_000_003))
+        elif policy == "expert" and env_id == "ModoInsert-v0":
+            from modo_sim.env.insert import InsertExpert   # the insertion task's own expert (fast feedback control)
+
+            act = InsertExpert(env)
         elif policy == "expert":
             act = PushTExpert(backend)
         else:

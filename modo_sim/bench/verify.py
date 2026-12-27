@@ -24,6 +24,10 @@ Each file gets one status:
 * ``SKIP``: not a push-task Fidelity result (analysis files, pick-and-place results, older multi-model layouts).
 * ``FAIL``: an inconsistency, one line per problem.
 
+Result files whose ground truth is logged real episodes (``summary.ground_truth: "real"``,
+``modo_sim.bench.real_results``) get the same checks plus their provenance checks (start-pose ids, video file
+and tracker of every episode).
+
 Exit code 0 unless some file has ``FAIL``.
 """
 
@@ -87,7 +91,7 @@ OLD_METRICS_NOTE = "summary metrics not recomputed: file predates metrics v0.8.1
 
 def skip_reason(result) -> str | None:
     """Why a JSON document is not a push-task Fidelity result, or None if it is one."""
-    from modo_sim.bench.fidelity import PROTOCOL_VERSION
+    from modo_sim.bench.constants import PROTOCOL_VERSION
 
     if not isinstance(result, dict) or not isinstance(result.get("summary"), dict) \
             or not isinstance(result.get("policies"), list) or not result["policies"]:
@@ -109,6 +113,10 @@ def check(result) -> tuple[str, list[str]]:
     if why is not None:
         return "SKIP", [f"not a push-task Fidelity result ({why})"]
     errors = verify(result)
+    from modo_sim.bench import real_results
+
+    if real_results.is_real(result):   # ground truth from logged real episodes: also check their provenance
+        errors += real_results.validate(result)
     if errors:
         return "FAIL", errors
     if "metrics_version" in result["summary"]:
@@ -125,7 +133,8 @@ def verify(result: dict, recompute_old: bool = False) -> list[str]:
     per-start-state checks; their summary metrics used older definitions and are not compared, unless
     ``recompute_old`` is set (then only the summary-metric mismatches are returned).
     """
-    from modo_sim.bench.fidelity import PROTOCOL_VERSION, SUCCESS_COVERAGE
+    from modo_sim.bench.constants import PROTOCOL_VERSION
+    from modo_sim.bench.metrics import SUCCESS_COVERAGE, success_coverage  # noqa: F401
     from modo_sim.bench.metrics import (
         core_metrics, kendall_tau_b, mmrv, pairwise_agreement, pearson, spearman,
     )
@@ -193,7 +202,8 @@ def verify(result: dict, recompute_old: bool = False) -> list[str]:
              "core": core_metrics(rows)}
     _compare(errors, "summary", s, fresh)
     if have_seeds and isinstance(s.get("verdicts"), dict):
-        v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
+        v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed",
+                               success_coverage(s.get("env_id")))
         if v is None:
             errors.append("summary.verdicts present but the per-start-state data are incomplete")
         else:

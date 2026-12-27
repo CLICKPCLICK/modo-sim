@@ -33,6 +33,19 @@ If your world model or policy was evaluated on Modo, add this badge:
 [![Evaluated on Modo](https://img.shields.io/badge/evaluated%20on-Modo%20Fidelity%20Benchmark-3f51b5)](https://clickpclick.github.io/modo-website/)
 ```
 
+### A badge with your own number
+
+`scripts/make_badge.py` turns your result file into a badge, written as a local SVG (no badge service involved):
+
+```bash
+python scripts/make_badge.py my_result.json --out modo_badge.svg                     # "worth N physics episodes"
+python scripts/make_badge.py my_result.json --metric spearman --out modo_badge.svg   # core Spearman
+```
+
+Commit the SVG next to your README and link it to your result file, e.g.
+`[![Modo](modo_badge.svg)](link-to-your-result.json)`. The number comes only from the result file; if the file has
+no physics-episode equivalent (older runs), the script says so and you can use `--metric spearman`.
+
 ## Embed the demo
 
 Put the world-model-vs-physics demo on your own page or blog:
@@ -42,6 +55,21 @@ Put the world-model-vs-physics demo on your own page or blog:
         title="Modo demo: world model vs physics" loading="lazy"
         style="width:100%;height:1500px;border:0;border-radius:8px"></iframe>
 ```
+
+## A video of one episode
+
+`scripts/render_episode.py` renders one scored episode with physics on the left, the world model's imagination on
+the right and both coverage curves below, as an MP4, a GIF or PNG frames. It runs on CPU and needs no OpenGL; the
+same episode always gives the same frames.
+
+```bash
+python scripts/render_episode.py --world-model oracle --policy expert_eps0.25 --start-state 200003 --out episode.mp4
+# a row of your own result file: task, protocol, horizon and world model come from the file
+python scripts/render_episode.py --result my_result.json --policy expert_eps0.5 --start-state 200007 --out row.gif
+```
+
+`--policy` is the policy name of a result row (`expert_eps0.25`, `random`, `mpc_64_16`, ...); checkpoint rows take
+`--policy-path`, and the kit's `dp_pusht_state_step*` rows are downloaded. MP4 needs `pip install imageio imageio-ffmpeg`.
 
 ## Text for a post
 

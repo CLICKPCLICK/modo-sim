@@ -68,7 +68,7 @@ scope too; report them the same way.
   baselines: a file in an older format is refused unless you pass `trust=True` or set `MODO_TRUST_CHECKPOINTS=1`
   (with a warning), and `python -m modo_sim.checkpoints convert OLD.pt NEW.pt` re-saves a file you trust in
   the safe format. The only full unpickling left is a training run reading back its own resume file
-  (`modo_sim.checkpoints.trusted_resume_load`); never point a resume path at a downloaded file.
+  (`modo_sim.checkpoints.load_resume_state`); never point a resume path at a downloaded file.
   `tests/test_safe_loading.py` fails if any other `torch.load` without `weights_only=True` is added.
 - **World models given as `package.module:Class`** in the benchmark are imported and run as Python code; only
   score models whose code you have read or trust.

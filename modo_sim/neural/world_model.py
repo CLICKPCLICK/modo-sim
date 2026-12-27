@@ -63,6 +63,10 @@ class WorldModelConfig:
     task: str = "pusht"
     # Off by default: no extra parameters, so existing checkpoints and training runs are unchanged.
     velocity_head: bool = False
+    # Dynamics architecture: "conv" (FiLM residual convolutions, every existing checkpoint) or "transformer"
+    # (attention over the latent grid's cells; see DynamicsTransformer). dyn_heads only matters for the transformer.
+    dyn_arch: str = "conv"
+    dyn_heads: int = 8
 
     @property
     def pose_idx(self) -> list[int]:
@@ -196,12 +200,61 @@ class Dynamics(nn.Module):
         return (z_ctx[:, -1] + self.out(h)).clamp(-1, 1)
 
 
+class DynamicsTransformer(nn.Module):
+    """(context latents, actions) -> next latent, with self-attention over the latent grid.
+
+    Each of the H x W latent cells becomes one token: its C channels in all K context frames (K * C numbers),
+    projected to ``dyn_width`` and given a learned position embedding. The K context actions are embedded and
+    added to every token, and also enter as one extra token. ``dyn_blocks`` pre-norm transformer layers with
+    ``dyn_heads`` heads mix the tokens; each cell token is read out as a change of the last latent at that cell
+    (zero-initialised, so training starts from "nothing moves", as the convolutional dynamics does). Same inputs and
+    outputs as ``Dynamics``.
+    """
+
+    def __init__(self, cfg: WorldModelConfig) -> None:
+        super().__init__()
+        d, c = cfg.dyn_width, cfg.latent_channels
+        side = cfg.image_size // 8
+        self.n_cells = side * side
+        self.inp = nn.Linear(c * cfg.context, d)
+        self.pos = nn.Parameter(torch.zeros(1, self.n_cells + 1, d))
+        nn.init.normal_(self.pos, std=0.02)
+        self.act = nn.Sequential(nn.Linear(cfg.action_dim * cfg.context, d), nn.SiLU(), nn.Linear(d, d))
+        layer = nn.TransformerEncoderLayer(d, cfg.dyn_heads, 4 * d, dropout=0.0, activation="gelu",
+                                           batch_first=True, norm_first=True)
+        self.blocks = nn.TransformerEncoder(layer, cfg.dyn_blocks, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(d)
+        self.out = nn.Linear(d, c)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, z_ctx, a_ctx):
+        # z_ctx: (B, K, C, H, W), a_ctx: (B, K, A)
+        B, K, C, H, W = z_ctx.shape
+        cells = z_ctx.permute(0, 3, 4, 1, 2).reshape(B, H * W, K * C)
+        act = self.act(a_ctx.flatten(1))[:, None]                      # (B, 1, d)
+        tok = torch.cat([self.inp(cells) + act, act], 1) + self.pos     # (B, H*W + 1, d)
+        h = self.norm(self.blocks(tok))[:, : H * W]
+        delta = self.out(h).reshape(B, H, W, C).permute(0, 3, 1, 2)
+        return (z_ctx[:, -1] + delta).clamp(-1, 1)
+
+
+def make_dynamics(cfg: WorldModelConfig) -> nn.Module:
+    if cfg.dyn_arch == "conv":
+        return Dynamics(cfg)
+    if cfg.dyn_arch == "transformer":
+        if cfg.dyn_width % cfg.dyn_heads:
+            raise ValueError(f"dyn_width {cfg.dyn_width} must be divisible by dyn_heads {cfg.dyn_heads}")
+        return DynamicsTransformer(cfg)
+    raise ValueError(f"unknown dyn_arch {cfg.dyn_arch!r}; use 'conv' or 'transformer'")
+
+
 class ModoWorldModel(nn.Module):
     def __init__(self, cfg: WorldModelConfig | None = None) -> None:
         super().__init__()
         self.cfg = cfg or WorldModelConfig()
         self.encoder, self.decoder = Encoder(self.cfg), Decoder(self.cfg)
-        self.probe, self.dynamics = StateProbe(self.cfg), Dynamics(self.cfg)
+        self.probe, self.dynamics = StateProbe(self.cfg), make_dynamics(self.cfg)
         self.register_buffer("pose_scale", torch.from_numpy(self.cfg.pose_scale))
         if self.cfg.velocity_head:
             if self.cfg.task != "pusht":
@@ -244,6 +297,8 @@ class ModoWorldModel(nn.Module):
         cfg = asdict(self.cfg)
         if not cfg["velocity_head"]:
             del cfg["velocity_head"]   # checkpoints without the head stay loadable by older versions
+        if cfg["dyn_arch"] == "conv":   # likewise: convolutional checkpoints keep their old config keys
+            del cfg["dyn_arch"], cfg["dyn_heads"]
         torch.save({"cfg": cfg, "state_dict": self.state_dict(), **extra}, path)
 
     @classmethod

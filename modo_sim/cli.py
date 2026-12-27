@@ -55,11 +55,25 @@ TRACKS: dict[str, dict] = {
                              "budgets, random, hold (20 policies, 30 start states). Not a leaderboard track."},
     "gpu": {"steps": tuple(range(10000, 100001, 10000)), "expert_eps": (), "seeds": 50,
             "about": "GPU track: 10 Diffusion Policy checkpoints + random + hold, 50 start states."},
+    # issue #253 [EXPERIMENTAL]: full-length Push-T episodes, where compounding errors are larger.
+    "mixed-long": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 40,
+                   "horizon": 300, "experimental": True,
+                   "about": "[EXPERIMENTAL] Long-horizon track: the mixed pool (10 policies) on full 300-step Push-T "
+                            "episodes, 40 start states. About 2.7 times the cost of mixed. Not a leaderboard track."},
     "heldout": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
                 "cem_eps": (0.0, 0.5), "chase_eps": (0.0,),
                 "about": "Mixed track plus a held-out family no world model was trained on (CEM planner at noise 0 and "
                          "0.5, chase rule): 13 policies, 30 start states. Not a leaderboard track."},
+    # issue #254: the same pools for state-based models, which get the true context states instead of frames
+    "quick-state": {"steps": (10000, 50000, 100000), "expert_eps": (), "seeds": 5, "state": True,
+                    "about": "[EXPERIMENTAL] the quick pool for state-based models (true context states instead of "
+                             "frames). A smoke test, not a leaderboard track."},
+    "mixed-state": {"steps": (10000, 30000, 50000, 70000, 90000), "expert_eps": (0.0, 0.25, 0.5), "seeds": 30,
+                    "state": True,
+                    "about": "[EXPERIMENTAL] the mixed-family pool for state-based models (true context states "
+                             "instead of frames; 10 policies, 30 start states). Not a leaderboard track."},
 }
+STATE_REFERENCES = ("oracle", "oracle-true-velocity", "frozen")  # already receive the context states
 
 
 PUSHT = "ModoPushT-v0"
@@ -97,10 +111,17 @@ ARM_TRACKS = {
                      "at noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
                      "track."},
 }
-ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM)
+PATCHES = "ModoPushTPatches-v0"
+PATCHES_TRACKS = {
+    "patches": {"steps": (), "expert_eps": (0.0, 0.25, 0.5, 0.75), "seeds": 30,
+                "about": "[EXPERIMENTAL] Push-T with a high- and a low-friction table patch: the scripted planner at "
+                         "noise 0, 0.25, 0.5, 0.75 + random + hold (6 policies, 30 start states). Not a leaderboard "
+                         "track."},
+}
+ENV_IDS = (PUSHT, "ModoPushL-v0", "ModoPushTPosts-v0", PUSHU, "ModoPushTContact-v0", "ModoPushTGoal-v0", ARM, PATCHES)
 PICK_PLACE = "ModoPickPlace-v1"  # scored by modo_sim.bench.pick_place_fidelity, not by tracks
 PICK_PLACE_SEEDS, PICK_PLACE_HORIZON = 30, 100  # the defaults of python -m modo_sim.bench.pick_place_fidelity
-TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM}  # tracks that belong to one task
+TRACK_ENV = {"pushu": PUSHU, "goal": PUSHT_GOAL, "arm": ARM, "patches": PATCHES}  # tracks that belong to one task
 
 
 def tracks_for(env_id: str) -> dict[str, dict]:
@@ -111,6 +132,8 @@ def tracks_for(env_id: str) -> dict[str, dict]:
         return {**PLANNER_TRACKS, **PUSHU_TRACKS}
     if env_id == ARM:
         return ARM_TRACKS
+    if env_id == PATCHES:
+        return {**PLANNER_TRACKS, **PATCHES_TRACKS}
     if env_id == PUSHT_GOAL:
         return {**PLANNER_TRACKS, **GOAL_TRACKS}
     return TRACKS if env_id == PUSHT else PLANNER_TRACKS
@@ -126,6 +149,12 @@ WORLD_MODEL_FORMS = (
 )
 
 
+def state_spec(spec: str) -> str:
+    """The world-model spec used on a state track: ``state:`` + spec, which hands the model the true context
+    states (``StateContext``); the built-in references already receive them and stay as they are."""
+    return spec if spec in STATE_REFERENCES or spec.startswith("state:") else "state:" + spec
+
+
 def track_policies(track: dict) -> list[str]:
     """Policy names a track runs, in the benchmark's order (references last)."""
     names = [f"dp_pusht_state_step{s}" for s in track.get("steps", ())]
@@ -136,6 +165,15 @@ def track_policies(track: dict) -> list[str]:
     names += [f"chase_eps{e:g}" for e in track.get("chase_eps", ())]
     names += ["_".join(str(x) for x in spec) for spec in track.get("extra", ())]
     return names + list(REFERENCE_POLICIES)
+
+
+def track_cost(track: dict, seeds: int | None = None) -> int:
+    """Episode steps a track runs: policies x start states x horizon (each in physics and in the world model)."""
+    return len(track_policies(track)) * int(seeds or track["seeds"]) * int(track.get("horizon", 150))
+
+
+def _k(x) -> str:
+    return "undefined" if x is None else f"{x:.3f}"
 
 
 def list_text() -> str:
@@ -205,7 +243,8 @@ def verdict(result: dict) -> list[str]:
         lines += weak_verdict_warning(v)
     pee = (s.get("core") or {}).get("physics_episode_equivalent")
     if pee:
-        worth = f"about {pee['pee']}" if pee["pee"] is not None else f"more than {pee['pee_lower_bound']}"
+        from modo_sim.bench.metrics import pee_text
+        worth = pee_text(pee)
         lines.append(f"Physics-episode equivalent: the core ranking is worth {worth} physics episodes per policy "
                      "(split-half estimate)")
     worst = max(rows, key=lambda r: abs(r["wm_final_coverage"] - r["gt_final_coverage"]))
@@ -254,6 +293,10 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.verify import main as verify_main
 
         return verify_main(argv[1:])
+    if argv[:1] == ["reproduce"]:
+        from modo_sim.bench.reproduce import main as reproduce_main
+
+        return reproduce_main(argv[1:])
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -269,18 +312,23 @@ def main(argv: list[str] | None = None) -> int:
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in GOAL_TRACKS.items())
               + "\nArm (--track arm, chooses ModoArmPushT-v0):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in ARM_TRACKS.items())
+              + "\nFriction patches (--track patches, chooses ModoPushTPatches-v0):\n"
+              + "\n".join(f"  {k:7s} {v['about']}" for k, v in PATCHES_TRACKS.items())
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
-              + "and exit 1 on any mismatch.")
+              + "and exit 1 on any mismatch."
+              + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
+              + "it start state by start state.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
-    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS),
+    p.add_argument("--track", choices=list(TRACKS) + list(PUSHU_TRACKS) + list(GOAL_TRACKS) + list(ARM_TRACKS)
+                   + list(PATCHES_TRACKS),
                    default="quick",
-                   help="Policy pool to run (see 'modo-eval list'). 'arm' is [EXPERIMENTAL]: the ModoArmPushT-v0 "
-                        "planner track, not a leaderboard track.")
+                   help="Policy pool to run (see 'modo-eval list'). 'arm' and 'patches' are [EXPERIMENTAL]: the "
+                        "ModoArmPushT-v0 and ModoPushTPatches-v0 planner tracks, not leaderboard tracks.")
     p.add_argument("--env-id", choices=list(ENV_IDS) + [PICK_PLACE], default=None,
                    help="Task (default ModoPushT-v0, or the track's own task). The other pushing tasks offer the quick "
                         f"and mixed planner tracks; {PICK_PLACE} runs pick-and-place fidelity (pick_place_v1, its own "
@@ -289,31 +337,65 @@ def main(argv: list[str] | None = None) -> int:
                    help="Cache of locally built policies (the Push-U track); default ~/.cache/modo-sim/pushu_pool.")
     p.add_argument("--seeds", type=int, default=None, help="Override the track's number of start states.")
     p.add_argument("--workers", type=int, default=2, help="Policies evaluated in parallel processes.")
+    p.add_argument("--bias", action="store_true",
+                   help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
-    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched"], default="1.0",
+    p.add_argument("--protocol", choices=["1.0", "v0.2", "matched", "1.1"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
-                        "imagination begins, core metrics reported), v0.2 (the same rollouts), or matched (legacy "
-                        "v0.1, used by the older leaderboard tables).")
+                        "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
+                        "v0.1, used by the older leaderboard tables), or 1.1 (DRAFT, docs/benchmark/protocol-1.1.md: "
+                        "the 1.0 rollouts with the controller velocity channel; not for leaderboard entries).")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
                    help="Cache of physics rollouts, reused across world models.")
+    p.add_argument("--verdict", choices=["final", "ever"], default="final",
+                   help="final (default): an episode passes if its final coverage reaches 0.95. ever: also report "
+                        "verdicts that pass an episode if coverage reached 0.95 at any step (summary.verdicts_ever).")
     p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
                    help="Score under a physics shift (Push-T only): physics and the scripted planners use a scene with "
                         "the block's friction loss and damping x0.3 (slippery) or x3 (sticky), or its density x3 "
                         "(heavy), while your world model stays as trained. Runs in one process. Not a leaderboard track.")
+    p.add_argument("--strict", action="store_true",
+                   help="Refuse to run unless MuJoCo is the benchmark's pinned build, so a local run cannot produce "
+                        "non-canonical numbers that look canonical. Every result records summary.canonical either way.")
     p.add_argument("--skip-check", action="store_true", help="Skip the API check before the run.")
+    p.add_argument("--quiet", action="store_true", help="Suppress progress, keeping the final verdict.")
+    p.add_argument("--summary-only", action="store_true",
+                   help="Print only the summary JSON to stdout (undefined metrics become null).")
     p.add_argument("--dry-run", action="store_true",
                    help="Print the track's policies, start states and the time estimate from the API check, then exit "
                         "without downloading the kit or running the benchmark.")
     args = p.parse_args(argv)
+    if args.summary_only and args.dry_run:
+        p.error("--summary-only requires a benchmark result; omit --dry-run")
+    verbose = not (args.quiet or args.summary_only)
+    diagnostics = sys.stdout if verbose else sys.stderr
 
+    import importlib.util
+
+    if importlib.util.find_spec("torch") is None:   # the benchmark runs policies and world models with PyTorch
+        print('modo-eval needs PyTorch and the training extras: pip install "modo-sim[train]" '
+              "(modo-eval list and modo-eval verify work without them)", file=sys.stderr)
+        return 2
+    import mujoco
+
+    from modo_sim.bench.constants import BENCHMARK_MUJOCO
+
+    if args.strict and mujoco.__version__ != BENCHMARK_MUJOCO:   # issue #379
+        print(f"modo-eval --strict: MuJoCo {mujoco.__version__} is installed, but the benchmark's ground truth is "
+              f"defined for MuJoCo {BENCHMARK_MUJOCO}. Install it with: pip install \"modo-sim[bench]\" "
+              f"(or pip install mujoco=={BENCHMARK_MUJOCO}), or run without --strict for a non-canonical result.",
+              file=sys.stderr)
+        return 2
     from modo_sim.bench.check import check
     from modo_sim.bench.fidelity import run_benchmark
 
     if args.env_id == PICK_PLACE:
         return _run_pick_place(args, p)
+    if args.protocol == "1.1" and args.velocity not in ("diff", "controller"):
+        p.error("--protocol 1.1 (draft) fixes the velocity channel to 'controller'; leave out --velocity")
     if args.env_id is None:
         args.env_id = TRACK_ENV.get(args.track, PUSHT)
     elif args.track in TRACK_ENV and args.env_id != TRACK_ENV[args.track]:
@@ -324,6 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.env_id != PUSHT and args.world_model == "kit":
         p.error("the kit's reference world model is trained on Push-T only; pass a model for this task")
     track = tracks[args.track]
+    if track.get("state") and args.world_model == "kit":
+        p.error("the kit's reference world model reads frames; a state track needs a state-based model")
     run_env_id = args.env_id
     if args.shift:
         if args.env_id != PUSHT:
@@ -332,12 +416,15 @@ def main(argv: list[str] | None = None) -> int:
 
         run_env_id = register_shift(args.shift)
         if args.workers != 1:
-            print("  (--shift runs in one process: worker processes would not see the shifted task)", flush=True)
+            if verbose:
+                print("  (--shift runs in one process: worker processes would not see the shifted task)", flush=True)
             args.workers = 1
-        print(f"  physics shift '{args.shift}': {SHIFTS[args.shift]}", flush=True)
-    print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
-    if args.seeds:
-        print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
+        if verbose:
+            print(f"  physics shift '{args.shift}': {SHIFTS[args.shift]}", flush=True)
+    if verbose:
+        print(f"modo-eval: {args.env_id}, track '{args.track}': {track['about']}", flush=True)
+        if args.seeds:
+            print(f"  (start states set to {args.seeds} by --seeds)", flush=True)
     if args.dry_run:
         return _dry_run(args, track)
     if track["steps"] or args.world_model == "kit":
@@ -345,16 +432,19 @@ def main(argv: list[str] | None = None) -> int:
     else:
         kit = None
     wm_spec = str(kit / "world_model" / "wm.pt") if args.world_model == "kit" and kit is not None else args.world_model
+    if track.get("state"):
+        wm_spec = state_spec(wm_spec)
 
     if not args.skip_check:
-        print("Checking the world model against the API...", flush=True)
+        if verbose:
+            print("Checking the world model against the API...", flush=True)
         rep = check(wm_spec, env_id=args.env_id, episodes=2, steps=20)
         for w in rep.get("warnings", []):
-            print("  warning:", w)
+            print("  warning:", w, file=diagnostics)
         if not rep.get("ok", False):
             for e in rep.get("errors", []):
-                print("  error:", e)
-            print("The world model failed the API check; fix the errors above (or pass --skip-check).")
+                print("  error:", e, file=diagnostics)
+            print("The world model failed the API check; fix the errors above (or pass --skip-check).", file=diagnostics)
             return 1
 
     t0 = time.time()
@@ -363,35 +453,73 @@ def main(argv: list[str] | None = None) -> int:
     if track.get("bc_epochs"):
         from modo_sim.bench.pushu_pool import build_pool
 
-        bc_policies = build_pool(args.pool_dir, epochs=track["bc_epochs"], **track.get("pool", {}))
+        bc_policies = build_pool(args.pool_dir, verbose=verbose, epochs=track["bc_epochs"], **track.get("pool", {}))
     extra_specs = list(track.get("extra", ()))
     if track.get("gbc_epochs"):
         from modo_sim.bench.goal_pool import build_pool as build_goal_pool
 
-        extra_specs += [("gbc", str(p)) for p in build_goal_pool(args.pool_dir, epochs=track["gbc_epochs"])]
+        goal_pool = build_goal_pool(args.pool_dir, verbose=verbose, epochs=track["gbc_epochs"])
+        extra_specs += [("gbc", str(path)) for path in goal_pool]
     result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
                            cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
                            extra_specs=extra_specs,
                            seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
                            workers=args.workers, batch=True,
                            velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
-                           env_id=run_env_id)
+                           env_id=run_env_id, verbose=verbose)
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
+    from modo_sim.bench.constants import canonical_reasons
+
+    reasons = canonical_reasons(mujoco.__version__, args.protocol, args.shift, args.velocity)
+    result["summary"]["canonical"] = not reasons     # issue #379: comparable with the leaderboard
+    if reasons:
+        result["summary"]["canonical_reasons"] = reasons
+    if args.bias:
+        from modo_sim.bench.metrics import policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
+    if args.verdict == "ever":   # issue #238: own key; summary["verdicts"] is unchanged
+        from modo_sim.bench.verdicts import verdicts_by
+
+        result["summary"]["verdicts_ever"] = verdicts_by(result["policies"], "ever")
     args.out.write_text(json.dumps(result, indent=2))
+    if args.summary_only:
+        print(_summary_json(result))
+        return 0
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
-    if args.shift:
+    if reasons:
+        print("Not a canonical result (not comparable with the leaderboard): " + "; ".join(reasons) + ".")
+    if args.bias:   # opt-in per-policy bias test (issue #247)
+        from modo_sim.bench.metrics import bias_lines
+
+        print("\n".join(bias_lines(result["summary"].get("bias"))))
+    if args.verdict == "ever" and result["summary"].get("verdicts_ever"):
+        ve, vf = result["summary"]["verdicts_ever"], result["summary"].get("verdicts") or {}
+        print(f"Success-ever verdicts (coverage reached 0.95 at any step): kappa {_k(ve.get('kappa'))}, "
+              f"against {_k(vf.get('kappa'))} for the final-coverage verdict.")
+    if args.protocol == "1.1":
+        print("\nProtocol 1.1 is a DRAFT (docs/benchmark/protocol-1.1.md); its results are not leaderboard entries.")
+    elif args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
         print(f"\n{args.env_id} tracks are not leaderboard tracks; share the result JSON in an issue if you like.")
+    elif track.get("state"):
+        print(f"\nThe {args.track} track is [EXPERIMENTAL] and not a leaderboard track.")
     elif args.track in ("quick", "heldout", "mixed-large"):
         print(f"\nThe {args.track} track is not a leaderboard track. For a leaderboard entry run --track mixed (or gpu).")
     else:
         print(f"\nSubmit it to the leaderboard (fields already filled in):\n  {submit_link(result)}")
     return 0
+
+
+def _summary_json(result: dict) -> str:
+    """A tied ranking can produce NaN. Emit valid JSON without changing the saved result."""
+    summary = json.loads(json.dumps(result["summary"]), parse_constant=lambda _: None)
+    return json.dumps(summary, allow_nan=False)
 
 
 def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
@@ -409,8 +537,10 @@ def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
     from modo_sim.bench import pick_place_fidelity as ppf
 
     seeds = args.seeds or PICK_PLACE_SEEDS
-    print(f"modo-eval: {PICK_PLACE}, pick-and-place fidelity ({ppf.PROTOCOL}): the default policy pool, {seeds} start "
-          f"states from {ppf.FIRST_SEED}, {PICK_PLACE_HORIZON} steps. Not a leaderboard track.", flush=True)
+    verbose = not (args.quiet or args.summary_only)
+    if verbose:
+        print(f"modo-eval: {PICK_PLACE}, pick-and-place fidelity ({ppf.PROTOCOL}): the default policy pool, {seeds} start "
+              f"states from {ppf.FIRST_SEED}, {PICK_PLACE_HORIZON} steps. Not a leaderboard track.", flush=True)
     if args.dry_run:
         from modo_sim.env.pick_place import benchmark_policies
 
@@ -423,8 +553,11 @@ def _run_pick_place(args, p: argparse.ArgumentParser) -> int:
 
     t0 = time.time()
     res = ppf.run(args.world_model, seeds, PICK_PLACE_HORIZON, ppf.FIRST_SEED,
-                  "cuda" if torch.cuda.is_available() else "cpu")
+                  "cuda" if torch.cuda.is_available() else "cpu", log=print if verbose else lambda _: None)
     args.out.write_text(json.dumps(res, indent=1))
+    if args.summary_only:
+        print(_summary_json(res))
+        return 0
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(pick_place_verdict(res)))
     return 0
@@ -469,6 +602,10 @@ def _dry_run(args, track: dict) -> int:
     horizon = track.get("horizon", 150)
     print(f"Dry run: {len(names)} policies x {seeds} start states ({DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}), "
           f"{horizon} steps, protocol {args.protocol}")
+    if track.get("experimental"):
+        print("  [EXPERIMENTAL] not a leaderboard track")
+    print(f"Cost: {track_cost(track, seeds)} episode steps in physics and as many in the world model "
+          f"({track_cost(track, seeds) / track_cost(TRACKS['mixed']):.1f} times the mixed track)")
     for n in names:
         print(f"  {n}")
     if track["steps"]:
@@ -479,7 +616,8 @@ def _dry_run(args, track: dict) -> int:
         return 0
     from modo_sim.bench.check import check
 
-    rep = check(args.world_model, env_id=args.env_id, episodes=1, steps=10, track_policies=len(names),
+    spec = state_spec(args.world_model) if track.get("state") else args.world_model
+    rep = check(spec, env_id=args.env_id, episodes=1, steps=10, track_policies=len(names),
                 track_seeds=seeds, horizon=horizon)
     if not rep.get("ok", False):
         for e in rep.get("errors", []):

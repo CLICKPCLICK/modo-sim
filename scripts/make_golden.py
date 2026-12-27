@@ -26,7 +26,8 @@ import numpy as np
 import modo_sim  # noqa: F401  registers the environments
 
 TASKS = ["ModoPushT-v0", "ModoPushL-v0", "ModoPushTPosts-v0", "ModoPickPlace-v1",
-         "ModoPushU-v0", "ModoPushTContact-v0", "ModoPushTGoal-v0", "ModoArmPushT-v0"]
+         "ModoPushU-v0", "ModoPushTContact-v0", "ModoPushTGoal-v0", "ModoArmPushT-v0",
+         "ModoPushTPatches-v0"]
 EXPERIMENTAL = {"ModoArmPushT-v0"}
 SEEDS = [0, 1, 2, 3, 4]
 STEPS = 100

@@ -170,3 +170,27 @@ def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: fl
     out["deployed_policy"] = rows[dr["picked"]]["policy"]
     out["best_policy"] = rows[dr["best"]]["policy"]
     return out
+
+
+# Which per-start-state coverage a verdict reads (issue #238). "final" is the benchmark's verdict: the episode passes
+# when its final coverage reaches the threshold. "ever" is optional: it passes when coverage reached the threshold at
+# any step, as LeRobot and many papers count success. It needs rows with ``*_max_coverage_per_seed``.
+VERDICT_COLUMNS = {"final": ("gt_final_coverage_per_seed", "wm_final_coverage_per_seed"),
+                   "ever": ("gt_max_coverage_per_seed", "wm_max_coverage_per_seed")}
+
+
+def verdicts_by(rows: list[dict], verdict: str = "final", threshold: float | None = None) -> dict | None:
+    """``verdicts_from_rows`` for a named verdict (``final`` or ``ever``); threshold defaults to ``SUCCESS_COVERAGE``.
+
+    Returns None when the rows lack that verdict's per-seed values (older result files have no ``ever`` values).
+    """
+    if verdict not in VERDICT_COLUMNS:
+        raise ValueError(f"unknown verdict {verdict!r}; expected one of {sorted(VERDICT_COLUMNS)}")
+    if threshold is None:
+        from modo_sim.bench.metrics import SUCCESS_COVERAGE
+
+        threshold = SUCCESS_COVERAGE
+    out = verdicts_from_rows(rows, *VERDICT_COLUMNS[verdict], threshold)
+    if out is not None:
+        out["verdict"] = verdict
+    return out
