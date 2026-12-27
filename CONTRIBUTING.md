@@ -89,7 +89,7 @@ Modo is at 0.x, but people already publish numbers from it, so these parts chang
 - **May change:** everything else (training scripts, plots, internal helpers).
 
 From 0.8.0 the result files that `fidelity.py` and `modo-eval` write record the Modo version they ran with.
-Each release is archived on Zenodo with its own DOI.
+Each release is archived on Zenodo with its own DOI. Who reviews which area, and how a release is made: [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Getting help
 
