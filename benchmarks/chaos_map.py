@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import modo_sim  # noqa: E402,F401  (registers the environments)
-from modo_sim.bench.checkpoint import (  # noqa: E402
+from modo_sim.bench.resume import (  # noqa: E402
     Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
 )
 from modo_sim.bench.fidelity import SUCCESS_COVERAGE, _git_commit, make_policy, to_delta  # noqa: E402

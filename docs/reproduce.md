@@ -98,6 +98,11 @@ Every number in the README and on the website comes from one of these runs. Each
 | 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
 | 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
 
+## Stopping and resuming long runs
+
+A run that stops (a Kaggle session limit, a closed laptop) continues where it stopped: see
+[Long runs: stop and resume](long-runs.md).
+
 ## Shared physics cache for long runs
 
 Physics rollouts do not depend on the world model, so every scoring run of a track computes the same ones; on

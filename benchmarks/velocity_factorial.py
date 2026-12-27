@@ -43,6 +43,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from modo_sim.bench.metrics import SUCCESS_COVERAGE  # noqa: E402
+from modo_sim.bench.resume import write_json  # noqa: E402
 from modo_sim.bench.verdicts import verdicts_from_rows  # noqa: E402
 
 RESULTS = ROOT / "research" / "results"
@@ -176,8 +177,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{model:16s} {k:16s} {name:22s} {x['value']:+.3f}"
                       + (f" [{ci[0]:+.3f}, {ci[1]:+.3f}]" if ci else ""))
     if a.out:
-        a.out.parent.mkdir(parents=True, exist_ok=True)
-        a.out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+        write_json(a.out, res, newline=True)
         print(f"-> {a.out}")
     return 0
 
