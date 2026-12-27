@@ -88,15 +88,47 @@ def test_real_pusht_track_on_a_synthetic_track(monkeypatch, tmp_path):
     t = np.linspace(0, 1, n)
     T = np.stack([200 + 20 * t, 250 + 10 * t, 0.3 * t], 1)            # tracked T (pixels, pixels, rad)
     S = np.stack([150 + 40 * t, 240 + 15 * t], 1)                     # pusher (pixels)
-    ks = np.array([5, 10, 20])
+    ks = np.array([5, 8, 22])
+    ep = np.repeat([3, 7], n // 2)                                     # two episodes of 20 frames
     refs = {f"{r}_H{H}": np.abs(np.random.default_rng(0).normal(0, 0.01, (len(ks), 2))) for r in ("still", "default", "fitted")}
     track = tmp_path / "track.npz"
-    np.savez(track, T=T, S=S, scale=np.float64(1000.0), **{f"k_H{H}": ks}, **refs)
+    np.savez(track, T=T, S=S, ep=ep, scale=np.float64(1000.0), **{f"k_H{H}": ks}, **refs)
+    from modo_sim.real.pusht_track import episodes_sha256, validate
+    held = tmp_path / "heldout.json"
+    held.write_text(json.dumps({"dataset": "fixture", "episodes": [3, 7], "sha256": episodes_sha256([3, 7])}))
     (tmp_path / "tiny_still_model.py").write_text(TINY_MODEL)
     monkeypatch.chdir(tmp_path)
     out = tmp_path / "real_track.json"
     _run(monkeypatch, "real_pusht_track.py", "--world-model", "tiny_still_model:StillT", "--track", str(track),
-         "--horizons", str(H), "--max-windows", "2", "--out", str(out))
+         "--horizons", str(H), "--max-windows", "2", "--heldout", str(held), "--n-boot", "50", "--out", str(out))
     d = json.loads(out.read_text())
     assert d["world_model"] == "still_t" and d["1s"]["world_model"]["n"] == 2
     assert set(d["1s"]) == {"world_model", "ref_still", "ref_default", "ref_fitted"}
+    # issue #407: summary with intervals, one row per window, a leaderboard row
+    assert validate(d) == []
+    h = d["summary"]["horizons"]["1s"]
+    assert h["windows"] == 2 and h["episodes"] == 1 and d["summary"]["heldout_sha256"] == episodes_sha256([3, 7])
+    lo, hi = h["world_model"]["ci95"]["pos_cm_median"]
+    assert lo - 0.01 <= h["world_model"]["pos_cm_median"] <= hi + 0.01
+    assert [(r["k"], r["episode"]) for r in d["windows"]] == [(5, 3), (8, 3)]
+    assert d["leaderboard"]["world_model_1s_pos_cm"] == h["world_model"]["pos_cm_median"]
+    assert {"still_1s_pos_cm", "default_1s_pos_cm", "fitted_1s_pos_cm"} <= set(d["leaderboard"])
+
+
+def test_real_pusht_track_refuses_windows_outside_the_heldout_list(monkeypatch, tmp_path):
+    n, H = 40, 10
+    t = np.linspace(0, 1, n)
+    T = np.stack([200 + 20 * t, 250 + 10 * t, 0.3 * t], 1)
+    S = np.stack([150 + 40 * t, 240 + 15 * t], 1)
+    refs = {f"{r}_H{H}": np.zeros((1, 2)) for r in ("still", "default", "fitted")}
+    track = tmp_path / "track.npz"
+    np.savez(track, T=T, S=S, ep=np.repeat([3, 7], n // 2), scale=np.float64(1000.0), **{f"k_H{H}": np.array([25])},
+             **refs)
+    from modo_sim.real.pusht_track import episodes_sha256
+    held = tmp_path / "heldout.json"
+    held.write_text(json.dumps({"episodes": [3], "sha256": episodes_sha256([3])}))
+    (tmp_path / "tiny_still_model.py").write_text(TINY_MODEL)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="not in the held-out list"):
+        _run(monkeypatch, "real_pusht_track.py", "--world-model", "tiny_still_model:StillT", "--track", str(track),
+             "--horizons", str(H), "--heldout", str(held), "--out", str(tmp_path / "o.json"))

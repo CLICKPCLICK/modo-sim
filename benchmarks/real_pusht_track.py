@@ -11,8 +11,15 @@ actions; its T after 1 s and 3 s is compared with the tracked real T. The same w
 references stored in the track file: a T that never moves, Modo's default physics and Modo's physics fitted to
 the training episodes. Any model behind ``world_model_api.py`` can be scored (not privileged models such as the
 physics oracle, which need simulator states that do not exist for real data).
+
+The windows come from a fixed list of 40 held-out episodes stored with its SHA-256 in
+``benchmarks/splits/real_pusht_heldout.json``; the script refuses a track file whose windows lie outside it. The
+result (``--out``) has a ``summary`` with the median errors of the world model and the references per horizon
+and 95% intervals that resample held-out episodes, a ``leaderboard`` row (1 s and 3 s T error next to the three
+references) and a ``windows`` array with one row per scored window (``modo_sim.real.pusht_track``).
 """
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -24,6 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from world_model_api import load_world_model  # noqa: E402
 
 from modo_sim.physics.mujoco_backend import MujocoBackend  # noqa: E402
+from modo_sim.real import pusht_track as pt  # noqa: E402
+
+HELDOUT = Path(__file__).resolve().parent / "splits" / "real_pusht_heldout.json"
 
 
 def wrap(a):
@@ -75,11 +85,7 @@ class Track:
         return [float(np.hypot(*(pred[:2] - self.T[k + H, :2]))), float(abs(wrap(pred[2] - self.T[k + H, 2])))]
 
 
-def summarise(E):
-    E = np.asarray(E, np.float64)
-    return {'n': int(len(E)), 'pos_cm_median': round(float(np.median(E[:, 0]) * 100), 2),
-            'pos_cm_mean': round(float(E[:, 0].mean() * 100), 2),
-            'yaw_deg_median': round(float(np.degrees(np.median(E[:, 1]))), 2)}
+summarise = pt.summarise
 
 
 def main():
@@ -88,23 +94,35 @@ def main():
     p.add_argument('--track', type=Path, required=True, help='real_pusht_track.npz from export_track.py')
     p.add_argument('--horizons', type=int, nargs='*', default=[10, 30], help='10 Hz frames: 10 = 1 s, 30 = 3 s')
     p.add_argument('--max-windows', type=int, default=0, help='Use only the first N windows per horizon (0: all).')
+    p.add_argument('--heldout', type=Path, default=HELDOUT, help='held-out episode list (default: the stored one)')
+    p.add_argument('--n-boot', type=int, default=1000, help='bootstrap resamples of held-out episodes')
     p.add_argument('--out', type=Path, default=Path('real_pusht_track_result.json'))
     a = p.parse_args()
+    heldout = pt.load_heldout(a.heldout)
     tr = Track(a.track)
+    if 'ep' not in tr.z:
+        raise SystemExit(f'{a.track} has no per-frame episode array "ep"; rebuild it with export_track.py')
+    episodes = pt.check_windows(tr.z['ep'], {H: tr.z[f'k_H{H}'] for H in a.horizons}, heldout['episodes'])
     wm = load_world_model(a.world_model)
     if getattr(wm, 'privileged', False):
         raise SystemExit('Privileged models (e.g. the physics oracle) need simulator states; real data has none.')
-    out = {'world_model': wm.name, 'track': a.track.name}
+    per_horizon = {}
     for H in a.horizons:
         ks = tr.z[f'k_H{H}']
         n = len(ks) if a.max_windows <= 0 else min(a.max_windows, len(ks))
-        E = [tr.error(tr.rollout(wm, int(k), H), int(k), H) for k in ks[:n]]
-        res = {'world_model': summarise(E)}
-        for ref in ('still', 'default', 'fitted'):
-            res[f'ref_{ref}'] = summarise(tr.z[f'{ref}_H{H}'][:n])
-        out[f'{H / 10:g}s'] = res
-        print(f'{H / 10:g} s:', json.dumps(res), flush=True)
+        E = np.array([tr.error(tr.rollout(wm, int(k), H), int(k), H) for k in ks[:n]], np.float64).reshape(-1, 2)
+        per_horizon[H] = {'k': ks[:n], 'episodes': episodes[H][:n], 'world_model': E,
+                          **{r: tr.z[f'{r}_H{H}'][:n] for r in pt.REFERENCES}}
+        print(f'{H / 10:g} s:', json.dumps({'world_model': summarise(E),
+                                            **{f'ref_{r}': summarise(per_horizon[H][r]) for r in pt.REFERENCES}}),
+              flush=True)
+    out = pt.build_result(wm.name, a.track.name, hashlib.sha256(a.track.read_bytes()).hexdigest(), heldout,
+                          per_horizon, n_boot=a.n_boot, max_windows=a.max_windows)
+    problems = pt.validate(out)
+    if problems:
+        raise SystemExit('result failed its own checks: ' + '; '.join(problems))
     a.out.write_text(json.dumps(out, indent=2))
+    print('leaderboard:', json.dumps(out['leaderboard']), flush=True)
 
 
 if __name__ == '__main__':
