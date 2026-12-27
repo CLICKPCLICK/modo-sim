@@ -26,7 +26,7 @@ Physics truth: `ModoPushT-v0`, Protocol 1.0, 80 test start states from seed 9000
 Not in the table:
 
 - policy validation loss: denoising loss exists only for Diffusion Policy checkpoints (10 GPU-pool checkpoints); the scripted planner, random and hold have no such loss, so it cannot rank the mixed pool.
-- world-model validation loss on each policy's data: needs new world-model evaluations on each policy's transitions; added as a baseline_scores file.
+- world-model validation loss on each policy's data: needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file.
 <!-- /baselines-table -->
 
 ## World-model action error

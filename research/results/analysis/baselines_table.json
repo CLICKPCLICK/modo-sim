@@ -402,7 +402,7 @@
   {
    "signal": "world-model validation loss on each policy's data",
    "source": null,
-   "reason": "needs new world-model evaluations on each policy's transitions; added as a baseline_scores file"
+   "reason": "needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file"
   }
  ]
 }

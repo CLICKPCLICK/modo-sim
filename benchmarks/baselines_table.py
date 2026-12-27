@@ -143,8 +143,8 @@ def builtin_baselines(results: Path | None = None) -> tuple[list[dict], list[dic
                           f"({len(v['scores'])} GPU-pool checkpoints); the scripted planner, random and hold "
                           "have no such loss, so it cannot rank the mixed pool"},
                {"signal": "world-model validation loss on each policy's data", "source": None,
-                "reason": "needs new world-model evaluations on each policy's transitions; added as a "
-                          "baseline_scores file"}]
+                "reason": "needs new world-model evaluations on each policy's transitions; it can be added "
+                          "as a baseline_scores file"}]
     return rows, missing
 
 
