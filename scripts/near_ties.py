@@ -16,8 +16,9 @@ import argparse
 import json
 from pathlib import Path
 
-
 from scipy.stats import spearmanr
+
+from modo_sim.results import load_result
 
 
 def find_result(root, name: str) -> Path:
@@ -53,17 +54,16 @@ def main() -> None:
         "models": {},
     }
     for label, fname in FILES.items():
-        d = json.loads(find_result(args.results, fname).read_text())
-        pol = {p["policy"]: p for p in d["policies"]}
+        pol = {p.name: p for p in load_result(find_result(args.results, fname)).policies}
 
         def rho(names: list[str]) -> float:
-            return float(spearmanr([pol[n]["gt_final_coverage"] for n in names],
-                                   [pol[n]["wm_final_coverage"] for n in names]).correlation)
+            return float(spearmanr([pol[n].gt_final_coverage for n in names],
+                                   [pol[n].wm_final_coverage for n in names]).correlation)
 
         names = list(pol)
         separated = [n for n in names if step(n) is None or step(n) in SEPARATED_STEPS]
         late = [n for n in names if step(n) is not None and step(n) >= LATE_FROM]
-        late_true = [pol[n]["gt_final_coverage"] for n in late]
+        late_true = [pol[n].gt_final_coverage for n in late]
         out["models"][label] = {
             "file": fname,
             "spearman_all": round(rho(names), 3),

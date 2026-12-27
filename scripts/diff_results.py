@@ -11,6 +11,8 @@ import statistics
 from pathlib import Path
 from typing import Any
 
+from modo_sim.results import load_result as load_typed_result
+
 METRICS = (
     "spearman", "pearson", "mean_abs_gap", "mmrv", "kendall_tau_b",
     "pairwise_agreement", "pairwise_agreement_tol0.02",
@@ -18,19 +20,8 @@ METRICS = (
 
 
 def load_result(path: str | Path) -> dict[str, Any]:
-    """Read and minimally validate a Fidelity result file."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or not isinstance(data.get("summary"), dict):
-        raise ValueError(f"{path}: expected an object with a summary object")
-    rows = data.get("policies")
-    if not isinstance(rows, list):
-        raise ValueError(f"{path}: expected a policies list")
-    names = [row.get("policy") for row in rows if isinstance(row, dict)]
-    if len(names) != len(rows) or any(not isinstance(name, str) or not name for name in names):
-        raise ValueError(f"{path}: every policy row needs a non-empty policy name")
-    if len(set(names)) != len(names):
-        raise ValueError(f"{path}: policy names must be unique")
-    return data
+    """Read and validate a Fidelity result file with ``modo_sim.results`` (a ``ValueError`` if it is not one)."""
+    return dict(load_typed_result(path).raw)
 
 
 def _per_seed(row: dict[str, Any], key: str) -> list[float] | None:
