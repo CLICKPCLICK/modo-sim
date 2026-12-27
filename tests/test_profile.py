@@ -4,7 +4,6 @@
 import json
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -34,28 +33,33 @@ def _run(tmp_path, **kw):
     return fidelity.run_benchmark(**{**args, **kw})
 
 
-def test_exclusive_times_and_absorbing_components():
+def test_exclusive_times_and_absorbing_components(monkeypatch):
+    clock = [0.0]   # a fake clock: the test does not depend on how fast the machine sleeps
+    monkeypatch.setattr(profiling.time, "perf_counter", lambda: clock[0])
+
+    def spend(t):
+        clock[0] += t
+
     p = profiling.Profile()
     with p.section("ground_truth_loop"):
-        time.sleep(0.02)
+        spend(2)
         with p.section("physics_step"):
-            time.sleep(0.03)
+            spend(3)
         with p.section("policy"):
-            time.sleep(0.01)
+            spend(1)
             with p.section("physics_step"):      # the expert's own planning stays "policy"
-                time.sleep(0.02)
+                spend(2)
     with p.section("world_model"):
+        spend(0.5)
         with p.section("pose_reading"):          # always counted on its own
-            time.sleep(0.01)
+            spend(1)
     assert p.calls == {"physics_step": 1, "policy": 1, "ground_truth_loop": 1, "pose_reading": 1, "world_model": 1}
-    assert p.seconds["physics_step"] == pytest.approx(0.03, abs=0.015)
-    assert p.seconds["policy"] == pytest.approx(0.03, abs=0.015)
-    assert p.seconds["ground_truth_loop"] == pytest.approx(0.02, abs=0.015)
-    assert p.seconds["world_model"] < 0.01
+    assert p.seconds == {"physics_step": 3, "policy": 3, "ground_truth_loop": 2, "pose_reading": 1,
+                         "world_model": 0.5}
     q = profiling.Profile()
     q.merge(p.to_dict())
     q.merge(p.to_dict())
-    assert q.calls["policy"] == 2 and q.seconds["policy"] == pytest.approx(2 * p.seconds["policy"], abs=1e-5)
+    assert q.calls["policy"] == 2 and q.seconds["policy"] == 6
 
 
 def test_patching_is_undone_even_after_an_error():
@@ -92,9 +96,15 @@ def test_profile_changes_no_score_and_names_the_components(tmp_path, tiny_wm, ba
 
 
 def test_cli_writes_the_profile(tmp_path):
+    from conftest import rendering_available   # tests/conftest.py: a subprocess's render error is not seen there
+
+    ok, why = rendering_available()
+    if not ok:
+        pytest.skip(f"no offscreen OpenGL renderer ({why})")
     out = tmp_path / "r.json"
     cmd = [sys.executable, "benchmarks/fidelity.py", "--world-model", "oracle", "--expert-eps", "0", "--seeds", "1",
            "--horizon", "10", "--bootstrap", "0", "--no-references", "--profile", "--out", str(out)]
-    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+    run = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-2000:]
     s = json.loads(out.read_text())["summary"]["profile"]
     assert s["result_writing_seconds"] >= 0 and s["resumed"] is False and s["machine"]["cpu_count"]
