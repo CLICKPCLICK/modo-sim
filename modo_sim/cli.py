@@ -202,7 +202,8 @@ def list_text() -> str:
 
 def kit_files(track: str, need_world_model: bool) -> list[str]:
     """Files of the Push-T Fidelity Kit that a track needs (policy checkpoints, config, optionally the model)."""
-    files = [f"policies/dp_pusht_state_step{s}.pt" for s in TRACKS[track]["steps"]] + ["config.json"]
+    steps = {**TRACKS, **BC_TRACKS}[track].get("steps", ())   # the bc track uses no kit policies, only its model
+    files = [f"policies/dp_pusht_state_step{s}.pt" for s in steps] + ["config.json"]
     return files + (["world_model/wm.pt"] if need_world_model else [])
 
 

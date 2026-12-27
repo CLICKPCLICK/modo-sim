@@ -76,3 +76,11 @@ def test_bc_track_in_modo_eval(capsys):
     assert cli.main(["--world-model", "oracle", "--track", "bc", "--dry-run", "--skip-check"]) == 0
     out = capsys.readouterr().out
     assert "10 policies x 30 start states" in out and "bc_pusht_n160_noise0.3" in out
+
+
+def test_bc_track_downloads_only_the_kit_model():
+    """Run 93b crashed here: kit_files() looked the bc track up in TRACKS only."""
+    from modo_sim.cli import kit_files
+
+    assert kit_files("bc", need_world_model=True) == ["config.json", "world_model/wm.pt"]
+    assert kit_files("bc", need_world_model=False) == ["config.json"]
