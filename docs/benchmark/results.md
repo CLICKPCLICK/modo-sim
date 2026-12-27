@@ -245,3 +245,39 @@ The only 256-wide convolutional model scored the same way, with the same velocit
 of run 92b. Against it the transformer ranks the pool about as well and gives the same weak verdicts: a different
 dynamics architecture does not remove the false failures. The 512-wide convolutional models of run 94a are still being
 scored.
+
+## Pick-and-place: how far each episode gets (Kaggle run 97a)
+
+Run 97a re-scored the three stored pick-and-place world models (runs 77c, 80a, 80b; each model's SHA-256 matches the
+stored result) on the same 80 start states and recorded the furthest stage every episode reaches (reach, grasp, lift,
+carry, place, release) in physics and in imagination
+(`research/results/pick_place/fidelity_pp_big_mix20_s*_v1_80seeds_stages_kaggle_run97a.json`). Every success score
+matches the stored files exactly.
+
+| Seed | Episodes | Same stage | Imagined further | Imagined shorter |
+| --- | --- | --- | --- | --- |
+| 0 | 640 | 0.71 | 0.18 | 0.12 |
+| 1 | 640 | 0.72 | 0.13 | 0.15 |
+| 2 | 640 | 0.73 | 0.14 | 0.13 |
+
+These models rank the eight policies almost perfectly by success (Spearman 0.95 to 1.0), yet about 28% of episodes end
+at a different stage in imagination than in physics, with errors in both directions. A correct ranking therefore does
+not mean that each episode is imagined correctly.
+
+## Pick-and-place: how far each episode gets (Kaggle run 97a)
+
+Run 97a re-scored the three pick-and-place World Model v1 seeds of runs 77c, 80a and 80b on the same 80 start states
+(horizon 100, task v1), now recording each episode's furthest stage (reach, grasp, lift, carry, place, release) in
+physics and in imagination (`research/results/pick_place/fidelity_pp_big_mix20_s*_v1_80seeds_stages_kaggle_run97a.json`,
+`summary.stage_confusion`). Each model's SHA-256 matches the stored result, and every success score and Spearman value
+is identical to the earlier runs, so only the stage records are new.
+
+| Seed | Success Spearman | Same furthest stage | Imagined further | Imagined shorter |
+| --- | --- | --- | --- | --- |
+| 0 | 0.95 | 0.70 | 0.18 | 0.12 |
+| 1 | 1.00 | 0.72 | 0.13 | 0.15 |
+| 2 | 1.00 | 0.73 | 0.14 | 0.13 |
+
+Each row covers 640 episodes (8 policies x 80 start states). The models rank the policies almost perfectly by success,
+yet in about 28 to 30 percent of episodes the imagined episode stops at a different stage than the physical one, and
+the error goes both ways about equally often.
