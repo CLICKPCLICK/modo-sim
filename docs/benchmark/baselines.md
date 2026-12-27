@@ -23,6 +23,12 @@ Physics truth: `ModoPushT-v0`, Protocol 1.0, 80 test start states from seed 9000
 | world-model replay error, 10 steps | no | 3 | -0.45 [-0.58, -0.37] | 0.06 [-0.18, 0.24] | 0.07 [-0.12, 0.26] | 0.30 [0.26, 0.35] | `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json`, `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json`, `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json` |
 | policy action error | no | 1 | 0.48 [0.43, 0.68] | 0.17 [0.07, 0.50] | 0.29 [0.07, 0.43] | 0.14 [0.11, 0.16] | `push_t/offline_mixed_ranking_heldout700000.json` |
 
+Episode verdicts: an episode passes at final coverage 0.95 (world model: imagined coverage; a classifier: predicted probability at least its threshold), over every policy and start state of the pool. Kappa: Cohen's kappa against physics; it is 0 when a signal gives the same verdict on every episode.
+
+| Signal | Kappa | Agreement | False-pass rate | False-fail rate |
+| --- | --- | --- | --- | --- |
+| world model (headline, large, 20% expert data) | 0.23 [0.15, 0.32] | 0.83 [0.80, 0.86] | 0.10 [0.08, 0.13] | 0.65 [0.56, 0.73] |
+
 Not in the table:
 
 - policy validation loss: denoising loss exists only for Diffusion Policy checkpoints (10 GPU-pool checkpoints); the scripted planner, random and hold have no such loss, so it cannot rank the mixed pool.
@@ -39,6 +45,25 @@ Two versions:
 - **One-step error on training seeds** (`benchmarks/wm_action_error.py`): each policy runs in MuJoCo from seeds below the benchmark's start states (default 100000 on), and the model predicts `k` steps (default 1) from every window of those episodes. The output is a `baseline_scores` file. Once it is committed, it is a row here.
 
 What it does not show: the error mixes model quality with how much each policy moves the block. A policy that leaves the block still (`hold`, often `random`) gives the model almost nothing to get wrong, so a low error does not mean a good policy. The table tests the signal with a fixed direction (lower error ranks higher) chosen before looking at the results. A negative Spearman means the error tracks block motion more than success.
+
+## Direct success predictor
+
+The cheapest possible judge never simulates anything: it predicts from the start state and the name of the policy whether the episode will pass (`modo_sim/bench/direct_predictor.py`). It is a logistic regression on seven start-state features (pusher and block pose, coverage at reset), a six-number policy descriptor (family, Diffusion Policy training progress, planner noise) and their products, fitted on physics outcomes of training seeds only. It refuses any outcome from the dev, out-of-distribution or test start states; of the evaluation start states it reads only the reset state.
+
+`benchmarks/direct_success_predictor.py` runs the pool in MuJoCo on training seeds (100 per policy from 120000 by default), fits the classifier and writes two `baseline_scores` files: one model fitted on every policy, and leave-one-policy-out, where each policy is predicted by a model that never saw it. In leave-one-policy-out, `random` and `hold` are families with one member, so their prediction uses no family term at all. Each file keeps the probability for every test start state, so it also gets a row in the episode-verdicts table (pass when the probability is at least 0.5). Once the files are committed, they are rows here.
+
+```bash
+python benchmarks/direct_success_predictor.py \
+    --out research/results/push_t/direct_success_predictor_mixed_100seeds.json \
+    --out-lopo research/results/push_t/direct_success_predictor_lopo_mixed_100seeds.json
+python benchmarks/baselines_table.py
+```
+
+What it does not show: a classifier that matches the world model on this pool may still fail on a policy whose descriptor says nothing useful about it (a new family). The leave-one-policy-out row measures that for the families in the pool.
+
+## Episode verdicts
+
+A ranking can be right while single episodes are judged wrongly. The second table scores pass and fail verdicts on every (policy, start state) episode against physics, for every row that predicts episodes: the world model (imagined final coverage at least 0.95) and any `baseline_scores` file with `per_start_state` values. Signals that only score whole policies (fitted Q evaluation, errors) have no verdicts. Intervals use the same two-level bootstrap as the ranking table.
 
 ## Limits
 
@@ -58,4 +83,4 @@ A new signal adds a row by committing one result file whose top level is:
  "replicates": [{"<policy>": 0.5}]}
 ```
 
-`replicates` holds one dictionary per training seed or repeat, and each must score every policy of the pool with a finite number. Add provenance fields (command, commit, data, seeds) next to these. Then rerun `python benchmarks/baselines_table.py`.
+`replicates` holds one dictionary per training seed or repeat, and each must score every policy of the pool with a finite number. A signal that predicts single episodes can also add `"per_start_state": {"<policy>": [one value per start state]}`, `"pass_threshold"` (an episode passes at or above it, or at or below it when lower is better) and `"start_states": {"env_id": ..., "first_seed": ..., "n": ...}`, which must match the physics truth; it then gets a verdicts row. Add provenance fields (command, commit, data, seeds) next to these. Then rerun `python benchmarks/baselines_table.py`.
