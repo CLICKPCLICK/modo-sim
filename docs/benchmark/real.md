@@ -107,3 +107,18 @@ torques = policy(observation)                              # flat 97-D push obse
 - The training step is read from the file name: the last group of digits in it (`push_120000.pt` is step 120000); a file with no digits has no step and goes last. `build_pool` refuses two files with the same step, and `pool_manifest(pool)` gives name, file, step and SHA-256 rows to store with a result. `Checkpoint.load` refuses a file whose SHA-256 changed after the pool was built.
 - The checkpoints are TorchScript files and need `torch.jit.load`. PyTorch 2.15 marks it as deprecated and 2.16 no longer has it; with such a version loading fails with an error that says so (`pip install "torch<2.16"`). Listing and hashing a pool works with any PyTorch.
 - Citation: N. Gürtler et al., Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the checkpoints, doi:10.17617/3.JA8ZW4.
+
+### TriFinger push state world model
+
+`modo_sim.real.trifinger_dynamics` learns TriFinger cube-push dynamics from a record set: an ensemble of residual MLPs (5 members by default, each on its own bootstrap sample) predicts the one-step change of the 79 dynamic values of the 97-D observation (cube position, orientation and keypoints; joint positions, velocities and torques; fingertip positions, velocities and forces) from the observation and the 9 torques. The goal, robot id, camera delay and confidence are carried, `action` becomes the torque just applied and the achieved goal follows the predicted cube, so a rollout always has a full observation. Modo's `EnsembleStateWM` is not reused because it is built for Modo's 11-D Push-T state.
+
+```
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm \
+    --max-episodes 20                      # a quick subset: about 30 s on one CPU core with the defaults
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm_full \
+    --steps 50000                          # all episodes; done separately
+```
+
+Episodes are split into training and validation by episode (seeded, 20% validation). Training writes `OUT/resume.pt` every 200 steps; rerunning the same command after an interruption continues from it and ends with the same weights as an uninterrupted run, and a resume file from other settings or other training data is refused. The run writes `OUT/model.pt`, `OUT/history.json` (losses and the split) and `OUT/eval.json`: the cube position error in cm after 1, 10 and 50 open-loop steps (0.02, 0.2 and 1 s) with the logged torques, from a start point every 50 steps of each validation episode, next to the error of a cube that does not move.
+
+The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
