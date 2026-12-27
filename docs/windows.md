@@ -59,6 +59,7 @@ pip install "modo-sim[train]"
 
 | Problem | Fix |
 | --- | --- |
+| Not sure what is wrong | Run `modo-eval doctor`: it checks MuJoCo, rendering, the extras and the cache folders and prints a fix for each problem. |
 | `No module named modo_sim` | The virtual environment is not active: run `modo-env\Scripts\activate` again in this terminal. |
 | A rendering error mentioning `MUJOCO_GL`, `egl` or `osmesa` | Those backends are for Linux. On Windows leave `MUJOCO_GL` unset (or set it to `glfw`): `Remove-Item Env:MUJOCO_GL` or `$env:MUJOCO_GL = "glfw"`. Notebooks copied from Kaggle or Colab set `MUJOCO_GL=egl`; delete that line. |
 | No display (remote server, CI) | Use `obs_mode="state"`, which needs no OpenGL. |

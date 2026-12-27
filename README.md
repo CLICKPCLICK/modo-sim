@@ -85,6 +85,8 @@ print(f"solved in {t + 1} steps, coverage {info['coverage']:.2f}")
 ```
 <!-- smoke:end -->
 
+**Troubleshooting.** If something fails (MuJoCo, rendering, a missing extra, a cache folder), run `modo-eval doctor` first. It checks the installation without using the network and prints a fix for each problem.
+
 ## Score your own world model
 
 Write two methods, run one command. `reset` gets the first frames and returns poses; `step` gets one action and returns the next pose (pusher x and y, block x and y, cosine and sine of the block's angle, in metres). This is quick for a model that predicts poses. A video or latent world model also needs a pose reader (a tracker or a trained probe), and its score then measures the model and the reader together: report the reader and its training data with the result.

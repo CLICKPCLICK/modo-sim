@@ -15,6 +15,18 @@ pip install -e ".[dev]"            # add ",train" for the PPO example
 pytest
 ```
 
+## Check the installation
+
+```bash
+modo-eval doctor                   # add --json for machine-readable output, --no-render to skip the rendering check
+```
+
+It checks the Python and MuJoCo versions (and whether MuJoCo is the benchmark's pinned build), a physics step in
+`ModoPushT-v0`, rendering (in a separate process, with the current `MUJOCO_GL`), the optional extras, whether the
+cache folders (`MODO_CACHE`, the Hugging Face cache, `.modo_gt_cache`) are writable, and internet-free mode
+(`HF_HUB_OFFLINE=1` with the Fidelity Kit in the local cache). Every row is `OK`, `WARN` or `FAIL`, with a fix
+under each problem. It uses no network and exits 1 if any check fails.
+
 ## Use
 
 ```python

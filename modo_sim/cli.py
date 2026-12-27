@@ -312,6 +312,10 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
+    if argv[:1] == ["doctor"]:   # issue #478
+        from modo_sim.doctor import main as doctor_main
+
+        return doctor_main(argv[1:])
     epilog = ("Push-T tracks (ModoPushT-v0, the leaderboard):\n"
               + "\n".join(f"  {k:6s} {v['about']}" for k, v in TRACKS.items())
               + "\nOther tasks (--env-id ModoPushL-v0, ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0 or "
@@ -331,7 +335,9 @@ def main(argv: list[str] | None = None) -> int:
               + "\n\nmodo-eval verify RESULT.json: recompute a result file's summary from its per-start-state data "
               + "and exit 1 on any mismatch."
               + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
-              + "it start state by start state.")
+              + "it start state by start state."
+              + "\nmodo-eval doctor [--json] [--no-render]: check the installation (MuJoCo, rendering, extras, "
+              + "caches, internet-free mode) and print a fix for each problem.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
