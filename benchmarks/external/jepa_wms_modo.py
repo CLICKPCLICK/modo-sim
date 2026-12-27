@@ -161,7 +161,7 @@ class JepaWMsBackend:
         self.jw = jw
         self.model, self.pre = jw.load_model(repo, model_name)
         self.ro = jw.readout_net()
-        self.ro.load_state_dict(torch.load(readout_path, map_location="cpu"))
+        self.ro.load_state_dict(torch.load(readout_path, map_location="cpu", weights_only=True))
         self.ro.eval()
 
     def encode(self, frames224, proprio_px):

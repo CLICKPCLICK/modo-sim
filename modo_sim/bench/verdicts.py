@@ -78,6 +78,45 @@ def extra_verdict_metrics(v: dict) -> dict:
     return {"balanced_accuracy": bal, "mcc": mcc}
 
 
+# Below this Cohen's kappa a model's single-episode pass/fail calls disagree with physics too often to be used on
+# their own; modo-eval then says the model is for ranking policies only (see docs/benchmark/metrics.md).
+WEAK_KAPPA = 0.6
+VERDICT_CI_METRICS = ("kappa", "mcc", "balanced_accuracy", "false_fail_rate", "false_pass_rate")
+
+
+def verdict_intervals(G: list, W: list, n_boot: int = 1000, seed: int = 0, level: float = 0.95) -> dict | None:
+    """Bootstrap intervals for the verdict metrics, resampling start states as clusters.
+
+    ``G`` and ``W`` hold one boolean array per policy, all over the same start states in the same order. One
+    resample draws start states with replacement and keeps every policy's episode on each drawn start state
+    together, because the episodes of one start state share its layout and are not independent. Resamples
+    where a metric is undefined (for example kappa when every verdict is the same) are left out of that
+    metric's interval and counted in ``n_dropped``. Returns None when the policies cover different start states.
+    """
+    lengths = {len(g) for g in G} | {len(w) for w in W}
+    if len(lengths) != 1 or not G:
+        return None
+    n = lengths.pop()
+    if n < 2:
+        return None
+    Gm, Wm = np.stack(G), np.stack(W)                       # (policies, start states)
+    rng = np.random.default_rng(seed)
+    vals: dict[str, list[float]] = {k: [] for k in VERDICT_CI_METRICS}
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        v = verdict_agreement(Gm[:, idx].ravel(), Wm[:, idx].ravel())
+        v |= extra_verdict_metrics(v)
+        for k in VERDICT_CI_METRICS:
+            if v[k] is not None:
+                vals[k].append(float(v[k]))
+    lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    out: dict = {k: ([float(np.percentile(x, lo)), float(np.percentile(x, hi))] if x else None)
+                 for k, x in vals.items()}
+    out |= {"n_boot": n_boot, "level": level, "resample": "start states (clusters of all policies' episodes)",
+            "n_dropped": {k: n_boot - len(x) for k, x in vals.items()}}
+    return out
+
+
 def deployment_regret(gt_means, wm_means) -> dict:
     """True-score loss from deploying the world model's top policy instead of the true best one.
 
@@ -92,6 +131,9 @@ def deployment_regret(gt_means, wm_means) -> dict:
 
 def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: float | None = None) -> dict | None:
     """Verdict agreement over all episodes of all policies, plus one entry per policy.
+
+    Also ``weak`` (kappa below ``WEAK_KAPPA`` or undefined) and ``ci95``: start-state cluster bootstrap
+    intervals for kappa, MCC, balanced accuracy and the false-fail and false-pass rates.
 
     ``gt_key``/``wm_key`` name per-seed lists in each row. With ``threshold`` the values are scores and an
     episode passes when its score is at least the threshold; without it they are already 0/1 verdicts.
@@ -113,6 +155,10 @@ def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: fl
         per_policy[r["policy"]] = {k: v[k] for k in ("agreement", "false_pass_rate", "false_fail_rate",
                                                       "pass_rate_bias")}
     out = overall | extra_verdict_metrics(overall) | {"per_policy": per_policy}
+    out["weak"] = overall["kappa"] is None or overall["kappa"] < WEAK_KAPPA
+    ci = verdict_intervals(G, W)
+    if ci is not None:
+        out["ci95"] = ci
     if threshold is not None:
         out["threshold"] = threshold
         scores = np.concatenate([np.asarray(r[wm_key], dtype=float) for r in rows])
@@ -123,4 +169,28 @@ def verdicts_from_rows(rows: list[dict], gt_key: str, wm_key: str, threshold: fl
     out["deployment_regret"] = dr["regret"]
     out["deployed_policy"] = rows[dr["picked"]]["policy"]
     out["best_policy"] = rows[dr["best"]]["policy"]
+    return out
+
+
+# Which per-start-state coverage a verdict reads (issue #238). "final" is the benchmark's verdict: the episode passes
+# when its final coverage reaches the threshold. "ever" is optional: it passes when coverage reached the threshold at
+# any step, as LeRobot and many papers count success. It needs rows with ``*_max_coverage_per_seed``.
+VERDICT_COLUMNS = {"final": ("gt_final_coverage_per_seed", "wm_final_coverage_per_seed"),
+                   "ever": ("gt_max_coverage_per_seed", "wm_max_coverage_per_seed")}
+
+
+def verdicts_by(rows: list[dict], verdict: str = "final", threshold: float | None = None) -> dict | None:
+    """``verdicts_from_rows`` for a named verdict (``final`` or ``ever``); threshold defaults to ``SUCCESS_COVERAGE``.
+
+    Returns None when the rows lack that verdict's per-seed values (older result files have no ``ever`` values).
+    """
+    if verdict not in VERDICT_COLUMNS:
+        raise ValueError(f"unknown verdict {verdict!r}; expected one of {sorted(VERDICT_COLUMNS)}")
+    if threshold is None:
+        from modo_sim.bench.metrics import SUCCESS_COVERAGE
+
+        threshold = SUCCESS_COVERAGE
+    out = verdicts_from_rows(rows, *VERDICT_COLUMNS[verdict], threshold)
+    if out is not None:
+        out["verdict"] = verdict
     return out

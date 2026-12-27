@@ -61,6 +61,14 @@ if __name__ == "__main__":  # needed for "async" on Windows and macOS
 
 `"async"` puts each copy in its own process and pays off for image observations; for cheap state-only runs, `"sync"` is often as fast.
 
+`make_vec` works for every registered task (`env_id=`), with `state` or `rgb_state` observations. Copy `i` is reset with `seed + i`, so a seeded reset gives the same batch every time:
+
+```python
+envs = modo_sim.make_vec(num_envs=4, vectorization_mode="sync", env_id="ModoPickPlace-v1", obs_mode="state")
+obs, info = envs.reset(seed=0)            # copies use seeds 0, 1, 2, 3
+envs.close()
+```
+
 ## Headless rendering (`MUJOCO_GL`)
 
 - **Windows:** see [Windows](windows.md) for install steps and common problems. In a normal desktop session MuJoCo uses the native OpenGL context automatically. For headless or CI runs, set `MUJOCO_GL=osmesa` (with OSMesa available) or use `obs_mode="state"`.

@@ -1,0 +1,1796 @@
+{
+ "expert_eps0": [
+  {
+   "seed": 200000,
+   "steps": 73,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 24,
+   "contact_grasp_step": 24,
+   "state_place_step": 71,
+   "env_placed_step": 71,
+   "state_release_step": 73,
+   "env_success_step": 73,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     21,
+     "reach"
+    ],
+    [
+     24,
+     "grasp"
+    ],
+    [
+     34,
+     "lift"
+    ],
+    [
+     61,
+     "carry"
+    ],
+    [
+     71,
+     "place"
+    ],
+    [
+     73,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200001,
+   "steps": 55,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 15,
+   "contact_grasp_step": 15,
+   "state_place_step": 53,
+   "env_placed_step": 53,
+   "state_release_step": 55,
+   "env_success_step": 55,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     12,
+     "reach"
+    ],
+    [
+     15,
+     "grasp"
+    ],
+    [
+     25,
+     "lift"
+    ],
+    [
+     43,
+     "carry"
+    ],
+    [
+     53,
+     "place"
+    ],
+    [
+     55,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200002,
+   "steps": 64,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 26,
+   "contact_grasp_step": 26,
+   "state_place_step": 62,
+   "env_placed_step": 62,
+   "state_release_step": 64,
+   "env_success_step": 64,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     23,
+     "reach"
+    ],
+    [
+     26,
+     "grasp"
+    ],
+    [
+     36,
+     "lift"
+    ],
+    [
+     53,
+     "carry"
+    ],
+    [
+     62,
+     "place"
+    ],
+    [
+     64,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200003,
+   "steps": 53,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 15,
+   "contact_grasp_step": 15,
+   "state_place_step": 51,
+   "env_placed_step": 51,
+   "state_release_step": 53,
+   "env_success_step": 53,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     12,
+     "reach"
+    ],
+    [
+     15,
+     "grasp"
+    ],
+    [
+     25,
+     "lift"
+    ],
+    [
+     40,
+     "carry"
+    ],
+    [
+     51,
+     "place"
+    ],
+    [
+     53,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200004,
+   "steps": 69,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 23,
+   "contact_grasp_step": 23,
+   "state_place_step": 67,
+   "env_placed_step": 67,
+   "state_release_step": 69,
+   "env_success_step": 69,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     20,
+     "reach"
+    ],
+    [
+     23,
+     "grasp"
+    ],
+    [
+     33,
+     "lift"
+    ],
+    [
+     58,
+     "carry"
+    ],
+    [
+     67,
+     "place"
+    ],
+    [
+     69,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200005,
+   "steps": 61,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 22,
+   "contact_grasp_step": 23,
+   "state_place_step": 59,
+   "env_placed_step": 59,
+   "state_release_step": 61,
+   "env_success_step": 61,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     19,
+     "reach"
+    ],
+    [
+     22,
+     "grasp"
+    ],
+    [
+     32,
+     "lift"
+    ],
+    [
+     49,
+     "carry"
+    ],
+    [
+     59,
+     "place"
+    ],
+    [
+     61,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200006,
+   "steps": 75,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 26,
+   "contact_grasp_step": 26,
+   "state_place_step": 73,
+   "env_placed_step": 73,
+   "state_release_step": 75,
+   "env_success_step": 75,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     23,
+     "reach"
+    ],
+    [
+     26,
+     "grasp"
+    ],
+    [
+     36,
+     "lift"
+    ],
+    [
+     63,
+     "carry"
+    ],
+    [
+     73,
+     "place"
+    ],
+    [
+     75,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200007,
+   "steps": 73,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 25,
+   "contact_grasp_step": 25,
+   "state_place_step": 71,
+   "env_placed_step": 71,
+   "state_release_step": 73,
+   "env_success_step": 73,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     22,
+     "reach"
+    ],
+    [
+     25,
+     "grasp"
+    ],
+    [
+     35,
+     "lift"
+    ],
+    [
+     61,
+     "carry"
+    ],
+    [
+     71,
+     "place"
+    ],
+    [
+     73,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200008,
+   "steps": 54,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 17,
+   "contact_grasp_step": 17,
+   "state_place_step": 52,
+   "env_placed_step": 52,
+   "state_release_step": 54,
+   "env_success_step": 54,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     14,
+     "reach"
+    ],
+    [
+     17,
+     "grasp"
+    ],
+    [
+     27,
+     "lift"
+    ],
+    [
+     42,
+     "carry"
+    ],
+    [
+     52,
+     "place"
+    ],
+    [
+     54,
+     "release"
+    ]
+   ]
+  },
+  {
+   "seed": 200009,
+   "steps": 62,
+   "furthest_stage": "release",
+   "success": true,
+   "state_grasp_step": 26,
+   "contact_grasp_step": 27,
+   "state_place_step": 60,
+   "env_placed_step": 60,
+   "state_release_step": 62,
+   "env_success_step": 62,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     23,
+     "reach"
+    ],
+    [
+     26,
+     "grasp"
+    ],
+    [
+     36,
+     "lift"
+    ],
+    [
+     50,
+     "carry"
+    ],
+    [
+     60,
+     "place"
+    ],
+    [
+     62,
+     "release"
+    ]
+   ]
+  }
+ ],
+ "expert_eps0.5": [
+  {
+   "seed": 200000,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 65,
+   "contact_grasp_step": 66,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     54,
+     "reach"
+    ],
+    [
+     65,
+     "grasp"
+    ],
+    [
+     69,
+     "lift"
+    ],
+    [
+     70,
+     "reach"
+    ],
+    [
+     71,
+     "grasp"
+    ],
+    [
+     73,
+     "none"
+    ],
+    [
+     117,
+     "reach"
+    ],
+    [
+     123,
+     "grasp"
+    ],
+    [
+     134,
+     "reach"
+    ],
+    [
+     135,
+     "none"
+    ],
+    [
+     168,
+     "reach"
+    ],
+    [
+     169,
+     "none"
+    ],
+    [
+     170,
+     "reach"
+    ],
+    [
+     171,
+     "grasp"
+    ],
+    [
+     173,
+     "reach"
+    ],
+    [
+     174,
+     "grasp"
+    ],
+    [
+     180,
+     "reach"
+    ],
+    [
+     181,
+     "grasp"
+    ],
+    [
+     182,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200001,
+   "steps": 200,
+   "furthest_stage": "grasp",
+   "success": false,
+   "state_grasp_step": 43,
+   "contact_grasp_step": 43,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     39,
+     "reach"
+    ],
+    [
+     43,
+     "grasp"
+    ],
+    [
+     44,
+     "reach"
+    ],
+    [
+     46,
+     "grasp"
+    ],
+    [
+     48,
+     "reach"
+    ],
+    [
+     49,
+     "grasp"
+    ],
+    [
+     52,
+     "reach"
+    ],
+    [
+     53,
+     "grasp"
+    ],
+    [
+     57,
+     "none"
+    ],
+    [
+     103,
+     "reach"
+    ],
+    [
+     106,
+     "grasp"
+    ],
+    [
+     109,
+     "reach"
+    ],
+    [
+     110,
+     "grasp"
+    ],
+    [
+     117,
+     "none"
+    ],
+    [
+     149,
+     "reach"
+    ],
+    [
+     151,
+     "none"
+    ],
+    [
+     153,
+     "reach"
+    ],
+    [
+     156,
+     "none"
+    ],
+    [
+     194,
+     "grasp"
+    ],
+    [
+     195,
+     "reach"
+    ],
+    [
+     196,
+     "grasp"
+    ],
+    [
+     197,
+     "reach"
+    ],
+    [
+     199,
+     "grasp"
+    ]
+   ]
+  },
+  {
+   "seed": 200002,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 47,
+   "contact_grasp_step": 48,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     44,
+     "reach"
+    ],
+    [
+     47,
+     "grasp"
+    ],
+    [
+     59,
+     "none"
+    ],
+    [
+     62,
+     "grasp"
+    ],
+    [
+     64,
+     "lift"
+    ],
+    [
+     67,
+     "none"
+    ],
+    [
+     99,
+     "reach"
+    ],
+    [
+     101,
+     "none"
+    ],
+    [
+     102,
+     "reach"
+    ],
+    [
+     104,
+     "grasp"
+    ],
+    [
+     106,
+     "reach"
+    ],
+    [
+     110,
+     "grasp"
+    ],
+    [
+     112,
+     "reach"
+    ],
+    [
+     114,
+     "none"
+    ],
+    [
+     115,
+     "grasp"
+    ],
+    [
+     117,
+     "none"
+    ],
+    [
+     147,
+     "grasp"
+    ],
+    [
+     148,
+     "none"
+    ],
+    [
+     153,
+     "reach"
+    ],
+    [
+     154,
+     "grasp"
+    ],
+    [
+     155,
+     "reach"
+    ],
+    [
+     157,
+     "grasp"
+    ],
+    [
+     159,
+     "reach"
+    ],
+    [
+     160,
+     "grasp"
+    ],
+    [
+     162,
+     "reach"
+    ],
+    [
+     166,
+     "grasp"
+    ],
+    [
+     172,
+     "lift"
+    ],
+    [
+     176,
+     "reach"
+    ],
+    [
+     177,
+     "lift"
+    ],
+    [
+     184,
+     "reach"
+    ],
+    [
+     185,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200003,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 48,
+   "contact_grasp_step": 48,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     47,
+     "reach"
+    ],
+    [
+     48,
+     "grasp"
+    ],
+    [
+     49,
+     "reach"
+    ],
+    [
+     52,
+     "grasp"
+    ],
+    [
+     54,
+     "reach"
+    ],
+    [
+     55,
+     "grasp"
+    ],
+    [
+     62,
+     "none"
+    ],
+    [
+     64,
+     "grasp"
+    ],
+    [
+     65,
+     "none"
+    ],
+    [
+     99,
+     "reach"
+    ],
+    [
+     100,
+     "grasp"
+    ],
+    [
+     101,
+     "reach"
+    ],
+    [
+     102,
+     "grasp"
+    ],
+    [
+     103,
+     "reach"
+    ],
+    [
+     105,
+     "grasp"
+    ],
+    [
+     106,
+     "reach"
+    ],
+    [
+     108,
+     "grasp"
+    ],
+    [
+     109,
+     "reach"
+    ],
+    [
+     110,
+     "grasp"
+    ],
+    [
+     111,
+     "reach"
+    ],
+    [
+     113,
+     "grasp"
+    ],
+    [
+     116,
+     "lift"
+    ],
+    [
+     119,
+     "grasp"
+    ],
+    [
+     120,
+     "lift"
+    ],
+    [
+     123,
+     "none"
+    ],
+    [
+     158,
+     "reach"
+    ],
+    [
+     159,
+     "grasp"
+    ],
+    [
+     160,
+     "reach"
+    ],
+    [
+     164,
+     "grasp"
+    ],
+    [
+     173,
+     "lift"
+    ],
+    [
+     182,
+     "none"
+    ],
+    [
+     183,
+     "lift"
+    ],
+    [
+     184,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200004,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 47,
+   "contact_grasp_step": 50,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     47,
+     "grasp"
+    ],
+    [
+     48,
+     "none"
+    ],
+    [
+     49,
+     "reach"
+    ],
+    [
+     50,
+     "grasp"
+    ],
+    [
+     51,
+     "reach"
+    ],
+    [
+     54,
+     "grasp"
+    ],
+    [
+     66,
+     "none"
+    ],
+    [
+     71,
+     "grasp"
+    ],
+    [
+     72,
+     "none"
+    ],
+    [
+     95,
+     "grasp"
+    ],
+    [
+     96,
+     "reach"
+    ],
+    [
+     98,
+     "grasp"
+    ],
+    [
+     99,
+     "reach"
+    ],
+    [
+     100,
+     "grasp"
+    ],
+    [
+     111,
+     "lift"
+    ],
+    [
+     116,
+     "reach"
+    ],
+    [
+     117,
+     "lift"
+    ],
+    [
+     118,
+     "none"
+    ],
+    [
+     151,
+     "grasp"
+    ],
+    [
+     152,
+     "reach"
+    ],
+    [
+     154,
+     "grasp"
+    ],
+    [
+     155,
+     "reach"
+    ],
+    [
+     156,
+     "grasp"
+    ],
+    [
+     157,
+     "reach"
+    ],
+    [
+     159,
+     "grasp"
+    ],
+    [
+     168,
+     "reach"
+    ],
+    [
+     170,
+     "grasp"
+    ],
+    [
+     175,
+     "lift"
+    ],
+    [
+     178,
+     "reach"
+    ],
+    [
+     179,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200005,
+   "steps": 200,
+   "furthest_stage": "grasp",
+   "success": false,
+   "state_grasp_step": 41,
+   "contact_grasp_step": 49,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     39,
+     "reach"
+    ],
+    [
+     41,
+     "grasp"
+    ],
+    [
+     43,
+     "reach"
+    ],
+    [
+     44,
+     "grasp"
+    ],
+    [
+     48,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200006,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 53,
+   "contact_grasp_step": 54,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     49,
+     "reach"
+    ],
+    [
+     53,
+     "grasp"
+    ],
+    [
+     65,
+     "reach"
+    ],
+    [
+     66,
+     "grasp"
+    ],
+    [
+     67,
+     "lift"
+    ],
+    [
+     69,
+     "reach"
+    ],
+    [
+     70,
+     "none"
+    ],
+    [
+     89,
+     "reach"
+    ],
+    [
+     93,
+     "grasp"
+    ],
+    [
+     98,
+     "reach"
+    ],
+    [
+     100,
+     "grasp"
+    ],
+    [
+     102,
+     "reach"
+    ],
+    [
+     103,
+     "none"
+    ],
+    [
+     104,
+     "grasp"
+    ],
+    [
+     105,
+     "none"
+    ],
+    [
+     138,
+     "reach"
+    ],
+    [
+     142,
+     "grasp"
+    ],
+    [
+     146,
+     "reach"
+    ],
+    [
+     147,
+     "grasp"
+    ],
+    [
+     149,
+     "reach"
+    ],
+    [
+     150,
+     "grasp"
+    ],
+    [
+     153,
+     "lift"
+    ],
+    [
+     157,
+     "reach"
+    ],
+    [
+     158,
+     "none"
+    ],
+    [
+     191,
+     "reach"
+    ],
+    [
+     192,
+     "grasp"
+    ],
+    [
+     194,
+     "reach"
+    ],
+    [
+     195,
+     "grasp"
+    ]
+   ]
+  },
+  {
+   "seed": 200007,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 34,
+   "contact_grasp_step": 42,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     33,
+     "reach"
+    ],
+    [
+     34,
+     "grasp"
+    ],
+    [
+     35,
+     "reach"
+    ],
+    [
+     40,
+     "grasp"
+    ],
+    [
+     49,
+     "reach"
+    ],
+    [
+     50,
+     "grasp"
+    ],
+    [
+     53,
+     "lift"
+    ],
+    [
+     61,
+     "none"
+    ],
+    [
+     92,
+     "reach"
+    ],
+    [
+     96,
+     "grasp"
+    ],
+    [
+     105,
+     "lift"
+    ],
+    [
+     108,
+     "reach"
+    ],
+    [
+     109,
+     "none"
+    ],
+    [
+     140,
+     "reach"
+    ],
+    [
+     142,
+     "grasp"
+    ],
+    [
+     143,
+     "reach"
+    ],
+    [
+     145,
+     "grasp"
+    ],
+    [
+     147,
+     "reach"
+    ],
+    [
+     148,
+     "grasp"
+    ],
+    [
+     149,
+     "reach"
+    ],
+    [
+     151,
+     "grasp"
+    ],
+    [
+     154,
+     "reach"
+    ],
+    [
+     155,
+     "grasp"
+    ],
+    [
+     159,
+     "none"
+    ],
+    [
+     197,
+     "grasp"
+    ],
+    [
+     198,
+     "reach"
+    ],
+    [
+     199,
+     "grasp"
+    ],
+    [
+     200,
+     "reach"
+    ]
+   ]
+  },
+  {
+   "seed": 200008,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 29,
+   "contact_grasp_step": 25,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     21,
+     "reach"
+    ],
+    [
+     22,
+     "none"
+    ],
+    [
+     28,
+     "reach"
+    ],
+    [
+     29,
+     "grasp"
+    ],
+    [
+     30,
+     "reach"
+    ],
+    [
+     32,
+     "grasp"
+    ],
+    [
+     43,
+     "lift"
+    ],
+    [
+     49,
+     "grasp"
+    ],
+    [
+     50,
+     "none"
+    ],
+    [
+     73,
+     "reach"
+    ],
+    [
+     76,
+     "grasp"
+    ],
+    [
+     77,
+     "reach"
+    ],
+    [
+     78,
+     "grasp"
+    ],
+    [
+     80,
+     "reach"
+    ],
+    [
+     84,
+     "grasp"
+    ],
+    [
+     85,
+     "reach"
+    ],
+    [
+     86,
+     "none"
+    ],
+    [
+     132,
+     "reach"
+    ],
+    [
+     137,
+     "grasp"
+    ],
+    [
+     143,
+     "reach"
+    ],
+    [
+     144,
+     "grasp"
+    ],
+    [
+     147,
+     "lift"
+    ],
+    [
+     150,
+     "reach"
+    ],
+    [
+     151,
+     "none"
+    ],
+    [
+     189,
+     "reach"
+    ],
+    [
+     190,
+     "none"
+    ],
+    [
+     191,
+     "reach"
+    ],
+    [
+     194,
+     "grasp"
+    ],
+    [
+     199,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200009,
+   "steps": 200,
+   "furthest_stage": "lift",
+   "success": false,
+   "state_grasp_step": 42,
+   "contact_grasp_step": 49,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ],
+    [
+     41,
+     "reach"
+    ],
+    [
+     42,
+     "grasp"
+    ],
+    [
+     44,
+     "reach"
+    ],
+    [
+     45,
+     "grasp"
+    ],
+    [
+     48,
+     "reach"
+    ],
+    [
+     49,
+     "grasp"
+    ],
+    [
+     56,
+     "reach"
+    ],
+    [
+     57,
+     "grasp"
+    ],
+    [
+     59,
+     "reach"
+    ],
+    [
+     60,
+     "grasp"
+    ],
+    [
+     66,
+     "none"
+    ],
+    [
+     105,
+     "reach"
+    ],
+    [
+     107,
+     "grasp"
+    ],
+    [
+     108,
+     "reach"
+    ],
+    [
+     110,
+     "grasp"
+    ],
+    [
+     111,
+     "reach"
+    ],
+    [
+     113,
+     "grasp"
+    ],
+    [
+     123,
+     "lift"
+    ],
+    [
+     127,
+     "none"
+    ],
+    [
+     176,
+     "reach"
+    ],
+    [
+     179,
+     "grasp"
+    ],
+    [
+     180,
+     "reach"
+    ],
+    [
+     181,
+     "grasp"
+    ],
+    [
+     190,
+     "none"
+    ],
+    [
+     194,
+     "grasp"
+    ],
+    [
+     195,
+     "none"
+    ]
+   ]
+  }
+ ],
+ "random_play": [
+  {
+   "seed": 200000,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": 166,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200001,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200002,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200003,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200004,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200005,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200006,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200007,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200008,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": 97,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  },
+  {
+   "seed": 200009,
+   "steps": 200,
+   "furthest_stage": "none",
+   "success": false,
+   "state_grasp_step": null,
+   "contact_grasp_step": null,
+   "state_place_step": null,
+   "env_placed_step": null,
+   "state_release_step": null,
+   "env_success_step": null,
+   "timeline": [
+    [
+     0,
+     "none"
+    ]
+   ]
+  }
+ ]
+}

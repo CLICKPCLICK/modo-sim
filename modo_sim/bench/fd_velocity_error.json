@@ -1,0 +1,45 @@
+{
+  "env_id": "ModoPushT-v0",
+  "episodes_per_policy": 20,
+  "policies": [
+    "expert",
+    "random"
+  ],
+  "first_seed": 0,
+  "horizon": 150,
+  "n_steps": 5704,
+  "units": "m/s for velocities, rad/s for block_w",
+  "components": {
+    "pusher_vx": {
+      "mean": 0.0013671845075654122,
+      "std": 0.18876133167033798,
+      "rms": 0.18876628281405836,
+      "corr_with_velocity_change": -0.481780773979056
+    },
+    "pusher_vy": {
+      "mean": -0.012259699522009651,
+      "std": 0.1929616896927414,
+      "rms": 0.19335075360972293,
+      "corr_with_velocity_change": -0.4725301745192263
+    },
+    "block_vx": {
+      "mean": -0.000551172035689514,
+      "std": 0.02102313320242521,
+      "rms": 0.021030357112037816,
+      "corr_with_velocity_change": -0.921185171805458
+    },
+    "block_vy": {
+      "mean": 0.0002366187135262312,
+      "std": 0.021105334338728483,
+      "rms": 0.02110666070142557,
+      "corr_with_velocity_change": -0.9208455363007096
+    },
+    "block_w": {
+      "mean": -0.00864820965137906,
+      "std": 0.2930505696559983,
+      "rms": 0.293178150457839,
+      "corr_with_velocity_change": -0.8542840880016753
+    }
+  },
+  "command": "python benchmarks/fd_velocity_error.py --episodes 20 --out modo_sim/bench/fd_velocity_error.json"
+}

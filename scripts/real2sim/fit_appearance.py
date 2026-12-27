@@ -15,7 +15,7 @@ from PIL import Image
 import os
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'calibrate_camera.py')).read().split("ORIG = crop_origins(Rm)\nRc_ = crops(Rm, ORIG)\nwith torch.no_grad():")[0]
 ns = {}; exec(src, ns)
-d = torch.load('calib.pt'); cam = d['cam']; poses = d['poses']; keep = d['keep'].numpy(); S = d['S']
+d = torch.load('calib.pt', weights_only=True); cam = d['cam']; poses = d['poses']; keep = d['keep'].numpy(); S = d['S']
 F = np.load('frames.npy')[keep]; M = np.load('red.npy')[keep]
 Rc, pos, f = ns['camera'](cam); Rc, pos, f = Rc.numpy(), pos.numpy(), float(f) * S
 H0, W0 = F.shape[1:3]

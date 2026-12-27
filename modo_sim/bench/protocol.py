@@ -69,6 +69,8 @@ def reset_policy(policy: Policy, seed: int, target: tuple[float, float, float] |
     if target is not None:
         for b in _planner_backends(policy):
             set_backend_target(b, target)
+        if hasattr(policy, "set_target"):   # learned goal-conditioned policies (kind "gbc")
+            policy.set_target(target)
 
 
 def coverage_of(backend: MujocoBackend, t_xy, t_yaw: float, target: tuple[float, float, float] | None = None) -> float:
@@ -143,6 +145,10 @@ def _ground_truth_key(policy: Policy, env_id: str) -> str:
     from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
 
     scene = scene_path(env_id) or DEFAULT_SCENE_PATH
+    if env_id == "ModoArmPushT-v0":  # its class picks the arm scene; the registered spec names no scene file
+        from modo_sim.physics.mujoco_backend import ARM_PUSH_T_SCENE_PATH
+
+        scene = ARM_PUSH_T_SCENE_PATH
     parts = [policy.fingerprint, _file_sha256(scene), __version__, mujoco.__version__]
     if env_id in GOAL_ENVS:  # rollouts made before the planners followed the drawn target must not be reused
         parts.append("episode-target")
@@ -152,18 +158,30 @@ def _ground_truth_key(policy: Policy, env_id: str) -> str:
 def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horizon: int, context: int,
                         matched: bool, backend: MujocoBackend, keep_frames: int = 8,
                         env_id: str = "ModoPushT-v0") -> GroundTruth:
-    """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model)."""
+    """``run_ground_truth`` with an on-disk cache (ground truth does not depend on the world model).
+
+    An entry stores the first ``max(keep_frames, context)`` rendered frames. If a later run needs more frames
+    than an entry holds (a longer context or a later hand-over), the rollout is run again to render them; its
+    states must equal the stored ones exactly (otherwise a ValueError), and the entry is rewritten with the
+    extra frames. States, actions and coverage never change.
+    """
     path = None
+    keep = max(keep_frames, context)  # world models only see the context frames
+    stored = None
     if cache_dir is not None:
         task = "" if env_id == "ModoPushT-v0" else f"{env_id}__"
         key = _ground_truth_key(policy, env_id)
         path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}_{key}.npz"
         if path.exists():
             z = np.load(path)
-            return z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"]
-    keep = max(keep_frames, context)  # world models only see the context frames
+            stored = (z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"])
+            if len(stored[1]) >= min(keep, horizon + 1):
+                return stored
     s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id, n_frames=keep)
     f = f[:keep]
+    if stored is not None and not (np.array_equal(stored[0], s) and np.array_equal(stored[4], c)):
+        raise ValueError(f"{path} holds a rollout that differs from a fresh one; the cache is stale or the "
+                         "policy is not deterministic - use a fresh --gt-cache")
     if path is not None:
         import os
         import tempfile
@@ -317,7 +335,10 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 pos_a = policies[b](hist[b])
             acts.append(Dl[b][t] if (replay and matched) else to_delta(pos_a, poses[b][-1][:2], backend))
         P = np.asarray(wm.step_batch(np.asarray(acts, np.float32)), np.float32)
-        V = np.asarray(wm.velocity_batch(), np.float32) if getattr(wm, "predicts_velocity", False) else None
+        # Same order as run_imagined: true velocities first, then predicted ones (issue #248).
+        T = np.asarray(wm.full_state_batch(), np.float32) if getattr(wm, "true_velocity", False) else None
+        V = (np.asarray(wm.velocity_batch(), np.float32)
+             if T is None and getattr(wm, "predicts_velocity", False) else None)
         for b in range(B):
             p = P[b]
             if dead[b] or not _all_finite(p):
@@ -327,7 +348,9 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
                 continue
             poses[b].append(p)
             exe[b].append(np.asarray(acts[b], np.float32))
-            if V is not None:
+            if T is not None:
+                hist[b].append(T[b])
+            elif V is not None:
                 hist[b].append(_with_velocity(np.stack(poses[b][-2:]), V[b], backend))
             elif vel_est is not None:
                 hist[b].append(vel_est.state(np.stack(poses[b]), np.stack(exe[b])))
@@ -355,13 +378,5 @@ def _finite_fill(poses) -> list:
     return [np.where(np.isfinite(p), p, 0.0).astype(np.float32) for p in poses]
 
 
-# the MuJoCo build the benchmark's ground truth is defined for (pinned in the bench extra of pyproject.toml)
-BENCHMARK_MUJOCO = "4.2.0"
-
-# protocol name -> (physics executes matched delta actions, policy kept in step at the hand-over)
-# "1.0" (Fidelity Protocol 1.0, the default of the command-line tools) rolls out exactly as "v0.2"; its results
-# also carry the core (anchor-free) metrics and protocol_version. "matched" is protocol v0.1, kept frozen as
-# legacy so that stored results stay reproducible.
-PROTOCOLS = {"v0": (False, False), "matched": (True, False), "v0.2": (True, True), "1.0": (True, True)}
-PROTOCOL_VERSION = {"v0": "0.0", "matched": "0.1-legacy", "v0.2": "0.2", "1.0": "1.0"}
+from modo_sim.bench.constants import BENCHMARK_MUJOCO, PROTOCOL_VERSION, PROTOCOLS  # noqa: E402,F401  (re-exported)
 

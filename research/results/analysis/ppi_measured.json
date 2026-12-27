@@ -1,0 +1,514 @@
+{
+ "description": "Measured physics-episode saving of PPI++ (metrics.ppi_mean, cross-fitted lambda) on held-out start states: each repetition splits the start states into an estimation half and a held-out half whose physics mean is the truth; PPI (n paired + imagined on the estimation half) and physics only are scored by mean squared error over policies; saving = 1 - n / (physics-only n with the same error). Intervals: start states resampled with replacement.",
+ "procedure": {
+  "n_paired": [
+   5,
+   10,
+   20
+  ],
+  "lambda": "cross-fitted (metrics.ppi_mean cross_fit=True)",
+  "split": "random halves",
+  "repetitions": 1000,
+  "bootstrap": 200,
+  "seed": 0
+ },
+ "files": {
+  "oracle_fd (79b)": {
+   "file": "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.5631830836290528,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.0051354965961442805,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 5.716454676169668,
+     "saving": 0.12533199627320957,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      0.04291697949499805,
+      0.21450239983630162
+     ],
+     "spearman_ppi": 0.8966295097351652,
+     "spearman_ppi_ci95": [
+      0.8740916413303178,
+      0.9206242424242422
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.0028001184178960995,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 11.845385347114686,
+     "saving": 0.1557893891197205,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      0.06368379157643118,
+      0.2326202770311279
+     ],
+     "spearman_ppi": 0.9348089018099945,
+     "spearman_ppi_ci95": [
+      0.9177908883669044,
+      0.9560079470512717
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0017802713037131396,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 22.25684383192784,
+     "saving": 0.10139999404095001,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      0.022230436013738173,
+      0.1594727677833445
+     ],
+     "spearman_ppi": 0.9624089756074993,
+     "spearman_ppi_ci95": [
+      0.9465882777871826,
+      0.9779026417147966
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "mix20_s0 (79d)": {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.4899344704402003,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.005527092982886757,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 5.236482778265858,
+     "saving": 0.045160614152573,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.05533266804214724,
+      0.1399714123353399
+     ],
+     "spearman_ppi": 0.8908025737019984,
+     "spearman_ppi_ci95": [
+      0.8715147398651976,
+      0.9161878787878787
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.003056768657754879,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 10.528594983773635,
+     "saving": 0.050205652756924346,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.02522050083834641,
+      0.13883640598815672
+     ],
+     "spearman_ppi": 0.9306393155365547,
+     "spearman_ppi_ci95": [
+      0.911112121212121,
+      0.9509833333333333
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0018909730645703504,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 20.019631692134112,
+     "saving": 0.0009806220432030388,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.04319964532327755,
+      0.11532532032546045
+     ],
+     "spearman_ppi": 0.9586181818181818,
+     "spearman_ppi_ci95": [
+      0.9405666666666666,
+      0.9743742424242424
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "mix20_s1 (79e)": {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.48236128128044253,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.005579100038871443,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 5.172738764759994,
+     "saving": 0.033394063109624006,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.050526512875926126,
+      0.1268408979744922
+     ],
+     "spearman_ppi": 0.8936597020692111,
+     "spearman_ppi_ci95": [
+      0.8679915778807961,
+      0.9172242424242424
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.0030218920604705318,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 10.6988885766565,
+     "saving": 0.06532347464402788,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.011036219697766908,
+      0.1478598410647659
+     ],
+     "spearman_ppi": 0.9318512153561617,
+     "spearman_ppi_ci95": [
+      0.9114969696969696,
+      0.950560606060606
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.001874726608729422,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 20.314418936273267,
+     "saving": 0.015477623911351102,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.0009205835130901131,
+      0.11195973725544967
+     ],
+     "spearman_ppi": 0.9602787878787878,
+     "spearman_ppi_ci95": [
+      0.9424590909090907,
+      0.9751090909090908
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "mix20_s2 (83d)": {
+   "file": "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.5315611458580297,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.005549886801063802,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 5.208544848955736,
+     "saving": 0.040038984976302316,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.03416260816791345,
+      0.172656699624602
+     ],
+     "spearman_ppi": 0.8947573451543926,
+     "spearman_ppi_ci95": [
+      0.872014038851989,
+      0.9189106060606061
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.002949885311865873,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 11.054588151273164,
+     "saving": 0.09539823074744813,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      0.01049501460298772,
+      0.17794558278810832
+     ],
+     "spearman_ppi": 0.9327848069807617,
+     "spearman_ppi_ci95": [
+      0.9144696969696968,
+      0.952009090909091
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0018527983560083473,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 20.712300742109832,
+     "saving": 0.03439022786404722,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.013341021027305954,
+      0.13589843121669534
+     ],
+     "spearman_ppi": 0.9612969696969696,
+     "spearman_ppi_ci95": [
+      0.9443681818181818,
+      0.9743060606060606
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "random_s0 (86a)": {
+   "file": "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.4126456529778433,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.005741672850176935,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 4.98415346235565,
+     "saving": -0.0031793839744373997,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.09533339457544895,
+      0.10628203383860094
+     ],
+     "spearman_ppi": 0.8905996587005596,
+     "spearman_ppi_ci95": [
+      0.8629681818181817,
+      0.9137098196594504
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.0030299874597585733,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 10.659360791897502,
+     "saving": 0.061857441995837315,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.024798342242818093,
+      0.14763126491982645
+     ],
+     "spearman_ppi": 0.9308484848484848,
+     "spearman_ppi_ci95": [
+      0.9076272727272727,
+      0.9497757575757575
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0018612867806502742,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 20.55828073111317,
+     "saving": 0.02715600289805664,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.009710098178819904,
+      0.11610028675528293
+     ],
+     "spearman_ppi": 0.9592848484848484,
+     "spearman_ppi_ci95": [
+      0.9428075757575757,
+      0.9737409090909092
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "random_s1 (86b)": {
+   "file": "push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.4010935445558722,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.005809926279256836,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 4.934172426549173,
+     "saving": -0.013341157900488065,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.11383088013489365,
+      0.07436075951035317
+     ],
+     "spearman_ppi": 0.8907088234071554,
+     "spearman_ppi_ci95": [
+      0.8653553480304483,
+      0.9124537913958753
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.0030545641335487793,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 10.539359117229465,
+     "saving": 0.05117570349678424,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.04923831149630097,
+      0.12289836553699901
+     ],
+     "spearman_ppi": 0.9315393939393939,
+     "spearman_ppi_ci95": [
+      0.9104787878787879,
+      0.9507954545454544
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0018849329183965114,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 20.129228398161406,
+     "saving": 0.006419937992914293,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.03735706811350899,
+      0.10566836568194594
+     ],
+     "spearman_ppi": 0.9607272727272728,
+     "spearman_ppi_ci95": [
+      0.940889393939394,
+      0.9748060606060607
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  },
+  "kit (89d)": {
+   "file": "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json",
+   "n_start_states": 80,
+   "estimation_half": 40,
+   "per_episode_correlation_mean": 0.3930874539479453,
+   "n_paired": {
+    "5": {
+     "mse_ppi": 0.006044704641247339,
+     "mse_physics_same_n": 0.005720033031877481,
+     "equivalent_physics_n": 4.762247500938534,
+     "saving": -0.04992443148211234,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.1530055339362031,
+      0.034981405218055844
+     ],
+     "spearman_ppi": 0.8897422536487813,
+     "spearman_ppi_ci95": [
+      0.8619595775744748,
+      0.9088693464946361
+     ],
+     "spearman_physics": 0.9065228541834925,
+     "spearman_physics_ci95": [
+      0.8846180805982818,
+      0.9307246727641957
+     ]
+    },
+    "10": {
+     "mse_ppi": 0.0031626670945728657,
+     "mse_physics_same_n": 0.0031650263676516895,
+     "equivalent_physics_n": 10.011519733014925,
+     "saving": 0.0011506477859636322,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.08290840433575598,
+      0.09788146375293215
+     ],
+     "spearman_ppi": 0.9336090125062517,
+     "spearman_ppi_ci95": [
+      0.9103378787878786,
+      0.9493984848484848
+     ],
+     "spearman_physics": 0.9392750703659601,
+     "spearman_physics_ci95": [
+      0.916896297090704,
+      0.958205898334615
+     ]
+    },
+    "20": {
+     "mse_ppi": 0.0019132226607414644,
+     "mse_physics_same_n": 0.0018920550157934127,
+     "equivalent_physics_n": 19.71949532811713,
+     "saving": -0.014224738879747623,
+     "saving_is_lower_bound": false,
+     "saving_ci95": [
+      -0.055897812081750625,
+      0.07668961375164325
+     ],
+     "spearman_ppi": 0.9593090909090909,
+     "spearman_ppi_ci95": [
+      0.9412651515151516,
+      0.9743227272727273
+     ],
+     "spearman_physics": 0.9633465339320971,
+     "spearman_physics_ci95": [
+      0.9442635120266174,
+      0.9770202288455162
+     ]
+    }
+   }
+  }
+ }
+}

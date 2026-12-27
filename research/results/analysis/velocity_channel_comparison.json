@@ -1,0 +1,153 @@
+{
+ "description": "Finite-difference vs controller-derived pusher velocity (block velocity by finite difference in both), same policies and 80 dev start states. kappa_change_ci95: paired start-state cluster bootstrap (1000 resamples, seed 0). For the oracle and seed 2 the finite-difference files are runs 92a and 92b, rerun on the controller runs' cached physics (strictly paired); for seeds 0 and 1 the earlier runs 79d and 79e already have identical physics. physics_*_differing count physics episodes that differ between the two files.",
+ "pairs": {
+  "physics oracle": {
+   "finite_difference": {
+    "file": "fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a.json",
+    "spearman": 0.9636363636363635,
+    "core_spearman": 0.9285714285714287,
+    "kappa": 0.41018766756032216,
+    "kappa_ci95": [
+     0.32056185091318684,
+     0.5087004808340017
+    ],
+    "false_fail_rate": 0.59375,
+    "false_pass_rate": 0.04403409090909091
+   },
+   "controller": {
+    "file": "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d.json",
+    "spearman": 0.9636363636363635,
+    "core_spearman": 0.9285714285714287,
+    "kappa": 0.4946942900454778,
+    "kappa_ci95": [
+     0.42082063483574744,
+     0.5696629928648049
+    ],
+    "false_fail_rate": 0.4895833333333333,
+    "false_pass_rate": 0.046875
+   },
+   "kappa_change": 0.08450662248515567,
+   "kappa_change_ci95": [
+    -0.015562162899196971,
+    0.18966405328482513
+   ],
+   "n_boot_kept": 1000,
+   "n_policies": 10,
+   "n_start_states": 80,
+   "physics_episodes_differing": 0,
+   "physics_verdicts_differing": 0,
+   "policies_with_differing_physics": []
+  },
+  "large world model, 20% expert, seed 0": {
+   "finite_difference": {
+    "file": "fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
+    "spearman": 0.9636363636363635,
+    "core_spearman": 0.9285714285714287,
+    "kappa": 0.2662247572067211,
+    "kappa_ci95": [
+     0.17725748608349165,
+     0.35434474838934826
+    ],
+    "false_fail_rate": 0.673469387755102,
+    "false_pass_rate": 0.0754985754985755
+   },
+   "controller": {
+    "file": "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json",
+    "spearman": 0.9636363636363635,
+    "core_spearman": 0.9285714285714287,
+    "kappa": 0.2741669416034311,
+    "kappa_ci95": [
+     0.17960148921185398,
+     0.3607689342797689
+    ],
+    "false_fail_rate": 0.6530612244897959,
+    "false_pass_rate": 0.0811965811965812
+   },
+   "kappa_change": 0.007942184396709961,
+   "kappa_change_ci95": [
+    -0.10002181611094575,
+    0.11425000857574305
+   ],
+   "n_boot_kept": 1000,
+   "n_policies": 10,
+   "n_start_states": 80,
+   "physics_episodes_differing": 0,
+   "physics_verdicts_differing": 0,
+   "policies_with_differing_physics": []
+  },
+  "large world model, 20% expert, seed 1": {
+   "finite_difference": {
+    "file": "fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
+    "spearman": 0.9515151515151514,
+    "core_spearman": 0.9047619047619048,
+    "kappa": 0.21121822962313763,
+    "kappa_ci95": [
+     0.11958266364357471,
+     0.30697443908865896
+    ],
+    "false_fail_rate": 0.6632653061224489,
+    "false_pass_rate": 0.11253561253561253
+   },
+   "controller": {
+    "file": "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json",
+    "spearman": 0.9878787878787878,
+    "core_spearman": 0.9761904761904763,
+    "kappa": 0.16248370725755068,
+    "kappa_ci95": [
+     0.08472321232458917,
+     0.24232522273136925
+    ],
+    "false_fail_rate": 0.7142857142857143,
+    "false_pass_rate": 0.11538461538461539
+   },
+   "kappa_change": -0.04873452236558695,
+   "kappa_change_ci95": [
+    -0.16491892459424978,
+    0.08160779690967547
+   ],
+   "n_boot_kept": 1000,
+   "n_policies": 10,
+   "n_start_states": 80,
+   "physics_episodes_differing": 0,
+   "physics_verdicts_differing": 0,
+   "policies_with_differing_physics": []
+  },
+  "large world model, 20% expert, seed 2": {
+   "finite_difference": {
+    "file": "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b.json",
+    "spearman": 0.9878787878787878,
+    "core_spearman": 0.9761904761904763,
+    "kappa": 0.1967621419676209,
+    "kappa_ci95": [
+     0.10885871273891283,
+     0.28285492119617556
+    ],
+    "false_fail_rate": 0.7291666666666666,
+    "false_pass_rate": 0.08380681818181818
+   },
+   "controller": {
+    "file": "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c.json",
+    "spearman": 0.9757575757575757,
+    "core_spearman": 0.9523809523809524,
+    "kappa": 0.10800385728061655,
+    "kappa_ci95": [
+     0.03285512014706401,
+     0.18545422037286893
+    ],
+    "false_fail_rate": 0.7916666666666666,
+    "false_pass_rate": 0.10227272727272728
+   },
+   "kappa_change": -0.08875828468700435,
+   "kappa_change_ci95": [
+    -0.19006103887536244,
+    0.010399810908793009
+   ],
+   "n_boot_kept": 1000,
+   "n_policies": 10,
+   "n_start_states": 80,
+   "physics_episodes_differing": 0,
+   "physics_verdicts_differing": 0,
+   "policies_with_differing_physics": []
+  }
+ }
+}

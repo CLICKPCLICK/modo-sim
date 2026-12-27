@@ -21,6 +21,9 @@ MuJoCo's at the same step. Policies whose state distribution differs from the wo
 model's training data (``pusht_random``) should show larger errors (Hansen & Wang,
 2026: hallucination is a data-coverage problem).
 
+Work is kept in <out>.partial.sqlite3. Without --resume an existing partial file
+is refused. --max-minutes stops after completed work, keeps the file and exits 3.
+
 Usage:
     python benchmarks/fidelity.py --world-model runs/world_model/wm.pt \
         --policies runs/dp/dp_small_step*.pt --seeds 30 --horizon 150
@@ -46,6 +49,9 @@ from modo_sim.neural.world_model import pose_to_state  # noqa: F401  (kept impor
 from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend  # noqa: F401  (kept importable from here)
 
+from modo_sim.bench.checkpoint import (
+    Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
+)
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model  # noqa: F401  (kept importable from here)
 
 from modo_sim.bench.metrics import (  # noqa: F401  re-exported: these used to be defined here
@@ -70,6 +76,7 @@ from modo_sim.bench.protocol import (  # noqa: E402,F401
     _ground_truth_key, _planner_backends, cached_ground_truth, coverage_of, episode_target, reset_policy,
     run_ground_truth, run_imagined, run_imagined_batch, set_backend_target,
 )
+from modo_sim.bench.constants import PROTOCOL_VELOCITY  # noqa: E402
 
 
 
@@ -92,7 +99,10 @@ def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
             "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
             "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
             "gt_final_coverage_per_seed": [float(x) for x in gt_cov],
-            "wm_final_coverage_per_seed": [float(x) for x in wm_cov]}
+            "wm_final_coverage_per_seed": [float(x) for x in wm_cov],
+            # issue #238: the best coverage of each episode, for the optional "ever" verdict
+            "gt_max_coverage_per_seed": [float(x) for x in gt_max],
+            "wm_max_coverage_per_seed": [float(x) for x in wm_max]}
 
 
 def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95,
@@ -139,9 +149,10 @@ def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> di
     W = np.array([r["wm_final_coverage_per_seed"] for r in kept], dtype=float)
     if G.shape[1] < 8 or np.all(W == W[:, :1]):
         return None
-    r = physics_episode_equivalent(G, W, n_rep=n_rep)
+    r = physics_episode_equivalent(G, W, n_rep=n_rep, n_boot=100)
     return {"pee": r["pee"], "pee_lower_bound": r["pee_lower_bound"], "wm_spearman_half": r["wm_metric"],
-            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"]}
+            "physics_spearman_half": r["physics_curve"][-1], "n_rep": r["n_rep"], "pee_ci95": r["pee_ci95"],
+            "crossing_probability": r["crossing_probability"]}
 
 
 @torch.no_grad()
@@ -174,46 +185,89 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         from modo_sim.neural.velocity import ControllerVelocityEstimator
 
         vel_est = ControllerVelocityEstimator(xml_path=xml)
+    checkpoint = Checkpoint(cfg["checkpoint"], cfg.get("deadline")) if cfg.get("checkpoint") else None
+    prefix = str(cfg.get("policy_index", 0))
+
+    def get_gt(seed):
+        key = f"{prefix}:gt:{seed}"
+        gt = checkpoint.get_arrays(key) if checkpoint else None
+        if gt is None:
+            gt = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
+                                     keep_frames=max(8, start + wm.context))
+            if checkpoint:
+                checkpoint.put_arrays(key, *gt)
+        return gt
+
+    def metrics(gt, ci, pr, nonfinite):
+        states, _, _, _, cov = gt
+        err = np.linalg.norm(pr[:, 2:4] - states[start: start + len(pr), 4:6], axis=1) * 100
+        return (cov[-1], ci[-1], cov.max(), ci.max(), [err[min(h, len(err) - 1)] for h in (10, 50, 100)],
+                bool(nonfinite))
+
+    def add(row):
+        g, w, gm, wm_, err, nf = row
+        gt_cov.append(np.asarray(g)[()])
+        wm_cov.append(np.asarray(w)[()])
+        gt_max.append(np.asarray(gm)[()])
+        wm_max.append(np.asarray(wm_)[()])
+        replay_err.append(err)
+        return int(nf)
+
+    seeds = list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"]))
     if cfg.get("batch") and getattr(wm, "batched", False):
-        seeds = [cfg["first_seed"] + k for k in range(cfg["seeds"])]
-        gts = [cached_ground_truth(cache, pol, sd, horizon, wm.context, matched, backend, env_id=env_id,
-                                   keep_frames=max(8, start + wm.context)) for sd in seeds]
-        pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
-        targets = [episode_target(env_id, sd) for sd in seeds]
-        nf_c, nf_r = [], []
-        _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
-                                   in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
-        poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
-                                        start=start, targets=targets, nonfinite=nf_r)
-        n_nonfinite = sum(a or b for a, b in zip(nf_c, nf_r))
-        for g, c_im, pr in zip(gts, ci, poses_r):
-            s = g[0]
-            gt_cov.append(g[4][-1])
-            wm_cov.append(c_im[-1])
-            gt_max.append(g[4].max())
-            wm_max.append(c_im.max())
-            err = np.linalg.norm(pr[:, 2:4] - s[start: start + len(pr), 4:6], axis=1) * 100
-            replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+        # Keep exactly the same full batch size and ordering on resume.
+        key = f"{prefix}:batch"
+        saved = checkpoint.get_arrays(key) if checkpoint else None
+        if saved is None:
+            gts = [get_gt(sd) for sd in seeds]
+            pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
+            targets = [episode_target(env_id, sd) for sd in seeds]
+            coverage_key = f"{prefix}:batch-closed-loop"
+            coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
+            if coverage is None:
+                nf_c = []
+                _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
+                                           in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
+                if checkpoint:
+                    checkpoint.put_arrays(coverage_key, np.asarray(nf_c), *ci)
+            else:
+                nf_c, *ci = coverage
+            nf_r = []
+            poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
+                                            start=start, targets=targets, nonfinite=nf_r)
+            saved = tuple(np.asarray(x) for x in zip(*(metrics(g, c_im, pr, a or b)
+                          for g, c_im, pr, a, b in zip(gts, ci, poses_r, nf_c, nf_r))))
+            if checkpoint:
+                checkpoint.put_arrays(key, *saved)
+        n_nonfinite = sum(add(row) for row in zip(*saved))
         return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+
     n_nonfinite = 0
-    for k in range(cfg["seeds"]):
-        seed = cfg["first_seed"] + k
-        s, f, a, d, c = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
-                                            keep_frames=max(8, start + wm.context))
-        dl = d if matched else None
-        target = episode_target(env_id, seed)
-        nf: list = []
-        _, ci = run_imagined(pol, wm, s, f, a, seed, horizon, backend, gt_deltas=dl, vel_est=vel_est,
-                             in_step=in_step, start=start, target=target, nonfinite=nf)
-        poses_r, _ = run_imagined(pol, wm, s, f, a, seed, horizon, backend, replay=True, gt_deltas=dl,
-                                  start=start, target=target, nonfinite=nf)
-        n_nonfinite += bool(nf)
-        gt_cov.append(c[-1])
-        wm_cov.append(ci[-1])
-        gt_max.append(c.max())
-        wm_max.append(ci.max())
-        err = np.linalg.norm(poses_r[:, 2:4] - s[start: start + len(poses_r), 4:6], axis=1) * 100
-        replay_err.append([err[min(h, len(err) - 1)] for h in (10, 50, 100)])
+    for seed in seeds:
+        key = f"{prefix}:imag:{seed}"
+        saved = checkpoint.get_arrays(key) if checkpoint else None
+        if saved is None:
+            g = get_gt(seed)
+            states, frames, actions, deltas, _ = g
+            dl = deltas if matched else None
+            target = episode_target(env_id, seed)
+            coverage_key = f"{prefix}:closed-loop:{seed}"
+            coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
+            nf = []
+            if coverage is None:
+                _, ci = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, gt_deltas=dl,
+                                     vel_est=vel_est, in_step=in_step, start=start, target=target, nonfinite=nf)
+                closed_nf = bool(nf)
+                if checkpoint:
+                    checkpoint.put_arrays(coverage_key, ci, np.asarray(closed_nf))
+            else:
+                ci, closed_nf = coverage
+            poses_r, _ = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, replay=True,
+                                      gt_deltas=dl, start=start, target=target, nonfinite=nf)
+            saved = tuple(np.asarray(x) for x in metrics(g, ci, poses_r, closed_nf or bool(nf)))
+            if checkpoint:
+                checkpoint.put_arrays(key, *saved)
+        n_nonfinite += add(saved)
     return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
 
 
@@ -222,6 +276,10 @@ def _with_nonfinite(row: dict, n: int) -> dict:
     if n:
         row["nonfinite_episodes"] = int(n)
     return row
+
+
+def _indexed_policy(index, spec, cfg):
+    return index, evaluate_policy(spec, cfg)
 
 
 def _print_row(row: dict, t0: float) -> None:
@@ -234,14 +292,18 @@ def main() -> None:
     """Command line: ``python benchmarks/fidelity.py --world-model ... --out result.json`` (see ``--help``)."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--world-model", required=True,
-                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
+                   help="wm.pt checkpoint, 'oracle', 'oracle-true-velocity', 'oracle-noisy-velocity[:SCALE]', 'oracle-readout', 'frozen', package.module:Class, or frames:package.module:Class (an image model, read with the standard pose reader) "
                         "(see world_model_api.py)")
     p.add_argument("--env-id", default="ModoPushT-v0", help="Task: ModoPushT-v0, ModoPushL-v0 or ModoPushTPosts-v0.")
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
+    p.add_argument("--ppo-policies", type=Path, nargs="*", default=[],
+                   help="PPO snapshots (.zip) from python -m modo_sim.bench.ppo_policy (a reinforcement-learning family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
+    p.add_argument("--insertctl-eps", type=float, nargs="*", default=[],
+                   help="ModoInsert-v0: the insertion feedback controller (a policy family) at these noise levels.")
     p.add_argument("--cem-eps", type=float, nargs="*", default=[],
                    help="Held-out family: a cross-entropy-method planner (modo_sim.policies.heldout) at these noise "
                         "levels; never in any world model's training data.")
@@ -263,8 +325,13 @@ def main() -> None:
                         "without the 1.0 label; matched: legacy protocol v0.1 (the policy restarts when imagination "
                         "begins), kept for stored results; v0: physics executes raw position targets")
     p.add_argument("--workers", type=int, default=1, help="Evaluate this many policies in parallel processes.")
+    p.add_argument("--shift", choices=["slippery", "sticky", "heavy"], default=None,
+                   help="Physics shift for Push-T only; uses one worker, as modo-eval does.")
+    add_resume_options(p)
     p.add_argument("--bootstrap", type=int, default=1000,
                    help="Bootstrap resamples of the start states for 95%% intervals in summary['ci95'] (0: off).")
+    p.add_argument("--bias", action="store_true",
+                   help="Add a per-policy bias test (summary['bias']): paired bootstrap over start states, Holm-adjusted.")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
@@ -276,20 +343,55 @@ def main() -> None:
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
     args = p.parse_args()
+    deadline = time.monotonic() + 60*args.max_minutes if args.max_minutes is not None else None
+    env_id = args.env_id
+    if args.shift:
+        if env_id != "ModoPushT-v0":
+            p.error("--shift is available for ModoPushT-v0 only")
+        from modo_sim.bench.shift import register_shift
+
+        env_id = register_shift(args.shift)
+        args.workers = 1
     from modo_sim.bench.splits import resolve_first_seed
 
-    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out))
-    result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
-                           expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
-                           cem_eps=args.cem_eps, chase_eps=args.chase_eps,
-                           first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
-                           workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                           gt_cache=args.gt_cache, env_id=args.env_id)
+    first_seed = resolve_first_seed(args.split, args.first_seed, args.log_test_use, label=str(args.out),
+                                    n_seeds=args.seeds)
+    from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
+
+    wm_input = file_identity(args.world_model)
+    if args.world_model.startswith("hf://"):
+        from modo_sim.bench.hub import download
+
+        wm_input = file_identity(download(args.world_model))
+    settings = {"kind": "fidelity",
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes")},
+                "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
+                "policies": [file_identity(c) for c in args.policies],
+                "bc_policies": [file_identity(c) for c in args.bc_policies],
+                "ppo_policies": [file_identity(c) for c in args.ppo_policies],
+                "scene": file_identity(scene_path(env_id) or DEFAULT_SCENE_PATH),
+                "mujoco": mujoco.__version__, "modo": modo_sim.__version__, "torch": torch.__version__,
+                "numpy": np.__version__, "code": code_identity(), "commit": _git_commit()}
+    checkpoint = Checkpoint.start(args.out, settings, args.resume, deadline)
+    try:
+        result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
+                               expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
+                               cem_eps=args.cem_eps, chase_eps=args.chase_eps,
+                               extra_specs=[("insertctl", e) for e in args.insertctl_eps]
+                               + [("ppo", str(x)) for x in args.ppo_policies],
+                               first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
+                               workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
+                               gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint)
+    except StoppedEarly:
+        checkpoint.stop(args.max_minutes)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
-    if args.split:
-        result["summary"]["split"] = args.split
+    if args.bias:   # opt-in: without the flag the result is unchanged
+        from modo_sim.bench.metrics import bias_lines, policy_bias
+
+        result["summary"]["bias"] = policy_bias(result["policies"])
+        print("\n".join(bias_lines(result["summary"]["bias"])))
     print(json.dumps(result["summary"], indent=2))
-    args.out.write_text(json.dumps(result, indent=2))
+    checkpoint.finish(args.out, result, indent=2)
 
 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
@@ -299,7 +401,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   seeds: int = 30, first_seed: int = 200_000, horizon: int = 150, protocol: str = "1.0",
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
-                  start: int = 0, policy_xml: str | None = None) -> dict:
+                  start: int = 0, policy_xml: str | None = None, split: str | None = None,
+                  verbose: bool = True, checkpoint: Checkpoint | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -310,10 +413,20 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
+    Set ``verbose=False`` to omit per-policy progress and send warnings to stderr.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
+    from modo_sim.bench.splits import check_seed_range
+
+    split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
+    if protocol in PROTOCOL_VELOCITY:  # issue #250: the draft Protocol 1.1 fixes the velocity channel
+        fixed = PROTOCOL_VELOCITY[protocol]
+        if velocity not in ("diff", fixed):
+            raise ValueError(f"protocol {protocol} fixes the policy velocity channel to {fixed!r}; "
+                             f"got velocity={velocity!r}")
+        velocity = fixed
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
@@ -327,21 +440,37 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
 
     t0 = time.perf_counter()
+    if checkpoint:
+        cfg.update(checkpoint=str(checkpoint.path), deadline=checkpoint.deadline, single_thread=True)
+    indexed = [(i, spec, {**cfg, "policy_index": i}) for i, spec in enumerate(specs)]
     if workers > 1:
         import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
 
-        with mp.get_context("spawn").Pool(workers) as pool:
-            jobs = [pool.apply_async(evaluate_policy, (spec, cfg)) for spec in specs]
-            rows = []
-            for job in jobs:
-                rows.append(job.get())
-                _print_row(rows[-1], t0)
+        by_index = {}
+        with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as pool:
+            for i, row in bounded_jobs(pool, _indexed_policy, indexed, workers,
+                                       checkpoint.deadline if checkpoint else None):
+                by_index[i] = row
+                if verbose:
+                    _print_row(row, t0)
+        rows = [by_index[i] for i in range(len(specs))]
     else:
         rows = []
-        for spec in specs:
-            rows.append(evaluate_policy(spec, cfg))
-            _print_row(rows[-1], t0)
-    wm_name = load_world_model(world_model, env_id=env_id).name
+        threads = torch.get_num_threads()
+        try:
+            for _, spec, config in indexed:
+                rows.append(evaluate_policy(spec, config))
+                if verbose:
+                    _print_row(rows[-1], t0)
+        finally:
+            if checkpoint:
+                torch.set_num_threads(threads)
+    wm_loaded = load_world_model(world_model, env_id=env_id)
+    wm_name = wm_loaded.name
+    # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
+    model_velocity = (bool(getattr(wm_loaded, "predicts_velocity", False))
+                      and not getattr(wm_loaded, "true_velocity", False))
 
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
@@ -350,20 +479,22 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),
+        **({"velocity_source": "model"} if model_velocity else {}),   # absent otherwise: other results unchanged
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
         "mean_abs_gap": float(np.abs(gt - im).mean()), "mmrv": mmrv(gt, im),
         "kendall_tau_b": kendall_tau_b(gt, im), "pairwise_agreement": pairwise_agreement(gt, im),
         "pairwise_agreement_tol0.02": pairwise_agreement(gt, im, 0.02),
         "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
         "protocol_version": PROTOCOL_VERSION[protocol],
+        **({"velocity": velocity} if protocol in PROTOCOL_VELOCITY else {}),
         "core": {k: v for k, v in core_metrics(rows).items()},
-        "command": " ".join(sys.argv),
+        "command": command(),
     }
     n_nonfinite = sum(r.get("nonfinite_episodes", 0) for r in rows)
     if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
         summary["n_nonfinite_episodes"] = int(n_nonfinite)
         print(f"warning: the world model returned non-finite poses in {n_nonfinite} episodes; "
-              "they are scored as fails", flush=True)
+              "they are scored as fails", file=sys.stdout if verbose else sys.stderr, flush=True)
     try:
         from importlib.metadata import version
 
@@ -371,14 +502,19 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     except Exception:  # running from a source tree that is not installed
         summary["modo_version"] = "unknown"
     summary["git_commit"] = _git_commit()
+    summary["split"] = split_used   # test, dev, custom or unlocked-test (modo_sim.bench.splits)
     # Physics can differ in the last digits between MuJoCo builds, enough to flip a contact-rich
     # episode, so record the versions that produced the ground truth.
     summary["mujoco_version"] = mujoco.__version__
     summary["mujoco_matches_benchmark"] = mujoco.__version__ == BENCHMARK_MUJOCO
     if mujoco.__version__ != BENCHMARK_MUJOCO:
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
-              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
+              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds",
+              file=sys.stdout if verbose else sys.stderr, flush=True)
     summary["torch_version"] = torch.__version__
+    from modo_sim.bench.environment import environment
+
+    summary["environment"] = environment()  # issue #262: the full software and hardware record
     try:
         import hashlib
 
@@ -397,12 +533,21 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         summary["core"]["ci95"] = ci_core
     from modo_sim.bench.verdicts import verdicts_from_rows
 
-    v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", SUCCESS_COVERAGE)
+    from modo_sim.bench.metrics import success_coverage
+
+    v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", success_coverage(env_id))
     if v is not None:
         summary["verdicts"] = v
+        if success_coverage(env_id) != SUCCESS_COVERAGE:   # recorded only where a task has its own threshold
+            summary["success_coverage"] = success_coverage(env_id)
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
         summary["core"]["physics_episode_equivalent"] = pee
+    from modo_sim.bench.metrics import pool_difficulty_of_rows
+
+    difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged
+    if difficulty is not None:
+        summary["pool_difficulty"] = difficulty
     return {"summary": summary, "policies": rows}
 
 

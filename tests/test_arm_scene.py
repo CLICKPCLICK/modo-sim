@@ -92,3 +92,31 @@ def test_expert_solves_a_start_state_through_the_arm(seed: int) -> None:
             break
     env.close()
     assert info["is_success"]
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_oracle_repeats_physics_on_the_arm_track(batch):
+    """The arm task's physics oracle rebuilds the start state and repeats physics exactly (issue #153)."""
+    from modo_sim.bench import fidelity as fb
+    from modo_sim.bench.world_model_api import ArmPhysicsOracle, load_world_model
+    from modo_sim.cli import ARM_TRACKS
+
+    assert isinstance(load_world_model("oracle", env_id="ModoArmPushT-v0"), ArmPhysicsOracle)
+    r = fb.run_benchmark("oracle-true-velocity", expert_eps=ARM_TRACKS["arm"]["expert_eps"][:2], seeds=1,
+                         horizon=40, bootstrap=0, env_id="ModoArmPushT-v0", batch=batch)
+    for p in r["policies"]:
+        assert p["gt_final_coverage_per_seed"] == pytest.approx(p["wm_final_coverage_per_seed"], abs=1e-9), p["policy"]
+
+
+def test_arm_track_in_modo_eval(capsys):
+    from modo_sim import cli
+
+    assert cli.tracks_for("ModoArmPushT-v0") is cli.ARM_TRACKS and cli.TRACK_ENV["arm"] == "ModoArmPushT-v0"
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    assert "[EXPERIMENTAL]" in capsys.readouterr().out
+    assert cli.main(["--world-model", "oracle", "--track", "arm", "--dry-run", "--skip-check"]) == 0
+    out = capsys.readouterr().out
+    assert "[EXPERIMENTAL]" in out and "6 policies x 30 start states" in out
+    with pytest.raises(SystemExit):
+        cli.main(["--world-model", "kit", "--track", "arm"])

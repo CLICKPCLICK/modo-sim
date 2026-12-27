@@ -20,6 +20,7 @@ to settle, and a small per-step penalty makes faster solutions win ties.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import mujoco
@@ -84,8 +85,16 @@ class PushTExpert:
         angle_weight: float = 0.15,
         step_penalty: float = 4e-4,
         n_substeps: int = 10,
+        workers: int | None = None,
     ) -> None:
         self.b = backend
+        # The candidate (contact, route) searches can run in ``workers`` processes (MODO_PLANNER_WORKERS when None;
+        # default 1, the serial search). Each worker gets the full integration state of the live simulation
+        # (warm start included) and the model's tunable parameters, so its rollouts are bit-identical; results are
+        # compared in the serial order with the same tie rule, so the chosen plan does not change.
+        self.workers = max(1, int(os.environ.get("MODO_PLANNER_WORKERS", "1") if workers is None else workers))
+        self._settings = {"push_depths": tuple(push_depths), "fine_threshold": fine_threshold, "clearance": clearance,
+                          "angle_weight": angle_weight, "step_penalty": step_penalty, "n_substeps": n_substeps}
         self.push_depths = push_depths
         self.fine_threshold = fine_threshold
         self.clearance = clearance
@@ -158,7 +167,7 @@ class PushTExpert:
             self.b.step(a, n_substeps=self.n_substeps, data=d)
         return False
 
-    def _approach(self, contact: np.ndarray, normal: np.ndarray, route: str):
+    def _approach(self, contact: np.ndarray, normal: np.ndarray, route: str, d: mujoco.MjData | None = None):
         """Simulate the way to the stand-off point; None if it is not reached, else what the push needs.
 
         The push depths of one contact and route share this part, so ``_best_plan`` simulates it once and
@@ -166,7 +175,7 @@ class PushTExpert:
         deterministic given the full ``MjData``, so this gives exactly the same rollouts as simulating the
         approach again for every depth.
         """
-        d = self._sim
+        d = self._sim if d is None else d
         mujoco.mj_copyData(d, self.b.model, self.b.data)
         c, th = self._block(d)
         rot = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
@@ -192,9 +201,10 @@ class PushTExpert:
             return None
         return c, rot, n_world, acts
 
-    def _push(self, contact: np.ndarray, approach, depth: float):
-        """From the stand-off point in ``self._sim``: push ``depth`` past contact, back off, settle, score."""
-        d = self._sim
+    def _push(self, contact: np.ndarray, approach, depth: float, d: mujoco.MjData | None = None):
+        """From the stand-off point in ``d`` (default ``self._sim``): push ``depth`` past contact, back off, settle,
+        score."""
+        d = self._sim if d is None else d
         c, rot, n_world, prefix = approach
         acts = list(prefix)
         # Push: drive the pusher ``depth`` metres past first contact along the inward normal.
@@ -216,7 +226,43 @@ class PushTExpert:
         approach = self._approach(contact, normal, route)
         return None if approach is None else self._push(contact, approach, depth)
 
+    def _jobs(self) -> list:
+        contacts = self.fine_contacts if self._fine else self.coarse_contacts
+        return [(c, n, r) for c, n in contacts for r in ("direct", "short_way", "long_way")]
+
+    def _candidate(self, contact: np.ndarray, normal: np.ndarray, route: str) -> list:
+        """(score, actions) for every push depth of one (contact, route); [] if the approach fails."""
+        approach = self._approach(contact, normal, route)
+        if approach is None:
+            return []
+        mujoco.mj_copyData(self._snapshot, self.b.model, self._sim)
+        out = []
+        for depth in self.push_depths:
+            mujoco.mj_copyData(self._sim, self.b.model, self._snapshot)
+            out.append(self._push(contact, approach, depth))
+        return out
+
+    def _best_plan_parallel(self):
+        pool = _planner_pool(self.workers, str(self.b.xml_path), self._settings)
+        state = _integration_state(self.b)
+        params = {k: getattr(self.b.model, k).copy() for k in _MODEL_FIELDS}
+        n_jobs = len(self._jobs())
+        parts = [list(range(k, n_jobs, self.workers)) for k in range(self.workers)]
+        futures = [pool.submit(_planner_worker_run, state, params, self._fine, idx) for idx in parts]
+        results: list = [None] * n_jobs
+        for idx, fut in zip(parts, futures):
+            for i, r in zip(idx, fut.result()):
+                results[i] = r
+        best = None
+        for res in results:       # the serial order and tie rule: identical choice
+            for result in res:
+                if best is None or result[0] < best[0]:
+                    best = result
+        return best
+
     def _best_plan(self):
+        if self.workers > 1:
+            return self._best_plan_parallel()
         best = None
         contacts = self.fine_contacts if self._fine else self.coarse_contacts
         snapshot = self._snapshot
@@ -263,6 +309,49 @@ class PushTExpert:
                 self._plan = list(best[1])
                 self._retreated = False
         return np.asarray(self._plan.pop(0), dtype=np.float32)
+
+
+# ---------------------------------------------------------------------------- parallel candidate search (opt-in)
+
+# Model parameters that environments change at run time (domain randomisation); sent to the workers with each call.
+_MODEL_FIELDS = ("body_mass", "body_inertia", "dof_frictionloss", "dof_damping", "geom_friction")
+_STATE_SPEC = mujoco.mjtState.mjSTATE_INTEGRATION
+_POOLS: dict = {}
+_WORKER: PushTExpert | None = None
+
+
+def _integration_state(backend: MujocoBackend) -> np.ndarray:
+    state = np.empty(mujoco.mj_stateSize(backend.model, _STATE_SPEC))
+    mujoco.mj_getState(backend.model, backend.data, state, _STATE_SPEC)
+    return state
+
+
+def _planner_worker_init(xml_path: str, settings: dict) -> None:
+    global _WORKER
+    _WORKER = PushTExpert(MujocoBackend(xml_path=xml_path), workers=1, **settings)
+
+
+def _planner_worker_run(state: np.ndarray, params: dict, fine: bool, indices: list[int]) -> list:
+    ex = _WORKER
+    assert ex is not None
+    for k, v in params.items():
+        getattr(ex.b.model, k)[:] = v
+    mujoco.mj_setState(ex.b.model, ex.b.data, state, _STATE_SPEC)
+    ex._fine = fine
+    jobs = ex._jobs()
+    return [ex._candidate(*jobs[i]) for i in indices]
+
+
+def _planner_pool(workers: int, xml_path: str, settings: dict):
+    """A process pool per (workers, scene, settings), started once and reused by every planner in this process."""
+    key = (workers, xml_path, tuple(sorted(settings.items())))
+    if key not in _POOLS:
+        import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
+
+        _POOLS[key] = ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn"),
+                                          initializer=_planner_worker_init, initargs=(xml_path, settings))
+    return _POOLS[key]
 
 
 __all__ = ["PushTExpert", "t_outline_contacts"]

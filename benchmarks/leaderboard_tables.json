@@ -12,9 +12,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -78,9 +91,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -136,9 +162,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -192,9 +231,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -335,9 +387,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -387,9 +452,22 @@
           "text": "label"
         },
         {
-          "title": "Spearman ↑",
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "title": "Spearman, all ↑",
           "metric": "spearman",
           "digits": 2
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "title": "MMRV ↓",
@@ -454,14 +532,22 @@
           "title": "World model"
         },
         {
-          "metric": "spearman",
-          "digits": 2,
-          "title": "Spearman ↑"
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
         },
         {
-          "metric": "core",
+          "metric": "spearman",
           "digits": 2,
-          "title": "Spearman, core ↑"
+          "title": "Spearman, all ↑"
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
         },
         {
           "metric": "mmrv",
@@ -516,6 +602,72 @@
           "label": "World Model v0 from the Fidelity Kit (`world_model/wm.pt`, small dynamics, random data)",
           "files": [
             "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json"
+          ]
+        }
+      ]
+    },
+    "mixed-v1-ensemble": {
+      "columns": [
+        {
+          "text": "label",
+          "title": "World model"
+        },
+        {
+          "title": "Spearman, core ↑",
+          "metric": "core",
+          "digits": 2
+        },
+        {
+          "metric": "spearman",
+          "digits": 2,
+          "title": "Spearman, all ↑"
+        },
+        {
+          "title": "PEE [95% CI] (episodes)",
+          "metric": "pee"
+        },
+        {
+          "title": "Oracle PEE [95% CI]",
+          "metric": "oracle_pee"
+        },
+        {
+          "metric": "mmrv",
+          "digits": 3,
+          "title": "MMRV ↓"
+        },
+        {
+          "metric": "kappa",
+          "digits": 2,
+          "title": "Verdict kappa ↑"
+        },
+        {
+          "metric": "ffr",
+          "digits": 2,
+          "title": "False-fail rate ↓"
+        },
+        {
+          "metric": "clean",
+          "digits": 3,
+          "title": "Clean planner, imagined (true 0.925)"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Physics oracle, true velocities (exact ceiling)",
+          "files": [
+            "push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json"
+          ]
+        },
+        {
+          "label": "Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models)",
+          "files": [
+            "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json"
+          ]
+        },
+        {
+          "label": "Ensemble of 3 training seeds: World Model v0, GPU, large dynamics (256 wide), random + 20% expert data (imagined scores averaged per start state)",
+          "files": [
+            "analysis/ensemble_wm_big_mix20_s012_mixed_80seeds_v02_dev.json"
           ]
         }
       ]

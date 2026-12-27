@@ -78,6 +78,43 @@ def batch_parity(wm, episodes: list) -> tuple[bool | None, str]:
     return True, f"{len(episodes)} episodes x {len(steps) - 1} steps agree within {PARITY_ATOL:g}"
 
 
+def model_velocity(wm, episodes: list) -> tuple[bool, str]:
+    """For a model with ``predicts_velocity``: ``velocity()`` gives 5 finite numbers after each step, and
+    ``velocity_batch()`` (if the model has a native batch) agrees with it episode by episode."""
+    single = []
+    for frames, a_ctx, states, actions in episodes:
+        wm.reset(frames, a_ctx, states)
+        vs = []
+        for a in actions:
+            wm.step(np.asarray(a, np.float32))
+            v = np.asarray(wm.velocity(), np.float64)
+            if v.shape != (5,):
+                return False, f"velocity() returned shape {v.shape}, expected (5,): pusher vx, vy, block vx, vy, yaw rate"
+            if not np.all(np.isfinite(v)):
+                return False, "velocity() returned non-finite values"
+            vs.append(v)
+        single.append(np.stack(vs))
+    if not (len(episodes) >= 2 and callable(getattr(wm, "reset_batch", None))
+            and callable(getattr(wm, "step_batch", None))):
+        return True, "velocity() gives 5 finite numbers per step (batch not checked)"
+    F = np.stack([ep[0] for ep in episodes])
+    A = np.stack([ep[1] for ep in episodes])
+    S = None if episodes[0][2] is None else np.stack([ep[2] for ep in episodes])
+    acts = np.stack([ep[3] for ep in episodes])
+    wm.reset_batch(F, A, S)
+    batched = []
+    for t in range(acts.shape[1]):
+        wm.step_batch(acts[:, t])
+        v = np.asarray(wm.velocity_batch(), np.float64)
+        if v.shape != (len(episodes), 5):
+            return False, f"velocity_batch() returned shape {v.shape}, expected ({len(episodes)}, 5)"
+        batched.append(v)
+    err = np.abs(np.stack(batched, 1) - np.stack(single))
+    if not np.all(np.isfinite(err)) or err.max() > PARITY_ATOL * 100:
+        return False, f"velocity_batch() differs from velocity() by up to {float(np.nanmax(err)):.2g}"
+    return True, "velocity() and velocity_batch() give 5 finite numbers per step and agree"
+
+
 def determinism(wm, episode) -> tuple[bool, str]:
     """The same reset and actions twice must give the same poses."""
     a, b = _rollout(wm, *episode), _rollout(wm, *episode)
@@ -119,7 +156,11 @@ def check(spec: str, env_id: str = "ModoPushT-v0", episodes: int = 3, steps: int
         return rep
     if not isinstance(getattr(wm, "privileged", False), (bool, np.bool_)):
         fail("`privileged` must be a bool")
+    if not isinstance(getattr(wm, "predicts_velocity", False), (bool, np.bool_)):
+        fail("`predicts_velocity` must be a bool")
     rep.update(name=wm.name, context=int(K), privileged=bool(wm.privileged))
+    if getattr(wm, "predicts_velocity", False):   # only then: other models' reports are unchanged
+        rep["velocity_source"] = "model"
 
     pos_err, yaw_err, step_times, eps = [], [], [], []
     rng = np.random.default_rng(0)
@@ -175,9 +216,12 @@ def check(spec: str, env_id: str = "ModoPushT-v0", episodes: int = 3, steps: int
         rep["estimated_track_minutes_wm_only"] = round(ms / 1000 * horizon * 2 * track_seeds * track_policies / 60, 1)
     if extra and eps and not rep["errors"]:
         rep["checks"] = {}
-        for name, fn, hard in (("batch_parity", lambda: batch_parity(wm, eps), True),
-                               ("determinism", lambda: determinism(wm, eps[0]), False),
-                               ("action_response", lambda: action_response(wm, eps[0]), False)):
+        checks = [("batch_parity", lambda: batch_parity(wm, eps), True),
+                  ("determinism", lambda: determinism(wm, eps[0]), False),
+                  ("action_response", lambda: action_response(wm, eps[0]), False)]
+        if getattr(wm, "predicts_velocity", False):
+            checks.append(("model_velocity", lambda: model_velocity(wm, eps), True))
+        for name, fn, hard in checks:
             try:
                 ok, why = fn()
             except Exception as e:  # noqa: BLE001  a crash in the model is a failed check, not a crash of the tool
