@@ -67,3 +67,26 @@ The schema version changes whenever a field is added, removed or changes meaning
 ## Licences
 
 A record keeps the licence and citation of its source. The real Push-T copies on Hugging Face state different licences; Modo follows the stricter, CC BY 4.0, as recorded in `DATA_PROVENANCE.md`. Record sets made from downloaded datasets are not committed to the repository.
+
+## Sources
+
+### TriFinger cube push (MPI-IS)
+
+`modo_sim.real.trifinger` reads the TriFinger RL Datasets: real and simulated episodes of a three-fingered TriFinger robot pushing a cube to a goal position on the table, collected with policies of different skill. Each record is one episode (50 Hz, 750 steps).
+
+| Dataset | Robot |
+| --- | --- |
+| `trifinger-cube-push-real-expert-v0`, `-real-weak-n-expert-v0`, `-real-half-expert-v0`, `-real-mixed-v0` | Real TriFinger robots |
+| `trifinger-cube-push-sim-expert-v0`, `-sim-weak-n-expert-v0`, `-sim-half-expert-v0`, `-sim-mixed-v0` | The simulated TriFinger |
+
+```
+pip install "modo-sim[trifinger]"     # zarr<3 and lmdb, only to read the downloaded stores
+python -c "from modo_sim.real import trifinger as tf, write_episodes; \
+  write_episodes('records/trifinger_push_real_expert', \
+  tf.load_zarr('~/.trifinger_rl_datasets/trifinger-cube-push-real-expert-v0.zarr', 'trifinger-cube-push-real-expert-v0'))"
+```
+
+Download the stores with the `trifinger_rl_datasets` package or from the Edmond repository; Modo does not download them. Each record keeps the 97-D flat observations as `obs` (the layout is `modo_sim.real.trifinger.PUSH_LAYOUT`: achieved goal, the last action, camera observation with the cube's 8 corner keypoints, orientation and position, desired goal, and the robot's fingertip forces, positions and velocities, joint positions, robot id, torques and velocities, in that order), the 9 joint torques as actions and the rewards as `reward`. `success` is whether the cube ends within 2 cm of the goal (the push task's success rule); `score` is empty and the final distance is in `metadata["final_goal_distance_m"]`. The image versions of the datasets are not read.
+
+- Licence: CC BY 4.0 (DataCite record of doi:10.17617/3.DXZ7TL).
+- Citation: N. Gürtler, S. Blaes, P. Kolev, F. Widmaier, M. Wuthrich, S. Bauer, B. Schölkopf and G. Martius, Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the dataset, doi:10.17617/3.DXZ7TL.
