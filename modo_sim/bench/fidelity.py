@@ -157,7 +157,41 @@ def physics_episode_equivalent_of_rows(rows: list[dict], n_rep: int = 200) -> di
 
 @torch.no_grad()
 def evaluate_policy(spec: tuple, cfg: dict) -> dict:
-    """Score one policy over all seeds, in physics and inside the world model."""
+    """Score one policy over all seeds, in physics and inside the world model.
+
+    With ``cfg["profile"]`` the row also holds ``_profile``: wall time per component (``modo_sim.bench.profiling``);
+    ``run_benchmark`` sums these into ``summary["profile"]`` and removes them from the rows.
+    """
+    if not cfg.get("profile"):
+        return _evaluate_policy(spec, cfg)
+    from modo_sim.bench import profiling
+
+    def subclasses(c):
+        out = [c]
+        for s in c.__subclasses__():
+            out += subclasses(s)
+        return out
+
+    # Load both once outside the timer to learn their classes (some are imported only when first made).
+    env_id = cfg.get("env_id", "ModoPushT-v0")
+    wm_class = type(load_world_model(cfg["world_model"], env_id=env_id))
+    pol_class = type(make_policy(spec, cfg.get("policy_xml") or scene_path(env_id)))
+    targets = profiling.targets_for([pol_class] + subclasses(Policy), wm_class)
+    targets += [(c, m, "world_model") for c in subclasses(WorldModelAPI) for m in profiling.WORLD_MODEL_METHODS
+                if m in vars(c)]
+    prof = profiling.Profile()
+    with profiling.patched(targets, prof):
+        t0 = time.perf_counter()
+        row = _evaluate_policy(spec, {**cfg, "_profile": prof})
+        total = time.perf_counter() - t0
+    prof.seconds["other"] = max(0.0, total - sum(prof.seconds.values()))
+    prof.calls["other"] = 1
+    prof.total += total
+    row["_profile"] = prof.to_dict()
+    return row
+
+
+def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     # no_grad as a decorator, not torch.set_grad_enabled(False): run_benchmark() may run in the caller's process
     if cfg.get("single_thread"):
         torch.set_num_threads(1)
@@ -187,11 +221,14 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
         vel_est = ControllerVelocityEstimator(xml_path=xml)
     checkpoint = Checkpoint(cfg["checkpoint"], cfg.get("deadline")) if cfg.get("checkpoint") else None
     prefix = str(cfg.get("policy_index", 0))
+    prof = cfg.get("_profile")
 
     def get_gt(seed):
         key = f"{prefix}:gt:{seed}"
         gt = checkpoint.get_arrays(key) if checkpoint else None
         if gt is None:
+            if prof is not None:
+                prof.count("ground_truth_episodes")
             gt = cached_ground_truth(cache, pol, seed, horizon, wm.context, matched, backend, env_id=env_id,
                                      keep_frames=max(8, start + wm.context))
             if checkpoint:
@@ -215,6 +252,8 @@ def evaluate_policy(spec: tuple, cfg: dict) -> dict:
 
     seeds = list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"]))
     if cfg.get("batch") and getattr(wm, "batched", False):
+        if prof is not None:
+            prof.batch_sizes.add(len(seeds))
         # Keep exactly the same full batch size and ordering on resume.
         key = f"{prefix}:batch"
         saved = checkpoint.get_arrays(key) if checkpoint else None
@@ -342,6 +381,9 @@ def main() -> None:
                         "block velocity by finite difference).")
     p.add_argument("--gt-cache", type=Path, default=None,
                    help="Directory to cache ground-truth rollouts in, shared across world models.")
+    p.add_argument("--profile", action="store_true",
+                   help="Record wall time per component (physics, rendering, policy, world model, pose reading, cache, "
+                        "result writing) in summary.profile. Machine-specific; the scores do not change.")
     args = p.parse_args()
     deadline = time.monotonic() + 60*args.max_minutes if args.max_minutes is not None else None
     env_id = args.env_id
@@ -364,7 +406,7 @@ def main() -> None:
 
         wm_input = file_identity(download(args.world_model))
     settings = {"kind": "fidelity",
-                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes")},
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile")},
                 "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
                 "policies": [file_identity(c) for c in args.policies],
                 "bc_policies": [file_identity(c) for c in args.bc_policies],
@@ -381,7 +423,8 @@ def main() -> None:
                                + [("ppo", str(x)) for x in args.ppo_policies],
                                first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                                workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                               gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint)
+                               gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint,
+                               profile=args.profile)
     except StoppedEarly:
         checkpoint.stop(args.max_minutes)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
@@ -390,8 +433,16 @@ def main() -> None:
 
         result["summary"]["bias"] = policy_bias(result["policies"])
         print("\n".join(bias_lines(result["summary"]["bias"])))
+    if args.profile:   # serialising the result is timed on a copy; the final write cannot time itself
+        t = time.perf_counter()
+        json.dumps(result, indent=2)
+        result["summary"]["profile"]["result_writing_seconds"] = round(time.perf_counter() - t, 6)
+        result["summary"]["profile"]["resumed"] = bool(args.resume)
     print(json.dumps(result["summary"], indent=2))
+    t = time.perf_counter()
     checkpoint.finish(args.out, result, indent=2)
+    if args.profile:
+        print(f"result written in {time.perf_counter() - t:.3f} s")
 
 
 def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_policies: Sequence[str | Path] = (),
@@ -402,7 +453,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
-                  verbose: bool = True, checkpoint: Checkpoint | None = None) -> dict:
+                  verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -413,7 +464,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
-    Set ``verbose=False`` to omit per-policy progress and send warnings to stderr.
+    Set ``verbose=False`` to omit per-policy progress and send warnings to stderr. ``profile=True`` adds
+    ``summary["profile"]``: machine-specific wall time per component (``modo_sim.bench.profiling``); the scores do
+    not change.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -438,6 +491,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
+    if profile:
+        cfg["profile"] = True
 
     t0 = time.perf_counter()
     if checkpoint:
@@ -466,6 +521,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         finally:
             if checkpoint:
                 torch.set_num_threads(threads)
+    run_seconds = time.perf_counter() - t0
+    profiles = [r.pop("_profile") for r in rows if "_profile" in r]
     wm_loaded = load_world_model(world_model, env_id=env_id)
     wm_name = wm_loaded.name
     # a model that reports its own velocities (and is not the true-velocity oracle) feeds the policies with them
@@ -548,7 +605,38 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged
     if difficulty is not None:
         summary["pool_difficulty"] = difficulty
+    if profile:
+        summary["profile"] = _profile_summary(profiles, run_seconds, workers, batch, gt_cache)
     return {"summary": summary, "policies": rows}
+
+
+def _profile_summary(profiles: list[dict], run_seconds: float, workers: int, batch: bool, gt_cache) -> dict:
+    """``summary["profile"]``: the policies' component times summed, with cache hits and the batch sizes."""
+    import os
+
+    from modo_sim.bench import profiling
+    from modo_sim.bench.environment import environment
+
+    total = profiling.Profile()
+    for p in profiles:
+        total.merge(p)
+    d = total.to_dict()
+    requested = d["counts"].pop("ground_truth_episodes", 0)
+    rolled_out = d["components"].get("ground_truth_loop", {}).get("calls", 0)
+    env = environment()
+    return {
+        "machine_specific": True,
+        "note": "Wall-clock seconds on the machine below, exclusive per component (modo_sim.bench.profiling). "
+                "With several workers the component times are summed over processes, so they can exceed "
+                "wall_seconds. Compare runs only on the same machine.",
+        "wall_seconds": round(run_seconds, 3),
+        "evaluate_seconds": d["seconds"],
+        "workers": int(workers), "batch": bool(batch), "batch_sizes": d["batch_sizes"],
+        "ground_truth": {"episodes": requested, "rolled_out": rolled_out,
+                         "cache_hits": requested - rolled_out if gt_cache else 0, "cache": bool(gt_cache)},
+        "components": d["components"],
+        "machine": {"cpu": env.get("cpu"), "cpu_count": os.cpu_count(), "gpu": env.get("gpu"), "os": env.get("os")},
+    }
 
 
 if __name__ == "__main__":
