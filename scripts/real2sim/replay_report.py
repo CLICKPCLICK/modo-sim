@@ -19,21 +19,57 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
 import numpy as np
 
 QUANTILES = (10, 25, 50, 75, 90)
+_REQUIRED_FIELDS = (
+    "real_final_coverage",
+    "sim_final_coverage",
+    "real_success",
+    "sim_success",
+    "final_position_error_cm",
+    "final_yaw_error_deg",
+)
+_COVERAGE_FIELDS = ("real_final_coverage", "sim_final_coverage")
+_ERROR_FIELDS = ("final_position_error_cm", "final_yaw_error_deg")
 
 
 def load_rows(path: str | Path) -> list[dict]:
     """Per-episode rows of a ``replay_episodes.py`` JSONL (the summary line is skipped)."""
     rows = []
-    for line in Path(path).read_text().splitlines():
+    for line_number, line in enumerate(Path(path).read_text(encoding="utf-8-sig").splitlines(), start=1):
         if line.strip():
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"line {line_number}: invalid JSON: {exc.msg}") from exc
+            if not isinstance(r, dict):
+                raise ValueError(f"line {line_number}: expected a JSON object")
             if "summary" not in r:
+                missing = [key for key in _REQUIRED_FIELDS if key not in r]
+                if missing:
+                    raise ValueError(f"line {line_number}: missing required fields: {', '.join(missing)}")
+                for key in ("real_success", "sim_success"):
+                    if not isinstance(r[key], bool):
+                        raise ValueError(f"line {line_number}: {key} must be a boolean")
+                for key in _COVERAGE_FIELDS + _ERROR_FIELDS:
+                    value = r[key]
+                    try:
+                        finite = not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+                    except OverflowError:
+                        finite = False
+                    if not finite:
+                        raise ValueError(f"line {line_number}: {key} must be a finite number")
+                for key in _COVERAGE_FIELDS:
+                    if not 0 <= r[key] <= 1:
+                        raise ValueError(f"line {line_number}: {key} must be between 0 and 1")
+                for key in _ERROR_FIELDS:
+                    if r[key] < 0:
+                        raise ValueError(f"line {line_number}: {key} must not be negative")
                 rows.append(r)
     if not rows:
         raise ValueError(f"{path} holds no replayed episodes")
@@ -138,11 +174,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--bootstrap", type=int, default=1000)
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
-    rows = load_rows(a.jsonl)
-    rep = report(rows, a.bootstrap, a.seed)
-    rep["source"] = str(a.jsonl)
-    a.out.write_text(json.dumps(rep, indent=1))
-    scatter(rows, a.plot)
+    try:
+        rows = load_rows(a.jsonl)
+        rep = report(rows, a.bootstrap, a.seed)
+        rep["source"] = str(a.jsonl)
+        a.out.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+        scatter(rows, a.plot)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"replay-report: {exc}", file=sys.stderr)
+        return 2
     print("\n".join(summary_lines(rep)))
     print(f"-> {a.out}, {a.plot}")
     return 0
