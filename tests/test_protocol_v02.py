@@ -138,4 +138,4 @@ def test_command_line_default_is_protocol_10():
     assert 'p.add_argument("--protocol", choices=list(PROTOCOLS), default="1.0"' in src
     import modo_sim.cli as cli
 
-    assert 'choices=["1.0", "v0.2", "matched"], default="1.0"' in open(cli.__file__).read()
+    assert 'choices=["1.0", "v0.2", "matched", "1.1"], default="1.0"' in open(cli.__file__).read()

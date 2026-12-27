@@ -35,6 +35,7 @@ import argparse
 import functools  # noqa: F401  (kept importable from here)
 import json
 from pathlib import Path
+import sys
 import time
 from typing import TYPE_CHECKING, Sequence
 
@@ -75,6 +76,7 @@ from modo_sim.bench.protocol import (  # noqa: E402,F401
     _ground_truth_key, _planner_backends, cached_ground_truth, coverage_of, episode_target, reset_policy,
     run_ground_truth, run_imagined, run_imagined_batch, set_backend_target,
 )
+from modo_sim.bench.constants import PROTOCOL_VELOCITY  # noqa: E402
 
 
 
@@ -97,7 +99,10 @@ def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
             "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
             "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
             "gt_final_coverage_per_seed": [float(x) for x in gt_cov],
-            "wm_final_coverage_per_seed": [float(x) for x in wm_cov]}
+            "wm_final_coverage_per_seed": [float(x) for x in wm_cov],
+            # issue #238: the best coverage of each episode, for the optional "ever" verdict
+            "gt_max_coverage_per_seed": [float(x) for x in gt_max],
+            "wm_max_coverage_per_seed": [float(x) for x in wm_max]}
 
 
 def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: float = 0.95,
@@ -293,6 +298,8 @@ def main() -> None:
     p.add_argument("--policies", type=Path, nargs="*", default=[], help="Diffusion Policy checkpoints")
     p.add_argument("--bc-policies", type=Path, nargs="*", default=[],
                    help="Behaviour-cloning checkpoints from training/train_bc.py (a third policy family).")
+    p.add_argument("--ppo-policies", type=Path, nargs="*", default=[],
+                   help="PPO snapshots (.zip) from python -m modo_sim.bench.ppo_policy (a reinforcement-learning family).")
     p.add_argument("--expert-eps", type=float, nargs="*", default=[],
                    help="Add the scripted-expert policy family at these noise levels, e.g. 0 0.25 0.5 0.75.")
     p.add_argument("--insertctl-eps", type=float, nargs="*", default=[],
@@ -361,6 +368,7 @@ def main() -> None:
                 "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
                 "policies": [file_identity(c) for c in args.policies],
                 "bc_policies": [file_identity(c) for c in args.bc_policies],
+                "ppo_policies": [file_identity(c) for c in args.ppo_policies],
                 "scene": file_identity(scene_path(env_id) or DEFAULT_SCENE_PATH),
                 "mujoco": mujoco.__version__, "modo": modo_sim.__version__, "torch": torch.__version__,
                 "numpy": np.__version__, "code": code_identity(), "commit": _git_commit()}
@@ -369,7 +377,8 @@ def main() -> None:
         result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
                                expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
                                cem_eps=args.cem_eps, chase_eps=args.chase_eps,
-                               extra_specs=[("insertctl", e) for e in args.insertctl_eps],
+                               extra_specs=[("insertctl", e) for e in args.insertctl_eps]
+                               + [("ppo", str(x)) for x in args.ppo_policies],
                                first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                                workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                                gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint)
@@ -393,7 +402,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
-                  checkpoint: Checkpoint | None = None) -> dict:
+                  verbose: bool = True, checkpoint: Checkpoint | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -404,6 +413,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     for ``horizon`` steps of 20 ms. ``protocol`` is ``"1.0"``, ``"v0.2"``, ``"matched"`` (v0.1) or ``"v0"``;
     ``start`` hands over to the world model that many steps into the episode. ``bootstrap`` is the number
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
+    Set ``verbose=False`` to omit per-policy progress and send warnings to stderr.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -411,6 +421,12 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
 
     split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
+    if protocol in PROTOCOL_VELOCITY:  # issue #250: the draft Protocol 1.1 fixes the velocity channel
+        fixed = PROTOCOL_VELOCITY[protocol]
+        if velocity not in ("diff", fixed):
+            raise ValueError(f"protocol {protocol} fixes the policy velocity channel to {fixed!r}; "
+                             f"got velocity={velocity!r}")
+        velocity = fixed
     specs: list[tuple] = [("dp", str(ck)) for ck in policies]
     specs += [("bc", str(ck)) for ck in bc_policies]
     specs += [("expert", e) for e in expert_eps]
@@ -436,7 +452,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
             for i, row in bounded_jobs(pool, _indexed_policy, indexed, workers,
                                        checkpoint.deadline if checkpoint else None):
                 by_index[i] = row
-                _print_row(row, t0)
+                if verbose:
+                    _print_row(row, t0)
         rows = [by_index[i] for i in range(len(specs))]
     else:
         rows = []
@@ -444,7 +461,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         try:
             for _, spec, config in indexed:
                 rows.append(evaluate_policy(spec, config))
-                _print_row(rows[-1], t0)
+                if verbose:
+                    _print_row(rows[-1], t0)
         finally:
             if checkpoint:
                 torch.set_num_threads(threads)
@@ -468,6 +486,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "pairwise_agreement_tol0.02": pairwise_agreement(gt, im, 0.02),
         "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
         "protocol_version": PROTOCOL_VERSION[protocol],
+        **({"velocity": velocity} if protocol in PROTOCOL_VELOCITY else {}),
         "core": {k: v for k, v in core_metrics(rows).items()},
         "command": command(),
     }
@@ -475,7 +494,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
         summary["n_nonfinite_episodes"] = int(n_nonfinite)
         print(f"warning: the world model returned non-finite poses in {n_nonfinite} episodes; "
-              "they are scored as fails", flush=True)
+              "they are scored as fails", file=sys.stdout if verbose else sys.stderr, flush=True)
     try:
         from importlib.metadata import version
 
@@ -490,7 +509,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     summary["mujoco_matches_benchmark"] = mujoco.__version__ == BENCHMARK_MUJOCO
     if mujoco.__version__ != BENCHMARK_MUJOCO:
         print(f"warning: MuJoCo {mujoco.__version__} is not the benchmark's pinned {BENCHMARK_MUJOCO} "
-              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds", flush=True)
+              "(pip install 'modo-sim[bench]'); physics outcomes can differ between builds",
+              file=sys.stdout if verbose else sys.stderr, flush=True)
     summary["torch_version"] = torch.__version__
     from modo_sim.bench.environment import environment
 

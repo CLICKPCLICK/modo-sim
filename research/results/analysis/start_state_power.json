@@ -1,0 +1,923 @@
+{
+ "description": "Median width of the 95% bootstrap interval of core Spearman and verdict kappa against the number of start states (subsampled without replacement), and the smallest number of start states from which the width stays below 0.1 (censored where none is).",
+ "target_width": 0.1,
+ "subsamples": 20,
+ "n_boot": 200,
+ "seed": 0,
+ "files": {
+  "push_t/fidelity_capacity_wm_big_mix80_s0.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.6431547619047621,
+     0.5488095238095236,
+     0.4140538119409381,
+     0.4285714285714285,
+     0.3815476190476189
+    ],
+    "kappa": [
+     0.37240279485500277,
+     0.3009365199295856,
+     0.27052411491060446,
+     0.23184146380367512,
+     0.18054038041277237
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.783797099506777,
+     "n": 319
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.999267399203946,
+     "n": 100
+    }
+   }
+  },
+  "push_t/fidelity_capacity_wm_big_mix80_s1.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.6072693226934258,
+     0.5495200701864292,
+     0.4288690476190475,
+     0.38095238095238093,
+     0.23869047619047612
+    ],
+    "kappa": [
+     0.682156593043112,
+     0.524060230839511,
+     0.46162741982989147,
+     0.40871478671106487,
+     0.32020015109607575
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.653077109902723,
+     "n": 274
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.7390630794949047,
+     "n": 303
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.6666666666666667,
+     0.5482142857142858,
+     0.4529761904761904,
+     0.38095238095238093,
+     0.3571428571428572
+    ],
+    "kappa": [
+     0.3692068610348865,
+     0.34047679512685125,
+     0.3099480584753325,
+     0.2634207642335079,
+     0.23101743971571703
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.7628285468098026,
+     "n": 311
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.1551078216082349,
+     "n": 134
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.660061393478214,
+     0.513392857142857,
+     0.381547619047619,
+     0.35773809523809513,
+     0.2857142857142856
+    ],
+    "kappa": [
+     0.5760709944345132,
+     0.43295924669518104,
+     0.4169027573310783,
+     0.3609108231989219,
+     0.30840916621913494
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.5720838837286113,
+     "n": 248
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.526268921238045,
+     "n": 233
+    }
+   }
+  },
+  "push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.6797619047619047,
+     0.5828828734809002,
+     0.5119047619047619,
+     0.42916666666666664,
+     0.3821428571428569
+    ],
+    "kappa": [
+     0.1163816544806334,
+     0.29339043900968675,
+     0.2690831220111748,
+     0.24761348456387783,
+     0.20127122567218048
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.9289239806413583,
+     "n": 373
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.0174806198955297,
+     "n": 104
+    }
+   }
+  },
+  "push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.739207511717346,
+     0.6669642857142859,
+     0.5717261904761903,
+     0.5241071428571429,
+     0.36011904761904723
+    ],
+    "kappa": [
+     0.08578143360752052,
+     0.28086106370143427,
+     0.13986463805406527,
+     0.22277316817166204,
+     0.19233723443869585
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.165896222078762,
+     "n": 470
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.8394334789550381,
+     "n": 71
+    }
+   }
+  },
+  "push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.7145833333333333,
+     0.6681547619047619,
+     0.5726190476190476,
+     0.5479166666666667,
+     0.47619047619047616
+    ],
+    "kappa": [
+     6.167905692361983e-16,
+     0.042248242068284945,
+     0.03674721306565566,
+     0.03155182114854543,
+     0.02993510687239093
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 5,
+     "censored": false
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.274386679256118,
+     "n": 518
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.14147494511026182,
+     "n": 3
+    }
+   }
+  },
+  "push_t/fidelity_targeted_wm_mix4_s1_kaggle_run64b.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 30,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30
+    ],
+    "core_spearman": [
+     0.7945624455986794,
+     0.5839285714285714,
+     0.46458333333333346,
+     0.4526785714285714,
+     0.3577380952380952
+    ],
+    "kappa": [
+     0.10770936924236953,
+     0.36265676047672196,
+     0.3401102109867141,
+     0.2782647709782352,
+     0.2513573067172953
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 30,
+     "censored": true
+    },
+    "kappa": {
+     "n": 30,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.8845803030616775,
+     "n": 356
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.2424458642303062,
+     "n": 155
+    }
+   }
+  },
+  "push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json": {
+   "world_model": "oracle_physics_true_velocity",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.030890660743206455,
+     0.07142857142857129,
+     0.07142857142857129,
+     0.07142857142857129,
+     0.07142857142857129,
+     0.07142857142857129,
+     0.07142857142857129,
+     0.04791666666666655,
+     0.04761904761904756
+    ],
+    "kappa": [
+     0.0,
+     0.19184588688074128,
+     0.10784848525753749,
+     0.12329917955915193,
+     0.08889073497827527,
+     0.08248755961300763,
+     0.08015580259908289,
+     0.06883802128053634,
+     0.05754511756357894
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 5,
+     "censored": false
+    },
+    "kappa": {
+     "n": 30,
+     "censored": false
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 0.3175797331136494,
+     "n": 11
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.5306279826802683,
+     "n": 29
+    }
+   }
+  },
+  "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json": {
+   "world_model": "oracle_physics",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.5005952380952381,
+     0.44058478084816644,
+     0.4642857142857143,
+     0.29851190476190453,
+     0.23809523809523792,
+     0.22648809523809504,
+     0.2383928571428569,
+     0.2142857142857142,
+     0.2142857142857142
+    ],
+    "kappa": [
+     0.5419850753018614,
+     0.5014631282878467,
+     0.3746520815790255,
+     0.35883885921132685,
+     0.2888805270561091,
+     0.24030965103841967,
+     0.20729945785576287,
+     0.20448621841673748,
+     0.17119316506335458
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.5133243916205614,
+     "n": 230
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.5459459611669042,
+     "n": 239
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.5967261904761905,
+     0.4651785714285712,
+     0.4407738095238095,
+     0.3815476190476189,
+     0.3580357142857143,
+     0.3217261904761905,
+     0.2979166666666665,
+     0.2502976190476191,
+     0.19107142857142834
+    ],
+    "kappa": [
+     0.49578616321735336,
+     0.4433929449531503,
+     0.37867300923243097,
+     0.3494687939452147,
+     0.2728113941242909,
+     0.2306367675013713,
+     0.21551011114752716,
+     0.19847412612601306,
+     0.165991275893237
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.7221736270813253,
+     "n": 297
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.4716624859111038,
+     "n": 217
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.6520029217891556,
+     0.5372023809523808,
+     0.5476190476190477,
+     0.4526785714285715,
+     0.39315476190476195,
+     0.3458333333333334,
+     0.3574404761904762,
+     0.32202380952380955,
+     0.26190476190476186
+    ],
+    "kappa": [
+     0.5257636096492844,
+     0.4358540506406861,
+     0.35736700294793333,
+     0.3370059009782669,
+     0.28790087371266193,
+     0.2506316952043699,
+     0.23147426559575646,
+     0.21832640826752006,
+     0.207230429386965
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.0371019876248546,
+     "n": 415
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.4860862735306102,
+     "n": 221
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.6350386307229718,
+     0.488690476190476,
+     0.4169642857142857,
+     0.36934523809523806,
+     0.3101190476190474,
+     0.2744047619047617,
+     0.26190476190476186,
+     0.2142857142857142,
+     0.19047619047619035
+    ],
+    "kappa": [
+     0.44992339557700883,
+     0.46273103863269693,
+     0.35003981632833625,
+     0.3088869364467307,
+     0.2718106350721769,
+     0.2446389629742,
+     0.21499962793859873,
+     0.1951563325054457,
+     0.18209262721358355
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 1.6374022614715733,
+     "n": 269
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.4500029496632847,
+     "n": 211
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.7120455436538985,
+     0.5729166666666664,
+     0.5714285714285714,
+     0.5363095238095237,
+     0.5008928571428573,
+     0.42946428571428563,
+     0.40535714285714275,
+     0.3815476190476189,
+     0.30952380952380953
+    ],
+    "kappa": [
+     0.10040277519091098,
+     0.08769004143708216,
+     0.22763794129784282,
+     0.2274403181407576,
+     0.17501544188889412,
+     0.1510719211497334,
+     0.15161697831237494,
+     0.13105843643691226,
+     0.11967021518122675
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.3110974712973795,
+     "n": 535
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.755611149416624,
+     "n": null,
+     "fit_disagrees": true
+    }
+   }
+  },
+  "push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.7023809523809523,
+     0.6199404761904762,
+     0.6075119769048468,
+     0.5360119047619047,
+     0.5238095238095237,
+     0.4767857142857142,
+     0.48809523809523814,
+     0.42916666666666653,
+     0.38095238095238093
+    ],
+    "kappa": [
+     0.06872470956794191,
+     0.1924909654441401,
+     0.291839657224038,
+     0.31671631554124124,
+     0.24158107716357996,
+     0.21456953240896204,
+     0.17984839555965437,
+     0.1871864794634195,
+     0.14722652004763187
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.501188051415559,
+     "n": 626
+    },
+    "kappa": {
+     "constant": false,
+     "a": 1.0831988944286997,
+     "n": 118
+    }
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json": {
+   "world_model": "wm",
+   "env_id": "ModoPushT-v0",
+   "n_start_states": 80,
+   "n_policies": 10,
+   "curve": {
+    "n": [
+     5,
+     10,
+     15,
+     20,
+     30,
+     40,
+     50,
+     60,
+     80
+    ],
+    "core_spearman": [
+     0.8220238095238097,
+     0.644047619047619,
+     0.619345238095238,
+     0.6077380952380951,
+     0.5720238095238095,
+     0.5714285714285714,
+     0.5238095238095237,
+     0.5479166666666666,
+     0.45238095238095233
+    ],
+    "kappa": [
+     0.10419925373786437,
+     0.07677232370408157,
+     0.23819755228972062,
+     0.07171800046292481,
+     0.16636597650489227,
+     0.17056929343477772,
+     0.13734249891266842,
+     0.13572000050340388,
+     0.12015482556469065
+    ]
+   },
+   "needed": {
+    "core_spearman": {
+     "n": 80,
+     "censored": true
+    },
+    "kappa": {
+     "n": 80,
+     "censored": true
+    }
+   },
+   "projected_needed": {
+    "core_spearman": {
+     "constant": false,
+     "a": 2.7444316269379248,
+     "n": 754
+    },
+    "kappa": {
+     "constant": false,
+     "a": 0.6463905793695504,
+     "n": null,
+     "fit_disagrees": true
+    }
+   }
+  }
+ }
+}

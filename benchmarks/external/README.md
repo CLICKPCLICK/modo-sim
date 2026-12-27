@@ -9,6 +9,9 @@ Ways to score world models from other groups.
 | `jepa_wms_pusht.py` | the same models in **their own setting** | pymunk Push-T from the same repository |
 | `lewm_modo.py` | LeWorldModel **trained on Modo's Push-T data**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
 | `dreamerv3_modo.py` | a DreamerV3-style world model (discrete-latent RSSM, KL balancing, symlog) **trained on Modo's Push-T images**, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (in-domain) |
+| `tdmpc2_modo.py` | a TD-MPC2-style latent world model (TD-MPC2's encoder and dynamics) **trained on Modo's Push-T data** | Modo MuJoCo Push-T (in-domain) |
+| `diamond_modo.py` | a DIAMOND-style **diffusion** world model (EDM denoiser conditioned on past frames and actions, few-step sampling) **trained on Modo's Push-T frames**; its frames are read with the standard pose reader (`frames:` spec) | Modo MuJoCo Push-T (in-domain) |
+| `vjepa2ac_modo.py` | V-JEPA 2-AC (frozen V-JEPA 2 ViT-g encoder, action-conditioned predictor) with its predictor **fine-tuned on Modo's Push-T data** and a pose read-out, through `load_world_model` and Protocol 1.0 | Modo MuJoCo Push-T (released weights, fine-tuned in-domain) |
 
 ## One command on a Modo track: `jepa_wms_modo.py`
 
@@ -110,6 +113,69 @@ python benchmarks/external/jepa_wms_pusht.py track   --repo jepa-wms --model din
 
 Use `--model jepa_wm_pusht` for JEPA-WM. The script's docstring lists the other options.
 
+## A diffusion world model on Modo frames: `diamond_modo.py`
+
+DIAMOND (Alonso et al., NeurIPS 2024, arXiv:2405.12399) generates the next frame with a diffusion model
+conditioned on the last frames and actions. `diamond_modo.py` is a clean implementation from the paper (no code
+from the MIT-licensed reference repository, no pretrained weights): an EDM-preconditioned U-Net denoiser whose
+input is the noisy next frame stacked with the past frames, with actions and the noise level entering through
+adaptive group norm, trained with the EDM loss and sampled with a few Euler steps.
+
+Because it predicts images, not poses, it is scored through the `frames:` spec: every imagined frame is read with
+the standard pose reader, like any other image model (the `oracle-readout` reference shows the reader's own
+error).
+
+| Setting | Value |
+|---|---|
+| Denoiser frame size | 64 x 64 (the paper's Atari size; `--img 128` for the native size); frames are resized to 128 x 128 for the pose reader |
+| Past frames seen | 4 (the benchmark gives 2 on reset; the first is repeated) |
+| Denoising steps per frame | 3 Euler steps (`MODO_DIAMOND_STEPS` changes it at scoring time) |
+| Sampling noise | seeded by the context frames, so a rollout is deterministic |
+
+```bash
+python benchmarks/external/diamond_modo.py --data data/pusht_random --out runs/diamond --steps 40000
+MODO_DIAMOND_CKPT=runs/diamond/last.pt python -m modo_sim.bench.check \
+    --world-model frames:benchmarks.external.diamond_modo:DiamondPredictor
+MODO_DIAMOND_CKPT=runs/diamond/last.pt modo-eval \
+    --world-model frames:benchmarks.external.diamond_modo:DiamondPredictor --track mixed
+```
+
+Training is resumable (`runs/diamond/last.pt`) and needs a GPU:
+`research/notebooks/runs/kaggle_diamond_gpu.ipynb` trains, checks and scores on a free T4.
+`tests/test_diamond_modo.py` checks the EDM coefficients and schedule, the sampler (with a stand-in denoiser that
+returns the last frame), deterministic rollouts, resume, checkpoint loading and the API check.
+
+## V-JEPA 2-AC fine-tuned on Modo data: `vjepa2ac_modo.py`
+
+V-JEPA 2-AC (Assran et al., arXiv:2506.09985) pairs a frozen V-JEPA 2 ViT-g video encoder with a frame-causal
+predictor conditioned on actions and robot states, post-trained on DROID. The adapter builds both from your clone
+of `facebookresearch/vjepa2`, downloads the released checkpoint at run time, swaps the predictor's 7-D action and
+state layers (DROID end effector) for 2-D Modo layers (mean action of one model step; pusher position), encodes
+Modo frames once and fine-tunes the predictor on the cached tokens with the paper's teacher-forcing and rollout L1
+losses, while a small read-out learns Modo's pose from a token grid.
+
+```bash
+git clone https://github.com/facebookresearch/vjepa2 && pip install timm einops
+export MODO_VJEPA2_REPO=$PWD/vjepa2
+python benchmarks/external/vjepa2ac_modo.py encode --data data/pusht_random --cache /tmp/vjepa2_tokens
+python benchmarks/external/vjepa2ac_modo.py train --cache /tmp/vjepa2_tokens --out runs/vjepa2ac
+export MODO_VJEPA2AC_BUNDLE=runs/vjepa2ac/last.pt
+python -m modo_sim.bench.check --world-model benchmarks.external.vjepa2ac_modo:VJepa2AC
+modo-eval --world-model benchmarks.external.vjepa2ac_modo:VJepa2AC --track mixed --workers 1
+```
+
+| Setting | Value |
+|---|---|
+| Frames | 128 x 128 resized to 256 x 256, each repeated to fill one 2-frame tubelet; 16 x 16 tokens of 1408 numbers |
+| Model step | 5 Modo steps (0.1 s); the pusher is dead-reckoned in between and the block keeps its last read-out |
+| History | 4 model steps |
+| Token cache | float16, about 0.7 MB per kept frame (100 episodes by default) |
+
+Both steps are resumable (the cache skips encoded episodes; training resumes from `last.pt`) and need a GPU:
+`research/notebooks/runs/kaggle_vjepa2ac_gpu.ipynb` runs them on a free T4. `tests/test_vjepa2ac_modo.py` checks
+the tubelets, chunking, the resumable cache, the losses, resume, the adapter's chunking and dead reckoning and the
+API check with a stand-in encoder and predictor (no download).
+
 ## Licences
 
 Nothing from these projects is copied into Modo: their code and weights are downloaded from their own sources
@@ -127,3 +193,29 @@ when you run a script. Check the licences before you use results commercially.
 | `dinowm_modo.py`: model code (written for Modo from the DINO-WM paper, no jepa-wms code) | this repository | Apache-2.0 |
 | `dinowm_modo.py`: DINOv2 ViT-S/14 encoder, downloaded at run time and kept frozen | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) | Apache-2.0 |
 | Training data for `dinowm_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |
+| `tdmpc2_modo.py`: TD-MPC2's encoder and dynamics layers, from a checkout made at run time (no code copied) | [nicklashansen/tdmpc2](https://github.com/nicklashansen/tdmpc2) | MIT |
+| `diamond_modo.py`: model code (written for Modo from the DIAMOND paper; the reference implementation [eloialonso/diamond](https://github.com/eloialonso/diamond) is MIT, nothing copied) | this repository | Apache-2.0 |
+| Training data for `diamond_modo.py` | [clickpclick/modo-pusht](https://huggingface.co/datasets/clickpclick/modo-pusht) (Modo's own) | see the dataset card |
+| V-JEPA 2-AC code (encoder and predictor classes, loaded from your clone) | [facebookresearch/vjepa2](https://github.com/facebookresearch/vjepa2) | MIT for most of the repository (README; three augmentation files are Apache-2.0) |
+| V-JEPA 2-AC checkpoint `vjepa2-ac-vitg.pt`, downloaded at run time | `dl.fbaipublicfiles.com/vjepa2` | no separate statement; released through the repository above. The V-JEPA 2 encoder model cards on Hugging Face (`facebook/vjepa2-vitg-fpc64-256`) state Apache-2.0 |
+| `vjepa2ac_modo.py`: adapter, Modo action and state layers, read-out | this repository | Apache-2.0 |
+
+## TD-MPC2-style latent world model: `tdmpc2_modo.py`
+
+TD-MPC2 (Hansen, Su, Wang, ICLR 2024; https://github.com/nicklashansen/tdmpc2, **MIT licence**) is used from a
+checkout made at run time, pinned to commit `332f19e4aba4bffe2dc736f45ea7f7bdc585903a`; no TD-MPC2 code is copied
+into Modo. The script builds TD-MPC2's 64 x 64 conv encoder and SimNorm MLP dynamics with its own `common.layers`
+functions, trains them on Modo episodes with TD-MPC2's latent consistency loss plus a pose read-out (in place of the
+reward and value heads), and scores the result through `load_world_model`:
+
+```bash
+git clone https://github.com/nicklashansen/tdmpc2 && git -C tdmpc2 checkout 332f19e4aba4bffe2dc736f45ea7f7bdc585903a
+pip install tensordict
+python benchmarks/external/tdmpc2_modo.py train --repo tdmpc2 --data data/pusht_random --out runs/tdmpc2
+export MODO_TDMPC2_REPO=$PWD/tdmpc2 MODO_TDMPC2_CKPT=$PWD/runs/tdmpc2/last.pt
+python -m modo_sim.bench.check --world-model benchmarks.external.tdmpc2_modo:TDMPC2Modo
+modo-eval --world-model benchmarks.external.tdmpc2_modo:TDMPC2Modo --track mixed --workers 1
+```
+
+Training saves `last.pt` every 1,000 steps and resumes from it. `tdmpc2_modo_kaggle.ipynb` runs all of it on a
+free T4.

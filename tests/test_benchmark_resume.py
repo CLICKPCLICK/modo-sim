@@ -192,7 +192,11 @@ def test_fidelity_batch_resume(tmp_path, monkeypatch):
     ModoWorldModel(WorldModelConfig()).save(model)
     cp = Checkpoint.start(tmp_path / "batch.json", {})
     kwargs = dict(seeds=2, horizon=5, bootstrap=0, batch=True)
-    fresh = fidelity.run_benchmark(str(model), **kwargs)
+    # The CLI checkpoints even an uninterrupted run. Use the same thread
+    # settings on both paths: PyTorch's multithreaded reductions can differ
+    # in their last bits from the checkpoint's single-threaded execution.
+    fresh_cp = Checkpoint.start(tmp_path / "fresh.json", {})
+    fresh = fidelity.run_benchmark(str(model), checkpoint=fresh_cp, **kwargs)
     original = fidelity.run_imagined_batch
     calls = []
 
@@ -391,3 +395,24 @@ def test_fqe_timed_stop_retains_partial(tmp_path, monkeypatch):
     for report in (fresh, resumed):
         report.pop("minutes")
     assert json.dumps(fresh) == json.dumps(resumed)
+
+
+def test_fidelity_resume_refuses_changed_ppo_checkpoint(tmp_path, monkeypatch):
+    model = tmp_path / "ppo.zip"
+    model.write_bytes(b"first")
+    out = tmp_path / "fidelity.json"
+    args = ["fidelity.py", "--world-model", "oracle", "--ppo-policies", str(model),
+            "--out", str(out), "--seeds", "2", "--horizon", "4"]
+    monkeypatch.setattr(sys, "argv", args)
+
+    def interrupted(*args, **kwargs):
+        assert kwargs["extra_specs"] == [("ppo", str(model))]
+        raise InterruptedError("time limit")
+
+    monkeypatch.setattr(fidelity, "run_benchmark", interrupted)
+    with pytest.raises(InterruptedError):
+        fidelity.main()
+    model.write_bytes(b"changed")
+    monkeypatch.setattr(sys, "argv", args + ["--resume"])
+    with pytest.raises(ValueError, match="settings"):
+        fidelity.main()

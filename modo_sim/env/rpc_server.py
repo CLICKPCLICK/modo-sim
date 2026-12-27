@@ -26,6 +26,8 @@ if not EXAMPLE.exists():
                       "https://github.com/CLICKPCLICK/modo-sim if you need it.")
 
 _spec = importlib.util.spec_from_file_location("modo_examples_rpc_server", EXAMPLE)
+if _spec is None or _spec.loader is None:
+    raise ImportError(MESSAGE + f". {EXAMPLE} cannot be loaded as a module.")
 _mod = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = _mod          # dataclasses look the module up while the file runs
 _spec.loader.exec_module(_mod)

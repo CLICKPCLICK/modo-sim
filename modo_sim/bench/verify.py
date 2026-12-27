@@ -24,6 +24,10 @@ Each file gets one status:
 * ``SKIP``: not a push-task Fidelity result (analysis files, pick-and-place results, older multi-model layouts).
 * ``FAIL``: an inconsistency, one line per problem.
 
+Result files whose ground truth is logged real episodes (``summary.ground_truth: "real"``,
+``modo_sim.bench.real_results``) get the same checks plus their provenance checks (start-pose ids, video file
+and tracker of every episode).
+
 Exit code 0 unless some file has ``FAIL``.
 """
 
@@ -109,6 +113,10 @@ def check(result) -> tuple[str, list[str]]:
     if why is not None:
         return "SKIP", [f"not a push-task Fidelity result ({why})"]
     errors = verify(result)
+    from modo_sim.bench import real_results
+
+    if real_results.is_real(result):   # ground truth from logged real episodes: also check their provenance
+        errors += real_results.validate(result)
     if errors:
         return "FAIL", errors
     if "metrics_version" in result["summary"]:

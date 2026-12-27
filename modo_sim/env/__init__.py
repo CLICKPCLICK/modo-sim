@@ -10,6 +10,7 @@ from modo_sim.physics.mujoco_backend import (
     INSERT_SCENE_PATH,
     PUSH_L_SCENE_PATH,
     PUSH_T_CONTACT_SCENE_PATH,
+    PUSH_T_PATCHES_SCENE_PATH,
     PUSH_T_POSTS_SCENE_PATH,
     PUSH_U_SCENE_PATH,
 )
@@ -44,6 +45,15 @@ if "ModoPushTContact-v0" not in registry:
         entry_point="modo_sim.env.base_env:ModoPushTEnv",
         max_episode_steps=300,
         kwargs={"xml_path": str(PUSH_T_CONTACT_SCENE_PATH)},
+    )
+
+if "ModoPushTPatches-v0" not in registry:
+    # [EXPERIMENTAL] Push-T on a table with a high-friction and a low-friction patch (push_t_patches.xml).
+    register(
+        id="ModoPushTPatches-v0",
+        entry_point="modo_sim.env.base_env:ModoPushTEnv",
+        max_episode_steps=300,
+        kwargs={"xml_path": str(PUSH_T_PATCHES_SCENE_PATH)},
     )
 
 if "ModoArmPushT-v0" not in registry:

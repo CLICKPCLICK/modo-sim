@@ -40,6 +40,12 @@ with the maximum over an empty set taken as 0. Two policies with equal true scor
 
 **Mean absolute gap** (`mean_abs_gap`): $\frac{1}{n}\sum_i |g_i - w_i|$, how far the imagined scores are from the true ones in coverage units.
 
+## Physics-episode equivalent (`summary.core.physics_episode_equivalent`, leaderboard column "PEE")
+
+Spearman depends on how spread out the pool's true scores are, so its value alone does not say what a ranking is worth. The **physics-episode equivalent** (`physics_episode_equivalent`) answers that in episodes: the number of physics episodes per policy whose ranking matches the world model's. It is computed on the core pool from the per-start-state scores. In each of 300 repetitions the start states are split into two random halves A and B; the truth is each policy's mean physics score on A. The world model's ranking uses all of B, and a physics ranking uses $k$ start states drawn from B. The PEE is the smallest $k$ whose average Spearman to the truth reaches the world model's. "$>N$" means the world model beats every physics subset up to $N$, half the start states. A world model whose errors are bias rather than noise gets a small PEE however many imagined episodes it runs.
+
+The leaderboard shows each row's PEE next to Spearman, and the physics oracle's PEE on the same pool as reference ("Oracle PEE"); rows with several dynamics seeds list one value per seed. Each value comes with its 95% interval in brackets (`pee_ci95`, start states resampled with replacement); a bound written "$>N$" lies beyond half the start states, where the curve does not cross, so it is censored rather than measured. Values are read from `research/results/analysis/physics_episode_equivalent.json` (made by `benchmarks/physics_episode_equivalent.py`) or, for newer files, from the file's `summary.core`. A dash means the result file has no per-start-state scores.
+
 ## Episode verdicts (`summary.verdicts`)
 
 Ranking metrics compare means, where errors in opposite directions cancel. Verdicts compare every (policy, start state) episode on its own. An episode **passes** when its final coverage is at least 0.95 (`SUCCESS_COVERAGE`, the environment's success rule); pick-and-place uses its success flag. With physics first, each episode is one of:
@@ -69,6 +75,10 @@ A rate with nothing to count (for example false passes when physics never fails)
 
 - `ci95` (new results): 95% intervals for `kappa`, `mcc`, `balanced_accuracy`, `false_fail_rate` and `false_pass_rate`. Start states are resampled with replacement 1000 times (seed 0), and every policy's episode on a drawn start state stays with it, because the episodes of one start state share its layout and are not independent. Resamples where a metric is undefined are left out and counted in `n_dropped`.
 - `weak` is true when kappa is below 0.6 (`WEAK_KAPPA` in `modo_sim/bench/verdicts.py`) or undefined. `modo-eval` then prints a warning: use the model to rank policies, not to judge whether a single episode passes. The threshold is a reporting convention (roughly where kappa is commonly read as substantial agreement), not a validated operating point; no Push-T world model on the locked test states is above it (kappa 0.18 to 0.28).
+
+### Success-ever verdict (`summary.verdicts_ever`, optional)
+
+The benchmark's verdict uses final coverage. Some physics episodes reach the target and are then nudged away; the final-coverage verdict counts them as failures. `modo-eval --verdict ever` additionally passes an episode when its coverage reached 0.95 at any step, as LeRobot and many papers count success. It computes the same metrics from the rows' `gt_max_coverage_per_seed` and `wm_max_coverage_per_seed` and reports them under `summary.verdicts_ever`. `summary.verdicts` stays the final-coverage verdict, and without the flag the summary is unchanged. Result files written before these per-seed fields existed cannot give the `ever` verdict.
 
 ### Verdict ceiling (`benchmarks/chaos_merge.py`)
 
@@ -108,6 +118,10 @@ The start states are resampled with replacement 1000 times (`--bootstrap`), with
 
 These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
 
+
+### How many start states? (`benchmarks/power_analysis.py`)
+
+The intervals narrow as start states are added. `benchmarks/power_analysis.py` measures how fast, from stored result files and without new runs. For each file it subsamples `n` of the start states without replacement, from 5 up to all of them. At each `n` it takes the width of the 95% interval of the core Spearman and of the verdict kappa, using the same functions as `summary.core.ci95` and `summary.verdicts.ci95`. The median width over 20 subsamples gives one curve per metric. The reported number is the smallest `n` from which the median width stays below 0.1. When the file's own start states are not enough, it is written `>N`. "Stays below" matters for kappa: with a model that rarely passes an episode, small subsamples often contain no pass at all, and a single narrow width there means nothing. For censored files, `projected_needed` extrapolates with width ∝ 1/√n. That is a projection, not a measurement. When it would fall at or below the measured `N`, the fit disagrees with the data, and it is flagged rather than reported. The results for the files behind the leaderboard are in `research/results/analysis/start_state_power.json`.
 ## Pool difficulty (`summary.pool_difficulty`)
 
 Spearman is easy to get high on a pool of clearly separated policies and hard on a pool of near ties, so rows from different pools are not directly comparable. New results therefore describe the core pool (`random` and `hold` left out) with `pool_difficulty` from `modo_sim/bench/metrics.py`:

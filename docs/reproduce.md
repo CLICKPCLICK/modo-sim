@@ -147,3 +147,25 @@ Pull by digest, not by tag, when you repeat a paper run: the digest names one ex
 repository's `Dockerfile` (Python 3.12, headless EGL rendering, the `dev`, `train` and `bench` extras, CPU PyTorch),
 built by `.github/workflows/container.yml`. Releases made before the workflow was turned on have no image; build one
 from the release's tag with `docker build -t modo-sim .`.
+
+## Batched ground truth on a GPU with MJX [EXPERIMENTAL]
+
+`modo_sim/physics/mjx_backend.py` is a prototype that steps many Push-T start states at once with MJX (MuJoCo in JAX), with the same action rule as `MujocoBackend.step`. The benchmark does not use it, and nothing changes without the extra (`pip install "modo-sim[mjx]"`).
+
+MJX cannot collide a cylinder with a box, so the pusher's cylinder becomes a sphere with the same radius and centre. On that scene, in float64 (seeds 0 to 2, 100 control steps, largest difference over all steps):
+
+| Policy | MJX vs CPU MuJoCo on the sphere scene | Sphere vs cylinder on CPU (what the swap changes) |
+|---|---|---|
+| hold | identical | identical |
+| random | identical | pusher 1.9 cm, block 1 mm, yaw 0.007 rad |
+| chase (steers at the block) | block 2.6 mm, yaw 0.071 rad | block 4.5 cm, yaw 1.12 rad |
+
+So MJX reproduces CPU MuJoCo on the same scene, with a small drift once contacts happen. The sphere is not Push-T's pusher, though: contact-rich episodes end elsewhere. MJX ground truth would therefore define a new scene, not Push-T's, until MJX can collide cylinders with boxes.
+
+On CPU, MJX is about 100 times slower than plain MuJoCo: 152 against 15,175 episode steps per second, with a batch of 256 in float32. Its point is a GPU. `research/notebooks/runs/kaggle_mjx_speed_gpu.ipynb` measures it on a T4.
+
+```bash
+python -m modo_sim.physics.mjx_backend --compare           # the table above
+python -m modo_sim.physics.mjx_backend --speed --batch 1024
+```
+

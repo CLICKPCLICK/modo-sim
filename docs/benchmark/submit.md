@@ -4,6 +4,8 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
 
 **Before you submit:** `modo-eval --track mixed` checks your model and runs the track in one go (it prints a link to this page with your scores filled in). With the scripts instead, check your model with `python benchmarks/check_world_model.py --world-model ...` (it should print PASS), run the track you are submitting to with its default seeds and horizon (see [Score your own world model](index.md#score-your-own-world-model)) and put the output JSON somewhere public (a GitHub gist, your repository, or Hugging Face).
 
+`modo-eval --strict` refuses to run unless MuJoCo is the benchmark's pinned build (4.2.0); outcomes differ between MuJoCo builds, so a run on another build is not a leaderboard number. Without `--strict` it warns and runs. Every modo-eval result records `summary.canonical` (pinned MuJoCo, Protocol 1.0, unshifted physics, default velocity channel), with `summary.canonical_reasons` when it is not.
+
 **In your own CI:** the GitHub Action in [`action/`](https://github.com/CLICKPCLICK/modo-sim/tree/main/action) runs the quick track on every pull request of your repository and writes Spearman, MMRV, kappa and the physics-episode equivalent into the job summary:
 
 ```yaml
@@ -40,6 +42,27 @@ Scored your own world model with `modo-eval` or `benchmarks/fidelity.py`? Send t
   <label>Notes <textarea name="notes" rows="3"></textarea></label>
   <button type="submit" class="pageclip-form__submit md-button md-button--primary"><span>Submit result</span></button>
 </form>
+
+## State-based models (state-context track) [EXPERIMENTAL]
+
+Model-based RL dynamics models (PETS and MBPO ensembles, TD-MPC2-style latent models on states) take states, not
+images. The state-context tracks let them in: `reset` receives the true states of the context steps (11 numbers
+each, the ModoPushT-v0 state) instead of having to read poses from frames. After the hand-over everything is as on
+the image track: the model gets only delta actions and returns poses, and the policies, start states, metrics and
+verdicts are the same.
+
+```bash
+cd examples
+modo-eval --track quick-state --world-model state_model_template:ConstantVelocityModel   # the template
+MODO_ENSEMBLE_CKPT=runs/ensemble/ensemble.pt \
+    modo-eval --track mixed-state --world-model modo_sim.bench.state_models:EnsembleStateWM # Modo's PETS-style ensemble
+```
+
+Your model sets `state_context = True` and takes `states` in `reset(frames, actions, states)`; start from
+[`examples/state_model_template.py`](https://github.com/CLICKPCLICK/modo-sim/blob/main/examples/state_model_template.py).
+On a state track `modo-eval` loads it as `state:package.module:Class`, and the result's world-model name ends in
+`+state_context`. `quick-state` and `mixed-state` are the `quick` and `mixed` pools; they are not leaderboard tracks,
+and their results are not comparable with image-track results, because the model starts from the true state.
 
 ## Optional: report your model's own velocities
 
