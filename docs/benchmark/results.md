@@ -204,3 +204,24 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 ## Do different world models make the same scoring mistakes?
 
 `benchmarks/error_agreement.py` takes the models of the `mixed-v1` leaderboard table, which share the same 10 policies and the same 80 physics episodes, and compares their errors (imagined minus true final coverage) pair by pair. It reports the correlation of the policies' mean errors, the correlation of the errors of all 800 episodes, and the share of wrongly ordered policy pairs the two models have in common. Each value has a 95% interval from start states resampled jointly. Pairs are grouped by how the models differ: seed, model size, training data, or against the finite-difference oracle. Correlated errors across seeds point at a cause that more seeds or an ensemble will not remove; uncorrelated ones are noise that averaging should cancel. Values are in `research/results/analysis/error_agreement.json`, made without new runs.
+
+## Cross-task transfer (Kaggle run 96b)
+
+Two Push-T world models, the Fidelity Kit model and `wm_big_mix20_s0`, scored six planner policies (noise 0 to 0.75,
+random, hold) on Push-T and on three tasks they were never trained on, with 30 dev start states each
+(`research/results/cross_task/`, summary in `cross_task_analysis.json`, made by `benchmarks/cross_task.py`).
+
+| Model | Task | Spearman | Core Spearman | Verdict kappa | False-fail rate |
+| --- | --- | --- | --- | --- | --- |
+| kit | ModoPushT-v0 | 0.94 | 1.00 | 0.08 | 0.95 |
+| kit | ModoPushL-v0 | 0.43 | 0.80 | 0.00 | 1.00 |
+| kit | ModoPushTPosts-v0 | 0.94 | 0.80 | 0.00 | 1.00 |
+| kit | ModoPushU-v0 | 0.94 | 0.80 | 0.00 | 1.00 |
+| wm_big_mix20_s0 | ModoPushT-v0 | 1.00 | 1.00 | 0.44 | 0.55 |
+| wm_big_mix20_s0 | ModoPushL-v0 | 0.94 | 1.00 | 0.00 | 1.00 |
+| wm_big_mix20_s0 | ModoPushTPosts-v0 | 0.94 | 0.80 | -0.01 | 1.00 |
+| wm_big_mix20_s0 | ModoPushU-v0 | 1.00 | 1.00 | 0.00 | 1.00 |
+
+On these six policies the ranking mostly survives a change of task, but the per-episode verdicts do not: on every
+unseen task both models fail every episode that physics passes. One run, six policies and 30 start states, so the
+Spearman values move in steps of about 0.06.
