@@ -4,7 +4,7 @@
 
 A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
 
-[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`.
+[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md).
 
 ## The two numbers
 
