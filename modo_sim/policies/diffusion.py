@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -141,16 +142,31 @@ class DDPM:
         return x
 
 
+POSE_IDX = (0, 1, 4, 5, 6, 7)   # in the 11-D state: pusher x, y; block x, y, cos yaw, sin yaw (no velocities)
+STATE_DIM = 11
+
+
+def pose_obs(states: np.ndarray) -> np.ndarray:
+    """Pose-only observations: the 6 pose numbers of each 11-D state, plus any columns after the state (a goal)."""
+    s = np.asarray(states)
+    return np.concatenate([s[..., list(POSE_IDX)], s[..., STATE_DIM:]], axis=-1)
+
+
 class DiffusionPolicy(nn.Module):
     def __init__(self, obs_norm: Normalizer, act_norm: Normalizer, obs_dim: int, act_dim: int,
                  obs_horizon: int, pred_horizon: int, action_horizon: int,
                  dims: tuple[int, ...] = (128, 256, 512), relative: bool = True) -> None:
         super().__init__()
         self.relative = relative
+        self.pose_only = False   # True: observes pose_obs(state), never velocities (set from the checkpoint config)
         self.obs_norm, self.act_norm = obs_norm, act_norm
         self.To, self.Tp, self.Ta = obs_horizon, pred_horizon, action_horizon
         self.act_dim = act_dim
         self.net = ConditionalUnet1D(act_dim, obs_dim * obs_horizon, dims=tuple(dims))
+
+    def observe(self, state: np.ndarray) -> np.ndarray:
+        """One environment state (11-D, plus a goal on goal tasks) -> what this policy observes."""
+        return pose_obs(state) if self.pose_only else np.asarray(state)
 
     def cond(self, obs):  # obs: (B, To, obs_dim)
         return self.obs_norm.normalize(obs).flatten(1)
@@ -178,4 +194,5 @@ def load_policy(path: Path, device: str = "cpu") -> DiffusionPolicy:
                           cfg["obs_horizon"], cfg["pred_horizon"], cfg["action_horizon"],
                           tuple(cfg.get("dims", (128, 256, 512))), not cfg.get("absolute", False))
     pol.load_state_dict(sd)
+    pol.pose_only = bool(cfg.get("pose_only", False))
     return pol.to(device).eval()
