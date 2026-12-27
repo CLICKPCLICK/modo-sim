@@ -23,6 +23,7 @@ def _fidelity(path: Path, wm_noise: float, n: int = 16, physics_seed: int = 0, w
         g = np.clip(t + rng.normal(0, 0.05, n), 0, 1)
         w = np.clip(g + rw.normal(0, wm_noise, n), 0, 1)
         rows.append({"policy": name, "gt_final_coverage": float(g.mean()), "wm_final_coverage": float(w.mean()),
+                     "replay_t_err_cm@10/50/100": [float(t), float(2 * t), float(3 * t)],
                      "gt_final_coverage_per_seed": g.tolist(), "wm_final_coverage_per_seed": w.tolist()})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"summary": {"env_id": "ModoPushT-v0", "protocol": "1.0", "split": "test",
@@ -63,7 +64,8 @@ def _row(res: dict, signal: str) -> dict:
 def test_rows_signs_and_intervals(tmp_path, monkeypatch):
     _results(tmp_path, monkeypatch)
     res = bt.run()
-    assert [r["signal"] for r in res["rows"]][1:] == ["FQE, gamma 0.95", "FQE, gamma 0.98", "policy action error"]
+    assert [r["signal"] for r in res["rows"]][1:] == ["FQE, gamma 0.95", "FQE, gamma 0.98",
+                                                     "world-model replay error, 10 steps", "policy action error"]
     assert res["physics"]["core"] == NAMES[:5] and res["physics"]["n_start_states"] == 16
     act = _row(res, "policy action error")
     g = np.array([np.mean(r["gt_final_coverage_per_seed"]) for r in
@@ -78,6 +80,9 @@ def test_rows_signs_and_intervals(tmp_path, monkeypatch):
             assert -1 <= lo <= hi <= 1
             assert r[pool]["n_dropped"]["spearman"] == 0
     assert _row(res, "FQE, gamma 0.95")["n_replicates"] == 3
+    replay = _row(res, "world-model replay error, 10 steps")
+    # the fixture's error grows with true coverage, so lower-is-better ranks it in exact reverse
+    assert replay["n_replicates"] == 3 and replay["all"]["point"]["spearman"] == pytest.approx(-1.0)
     wm = res["rows"][0]
     assert wm["kind"] == "world model" and wm["n_replicates"] == 3
     assert wm["all"]["point"]["spearman"] > 0.8
@@ -152,10 +157,10 @@ def test_stored_analysis_is_reproduced():
     """Point values of every stored row from the committed files (intervals are checked by --check in CI time)."""
     stored = json.loads(bt.OUT.read_text())
     new = bt.run(resamples=0)
-    by_source = {r["source"]: r for r in new["rows"]}
+    by_signal = {r["signal"]: r for r in new["rows"]}
     assert stored["physics"] == new["physics"] and stored["not_in_table"] == new["not_in_table"]
     for r in stored["rows"]:
-        n = by_source[r["source"]]
+        n = by_signal[r["signal"]]
         for pool in ("all", "core"):
             for key in ("point", "metric_of_replicate_mean"):
                 for m, v in r[pool][key].items():

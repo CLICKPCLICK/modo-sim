@@ -253,6 +253,76 @@
    }
   },
   {
+   "signal": "world-model replay error, 10 steps",
+   "kind": "rollout-free",
+   "source": "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json, push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json, push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json",
+   "higher_is_better": false,
+   "n_replicates": 3,
+   "description": "block error (cm) 10 steps after the hand-over when the model replays the policy's executed physics actions open-loop, on the same start states as physics",
+   "all": {
+    "point": {
+     "spearman": -0.45050505050505046,
+     "kendall_tau_b": -0.30370370370370364,
+     "mmrv": 0.6967741935483871
+    },
+    "ci95": {
+     "spearman": [
+      -0.5757575757575757,
+      -0.3656565656565656
+     ],
+     "kendall_tau_b": [
+      -0.4222222222222222,
+      -0.17037037037037037
+     ],
+     "mmrv": [
+      0.6686938284050178,
+      0.7263899529569893
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.41818181818181815,
+     "kendall_tau_b": -0.28888888888888886,
+     "mmrv": 0.6967741935483871
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.0634920634920635,
+     "kendall_tau_b": 0.07142857142857142,
+     "mmrv": 0.30434867831541235
+    },
+    "ci95": {
+     "spearman": [
+      -0.18253968253968259,
+      0.2380952380952381
+     ],
+     "kendall_tau_b": [
+      -0.11904761904761903,
+      0.2624999999999968
+     ],
+     "mmrv": [
+      0.255804701500896,
+      0.3548529905913978
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.14285714285714288,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.30434867831541235
+    }
+   }
+  },
+  {
    "signal": "policy action error",
    "kind": "rollout-free",
    "source": "push_t/offline_mixed_ranking_heldout700000.json",
@@ -275,8 +345,8 @@
       0.5555555555555556
      ],
      "mmrv": [
-      0.2602045250896056,
-      0.29684627016129034
+      0.2591858198924733,
+      0.2969494287634408
      ]
     },
     "n_dropped": {
@@ -306,8 +376,8 @@
       0.42857142857142855
      ],
      "mmrv": [
-      0.11447356630824373,
-      0.15786108310931884
+      0.11385150649641577,
+      0.15707878304211478
      ]
     },
     "n_dropped": {
