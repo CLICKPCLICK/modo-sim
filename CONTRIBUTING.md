@@ -68,6 +68,8 @@ CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull re
 - **Numbers come from files.** New result numbers go in `research/results/` as JSON, and any number in the README or the
   docs must come from such a file. If a result came from a notebook run, add the notebook to `research/notebooks/runs/`
   and a line to `research/notebooks/README.md`.
+- **Long runs resume.** A script that can run for more than a few minutes saves each finished unit and continues
+  after a stop, using `modo_sim.bench.resume`; see [Long runs: stop and resume](docs/long-runs.md).
 - **Licence header.** New source files start with the same two lines as the existing ones, ending in
   `# SPDX-License-Identifier: Apache-2.0`.
 - **Licence of contributions.** By contributing you agree that your contribution is released under the

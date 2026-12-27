@@ -68,6 +68,61 @@ The schema version changes whenever a field is added, removed or changes meaning
 
 A record keeps the licence and citation of its source. The real Push-T copies on Hugging Face state different licences; Modo follows the stricter, CC BY 4.0, as recorded in `DATA_PROVENANCE.md`. Record sets made from downloaded datasets are not committed to the repository.
 
+## Sources
+
+### TriFinger cube push (MPI-IS)
+
+`modo_sim.real.trifinger` reads the TriFinger RL Datasets: real and simulated episodes of a three-fingered TriFinger robot pushing a cube to a goal position on the table, collected with policies of different skill. Each record is one episode (50 Hz, 750 steps).
+
+| Dataset | Robot |
+| --- | --- |
+| `trifinger-cube-push-real-expert-v0`, `-real-weak-n-expert-v0`, `-real-half-expert-v0`, `-real-mixed-v0` | Real TriFinger robots |
+| `trifinger-cube-push-sim-expert-v0`, `-sim-weak-n-expert-v0`, `-sim-half-expert-v0`, `-sim-mixed-v0` | The simulated TriFinger |
+
+```
+pip install "modo-sim[trifinger]"     # zarr<3 and lmdb, only to read the downloaded stores
+python -c "from modo_sim.real import trifinger as tf, write_episodes; \
+  write_episodes('records/trifinger_push_real_expert', \
+  tf.load_zarr('~/.trifinger_rl_datasets/trifinger-cube-push-real-expert-v0.zarr', 'trifinger-cube-push-real-expert-v0'))"
+```
+
+Download the stores with the `trifinger_rl_datasets` package or from the Edmond repository; Modo does not download them. Each record keeps the 97-D flat observations as `obs` (the layout is `modo_sim.real.trifinger.PUSH_LAYOUT`: achieved goal, the last action, camera observation with the cube's 8 corner keypoints, orientation and position, desired goal, and the robot's fingertip forces, positions and velocities, joint positions, robot id, torques and velocities, in that order), the 9 joint torques as actions and the rewards as `reward`. `success` is whether the cube ends within 2 cm of the goal (the push task's success rule); `score` is empty and the final distance is in `metadata["final_goal_distance_m"]`. The image versions of the datasets are not read.
+
+- Licence: CC BY 4.0 (DataCite record of doi:10.17617/3.DXZ7TL).
+- Citation: N. Gürtler, S. Blaes, P. Kolev, F. Widmaier, M. Wuthrich, S. Bauer, B. Schölkopf and G. Martius, Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the dataset, doi:10.17617/3.DXZ7TL.
+
+### TriFinger push policies (released checkpoints)
+
+`modo_sim.real.trifinger_policy` turns the released training checkpoints of the expert TriFinger policies into Modo policies, so that checkpoints from different points of training form a pool of policies of different skill.
+
+```python
+from modo_sim.real.trifinger_policy import build_pool
+pool = build_pool("checkpoints/push", pattern="*push*")   # sorted by training step, with SHA-256
+policy = pool[-1].load()                                   # TriFingerTorchPolicy
+torques = policy(observation)                              # flat 97-D push observation -> 9 torques (N m)
+```
+
+- Where they come from: "Training checkpoints for the TriFinger Cube Push and Lift tasks", Edmond, doi:10.17617/3.JA8ZW4, CC BY 4.0 (policies trained in Isaac Gym; the expert push and lift policies of the datasets above). Download and unpack the archive yourself; Modo does not download it.
+- A policy runs on CPU in float32 and clips its torques to the robot's limit of 0.397 N m per joint, as the reference policy in `trifinger-rl-example` does (`clip=False` turns this off).
+- The training step is read from the file name: the last group of digits in it (`push_120000.pt` is step 120000); a file with no digits has no step and goes last. `build_pool` refuses two files with the same step, and `pool_manifest(pool)` gives name, file, step and SHA-256 rows to store with a result. `Checkpoint.load` refuses a file whose SHA-256 changed after the pool was built.
+- The checkpoints are TorchScript files and need `torch.jit.load`. PyTorch 2.15 marks it as deprecated and 2.16 no longer has it; with such a version loading fails with an error that says so (`pip install "torch<2.16"`). Listing and hashing a pool works with any PyTorch.
+- Citation: N. Gürtler et al., Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the checkpoints, doi:10.17617/3.JA8ZW4.
+
+### TriFinger push state world model
+
+`modo_sim.real.trifinger_dynamics` learns TriFinger cube-push dynamics from a record set: an ensemble of residual MLPs (5 members by default, each on its own bootstrap sample) predicts the one-step change of the 79 dynamic values of the 97-D observation (cube position, orientation and keypoints; joint positions, velocities and torques; fingertip positions, velocities and forces) from the observation and the 9 torques. The goal, robot id, camera delay and confidence are carried, `action` becomes the torque just applied and the achieved goal follows the predicted cube, so a rollout always has a full observation. Modo's `EnsembleStateWM` is not reused because it is built for Modo's 11-D Push-T state.
+
+```
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm \
+    --max-episodes 20                      # a quick subset: about 30 s on one CPU core with the defaults
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm_full \
+    --steps 50000                          # all episodes; done separately
+```
+
+Episodes are split into training and validation by episode (seeded, 20% validation). Training writes `OUT/resume.pt` every 200 steps; rerunning the same command after an interruption continues from it and ends with the same weights as an uninterrupted run, and a resume file from other settings or other training data is refused. The run writes `OUT/model.pt`, `OUT/history.json` (losses and the split) and `OUT/eval.json`: the cube position error in cm after 1, 10 and 50 open-loop steps (0.02, 0.2 and 1 s) with the logged torques, from a start point every 50 steps of each validation episode, next to the error of a cube that does not move.
+
+The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
+
 ## The real Push-T track
 
 `benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).
