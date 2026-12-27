@@ -271,6 +271,55 @@ class NoisyVelocityOracle(PhysicsOracle):
         return (true_v + self._rng.normal(0.0, self.sigma)).astype(np.float32)
 
 
+class PartVelocityOracle(PhysicsOracle):
+    """Physics oracle whose policies see true velocities for one part and finite differences for the other.
+
+    The velocity channel has two parts: the pusher's velocity and the block's (vx, vy and yaw rate). ``part``
+    says which get the simulator's own velocities: ``none`` (both finite differences, as ``oracle``), ``pusher``,
+    ``block`` or ``both`` (as ``oracle-true-velocity``). The finite-difference part is computed exactly as the
+    benchmark does for ``oracle``, from the last two poses over one control step. All four settings run through
+    this one code path, so the 2 x 2 comparison of issue #374 differs in nothing but the velocities.
+    """
+
+    predicts_velocity = True
+    PARTS = ("none", "pusher", "block", "both")
+
+    def __init__(self, xml_path=None, part: str = "both") -> None:
+        if part not in self.PARTS:
+            raise ValueError(f"unknown velocity part {part!r}; choose from {', '.join(self.PARTS)}")
+        super().__init__(xml_path)
+        self.part = part
+        self.name = f"oracle_physics_velocity_{part}"
+        self._prev: np.ndarray | None = None
+        self._last: np.ndarray | None = None
+
+    def reset(self, frames: np.ndarray, actions: np.ndarray, states: np.ndarray | None = None) -> np.ndarray:
+        out = super().reset(frames, actions, states)
+        self._prev, self._last = None, np.asarray(out[-1], np.float32)
+        return out
+
+    def step(self, action: np.ndarray) -> np.ndarray:
+        pose = super().step(action)
+        self._prev, self._last = self._last, pose
+        return pose
+
+    def velocity(self) -> np.ndarray:
+        """Pusher vx, vy, block vx, vy (m/s), yaw rate (rad/s): true for ``part``, finite differences otherwise."""
+        from modo_sim.neural.world_model import pose_to_state
+
+        if self._prev is None or self._last is None:
+            raise RuntimeError("velocity() is defined after the first step")
+        st = self.full_state()
+        true_v = np.array([st[2], st[3], st[8], st[9], st[10]], np.float32)
+        fd = pose_to_state(np.stack([self._prev, self._last]), self.b.dt * 10)[-1][[2, 3, 8, 9, 10]]
+        out = fd.astype(np.float32).copy()
+        if self.part in ("pusher", "both"):
+            out[0:2] = true_v[0:2]
+        if self.part in ("block", "both"):
+            out[2:5] = true_v[2:5]
+        return out
+
+
 class ArmPhysicsOracle(PhysicsOracle):
     """Physics oracle of ``ModoArmPushT-v0`` [EXPERIMENTAL]: the arm task's own simulator, inverse kinematics included.
 
@@ -476,7 +525,8 @@ class StateContext(WorldModelAPI):
 
 
 def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0") -> WorldModelAPI:
-    """``oracle`` | ``oracle-true-velocity`` | ``oracle-noisy-velocity[:SCALE]`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
+    """``oracle`` | ``oracle-true-velocity`` | ``oracle-velocity:{none,pusher,block,both}`` |
+    ``oracle-noisy-velocity[:SCALE]`` | ``oracle-readout`` | ``frozen`` | ``path/to/wm.pt`` |
     ``package.module:ClassName`` | ``frames:package.module:ClassName`` (an image-predicting model, read with the
     standard pose reader; Push-T only).
 
@@ -498,6 +548,12 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
             raise ValueError("oracle-noisy-velocity supports the planar Push tasks, not ModoArmPushT-v0")
         scale = float(spec.split(":", 1)[1]) if ":" in spec else 1.0
         return NoisyVelocityOracle(scene_path(env_id), scale=scale)
+    if spec.startswith("oracle-velocity:"):
+        from modo_sim.env import scene_path
+
+        if env_id == "ModoArmPushT-v0":
+            raise ValueError("oracle-velocity supports the planar Push tasks, not ModoArmPushT-v0")
+        return PartVelocityOracle(scene_path(env_id), part=spec.split(":", 1)[1])
     if spec in ("oracle", "oracle-true-velocity"):
         import gymnasium as gym
 
