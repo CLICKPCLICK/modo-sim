@@ -281,3 +281,14 @@ is identical to the earlier runs, so only the stage records are new.
 Each row covers 640 episodes (8 policies x 80 start states). The models rank the policies almost perfectly by success,
 yet in about 28 to 30 percent of episodes the imagined episode stops at a different stage than the physical one, and
 the error goes both ways about equally often.
+
+## PPO policy family: no learning on Kaggle (run 96a)
+
+Run 96a trained one PPO agent with the shaped training reward of `modo_sim/bench/ppo_policy.py` (4 environments,
+snapshots at 100k, 200k, 400k, 1M and 3M steps) and added the snapshots to the mixed pool, scored by the physics oracle
+and by the kit's world model on 30 dev start states
+(`research/results/push_t/fidelity_ppo_family_{oracle,kit}_mixed_30seeds_kaggle_run96a.json`). In physics every PPO
+snapshot ends at random-policy coverage, 0.10 to 0.12, against 0.12 for random and 0.13 for hold, so this run gives no
+PPO family to test: the snapshots only add near-ties at the bottom of the pool. A local CPU run of the same code was
+reported to reach about 0.35 coverage after 700k steps; the difference has not been explained yet, so the PPO family
+stays out of the headline pool.
