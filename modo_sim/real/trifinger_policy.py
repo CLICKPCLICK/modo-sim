@@ -137,7 +137,7 @@ def build_pool(folder: str | Path, pattern: str = "*") -> list[Checkpoint]:
 
 
 def pool_manifest(pool: list[Checkpoint], root: str | Path | None = None) -> list[dict]:
-    """JSON-ready rows (name, file relative to ``root``, step, SHA-256) to store next to a result."""
+    """JSON-ready rows (name, file relative to ``root`` with ``/`` separators on every OS, step, SHA-256)."""
     base = Path(root) if root is not None else None
-    return [{"name": c.name, "file": str(c.path.relative_to(base) if base else c.path), "step": c.step,
+    return [{"name": c.name, "file": (c.path.relative_to(base) if base else c.path).as_posix(), "step": c.step,
              "sha256": c.sha256} for c in pool]
