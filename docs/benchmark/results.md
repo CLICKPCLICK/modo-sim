@@ -225,3 +225,23 @@ random, hold) on Push-T and on three tasks they were never trained on, with 30 d
 On these six policies the ranking mostly survives a change of task, but the per-episode verdicts do not: on every
 unseen task both models fail every episode that physics passes. One run, six policies and 30 start states, so the
 Spearman values move in steps of about 0.06.
+
+## A transformer dynamics model (Kaggle run 94b)
+
+Run 94b swaps World Model v0's convolutional dynamics for a transformer (`--dyn-arch transformer`, 256 wide, 8 blocks,
+8 heads; one token per latent cell plus an action token). Everything else is as for the headline models: the kit's
+autoencoder, 2000 random and 500 expert episodes, three training seeds. Each model was scored with Protocol 1.0 on the
+10-policy mixed pool and 80 dev start states, with the finite-difference velocity channel
+(`research/results/push_t/fidelity_wm_tf_mix20_s*_mixed_80seeds_p10_kaggle_run94b.json`).
+
+| Model | Seed | Spearman | Core Spearman | Verdict kappa | False-fail rate |
+| --- | --- | --- | --- | --- | --- |
+| transformer | 0 | 0.99 | 0.98 | 0.24 | 0.65 |
+| transformer | 1 | 0.96 | 0.93 | 0.23 | 0.71 |
+| transformer | 2 | 1.00 | 1.00 | 0.16 | 0.79 |
+| 256-wide conv (run 92b) | 2 | 0.99 | 0.98 | 0.20 | 0.73 |
+
+The only 256-wide convolutional model scored the same way, with the same velocity channel and start states, is seed 2
+of run 92b. Against it the transformer ranks the pool about as well and gives the same weak verdicts: a different
+dynamics architecture does not remove the false failures. The 512-wide convolutional models of run 94a are still being
+scored.
