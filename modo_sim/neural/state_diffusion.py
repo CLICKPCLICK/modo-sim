@@ -140,13 +140,14 @@ def train(data, out, cfg: DiffusionConfig | None = None, steps: int = 20000, bat
     model = build(cfg)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     rng = np.random.default_rng(seed)
+    gen = torch.Generator().manual_seed(seed)       # the training noise
     step = 0
     if st is not None:
         model.load_state_dict(st["state_dict"])
         opt.load_state_dict(st["optimizer"])
         step = int(st["step"])
         rng.bit_generator.state = st["rng"]
-        torch.set_rng_state(st["torch_rng"])
+        gen.set_state(st["noise_rng"])
         log(f"resumed at step {step}")
     else:
         sdv = Y.std(0)
@@ -161,7 +162,7 @@ def train(data, out, cfg: DiffusionConfig | None = None, steps: int = 20000, bat
     def save():
         tmp = ck.with_suffix(".tmp")
         torch.save({"state_dict": model.state_dict(), "optimizer": opt.state_dict(), "config": asdict(cfg),
-                    "step": step, "rng": rng.bit_generator.state, "torch_rng": torch.get_rng_state(),
+                    "step": step, "rng": rng.bit_generator.state, "noise_rng": gen.get_state(),
                     "transitions": int(len(X))}, tmp)
         tmp.replace(ck)
 
@@ -170,7 +171,7 @@ def train(data, out, cfg: DiffusionConfig | None = None, steps: int = 20000, bat
     while step < steps:
         idx = torch.as_tensor(rng.integers(0, len(Xt), batch))
         lev = torch.as_tensor(rng.integers(1, cfg.train_steps + 1, batch))
-        noise = torch.randn(batch, N_OUT)
+        noise = torch.randn(batch, N_OUT, generator=gen)
         a = ab[lev][:, None]
         y_noisy = a.sqrt() * Yt[idx] + (1 - a).sqrt() * noise
         loss = ((model(y_noisy, Xt[idx], lev) - noise) ** 2).mean()
