@@ -70,6 +70,35 @@ def test_dependencies_are_flagged_or_accepted(monkeypatch):
     assert "| gpl | 1.0 | GPL-3.0-or-later | License-Expression | **FLAGGED** (not a permissive licence) |" in text
 
 
+def test_licence_from_files(tmp_path):
+    """Packages such as setuptools 79 state their licence only in a licence file."""
+    mit = tmp_path / "LICENSE"
+    mit.write_text("Permission is hereby granted, free of charge, to any person ...\n"
+                   'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND\n')
+    apache = tmp_path / "LICENSE.apache"
+    apache.write_text("                Apache License\n          Version 2.0, January 2004\n")
+    other = tmp_path / "NOTICE"
+    other.write_text("All rights reserved.")
+
+    class Dist(FakeDist):
+        def __init__(self, names):
+            super().__init__()
+            self.files = names
+
+        def locate_file(self, f):
+            return tmp_path / f
+
+    assert cl.licence_from_files(Dist(["LICENSE"])) == "MIT"
+    assert cl.licence_from_files(Dist(["LICENSE", "LICENSE.apache"])) == "Apache-2.0 AND MIT"
+    assert cl.licence_from_files(Dist(["NOTICE"])) is None
+    gpl = tmp_path / "COPYING"
+    gpl.write_text("GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n")
+    found = cl.licence_from_files(Dist(["LICENSE", "COPYING"]))
+    assert "LicenseRef-GNU-copyleft" in found and not cl.accepted(found)
+    lic, source = cl.licence_of(Dist(["LICENSE"]))
+    assert (lic, source) == ("MIT", "licence file")
+
+
 def test_bundled_assets(tmp_path, monkeypatch):
     (tmp_path / "modo_sim" / "assets" / "arm").mkdir(parents=True)
     monkeypatch.setattr(cl, "BUNDLED", {"modo_sim/assets/arm": ("Apache-2.0", "LICENSE", "somewhere")})

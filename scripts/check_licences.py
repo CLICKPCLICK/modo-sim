@@ -100,7 +100,41 @@ def licence_of(dist: md.Distribution) -> tuple[str | None, str]:
     mapped = [ALIASES.get(c.lower()) for c in classifiers]
     if mapped and all(mapped):
         return " AND ".join(sorted(set(x for x in mapped if x))), "classifier"
+    from_file = licence_from_files(dist)
+    if from_file:
+        return from_file, "licence file"
     return None, "none"
+
+
+# a licence file whose text has all the phrases of one entry is that licence
+LICENCE_TEXTS = (
+    ("Apache-2.0", ("Apache License", "Version 2.0")),
+    ("MIT", ("Permission is hereby granted, free of charge", "THE SOFTWARE IS PROVIDED \"AS IS\"")),
+    ("BSD-3-Clause", ("Redistribution and use in source and binary forms", "Neither the name")),
+    ("BSD-2-Clause", ("Redistribution and use in source and binary forms",)),
+)
+
+
+def licence_from_files(dist: md.Distribution) -> str | None:
+    """The licence named by the text of the distribution's licence files (``License-File`` or a LICENSE file)."""
+    texts = []
+    for f in getattr(dist, "files", None) or []:
+        if LICENSE_FILE.match(Path(str(f)).name) or Path(str(f)).name.lower().startswith(("license", "licence")):
+            try:
+                texts.append(Path(str(dist.locate_file(f))).read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+    found = set()
+    for text in texts:
+        if any(g in text.upper() for g in ("GNU GENERAL PUBLIC LICENSE", "GNU LESSER GENERAL PUBLIC LICENSE",
+                                           "GNU AFFERO GENERAL PUBLIC LICENSE")):
+            found.add("LicenseRef-GNU-copyleft")   # never accepted: needs a reviewed entry
+            continue
+        for name, phrases in LICENCE_TEXTS:
+            if all(p.lower() in text.lower() for p in phrases):
+                found.add(name)
+                break
+    return " AND ".join(sorted(found)) if found else None
 
 
 @dataclass
