@@ -113,6 +113,21 @@ breach, and by the pre-commit hooks) sets these limits for tracked files:
 - The few files allowed to be larger are listed in `ALLOWED` in the script, each with a reason and the size it may
   not grow beyond. A new entry needs a reason in the pull request.
 
+## Licences of dependencies and assets
+
+modo-sim is Apache-2.0, and everything it needs at run time must allow that. `python scripts/check_licences.py`
+lists the licence of every installed runtime dependency (from the package metadata, transitively, for the core
+and the installed extras) and of the bundled third-party assets, and fails on a copyleft or unrecognised licence.
+CI runs it for the core install and for every extra.
+
+- A new dependency with a permissive licence needs nothing more. One the script flags needs a decision in the pull
+  request; if it is acceptable (for example a licence written in prose that the metadata does not name), add it to
+  `REVIEWED` in the script with the reason.
+- Third-party files shipped inside `modo_sim/` (meshes, robot models, textures) go in their own folder with the
+  original `LICENSE` and a README naming the source and what was changed, and the folder goes in `BUNDLED` in the
+  script. A licence file in a folder that is not listed fails the check.
+- Datasets are not bundled; record their source and licence in DATA_PROVENANCE.md.
+
 ## Versions and stability
 
 Modo is at 0.x, but people already publish numbers from it, so these parts change only on purpose:
