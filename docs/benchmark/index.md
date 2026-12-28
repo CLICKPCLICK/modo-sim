@@ -4,7 +4,7 @@
 
 A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
 
-[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md). Labs with a Push-T rig can run Modo's policies on their robot with the [Real Push-T Protocol](real-protocol.md). Whether results hold when policies act slower than 50 Hz is checked by [control-rate sensitivity](control-rate.md). Whether they hold when commands reach the robot late is checked by [actuation delay](action-delay.md).
+[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md). On real TriFinger data, a world model's ranking of checkpoints is compared with cheap [offline ranking baselines](trifinger-ope.md). Labs with a Push-T rig can run Modo's policies on their robot with the [Real Push-T Protocol](real-protocol.md). Whether results hold when policies act slower than 50 Hz is checked by [control-rate sensitivity](control-rate.md). Whether they hold when commands reach the robot late is checked by [actuation delay](action-delay.md).
 
 ## The two numbers
 
