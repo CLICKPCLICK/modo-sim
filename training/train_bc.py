@@ -29,6 +29,7 @@ from torch import nn
 import modo_sim  # noqa: F401  # Registers "ModoPushT-v0"
 from modo_sim.data import load_episode
 from modo_sim.policies.bc import MLPPolicy
+from modo_sim.seeding import seed_everything
 
 
 def load_demos(data_dir: Path, chunk: int, only_success: bool = True):
@@ -49,7 +50,7 @@ def load_demos(data_dir: Path, chunk: int, only_success: bool = True):
 
 
 def train(episodes, chunk: int, epochs: int, seed: int) -> tuple[MLPPolicy, float]:
-    torch.manual_seed(seed)
+    seed_everything(seed)   # modo_sim.seeding: the same PyTorch stream as torch.manual_seed
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(episodes))
     n_val = max(1, len(episodes) // 10)

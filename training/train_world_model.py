@@ -36,6 +36,7 @@ from modo_sim.neural.world_model import (
     to_tensor,
     to_uint8,
 )
+from modo_sim.seeding import seed_everything
 
 
 CACHE_SCHEMA = 2  # bump when the cache layout or the preprocessing changes
@@ -354,7 +355,7 @@ def main() -> None:
     p.add_argument("--eval-only", type=Path, default=None, help="Only evaluate this trained world model.")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.manual_seed(args.seed)
+    seed_everything(args.seed)   # modo_sim.seeding: the same PyTorch stream as torch.manual_seed
 
     t0 = time.perf_counter()
     d = build_cache(args.data, args.episodes, 64, args.out / "cache_64.npz", args.extra_data, args.extra_episodes,
