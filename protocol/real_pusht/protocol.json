@@ -1,0 +1,354 @@
+{
+ "protocol": "modo-real-pusht",
+ "version": "1.0",
+ "env_id": "ModoPushT-v0",
+ "modo_sim_version": "0.9.0",
+ "frame": {
+  "units": "metres and radians",
+  "origin": "centre of the goal T (target)",
+  "goal_pose": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "t_block": "a T of two boxes: bar 18.0 x 4.4 cm centred at (0, +4.4 cm), stem 4.4 x 13.2 cm centred at (0, -4.4 cm), in the block's frame; same shape for the goal",
+  "workspace_half_width_m": 0.315
+ },
+ "control": {
+  "rate_hz": 50.0,
+  "episode_steps": 150,
+  "episode_seconds": 3.0,
+  "observation": "11-D state each step: pusher x, y, pusher vx, vy, T x, y, cos(yaw), sin(yaw), T vx, vy, yaw rate",
+  "action": "pusher position target in [-1, 1] of the workspace half-width (Modo's position actions), as the policies output them"
+ },
+ "success": {
+  "metric": "final_coverage",
+  "rule": "final_coverage >= 0.95",
+  "coverage": "share of the goal T's area covered by the block at the last step (modo_sim.physics.mujoco_backend.MujocoBackend.coverage_from_pose)",
+  "tolerance": 0.02
+ },
+ "start_poses": [
+  {
+   "start_pose_id": "s200000",
+   "seed": 200000,
+   "t_x": -0.077626,
+   "t_y": 0.044919,
+   "t_yaw": 1.454464,
+   "pusher_x": -0.140623,
+   "pusher_y": -0.100201
+  },
+  {
+   "start_pose_id": "s200001",
+   "seed": 200001,
+   "t_x": -0.00996,
+   "t_y": -0.057428,
+   "t_yaw": -0.315719,
+   "pusher_x": -0.110449,
+   "pusher_y": 0.050311
+  },
+  {
+   "start_pose_id": "s200002",
+   "seed": 200002,
+   "t_x": 0.014102,
+   "t_y": -0.110683,
+   "t_yaw": 1.440004,
+   "pusher_x": 0.141482,
+   "pusher_y": 0.004169
+  },
+  {
+   "start_pose_id": "s200003",
+   "seed": 200003,
+   "t_x": -0.111219,
+   "t_y": 0.024165,
+   "t_yaw": 1.667884,
+   "pusher_x": -0.1904,
+   "pusher_y": -0.245898
+  },
+  {
+   "start_pose_id": "s200004",
+   "seed": 200004,
+   "t_x": 0.113808,
+   "t_y": 0.054685,
+   "t_yaw": -0.63701,
+   "pusher_x": 0.243005,
+   "pusher_y": -0.196386
+  },
+  {
+   "start_pose_id": "s200005",
+   "seed": 200005,
+   "t_x": -0.096969,
+   "t_y": 0.063348,
+   "t_yaw": -2.822468,
+   "pusher_x": -0.147568,
+   "pusher_y": -0.092205
+  },
+  {
+   "start_pose_id": "s200006",
+   "seed": 200006,
+   "t_x": -0.114242,
+   "t_y": -0.110578,
+   "t_yaw": 0.764183,
+   "pusher_x": 0.028332,
+   "pusher_y": -0.021167
+  },
+  {
+   "start_pose_id": "s200007",
+   "seed": 200007,
+   "t_x": -0.135155,
+   "t_y": 0.106384,
+   "t_yaw": 0.067725,
+   "pusher_x": -0.091792,
+   "pusher_y": -0.157756
+  },
+  {
+   "start_pose_id": "s200008",
+   "seed": 200008,
+   "t_x": -0.096566,
+   "t_y": 0.076961,
+   "t_yaw": 1.203667,
+   "pusher_x": 0.201718,
+   "pusher_y": -0.036737
+  },
+  {
+   "start_pose_id": "s200009",
+   "seed": 200009,
+   "t_x": -0.132191,
+   "t_y": 0.060926,
+   "t_yaw": 0.728438,
+   "pusher_x": -0.094039,
+   "pusher_y": -0.133176
+  },
+  {
+   "start_pose_id": "s200010",
+   "seed": 200010,
+   "t_x": -0.13916,
+   "t_y": -0.0169,
+   "t_yaw": -0.245344,
+   "pusher_x": 0.098511,
+   "pusher_y": -0.134457
+  },
+  {
+   "start_pose_id": "s200011",
+   "seed": 200011,
+   "t_x": -0.020788,
+   "t_y": 0.003242,
+   "t_yaw": 2.845929,
+   "pusher_x": -0.236499,
+   "pusher_y": 0.2125
+  },
+  {
+   "start_pose_id": "s200012",
+   "seed": 200012,
+   "t_x": -0.000931,
+   "t_y": 0.159238,
+   "t_yaw": -3.034778,
+   "pusher_x": -0.194454,
+   "pusher_y": -0.024098
+  },
+  {
+   "start_pose_id": "s200013",
+   "seed": 200013,
+   "t_x": 0.020699,
+   "t_y": -0.139917,
+   "t_yaw": 0.397333,
+   "pusher_x": 0.230971,
+   "pusher_y": -0.054828
+  },
+  {
+   "start_pose_id": "s200014",
+   "seed": 200014,
+   "t_x": -0.145392,
+   "t_y": -0.020571,
+   "t_yaw": -2.291029,
+   "pusher_x": -0.053074,
+   "pusher_y": 0.113063
+  },
+  {
+   "start_pose_id": "s200015",
+   "seed": 200015,
+   "t_x": 0.148036,
+   "t_y": -0.039139,
+   "t_yaw": -0.252373,
+   "pusher_x": -0.126083,
+   "pusher_y": -0.01468
+  },
+  {
+   "start_pose_id": "s200016",
+   "seed": 200016,
+   "t_x": -0.132857,
+   "t_y": 0.029318,
+   "t_yaw": -1.072585,
+   "pusher_x": -0.202855,
+   "pusher_y": -0.179861
+  },
+  {
+   "start_pose_id": "s200017",
+   "seed": 200017,
+   "t_x": 0.05134,
+   "t_y": -0.043978,
+   "t_yaw": -1.574059,
+   "pusher_x": 0.232481,
+   "pusher_y": 0.070729
+  },
+  {
+   "start_pose_id": "s200018",
+   "seed": 200018,
+   "t_x": -0.157268,
+   "t_y": -0.000839,
+   "t_yaw": -2.674003,
+   "pusher_x": 0.091677,
+   "pusher_y": -0.204729
+  },
+  {
+   "start_pose_id": "s200019",
+   "seed": 200019,
+   "t_x": -0.136096,
+   "t_y": -0.023106,
+   "t_yaw": 2.593953,
+   "pusher_x": 0.022453,
+   "pusher_y": -0.187615
+  }
+ ],
+ "policies": [
+  {
+   "policy": "dp_pusht_state_step10000",
+   "kind": "diffusion_policy",
+   "spec": [
+    "dp",
+    "policies/dp_pusht_state_step10000.pt"
+   ],
+   "checkpoint": {
+    "repo": "clickpclick/modo-fidelity-kit",
+    "revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+    "file": "policies/dp_pusht_state_step10000.pt",
+    "sha256": "52087f9e413494d3379a358b165de3f3c36ba53ceadbc0600d894b89a321d49c"
+   }
+  },
+  {
+   "policy": "dp_pusht_state_step30000",
+   "kind": "diffusion_policy",
+   "spec": [
+    "dp",
+    "policies/dp_pusht_state_step30000.pt"
+   ],
+   "checkpoint": {
+    "repo": "clickpclick/modo-fidelity-kit",
+    "revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+    "file": "policies/dp_pusht_state_step30000.pt",
+    "sha256": "a6f49556205ea7d5c18a987c6c8315fbcb883dabb57e7b116da32595beb0f408"
+   }
+  },
+  {
+   "policy": "dp_pusht_state_step50000",
+   "kind": "diffusion_policy",
+   "spec": [
+    "dp",
+    "policies/dp_pusht_state_step50000.pt"
+   ],
+   "checkpoint": {
+    "repo": "clickpclick/modo-fidelity-kit",
+    "revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+    "file": "policies/dp_pusht_state_step50000.pt",
+    "sha256": "ab732a506b904f517ed3c2b94f7e138965dd4c7b1b7eb47f90f362362931ef07"
+   }
+  },
+  {
+   "policy": "dp_pusht_state_step70000",
+   "kind": "diffusion_policy",
+   "spec": [
+    "dp",
+    "policies/dp_pusht_state_step70000.pt"
+   ],
+   "checkpoint": {
+    "repo": "clickpclick/modo-fidelity-kit",
+    "revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+    "file": "policies/dp_pusht_state_step70000.pt",
+    "sha256": "0b518c1a103060f24534b7f81704c710b995c549f540fd2fcedbc30039e3b7cb"
+   }
+  },
+  {
+   "policy": "dp_pusht_state_step90000",
+   "kind": "diffusion_policy",
+   "spec": [
+    "dp",
+    "policies/dp_pusht_state_step90000.pt"
+   ],
+   "checkpoint": {
+    "repo": "clickpclick/modo-fidelity-kit",
+    "revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+    "file": "policies/dp_pusht_state_step90000.pt",
+    "sha256": "18a941683e3267567c4946f5df5f75e19e46e32e5567dfdec71e09ecaef4cbdd"
+   }
+  },
+  {
+   "policy": "expert_eps0",
+   "kind": "scripted_planner",
+   "spec": [
+    "expert",
+    0.0
+   ],
+   "source_sha256_12": "8ae9ba70c81a",
+   "note": "plans in Modo's simulator from the tracked state; noise drawn with the episode seed"
+  },
+  {
+   "policy": "expert_eps0.25",
+   "kind": "scripted_planner",
+   "spec": [
+    "expert",
+    0.25
+   ],
+   "source_sha256_12": "8ae9ba70c81a",
+   "note": "plans in Modo's simulator from the tracked state; noise drawn with the episode seed"
+  },
+  {
+   "policy": "expert_eps0.5",
+   "kind": "scripted_planner",
+   "spec": [
+    "expert",
+    0.5
+   ],
+   "source_sha256_12": "8ae9ba70c81a",
+   "note": "plans in Modo's simulator from the tracked state; noise drawn with the episode seed"
+  },
+  {
+   "policy": "random",
+   "kind": "reference",
+   "spec": [
+    "random"
+   ],
+   "note": "uniform position targets; random generator seeded with the episode seed"
+  },
+  {
+   "policy": "hold",
+   "kind": "reference",
+   "spec": [
+    "hold"
+   ],
+   "note": "keeps the pusher where it is"
+  }
+ ],
+ "episodes": {
+  "required_fields": [
+   "policy",
+   "start_pose_id",
+   "seed",
+   "steps",
+   "final_t_x",
+   "final_t_y",
+   "final_t_yaw",
+   "final_coverage",
+   "success",
+   "video",
+   "tracker"
+  ],
+  "optional_fields": [
+   "checkpoint_sha256",
+   "date",
+   "operator",
+   "robot",
+   "notes"
+  ],
+  "count": "one per (policy, start pose): every policy from every start pose, exactly once",
+  "seed": "the start pose's seed; it also seeds the policy's own randomness"
+ }
+}

@@ -1,0 +1,2 @@
+policy,start_pose_id,seed,steps,final_t_x,final_t_y,final_t_yaw,final_coverage,success,video,tracker,checkpoint_sha256,date,operator,robot,notes
+dp_pusht_state_step10000,s200000,200000,150,,,,,,,,52087f9e413494d3379a358b165de3f3c36ba53ceadbc0600d894b89a321d49c,,,,
