@@ -155,6 +155,46 @@ class SampleHoldPolicy(Policy):
         return self._held.copy()
 
 
+class DelayedPolicy(Policy):
+    """Another policy whose commands reach the robot ``delay`` control steps late (issue #463), and are lost with
+    probability ``drop``; until a command arrives, and when one is lost, the robot keeps its current command
+    (at the start: holding the pusher where it is). ``delay=0, drop=0`` is the policy itself."""
+
+    def __init__(self, inner: Policy, delay: int, drop: float = 0.0) -> None:
+        if int(delay) < 0 or not 0.0 <= float(drop) < 1.0:
+            raise ValueError(f"need delay >= 0 and 0 <= drop < 1, got {delay}, {drop}")
+        self.inner, self.delay, self.drop = inner, int(delay), float(drop)
+        tag = "" if not (self.delay or self.drop) else f"+delay{self.delay}" + (f"-drop{self.drop:g}" if self.drop else "")
+        self.name = inner.name + tag
+        self._fingerprint = inner.fingerprint if not tag else f"{tag[1:]}:{inner.fingerprint}"
+
+    @property
+    def fingerprint(self) -> str:
+        return self._fingerprint
+
+    def __getattr__(self, name: str):
+        if name in ("inner", "delay", "drop", "_fingerprint", "__setstate__", "__getstate__"):
+            raise AttributeError(name)
+        return getattr(self.inner, name)
+
+    def reset(self, seed: int) -> None:
+        self.inner.reset(seed)
+        self._pending: list[np.ndarray | None] = []
+        self._current: np.ndarray | None = None
+        self._rng = np.random.default_rng([int(seed), 463])
+
+    def __call__(self, history):
+        cmd = np.asarray(self.inner(history), np.float32)
+        lost = bool(self.drop) and self._rng.random() < self.drop
+        self._pending.append(None if lost else cmd)
+        arrived = self._pending.pop(0) if len(self._pending) > self.delay else None
+        if arrived is None:
+            arrived = self._current if self._current is not None else \
+                np.clip(history[-1][:2] / 0.315, -1, 1).astype(np.float32)
+        self._current = arrived
+        return arrived.copy()
+
+
 class ExpertPolicy(Policy):
     """The scripted ModoPushT expert as a second policy family, made worse by epsilon noise.
 
@@ -264,8 +304,9 @@ class HeldOutPolicy(Policy):
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
 POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
-                "ppo", "rate")
-STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate")
+                "ppo", "rate", "delay")
+STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate",
+                  "delay")
 
 
 def _scripted_sources(policy) -> list | None:
@@ -304,11 +345,14 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
     ``("insertctl", eps)``, ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
     ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)``, ``("ppo", snapshot.zip)`` or
-    ``("rate", every, *inner_spec)`` (the inner policy asked every ``every`` steps, its action held in between). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("rate", every, *inner_spec)`` (the inner policy asked every ``every`` steps, its action held in between) or
+    ``("delay", steps, drop, *inner_spec)`` (its commands arriving ``steps`` late, each lost with probability ``drop``). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
+    if kind == "delay":  # ("delay", steps, drop, *inner_spec): commands arrive `steps` late (issue #463)
+        return DelayedPolicy(make_policy(tuple(spec[3:]), xml_path), int(spec[1]), float(spec[2]))
     if kind == "rate":  # ("rate", every, *inner_spec): the inner policy asked every `every` steps (issue #491)
         return SampleHoldPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "ppo":   # ("ppo", snapshot.zip): Stable-Baselines3 PPO, see modo_sim.bench.ppo_policy

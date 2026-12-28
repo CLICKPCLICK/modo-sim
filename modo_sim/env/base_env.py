@@ -72,8 +72,21 @@ class ModoPushTEnv(ModoEnv):
         mass_range: tuple[float, float] | None = None,
         friction_range: tuple[float, float] | None = None,
         action_repeat: int = 1,
+        action_delay: int = 0,
+        action_drop: float = 0.0,
     ) -> None:
         super().__init__()
+        # issue #463: the action applied at a step is the one sent action_delay steps earlier (before that, the
+        # pusher holds still), and each sent action is lost with probability action_drop (the last applied one is
+        # kept). Both default to the environment as before.
+        if int(action_delay) < 0:
+            raise ValueError(f"action_delay must be >= 0, got {action_delay}")
+        if not 0.0 <= float(action_drop) < 1.0:
+            raise ValueError(f"action_drop must be in [0, 1), got {action_drop}")
+        self.action_delay = int(action_delay)
+        self.action_drop = float(action_drop)
+        self._pending: list[np.ndarray | None] = []
+        self._last_applied: np.ndarray | None = None
         # issue #491: one env step applies the action for action_repeat control steps of n_substeps physics steps
         # each (the physics timestep is unchanged), so a policy acts at 1 / action_repeat of the default rate.
         if int(action_repeat) < 1:
@@ -278,6 +291,7 @@ class ModoPushTEnv(ModoEnv):
         super().reset(seed=seed)
         self._step_count = 0
         self._last_rgb = None
+        self._pending, self._last_applied = [], None     # issue #463: no command in transit at the start
 
         # Derive backend seed via Gymnasium's seeded RNG for reproducible episodes.
         backend_seed = int(self.np_random.integers(0, 2**31 - 1))
@@ -317,6 +331,8 @@ class ModoPushTEnv(ModoEnv):
         box = cast(spaces.Box, self.action_space)
         act = np.clip(act, box.low, box.high)
 
+        if self.action_delay or self.action_drop:
+            act = self._delayed(act)
         for _ in range(self.action_repeat):
             self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
         self._step_count += 1
@@ -327,6 +343,23 @@ class ModoPushTEnv(ModoEnv):
         if self._domain is not None:
             info["domain"] = dict(self._domain)
         return obs, reward, terminated, truncated, info
+
+    def _idle_action(self) -> np.ndarray:
+        """What the robot does before any command arrives: hold the pusher where it is."""
+        if self.action_mode == "position":
+            xy = np.asarray(self.backend.get_proprio_state()[:2], np.float32)
+            return np.clip(xy / 0.315, -1.0, 1.0).astype(np.float32)
+        return np.zeros(cast(spaces.Box, self.action_space).shape, np.float32)
+
+    def _delayed(self, act: np.ndarray) -> np.ndarray:
+        """The action applied now under action_delay and action_drop (issue #463)."""
+        dropped = bool(self.action_drop) and self.np_random.random() < self.action_drop
+        self._pending.append(None if dropped else np.array(act, np.float32))
+        arrived = self._pending.pop(0) if len(self._pending) > self.action_delay else None
+        if arrived is None:        # nothing arrives now (still in transit, or lost): keep the current command
+            arrived = self._last_applied if self._last_applied is not None else self._idle_action()
+        self._last_applied = arrived
+        return arrived
 
     def render(self) -> np.ndarray | None:
         if self.render_mode is None:
