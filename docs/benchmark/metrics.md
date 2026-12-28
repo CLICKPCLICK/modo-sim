@@ -40,6 +40,12 @@ with the maximum over an empty set taken as 0. Two policies with equal true scor
 
 **Mean absolute gap** (`mean_abs_gap`): $\frac{1}{n}\sum_i |g_i - w_i|$, how far the imagined scores are from the true ones in coverage units.
 
+### In SIMPLER units (`benchmarks/simpler_table.py`)
+
+Real-vs-sim evaluation papers (SIMPLER, Li et al. 2024) compare per-policy success rates, not mean coverages. `modo_sim.bench.metrics.simpler_metrics` reports Modo's ranking fidelity the same way, so the numbers can sit next to theirs. Write $s^g_i$ for policy $i$'s true success rate, the share of its start states where physics ends with final coverage at least the task's threshold (0.95 for Push-T), and $s^w_i$ for the world model's. Spearman, Kendall tau-b, Pearson and MMRV are then the definitions above, computed on $s^g$ and $s^w$ instead of $g$ and $w$. The only new metric is the **success-rate mean absolute error** (`success_rate_mae`, 0 is perfect): $\frac{1}{n}\sum_i |s^g_i - s^w_i|$.
+
+These are not stored in result files. `python benchmarks/simpler_table.py RESULT.json [...]` computes them from any Fidelity results with per-start-state coverages and prints one table; `--exclude-trivial` leaves out random and hold.
+
 ## Physics-episode equivalent (`summary.core.physics_episode_equivalent`, leaderboard column "PEE")
 
 Spearman depends on how spread out the pool's true scores are, so its value alone does not say what a ranking is worth. The **physics-episode equivalent** (`physics_episode_equivalent`) answers that in episodes: the number of physics episodes per policy whose ranking matches the world model's. It is computed on the core pool from the per-start-state scores. In each of 300 repetitions the start states are split into two random halves A and B; the truth is each policy's mean physics score on A. The world model's ranking uses all of B, and a physics ranking uses $k$ start states drawn from B. The PEE is the smallest $k$ whose average Spearman to the truth reaches the world model's. "$>N$" means the world model beats every physics subset up to $N$, half the start states. A world model whose errors are bias rather than noise gets a small PEE however many imagined episodes it runs.

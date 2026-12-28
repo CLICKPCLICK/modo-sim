@@ -28,7 +28,7 @@ TASK_SUCCESS_COVERAGE: dict[str, float] = {
 __all__ = ["NEAR_TIE", "SUCCESS_COVERAGE", "TASK_SUCCESS_COVERAGE", "TRIVIAL_POLICIES", "auroc", "bias_lines",
            "core_metrics", "holm", "kendall_tau_b", "mmrv", "p_better", "pairwise_agreement", "pearson", "pee_text",
            "physics_episode_equivalent", "policy_bias", "pool_difficulty", "pool_difficulty_of_rows", "ppi_mean",
-           "spearman", "success_coverage"]
+           "simpler_metrics", "spearman", "success_coverage", "success_rate_mae"]
 
 def success_coverage(env_id: str | None) -> float:
     """Final-coverage threshold of a pass on ``env_id`` (0.95 unless the task has its own)."""
@@ -175,6 +175,34 @@ def mmrv(true, pred) -> float:
         v = [abs(true[i] - true[j]) for j in range(n) if (pred[i] < pred[j]) != (true[i] < true[j])]
         worst.append(max(v) if v else 0.0)
     return float(np.mean(worst))
+
+
+def success_rate_mae(true, pred) -> float:
+    """Mean absolute error between true and predicted per-policy success rates (or any per-policy scores)."""
+    true, pred = _pair(true, pred, ("true", "pred"))
+    if true.size == 0:
+        raise ValueError("no policies")
+    return float(np.mean(np.abs(true - pred)))
+
+
+def simpler_metrics(rows: list[dict], env_id: str | None = None, exclude=()) -> dict:
+    """Ranking fidelity in the units of real-vs-sim evaluation papers (SIMPLER, Li et al. 2024): every metric on
+    per-policy success rates (final coverage at least the task's threshold), physics against the world model.
+
+    Returns ``spearman``, ``kendall_tau_b``, ``pearson``, ``mmrv`` and ``success_rate_mae`` with the policies and
+    both sets of success rates. ``rows`` are the ``policies`` of a Fidelity result; ``exclude`` drops policies by
+    name (for example ``TRIVIAL_POLICIES``).
+    """
+    thr = success_coverage(env_id)
+    kept = [r for r in rows if r["policy"] not in set(exclude)]
+    if len(kept) < 2:
+        raise ValueError("need at least two policies")
+    g = np.array([np.mean(np.asarray(r["gt_final_coverage_per_seed"], float) >= thr) for r in kept])
+    w = np.array([np.mean(np.asarray(r["wm_final_coverage_per_seed"], float) >= thr) for r in kept])
+    return {"basis": "success rate", "success_threshold": thr, "policies": [r["policy"] for r in kept],
+            "true_success_rate": g.tolist(), "predicted_success_rate": w.tolist(),
+            "spearman": spearman(g, w), "kendall_tau_b": kendall_tau_b(g, w), "pearson": pearson(g, w),
+            "mmrv": mmrv(g, w), "success_rate_mae": success_rate_mae(g, w)}
 
 
 def core_metrics(rows: list[dict], exclude=TRIVIAL_POLICIES, tol: float = 0.0) -> dict:
