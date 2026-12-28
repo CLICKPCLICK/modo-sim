@@ -122,7 +122,8 @@ def kind_specs(checkpoints) -> dict[str, tuple | None]:
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
             "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
             "gbc": ("gbc", str(gbc)), "ppo": None if ppo is None else ("ppo", str(ppo)),
-            "rate": ("rate", 3, "expert", 0.5)}   # issue #491: a stateful planner asked every 3 steps
+            "rate": ("rate", 3, "expert", 0.5),   # issue #491: a stateful planner asked every 3 steps
+            "delay": ("delay", 2, 0.1, "expert", 0.5)}   # issue #463: its commands 2 steps late, 10% lost
 
 
 def _spec(checkpoints, kind):

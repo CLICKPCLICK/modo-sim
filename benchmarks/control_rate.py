@@ -47,8 +47,8 @@ def pool_specs(policies, expert_eps, references: bool) -> list[tuple]:
 
 
 def base_name(name: str) -> str:
-    """The policy's name without the rate suffix ``@25Hz``."""
-    return re.sub(r"@[0-9.]+Hz$", "", name)
+    """The policy's name without the rate suffix ``@25Hz`` or the delay suffix ``+delay2`` / ``+delay2-drop0.1``."""
+    return re.sub(r"(@[0-9.]+Hz|\+delay[0-9]+(-drop[0-9.]+)?)$", "", name)
 
 
 def run_rate(k: int, specs: list[tuple], args, out: Path) -> dict:
@@ -71,8 +71,11 @@ def run_rate(k: int, specs: list[tuple], args, out: Path) -> dict:
     return res
 
 
-def compare(results: dict[int, dict]) -> dict:
-    """Physics ranking and world-model scores at each rate, against the smallest divisor (the default rate)."""
+def compare(results: dict[int, dict], describe=lambda k: {"policy_hz": BASE_HZ / k}) -> dict:
+    """Physics ranking and world-model scores at each setting, against the smallest key (the default setting).
+
+    ``describe(k)`` gives the fields that say what setting ``k`` is (default: the policy rate for divisor ``k``);
+    ``benchmarks/action_delay.py`` passes its own for delays."""
     base_k = min(results)
     def scores(res, key):
         return {base_name(r["policy"]): float(r[key]) for r in res["policies"]}
@@ -90,7 +93,7 @@ def compare(results: dict[int, dict]) -> dict:
         core = s.get("core", {})
         verdicts = s.get("verdicts") or {}
         out["rates"][str(k)] = {
-            "policy_hz": BASE_HZ / k,
+            **describe(k),
             "physics_vs_base": {"spearman": float(spearman(a, b)), "kendall_tau_b": float(kendall_tau_b(a, b)),
                                 "rank_moves": {n: rk[n] - r0[n] for n in names if rk[n] != r0[n]},
                                 "mean_coverage": {n: g[n] for n in names}},
