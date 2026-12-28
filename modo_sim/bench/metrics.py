@@ -23,6 +23,13 @@ TASK_SUCCESS_COVERAGE: dict[str, float] = {
 }
 
 
+
+# the stable public API (docs/api.md); a change here needs a changelog entry
+__all__ = ["NEAR_TIE", "SUCCESS_COVERAGE", "TASK_SUCCESS_COVERAGE", "TRIVIAL_POLICIES", "auroc", "bias_lines",
+           "core_metrics", "holm", "kendall_tau_b", "mmrv", "p_better", "pairwise_agreement", "pearson", "pee_text",
+           "physics_episode_equivalent", "policy_bias", "pool_difficulty", "pool_difficulty_of_rows", "ppi_mean",
+           "spearman", "success_coverage"]
+
 def success_coverage(env_id: str | None) -> float:
     """Final-coverage threshold of a pass on ``env_id`` (0.95 unless the task has its own)."""
     return TASK_SUCCESS_COVERAGE.get(env_id or "", SUCCESS_COVERAGE)
