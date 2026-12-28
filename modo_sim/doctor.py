@@ -38,6 +38,8 @@ OPTIONAL = {
     "onnx": ("onnx", "scripts/export_onnx.py"),
     "onnxruntime": ("onnx", "checking the ONNX export"),
     "mujoco.mjx": ("mjx", "the [EXPERIMENTAL] MJX backend"),
+    "zarr": ("trifinger", "reading the TriFinger RL Datasets (modo_sim.real.trifinger)"),
+    "lmdb": ("trifinger", "reading the TriFinger RL Datasets (modo_sim.real.trifinger)"),
 }
 
 
