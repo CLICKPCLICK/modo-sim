@@ -206,3 +206,24 @@ python benchmarks/start_distribution.py rank --starts benchmarks/splits/real_mat
 - **Ranking.** Each policy runs from every uniform start (the benchmark's seeds from 200000) and every real-matched start, with Modo's physics (position actions, 150 steps). `OUT_DIR/start_distribution.json` has each policy's mean final coverage on both sets, the Spearman and Kendall tau-b between the two rankings and the policies that change rank. Every finished episode is appended to `OUT_DIR/episodes.jsonl`, and a rerun skips those already there.
 
 An environment starts from a given pose with `env.reset(seed=..., options={"start_pose": {"t_x": ..., "t_y": ..., "t_yaw": ..., "pusher_x": ..., "pusher_y": ...}})`, the block and the pusher at rest; without the option, reset is unchanged.
+
+## Actuator model
+
+Real pushers do not reach commanded positions exactly: they carry out part of a command, late, smoothed, and with noise. `modo_sim.real.actuator` models this per axis, with `u_t` the commanded displacement and `y_t` the achieved one:
+
+```
+y_t = a * y_{t-1} + (1 - a) * g * u_{t-d} + e_t,    e_t ~ N(0, sigma^2)
+```
+
+with gain `g`, delay `d` (whole steps), first-order lag `a` (time constant `-dt / ln a`) and noise `sigma`. `fit` finds them by least squares for each delay and keeps the physically sensible fit (positive command coefficient, `0 <= a < 1`) with the smallest residual; `ActuatorModel.at_rate` converts a model to another step rate with the delay and time constant kept in seconds.
+
+```
+python benchmarks/actuator_model.py fit --dataset path/to/columbia_cairlab_pusht_real --out actuator_pusht.json
+python benchmarks/actuator_model.py rank --model actuator_pusht.json \
+    --policies kit/policies/dp_pusht_state_step{10000,30000,50000,70000,90000}.pt --expert-eps 0 0.25 0.5 \
+    --seeds 30 --out-dir runs/actuator_model
+```
+
+`fit` reads a local copy of the real Push-T dataset with `modo_sim.real.lerobot`, pairs each frame's commanded pusher displacement (`action[:2]`) with the achieved one (the change of `observation.state[:2]` to the next frame), and stores the model at the data's 10 Hz and at Modo's 50 Hz. `rank` runs each policy from the benchmark's start states with Modo's ideal pusher and with the fitted actuator, and writes mean final coverages, Spearman and Kendall tau-b between the two rankings, and the policies that change rank; every finished episode goes to `OUT_DIR/episodes.jsonl` and a rerun skips it.
+
+An environment applies a model with `gym.make("ModoPushT-v0", actuator=model.at_rate(50).to_dict())`: the commanded displacement of the pusher target goes through the model and the target moves by the achieved displacement (noise from the environment's seeded generator). Without `actuator`, the environment is unchanged.
