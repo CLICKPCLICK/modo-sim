@@ -1,0 +1,406 @@
+{
+ "modo_sim": {
+  "BaseRenderer": {
+   "init": "(inherited)",
+   "kind": "class",
+   "methods": {
+    "close": "(self)",
+    "render": "(self, poses, width=128, height=128, camera='top_cam')",
+    "update_scene": "(self, poses)"
+   }
+  },
+  "GaussianSplatRenderer": {
+   "init": "(self, scene_path=None, device='cpu', sh_degree=0, camera_intrinsics=None, backend=None, spacing=0.006)",
+   "kind": "class",
+   "methods": {
+    "bind_backend": "(self, backend)",
+    "bind_body_gaussians": "(self, body_name, gaussian_indices)",
+    "render": "(self, poses, width=128, height=128, camera='top_cam')",
+    "update_scene": "(self, poses)",
+    "world_gaussians": "(self, poses)"
+   }
+  },
+  "ModoEnv": {
+   "init": "(inherited)",
+   "kind": "class",
+   "methods": {}
+  },
+  "ModoPushTEnv": {
+   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0)",
+   "kind": "class",
+   "methods": {
+    "close": "(self)",
+    "get_object_poses": "(self)",
+    "render": "(self)",
+    "reset": "(self, *, seed=None, options=None)",
+    "step": "(self, action)"
+   }
+  },
+  "MuJoCoRenderer": {
+   "init": "(self, backend)",
+   "kind": "class",
+   "methods": {
+    "render": "(self, poses, width=128, height=128, camera='top_cam')"
+   }
+  },
+  "MujocoBackend": {
+   "init": "(self, xml_path=None, action_scale=0.02, workspace_limit=0.315, default_width=128, default_height=128)",
+   "kind": "class",
+   "methods": {
+    "apply_action": "(self, action, data=None, mode='delta')",
+    "close": "(self)",
+    "coverage_from_pose": "(self, t_xy, t_yaw)",
+    "coverage_metrics": "(self)",
+    "delta_to_position": "(self, pusher_xy, delta_action)",
+    "get_object_poses": "(self)",
+    "get_proprio_state": "(self)",
+    "get_t_block_state": "(self)",
+    "get_target_pose": "(self)",
+    "patch_friction_scale": "(self, data=None)",
+    "render_rgb": "(self, width=128, height=128, camera='top_cam')",
+    "reset": "(self, seed=None)",
+    "set_start_pose": "(self, t_x, t_y, t_yaw, pusher_x, pusher_y)",
+    "step": "(self, action, n_substeps=10, data=None, mode='delta')",
+    "t_contains": "(self, points_block, margin=0.0)"
+   },
+   "properties": [
+    "dt"
+   ]
+  },
+  "make_vec": {
+   "kind": "function",
+   "signature": "(num_envs=8, vectorization_mode='async', env_id='ModoPushT-v0', **env_kwargs)"
+  }
+ },
+ "modo_sim.bench.metrics": {
+  "NEAR_TIE": {
+   "kind": "constant",
+   "type": "float"
+  },
+  "SUCCESS_COVERAGE": {
+   "kind": "constant",
+   "type": "float"
+  },
+  "TASK_SUCCESS_COVERAGE": {
+   "kind": "constant",
+   "type": "dict"
+  },
+  "TRIVIAL_POLICIES": {
+   "kind": "constant",
+   "type": "tuple"
+  },
+  "auroc": {
+   "kind": "function",
+   "signature": "(score, label)"
+  },
+  "bias_lines": {
+   "kind": "function",
+   "signature": "(block)"
+  },
+  "core_metrics": {
+   "kind": "function",
+   "signature": "(rows, exclude=('random', 'hold'), tol=0.0)"
+  },
+  "holm": {
+   "kind": "function",
+   "signature": "(pvalues)"
+  },
+  "kendall_tau_b": {
+   "kind": "function",
+   "signature": "(x, y)"
+  },
+  "mmrv": {
+   "kind": "function",
+   "signature": "(true, pred)"
+  },
+  "p_better": {
+   "kind": "function",
+   "signature": "(gt, pred_a, pred_b, n_boot=2000, seed=0, metric=None)"
+  },
+  "pairwise_agreement": {
+   "kind": "function",
+   "signature": "(true, pred, tol=0.0)"
+  },
+  "pearson": {
+   "kind": "function",
+   "signature": "(x, y)"
+  },
+  "pee_text": {
+   "kind": "function",
+   "signature": "(pee)"
+  },
+  "physics_episode_equivalent": {
+   "kind": "function",
+   "signature": "(gt, wm, exclude_rows=None, n_rep=300, seed=0, metric=None, n_boot=0, boot_rep=50)"
+  },
+  "policy_bias": {
+   "kind": "function",
+   "signature": "(rows, n_boot=2000, alpha=0.05, seed=0, gt_key='gt_final_coverage_per_seed', wm_key='wm_final_coverage_per_seed')"
+  },
+  "pool_difficulty": {
+   "kind": "function",
+   "signature": "(gt, wm_means=None, tie=0.02, n_boot=500, seed=0)"
+  },
+  "pool_difficulty_of_rows": {
+   "kind": "function",
+   "signature": "(rows, exclude=('random', 'hold'))"
+  },
+  "ppi_mean": {
+   "kind": "function",
+   "signature": "(gt_paired, wm_paired, wm_all, lam=None, cross_fit=False, n_boot=0, seed=0)"
+  },
+  "spearman": {
+   "kind": "function",
+   "signature": "(x, y)"
+  },
+  "success_coverage": {
+   "kind": "function",
+   "signature": "(env_id)"
+  }
+ },
+ "modo_sim.bench.world_model_api": {
+  "ArmPhysicsOracle": {
+   "init": "(self, true_velocity=False)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)"
+   }
+  },
+  "FrameModel": {
+   "init": "(self, predictor)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)"
+   }
+  },
+  "FrozenWorld": {
+   "init": "(inherited)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)"
+   }
+  },
+  "ModoWorldModelV0": {
+   "init": "(self, path, device='cpu')",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "reset_batch": "(self, frames, actions, states=None)",
+    "step": "(self, action)",
+    "step_batch": "(self, actions)",
+    "velocity": "(self)",
+    "velocity_batch": "(self)"
+   }
+  },
+  "NoisyVelocityOracle": {
+   "init": "(self, xml_path=None, scale=1.0)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "velocity": "(self)"
+   }
+  },
+  "POSE_IDX": {
+   "kind": "constant",
+   "type": "list"
+  },
+  "PartVelocityOracle": {
+   "init": "(self, xml_path=None, part='both')",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)",
+    "velocity": "(self)"
+   }
+  },
+  "PhysicsOracle": {
+   "init": "(self, xml_path=None, true_velocity=False)",
+   "kind": "class",
+   "methods": {
+    "full_state": "(self)",
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)"
+   }
+  },
+  "ReadoutOracle": {
+   "init": "(self, xml_path=None)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)"
+   }
+  },
+  "StateContext": {
+   "init": "(self, inner)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self, frames, actions, states=None)",
+    "step": "(self, action)",
+    "velocity": "(self)"
+   }
+  },
+  "WorldModelAPI": {
+   "init": "(inherited)",
+   "kind": "class",
+   "methods": {
+    "full_state": "(self)",
+    "full_state_batch": "(self)",
+    "reset": "(self, frames, actions, states=None)",
+    "reset_batch": "(self, frames, actions, states=None)",
+    "step": "(self, action)",
+    "step_batch": "(self, actions)",
+    "velocity": "(self)",
+    "velocity_batch": "(self)"
+   }
+  },
+  "import_model_module": {
+   "kind": "function",
+   "signature": "(name)"
+  },
+  "load_world_model": {
+   "kind": "function",
+   "signature": "(spec, device='cpu', env_id='ModoPushT-v0')"
+  }
+ },
+ "modo_sim.data": {
+  "EpisodeStats": {
+   "init": "(self, seed, steps, success, final_coverage, contact_fraction, path)",
+   "kind": "class",
+   "methods": {}
+  },
+  "RandomInteractionPolicy": {
+   "init": "(self, backend, rng, p_push=0.7, p_poke=0.2, goal_radius=0.1, hold_steps=(6, 20), noise=0.15, push_speed=0.35)",
+   "kind": "class",
+   "methods": {}
+  },
+  "branch_starts": {
+   "kind": "function",
+   "signature": "(n_expert_steps, n_branches, rng)"
+  },
+  "collect_episode": {
+   "kind": "function",
+   "signature": "(seed, policy='random', max_steps=200, out_dir=None, env_kwargs=None, env_id='ModoPushT-v0')"
+  },
+  "collect_expert_branches": {
+   "kind": "function",
+   "signature": "(seed, n_branches=10, branch_len=15, noise=0.3, expert_steps=300, out_dir=None, first_id=None, env_id='ModoPushT-v0')"
+  },
+  "episode_files": {
+   "kind": "function",
+   "signature": "(out_dir)"
+  },
+  "episode_path": {
+   "kind": "function",
+   "signature": "(out_dir, seed)"
+  },
+  "load_episode": {
+   "kind": "function",
+   "signature": "(path)"
+  },
+  "verify_manifest": {
+   "kind": "function",
+   "signature": "(out_dir)"
+  },
+  "write_manifest": {
+   "kind": "function",
+   "signature": "(out_dir)"
+  }
+ },
+ "modo_sim.deprecation": {
+  "deprecated": {
+   "kind": "function",
+   "signature": "(*, since, new=None, removal=None)"
+  },
+  "deprecation_message": {
+   "kind": "function",
+   "signature": "(old, *, since, new=None, removal=None)"
+  },
+  "moved_attributes": {
+   "kind": "function",
+   "signature": "(module, moved, *, since, removal=None)"
+  },
+  "warn_deprecated": {
+   "kind": "function",
+   "signature": "(old, *, since, new=None, removal=None, stacklevel=2)"
+  }
+ },
+ "modo_sim.env": {
+  "ModoEnv": {
+   "init": "(inherited)",
+   "kind": "class",
+   "methods": {}
+  },
+  "ModoPickPlaceEnv": {
+   "init": "(self, render_mode=None, obs_mode='state', width=128, height=128, camera_name='top_cam', n_substeps=40, xml_path=None, release_width=0.03)",
+   "kind": "class",
+   "methods": {
+    "close": "(self)",
+    "render": "(self)",
+    "reset": "(self, *, seed=None, options=None)",
+    "step": "(self, action)"
+   }
+  },
+  "ModoPushTEnv": {
+   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0)",
+   "kind": "class",
+   "methods": {
+    "close": "(self)",
+    "get_object_poses": "(self)",
+    "render": "(self)",
+    "reset": "(self, *, seed=None, options=None)",
+    "step": "(self, action)"
+   }
+  },
+  "PickPlaceExpert": {
+   "init": "(self, eps=0.0, seed=None)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self)"
+   }
+  },
+  "scene_path": {
+   "kind": "function",
+   "signature": "(env_id)"
+  }
+ },
+ "modo_sim.experts": {
+  "PushTExpert": {
+   "init": "(self, backend, push_depths=(0.002, 0.005, 0.01, 0.025, 0.06, 0.12), fine_threshold=0.03, clearance=0.15, angle_weight=0.15, step_penalty=0.0004, n_substeps=10, workers=None)",
+   "kind": "class",
+   "methods": {
+    "reset": "(self)"
+   }
+  },
+  "t_outline_contacts": {
+   "kind": "function",
+   "signature": "(boxes, spacing=0.05, inset=0.15)"
+  }
+ },
+ "modo_sim.seeding": {
+  "numpy_rng": {
+   "kind": "function",
+   "signature": "(seed, *stream)"
+  },
+  "seed_everything": {
+   "kind": "function",
+   "signature": "(seed)"
+  },
+  "stream_seed": {
+   "kind": "function",
+   "signature": "(seed, *stream)"
+  },
+  "torch_generator": {
+   "kind": "function",
+   "signature": "(seed, *stream, device='cpu')"
+  }
+ },
+ "modo_sim.vector": {
+  "make_vec": {
+   "kind": "function",
+   "signature": "(num_envs=8, vectorization_mode='async', env_id='ModoPushT-v0', **env_kwargs)"
+  }
+ }
+}

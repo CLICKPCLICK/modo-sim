@@ -111,7 +111,7 @@ select = ["E4", "E7", "E9", "F", "SIM115"]  # SIM115: open files with a context 
 
 [tool.mypy]
 # Public benchmark API (issue #134): outside adapters are written against these modules.
-files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo_sim/bench/verdicts.py",
+files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo_sim/bench/verdicts.py", "modo_sim/deprecation.py",
          "modo_sim/bench/splits.py", "modo_sim/cli.py", "modo_sim/bench/reproduce.py", "modo_sim/results.py",
          # shared stop-and-resume helper (issue #480)
          "modo_sim/bench/resume.py", "modo_sim/seeding.py", "modo_sim/bench/estimate.py",
