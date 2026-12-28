@@ -146,6 +146,25 @@ MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt 
 
 The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
 
+## A start state from a photo [EXPERIMENTAL]
+
+`modo_sim.real.photo_start` starts a Modo episode from a photo of a real T on a table. Mark four or more table points in the photo whose positions in Modo's frame you know (metres, origin at the centre of the goal T), for example the corners of a sheet of paper laid on the goal. Three steps turn the photo into a start state:
+
+- **Rectify.** `rectify` maps the photo onto Modo's overhead camera with the homography those points give.
+- **Recolour.** `recolour` paints the real T's and pusher's colours in Modo's, because the standard pose reader finds them by colour.
+- **Read.** `start_pose` reads the T (and the pusher, or takes `pusher_xy`) with that reader. It returns the state for `env.reset(options={"start_pose": ...})`.
+
+```
+python examples/start_from_photo.py --photo table.jpg --point 412,630=-0.105,-0.1485 ... --t-color 30,110,200 \
+    --pusher-xy 0 -0.25 --out start.json --preview start.png
+python examples/start_from_photo.py --self-test 20      # error of the chain on rendered frames with known poses
+```
+
+`error_report` (`--self-test`) renders random start states, shows each through a random camera tilt, then rectifies and reads it, and reports the T position, T yaw and pusher errors. The check covers the geometry and the reader, not a real camera:
+
+- **Parallax.** The rectification is exact for points on the table, but a real T's top is 4 cm above it and a tilted camera sees it shifted. A photo taken from close to straight above keeps this small.
+- **Size and colour.** A T of another size than Modo's is read as Modo's T, and colours close to the table's cannot be separated by `recolour`.
+
 ## Quality checks
 
 Real episodes contain tracking failures and timing faults that would silently change a score. `modo_sim.real.quality` checks every `RealEpisode` the same way, whatever its source, and reports per episode:
