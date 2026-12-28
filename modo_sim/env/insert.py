@@ -79,18 +79,20 @@ class ModoInsertEnv(ModoPushTEnv):
 
 
 def insert_delta(t: np.ndarray, yaw: float, p: np.ndarray, action_scale: float, k_yaw: float = 0.15,
-                 depth: float = 0.02) -> np.ndarray:
+                 depth: float = 0.02, offset: float | None = None) -> np.ndarray:
     """The insert controller's delta action from the block position ``t``, its yaw and the pusher position ``p``.
 
     Used by ``InsertExpert`` (reading the simulator) and by the benchmark's ``insertctl`` policy (reading the
-    state history), so both act identically on the same state.
+    state history), so both act identically on the same state. ``offset`` (metres along the bar) replaces the
+    yaw feedback ``k_yaw * yaw`` as the pressing point; the spiral-search policy sets it.
     """
     t = np.asarray(t, np.float64)
     p = np.asarray(p, np.float64)
     c, s = np.cos(yaw), np.sin(yaw)
     R = np.array([[c, -s], [s, c]])
     top = BAR_TOP + PUSHER_RADIUS
-    contact = t + R @ np.array([float(np.clip(k_yaw * yaw, -0.06, 0.06)), top])
+    along = k_yaw * yaw if offset is None else offset
+    contact = t + R @ np.array([float(np.clip(along, -0.06, 0.06)), top])
     pb = R.T @ (p - t)                                    # pusher in the block's frame
     if pb[1] < top - 0.006:                               # below the bar's top edge
         if abs(pb[0]) < BAR_HALF + PUSHER_RADIUS + 0.01:  # under or beside the block: move out sideways
@@ -126,4 +128,20 @@ class InsertExpert:
         return insert_delta(txy, float(yaw), b.get_proprio_state()[:2], b.action_scale, self.k_yaw, self.depth)
 
 
-__all__ = ["InsertExpert", "ModoInsertEnv", "insert_delta"]
+SPIRAL_PERIOD = 60        # steps per sweep of the pressing point (1.2 s)
+SPIRAL_RAMP = 50          # steps over which the sweep widens to SPIRAL_MAX
+SPIRAL_MAX = 0.03         # m: widest sweep, each side of the aligned pressing point
+SPIRAL_K_YAW = 0.25       # m per rad: the aligned pressing point (InsertExpert uses 0.15 and no sweep)
+
+
+def spiral_offset(step: int, yaw: float, k_yaw: float = SPIRAL_K_YAW, period: int = SPIRAL_PERIOD,
+                  ramp: int = SPIRAL_RAMP, max_offset: float = SPIRAL_MAX) -> float:
+    """Pressing point (metres along the bar) at control step ``step``: a sweep from side to side around the
+    yaw-aligned point ``k_yaw * yaw``, widening over the first ``ramp`` steps to ``max_offset``. This is the planar
+    form of the spiral search used for peg-in-hole insertion: the sweep probes for the push that lets the stem
+    into the slot instead of relying on the alignment alone."""
+    r = max_offset * min(1.0, step / ramp)
+    return float(k_yaw * yaw + r * np.sin(2 * np.pi * step / period))
+
+
+__all__ = ["InsertExpert", "ModoInsertEnv", "insert_delta", "spiral_offset"]
