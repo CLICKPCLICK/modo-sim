@@ -34,12 +34,16 @@ python benchmarks/fidelity.py --world-model my_package.my_module:MyWorldModel \
 
 Reference results with these files (v0.1 matched-action protocol, 50 seeds):
 
+<!-- card-table:kit-reference -->
 | World model | Spearman | MMRV | Mean abs. coverage gap |
 | --- | --- | --- | --- |
 | Physics oracle (upper reference) | 0.80 | 0.023 | 0.025 |
-| `world_model/wm.pt` (training seed 0) | 0.88 | 0.018 | 0.061 |
+| `world_model/wm.pt` (training seed 0) | 0.89 | 0.017 | 0.061 |
 | same recipe, mean ± std over 3 training seeds | 0.78 ± 0.07 | 0.033 ± 0.012 | 0.051 ± 0.002 |
-| Frozen world (lower reference) | 0.05 | 0.180 | 0.577 |
+| Frozen world (lower reference) | undefined | 0.180 | 0.577 |
+<!-- /card-table -->
+
+The table is computed from the result files in the repository by `scripts/check_cards.py`. The frozen world gives every policy the same score, so its Spearman is undefined.
 
 ## Citation
 
