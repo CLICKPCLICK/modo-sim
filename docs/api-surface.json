@@ -59,6 +59,7 @@
     "patch_friction_scale": "(self, data=None)",
     "render_rgb": "(self, width=128, height=128, camera='top_cam')",
     "reset": "(self, seed=None)",
+    "set_start_pose": "(self, t_x, t_y, t_yaw, pusher_x, pusher_y)",
     "step": "(self, action, n_substeps=10, data=None, mode='delta')",
     "t_contains": "(self, points_block, margin=0.0)"
    },
