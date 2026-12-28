@@ -122,6 +122,39 @@ class HoldPolicy(Policy):
         return np.clip(history[-1][:2] / 0.315, -1, 1).astype(np.float32)
 
 
+class SampleHoldPolicy(Policy):
+    """Another policy run at a lower rate (issue #491): asked every ``every`` control steps, its position target held
+    in between, as a robot whose policy runs slower than its 50 Hz controller would do. ``every=1`` is the policy
+    itself."""
+
+    def __init__(self, inner: Policy, every: int) -> None:
+        if int(every) < 1:
+            raise ValueError(f"every must be >= 1, got {every}")
+        self.inner, self.every = inner, int(every)
+        self.name = inner.name if self.every == 1 else f"{inner.name}@{50 / self.every:g}Hz"
+        self._fingerprint = inner.fingerprint if self.every == 1 else f"hold{self.every}:{inner.fingerprint}"
+
+    @property
+    def fingerprint(self) -> str:
+        return self._fingerprint
+
+    def __getattr__(self, name: str):
+        # anything else (a planner's backend, set_target) is the inner policy's
+        if name in ("inner", "every", "_fingerprint", "__setstate__", "__getstate__"):
+            raise AttributeError(name)
+        return getattr(self.inner, name)
+
+    def reset(self, seed: int) -> None:
+        self.inner.reset(seed)
+        self._t, self._held = 0, None
+
+    def __call__(self, history):
+        if self._held is None or self._t % self.every == 0:
+            self._held = np.asarray(self.inner(history), np.float32)
+        self._t += 1
+        return self._held.copy()
+
+
 class ExpertPolicy(Policy):
     """The scripted ModoPushT expert as a second policy family, made worse by epsilon noise.
 
@@ -231,8 +264,8 @@ class HeldOutPolicy(Policy):
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
 POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
-                "ppo")
-STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo")
+                "ppo", "rate")
+STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate")
 
 
 def _scripted_sources(policy) -> list | None:
@@ -270,11 +303,14 @@ def scripted_source_hash(policy) -> str | None:
 def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     """Build a policy from a spec tuple: ``("dp", path)``, ``("bc", path)``, ``("expert", eps)``,
     ``("insertctl", eps)``, ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
-    ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)`` or ``("ppo", snapshot.zip)``. ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)``, ``("ppo", snapshot.zip)`` or
+    ``("rate", every, *inner_spec)`` (the inner policy asked every ``every`` steps, its action held in between). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
+    if kind == "rate":  # ("rate", every, *inner_spec): the inner policy asked every `every` steps (issue #491)
+        return SampleHoldPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "ppo":   # ("ppo", snapshot.zip): Stable-Baselines3 PPO, see modo_sim.bench.ppo_policy
         from modo_sim.bench.ppo_policy import PPOPolicy
 
