@@ -123,6 +123,27 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+`eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
+
+#### Sim-trained vs real-trained [EXPERIMENTAL]
+
+`benchmarks/trifinger_sim_vs_real.py` measures the sim-to-real gap of this world model directly. It trains one model on the simulated push episodes and one on the real ones, with the same settings and the same number of transitions, and tests both on the same held-out real episodes:
+
+```
+python benchmarks/trifinger_sim_vs_real.py train --source sim --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_sim
+python benchmarks/trifinger_sim_vs_real.py train --source real --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_real
+python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/tf_real/result.json
+```
+
+- **Held-out episodes.** 20% of the real episodes (`--heldout-fraction`), chosen by a seeded draw over episode ids, are held out for both runs. The real-trained model never sees them.
+- **Same budget.** Both sources are cut to the same number of transitions: by default the smaller of what the simulated records and the real training episodes hold, or `--transitions`. Whole episodes are taken in a seeded order and the last one is shortened to fit.
+- **Scores.** Each run writes `OUT/result.json`, with `summary` and per-episode `episodes` as in a Fidelity result. It holds the cube position (cm) and orientation (degrees) error after 1, 10 and 50 open-loop steps, and outcome agreement: whether a whole-episode rollout with the logged torques ends within 2 cm of the goal, as the logged episode did.
+- **Comparison.** `compare` prints both runs side by side with the gap (real-trained minus sim-trained) and refuses results with different held-out episodes or budgets.
+
+An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
+
 ## The real Push-T track
 
 `benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).
