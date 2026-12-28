@@ -300,6 +300,10 @@ class ModoPushTEnv(ModoEnv):
         if self.camera_shift or self.camera_yaw:
             self._shift_camera(np.random.default_rng([backend_seed, 129]))
         self.backend.reset(seed=backend_seed)
+        # issue #466: options={"start_pose": {t_x, t_y, t_yaw, pusher_x, pusher_y}} starts from that pose instead
+        start = (options or {}).get("start_pose")
+        if start is not None:
+            self.backend.set_start_pose(**{k: float(start[k]) for k in ("t_x", "t_y", "t_yaw", "pusher_x", "pusher_y")})
         if self.occluders:
             self._occ_boxes = self._draw_occluders(np.random.default_rng([backend_seed, 128]))
 
