@@ -18,6 +18,11 @@ sqrt(n)``; that is a projection, not a measurement. No new rollouts.
 
 Without file arguments it reads the files behind the leaderboard (``benchmarks/leaderboard_tables.json``) that keep
 per-start-state scores.
+
+``--real-protocol`` instead prints how many real episodes per policy the Real Push-T Protocol needs for common
+targets (issue #497; ``modo_sim.real.power``), the table in ``docs/benchmark/real-protocol.md``::
+
+    python benchmarks/power_analysis.py --real-protocol [--out real_protocol_power.json]
 """
 
 from __future__ import annotations
@@ -180,8 +185,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=200)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", type=Path, default=None)
+    p.add_argument("--real-protocol", action="store_true",
+                   help="print the episodes-per-policy table of the Real Push-T Protocol instead (issue #497)")
     a = p.parse_args(argv)
-    res = analyse(a.files or leaderboard_files(), a.subsamples, a.n_boot, a.seed)
+    if a.real_protocol:
+        from modo_sim.real.power import protocol_table, table_markdown
+
+        res = protocol_table(seed=a.seed)
+        print(table_markdown(res))
+    else:
+        res = analyse(a.files or leaderboard_files(), a.subsamples, a.n_boot, a.seed)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
