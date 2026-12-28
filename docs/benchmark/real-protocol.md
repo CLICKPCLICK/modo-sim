@@ -90,6 +90,25 @@ Ranking 10 policies with true rates spread evenly from 0.3 to 0.7 from 20 episod
 
 The table is printed by `python benchmarks/power_analysis.py --real-protocol` (`modo_sim.real.power`). In short: twenty episodes per policy rank policies whose success rates are far apart, but telling two close policies apart needs many times more (the first rows). Measure your rig's chaos rate by repeating a few episodes from the same start pose, and say in your report which claims your episode count supports.
 
+## Scoring from video [EXPERIMENTAL]
+
+A lab with only video can get the final pose and coverage from the episode's last frame. `modo_sim.real.outcome_frame` reads the T with the standard pose reader and scores it with the task's rule: coverage of the goal T at the read pose, and success at the task's threshold.
+
+```
+python -m modo_sim.real.outcome_frame final_frame.png                 # pose, coverage and success as JSON
+python -m modo_sim.real.outcome_frame --report 40 --out report.json   # accuracy on rendered frames with known poses
+```
+
+`--report` renders known poses, half of them within 3 cm and 0.3 rad of the goal where coverage decides success, and reports the coverage error and how often success is read right.
+
+Accuracy limits:
+
+- The frame must look like Modo's overhead view: 128 x 128 pixels, the camera straight above the goal, a blue block. A real frame first goes through the photo tools of the [real data page](real.md) (rectification and recolouring).
+- The reader's own small pose error moves coverage a little, so an episode that ends just above or below the threshold can be read on the wrong side of it. `--report` gives the size of that margin; report episodes inside it as borderline.
+- Lighting, shadows, motion blur and a T of another size or colour are not covered by the report on renders.
+
+Use `tracker: "pose reader (final frame)"` in the episode log for outcomes read this way.
+
 ## What this protocol does not cover
 
 - It fixes what is run and how the outcome is measured, not your hardware. Differences in friction, pusher size, control rate and tracking error between labs stay in the results, so say what your rig is.
