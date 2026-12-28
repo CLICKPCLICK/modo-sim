@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PERMISSIVE = {
     "MIT", "MIT-CMU", "BSD", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0", "LLVM-exception", "ISC", "Zlib",
     "BSL-1.0", "PSF-2.0", "Python-2.0", "CC0-1.0", "Unlicense", "HPND", "MPL-2.0",
+    "OLDAP-2.8",  # OpenLDAP Public License 2.8 (BSD-style, OSI approved): lmdb, in the trifinger extra
 }
 # free-text licence fields and classifiers -> SPDX
 ALIASES = {

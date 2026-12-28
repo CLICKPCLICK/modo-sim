@@ -31,6 +31,7 @@ def test_this_environment_passes(capsys):
     ("3-Clause BSD License", "BSD-3-Clause", True), ("Apache-2.0 OR BSD-2-Clause", "Apache-2.0 OR BSD-2-Clause", True),
     ("(MIT OR Apache-2.0) AND Zlib", "(MIT OR Apache-2.0) AND Zlib", True),
     ("Apache-2.0 WITH LLVM-exception", "Apache-2.0 WITH LLVM-exception", True),
+    ("OLDAP-2.8", "OLDAP-2.8", True),  # lmdb (trifinger extra)
     ("GPL-3.0-only", "GPL-3.0-only", False), ("AGPL-3.0-or-later", "AGPL-3.0-or-later", False),
     ("LGPL-2.1-only OR MIT", "LGPL-2.1-only OR MIT", True), ("MIT AND GPL-2.0-only", "MIT AND GPL-2.0-only", False),
     ("Some custom licence text, all rights reserved", None, None), ("UNKNOWN", None, None), ("", None, None),
