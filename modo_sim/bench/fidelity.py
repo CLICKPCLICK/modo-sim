@@ -93,8 +93,23 @@ def _git_commit() -> str:
         return "unknown"
 
 
-def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
-    """One policy's result: means over start states plus the per-seed final coverages (for bootstrap CIs)."""
+def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err, steps=None) -> dict:
+    """One policy's result: means over start states plus the per-seed final coverages (for bootstrap CIs).
+
+    ``steps`` (issue #473): per start state, the mean absolute error of the imagined coverage curve against physics
+    over the imagined steps, and the step at which physics and the model first reach success (``horizon + 1`` if
+    never). Rows from checkpoints written before #473 carry no step-level fields."""
+    row = _policy_row_base(name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
+    if steps is not None and len(steps[0]) == len(gt_cov) and len(gt_cov):
+        err, gs, ws = steps
+        row |= {"step_coverage_abs_error": float(np.mean(err)),
+                "step_coverage_abs_error_per_seed": [float(x) for x in err],
+                "gt_steps_to_success_per_seed": [float(x) for x in gs],
+                "wm_steps_to_success_per_seed": [float(x) for x in ws]}
+    return row
+
+
+def _policy_row_base(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
     return {"policy": name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
             "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
             "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
@@ -208,6 +223,9 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     matched, horizon, in_step = cfg["matched"], cfg["horizon"], cfg.get("in_step", False)
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
+    step_err: list[float] = []
+    gt_steps: list[float] = []
+    wm_steps: list[float] = []
     vel_est = None
     if cfg.get("velocity", "diff") == "learned":
         from modo_sim.neural.velocity import LinearVelocityEstimator
@@ -235,14 +253,30 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
                 checkpoint.put_arrays(key, *gt)
         return gt
 
+    from modo_sim.bench.metrics import success_coverage
+
+    thr = success_coverage(env_id)
+
+    def steps_to_success(curve, n_steps):
+        """Step at which coverage first reaches the success threshold (1-based); ``horizon + 1`` if never."""
+        hit = np.flatnonzero(np.asarray(curve) >= thr)
+        return float(horizon - n_steps + hit[0] + 1) if hit.size else float(horizon + 1)
+
     def metrics(gt, ci, pr, nonfinite):
         states, _, _, _, cov = gt
         err = np.linalg.norm(pr[:, 2:4] - states[start: start + len(pr), 4:6], axis=1) * 100
+        # issue #473: the imagined curve covers the steps after the hand-over; align it with physics at the end
+        c = np.asarray(ci, dtype=float)
+        g = np.asarray(cov, dtype=float)[-len(c):]
         return (cov[-1], ci[-1], cov.max(), ci.max(), [err[min(h, len(err) - 1)] for h in (10, 50, 100)],
-                bool(nonfinite))
+                bool(nonfinite), float(np.mean(np.abs(c - g))), steps_to_success(g, len(c)),
+                steps_to_success(c, len(c)))
 
     def add(row):
-        g, w, gm, wm_, err, nf = row
+        g, w, gm, wm_, err, nf, *step = row
+        if len(step) == 3:   # checkpoints written before issue #473 have no step-level values
+            for out, v in zip((step_err, gt_steps, wm_steps), step):
+                out.append(float(np.asarray(v)[()]))
         gt_cov.append(np.asarray(g)[()])
         wm_cov.append(np.asarray(w)[()])
         gt_max.append(np.asarray(gm)[()])
@@ -279,7 +313,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite = sum(add(row) for row in zip(*saved))
-        return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+        return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                                   (step_err, gt_steps, wm_steps)), n_nonfinite)
 
     n_nonfinite = 0
     for seed in seeds:
@@ -307,7 +342,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite += add(saved)
-    return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+    return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                                   (step_err, gt_steps, wm_steps)), n_nonfinite)
 
 
 def _with_nonfinite(row: dict, n: int) -> dict:
