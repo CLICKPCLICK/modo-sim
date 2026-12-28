@@ -4,7 +4,7 @@
 
 A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
 
-[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`.
+[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md).
 
 ## The two numbers
 
@@ -23,7 +23,7 @@ To see where the episode verdicts disagree, draw one result file as a grid of po
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates.
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates. [Rollout-free baselines](baselines.md) compares the world model's ranking with signals that need no rollouts (fitted Q evaluation, world-model replay error, policy action error).
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |

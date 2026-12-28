@@ -1,0 +1,124 @@
+# Real episodes: the record format
+
+Real robot data enters Modo from several places: the real Push-T dataset of Diffusion Policy (`scripts/real2sim/`, `benchmarks/real_pusht_track.py`), policy-ranking studies with real ground truth (`modo_sim.bench.real_results`) and home recordings. `modo_sim.real.records` gives all of them one record type, `RealEpisode`, so that every analysis reads real data the same way whatever its source.
+
+```python
+from modo_sim.real import from_track, read_episodes, write_episodes
+
+episodes = from_track("real_pusht_track.npz")       # one RealEpisode per dataset episode
+write_episodes("records/columbia_pusht", episodes)  # index.json + episodes/*.npz
+episodes = read_episodes("records/columbia_pusht")  # checks SHA-256 and array shapes
+```
+
+## `RealEpisode`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `episode_id` | str | Unique within a record set, e.g. `columbia_pusht/0012` or `dp_a/pose03` |
+| `source` | str | Dataset or study the episode comes from, e.g. `lerobot/columbia_cairlab_pusht_real` |
+| `robot` | str | Robot that ran the episode, e.g. `ur5`, `so-100` |
+| `task` | str | Task, e.g. `push-t` or a Modo environment id |
+| `licence` | str | Licence of the source data, as stated by its card (see `DATA_PROVENANCE.md`) |
+| `citation` | str | How to cite the source |
+| `policy_id` | str or null | Policy that produced the episode, when known |
+| `start_state_id` | str or null | Name of a start state shared by several episodes (a logged start pose) |
+| `start_state` | object of number lists | Named vectors of the state at the first step, e.g. `t_pose` (x, y, yaw) and `pusher_xy` |
+| `actions` | array `(steps, action_dim)` | The actions; shape `(0, 0)` for a source that logs outcomes only |
+| `observations` | arrays, first axis time | Named observation streams, e.g. `t_track`, `pusher_xy`, camera frames |
+| `success` | bool or null | Pass or fail |
+| `final_pose` | number list or null | The object's pose at the end of the episode |
+| `score` | number or null | Task score; for Push-T the final coverage of the goal, in [0, 1] |
+| `rate_hz` | number or null | Rate of the actions and observations |
+| `metadata` | object | Everything else of the source record (video file, tracker, operator, frame indices), as JSON |
+
+A field the source does not give is `null`, never a guessed value.
+
+## Files
+
+A record set is a folder:
+
+```
+index.json
+episodes/<name>.npz
+```
+
+`index.json`:
+
+```json
+{"format": "modo-real-episodes", "schema_version": 1, "converter": "...",
+ "episodes": [{"episode_id": "...", "source": "...", "robot": "...", "task": "...",
+               "policy_id": null, "start_state_id": null, "start_state": {"t_pose": [0.5, 0.0, 1.2]},
+               "outcome": {"success": null, "final_pose": [0.52, 0.01, 0.4], "score": null},
+               "rate_hz": 10.0, "licence": "...", "citation": "...", "metadata": {},
+               "file": "episodes/columbia_pusht_0012.npz", "sha256": "<64 hex digits>",
+               "arrays": {"actions": [167, 2], "obs/t_track": [168, 5]}}]}
+```
+
+Each `.npz` file is compressed and holds `actions` and one `obs/<name>` array per observation stream. Any keys passed to `write_episodes(folder, episodes, **info)` are stored at the top of the index. `read_episodes` refuses a record set whose `format` or `schema_version` it does not know, a file path outside the folder, and (unless `verify=False`) a file whose SHA-256 or array shapes differ from the index. `write_episodes` refuses a folder that already holds a record set and repeated episode ids.
+
+The schema version changes whenever a field is added, removed or changes meaning.
+
+## Converters
+
+**Real Push-T track file.** `from_track(path, score_fn=None)` reads `real_pusht_track.npz` (`scripts/real2sim/dynamics/export_track.py`). Each dataset episode becomes one record with observations `t_track` (tracked T per frame: x, y, yaw in the robot frame, fit score, visible red pixels), `pusher_xy` and `vis_frac`; its actions are the pusher displacement from one 10 Hz frame to the next (one action fewer than frames). The track file does not store the goal, so `score` and `success` stay `null` unless `score_fn(final_pose)` is given, for example the coverage used by `scripts/real2sim/replay_episodes.py`. `to_track_arrays(episodes)` rebuilds the per-frame arrays `T`, `S`, `ep` and `vis_frac` exactly.
+
+**Results with real ground truth.** `from_real_result(document)` reads a result file of `modo_sim.bench.real_results` and makes one outcome-only record per (policy, start pose): `score` is the real final coverage, `success` whether it reaches 0.95, and the provenance record (video, tracker and any other keys) goes to `metadata`. The world model's predictions are not real outcomes and are not copied. `to_real_outcomes(episodes, start_pose_ids)` regroups the records into the per-policy outcomes and provenance that `real_results.build` takes, so a result rebuilt from the records with the same world-model numbers has the same summary.
+
+## Licences
+
+A record keeps the licence and citation of its source. The real Push-T copies on Hugging Face state different licences; Modo follows the stricter, CC BY 4.0, as recorded in `DATA_PROVENANCE.md`. Record sets made from downloaded datasets are not committed to the repository.
+
+## Sources
+
+### TriFinger cube push (MPI-IS)
+
+`modo_sim.real.trifinger` reads the TriFinger RL Datasets: real and simulated episodes of a three-fingered TriFinger robot pushing a cube to a goal position on the table, collected with policies of different skill. Each record is one episode (50 Hz, 750 steps).
+
+| Dataset | Robot |
+| --- | --- |
+| `trifinger-cube-push-real-expert-v0`, `-real-weak-n-expert-v0`, `-real-half-expert-v0`, `-real-mixed-v0` | Real TriFinger robots |
+| `trifinger-cube-push-sim-expert-v0`, `-sim-weak-n-expert-v0`, `-sim-half-expert-v0`, `-sim-mixed-v0` | The simulated TriFinger |
+
+```
+pip install "modo-sim[trifinger]"     # zarr<3 and lmdb, only to read the downloaded stores
+python -c "from modo_sim.real import trifinger as tf, write_episodes; \
+  write_episodes('records/trifinger_push_real_expert', \
+  tf.load_zarr('~/.trifinger_rl_datasets/trifinger-cube-push-real-expert-v0.zarr', 'trifinger-cube-push-real-expert-v0'))"
+```
+
+Download the stores with the `trifinger_rl_datasets` package or from the Edmond repository; Modo does not download them. Each record keeps the 97-D flat observations as `obs` (the layout is `modo_sim.real.trifinger.PUSH_LAYOUT`: achieved goal, the last action, camera observation with the cube's 8 corner keypoints, orientation and position, desired goal, and the robot's fingertip forces, positions and velocities, joint positions, robot id, torques and velocities, in that order), the 9 joint torques as actions and the rewards as `reward`. `success` is whether the cube ends within 2 cm of the goal (the push task's success rule); `score` is empty and the final distance is in `metadata["final_goal_distance_m"]`. The image versions of the datasets are not read.
+
+- Licence: CC BY 4.0 (DataCite record of doi:10.17617/3.DXZ7TL).
+- Citation: N. Gürtler, S. Blaes, P. Kolev, F. Widmaier, M. Wuthrich, S. Bauer, B. Schölkopf and G. Martius, Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the dataset, doi:10.17617/3.DXZ7TL.
+
+### TriFinger push policies (released checkpoints)
+
+`modo_sim.real.trifinger_policy` turns the released training checkpoints of the expert TriFinger policies into Modo policies, so that checkpoints from different points of training form a pool of policies of different skill.
+
+```python
+from modo_sim.real.trifinger_policy import build_pool
+pool = build_pool("checkpoints/push", pattern="*push*")   # sorted by training step, with SHA-256
+policy = pool[-1].load()                                   # TriFingerTorchPolicy
+torques = policy(observation)                              # flat 97-D push observation -> 9 torques (N m)
+```
+
+- Where they come from: "Training checkpoints for the TriFinger Cube Push and Lift tasks", Edmond, doi:10.17617/3.JA8ZW4, CC BY 4.0 (policies trained in Isaac Gym; the expert push and lift policies of the datasets above). Download and unpack the archive yourself; Modo does not download it.
+- A policy runs on CPU in float32 and clips its torques to the robot's limit of 0.397 N m per joint, as the reference policy in `trifinger-rl-example` does (`clip=False` turns this off).
+- The training step is read from the file name: the last group of digits in it (`push_120000.pt` is step 120000); a file with no digits has no step and goes last. `build_pool` refuses two files with the same step, and `pool_manifest(pool)` gives name, file, step and SHA-256 rows to store with a result. `Checkpoint.load` refuses a file whose SHA-256 changed after the pool was built.
+- The checkpoints are TorchScript files and need `torch.jit.load`. PyTorch 2.15 marks it as deprecated and 2.16 no longer has it; with such a version loading fails with an error that says so (`pip install "torch<2.16"`). Listing and hashing a pool works with any PyTorch.
+- Citation: N. Gürtler et al., Benchmarking Offline Reinforcement Learning on Real-Robot Hardware, ICLR 2023; and the checkpoints, doi:10.17617/3.JA8ZW4.
+
+### TriFinger push state world model
+
+`modo_sim.real.trifinger_dynamics` learns TriFinger cube-push dynamics from a record set: an ensemble of residual MLPs (5 members by default, each on its own bootstrap sample) predicts the one-step change of the 79 dynamic values of the 97-D observation (cube position, orientation and keypoints; joint positions, velocities and torques; fingertip positions, velocities and forces) from the observation and the 9 torques. The goal, robot id, camera delay and confidence are carried, `action` becomes the torque just applied and the achieved goal follows the predicted cube, so a rollout always has a full observation. Modo's `EnsembleStateWM` is not reused because it is built for Modo's 11-D Push-T state.
+
+```
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm \
+    --max-episodes 20                      # a quick subset: about 30 s on one CPU core with the defaults
+python training/train_trifinger_dynamics.py --records records/trifinger_push_real_expert --out runs/tf_wm_full \
+    --steps 50000                          # all episodes; done separately
+```
+
+Episodes are split into training and validation by episode (seeded, 20% validation). Training writes `OUT/resume.pt` every 200 steps; rerunning the same command after an interruption continues from it and ends with the same weights as an uninterrupted run, and a resume file from other settings or other training data is refused. The run writes `OUT/model.pt`, `OUT/history.json` (losses and the split) and `OUT/eval.json`: the cube position error in cm after 1, 10 and 50 open-loop steps (0.02, 0.2 and 1 s) with the logged torques, from a start point every 50 steps of each validation episode, next to the error of a cube that does not move.
+
+The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.

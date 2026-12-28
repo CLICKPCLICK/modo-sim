@@ -49,7 +49,7 @@ from modo_sim.neural.world_model import pose_to_state  # noqa: F401  (kept impor
 from modo_sim.env import scene_path
 from modo_sim.physics.mujoco_backend import WORKSPACE_LIMIT, MujocoBackend  # noqa: F401  (kept importable from here)
 
-from modo_sim.bench.checkpoint import (
+from modo_sim.bench.resume import (
     Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
 )
 from modo_sim.bench.world_model_api import WorldModelAPI, load_world_model  # noqa: F401  (kept importable from here)
