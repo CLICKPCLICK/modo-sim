@@ -1,0 +1,8 @@
+{
+ "n_episodes": 3,
+ "success_rate": 1.0,
+ "mean_momentary_success": 0.9164070612668743,
+ "transient_success_rate": 1.0,
+ "return": 691.1937866210938,
+ "max_reward": 0.9691886305809021
+}

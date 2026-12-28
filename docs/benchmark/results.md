@@ -385,6 +385,24 @@ scale-1 file has the same values as run 93c (Spearman 0.964, kappa 0.36, false-f
 Verdict agreement does not fall steadily as the noise grows: half the noise gives a little more agreement, double
 the noise about the same as scale 1. The ranking hardly moves. One run per scale.
 
+## Ridge and k-NN state dynamics on the quick tracks (Kaggle run 101d)
+
+Run 101d ran PR #507's commands (issue #431): 1,000 random episodes, ridge and k-NN (k = 8) one-step state models with
+block-frame or raw features, each scored by `modo-eval` on the quick (image) and quick-state tracks
+(`research/results/push_t/modo_eval_simple_dynamics_*_kaggle_run101d.json`). The quick tracks use 5 policies and 5
+start states, so these numbers are a smoke test, not a comparison.
+
+| Model | Features | Spearman, quick | Spearman, quick-state | Verdict kappa |
+| --- | --- | --- | --- | --- |
+| ridge | raw | 0.90 | 0.90 | 0.00 |
+| ridge | block frame | -0.70 | 0.10 | 0.00 |
+| k-NN | block frame | 0.90 | 0.90 | 0.00 / -0.04 |
+| k-NN | raw | -0.10 | -0.70 | 0.00 |
+
+Two of the four models order the five policies well; none gives usable episode verdicts: every model fails the
+episodes that physics passes. Without deep learning, one-step regressors do not hold the block's motion over a
+150-step closed loop.
+
 ## Control-rate sensitivity (Kaggle run 101a)
 
 Run 101a ran `benchmarks/control_rate.py` (issue #491) with the kit's world model and the mixed pool on 30 dev start

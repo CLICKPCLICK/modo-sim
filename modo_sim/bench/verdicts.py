@@ -194,3 +194,38 @@ def verdicts_by(rows: list[dict], verdict: str = "final", threshold: float | Non
     if out is not None:
         out["verdict"] = verdict
     return out
+
+
+STEP_KEYS = ("step_coverage_abs_error_per_seed", "gt_steps_to_success_per_seed", "wm_steps_to_success_per_seed")
+
+
+def step_level(rows: list[dict]) -> dict | None:
+    """Step-level evaluation (issue #473): does the model predict coverage over time, not just at the end?
+
+    From the per-seed step-level values of a result's rows: the mean absolute per-step coverage error (overall and
+    per policy), and how well the model predicts *when* an episode succeeds. Steps to success are censored at
+    ``horizon + 1`` for episodes that never succeed, so Spearman over episodes ranks a late success above a
+    never. Returns None when the rows lack step-level values (results written before #473)."""
+    from modo_sim.bench.metrics import spearman
+
+    if not rows or not all(all(k in r for k in STEP_KEYS) for r in rows):
+        return None
+    err = np.concatenate([r["step_coverage_abs_error_per_seed"] for r in rows])
+    g = np.concatenate([r["gt_steps_to_success_per_seed"] for r in rows])
+    w = np.concatenate([r["wm_steps_to_success_per_seed"] for r in rows])
+    never = float(max(g.max(), w.max()))
+    both = (g < never) & (w < never)
+    gm = [float(np.mean(r["gt_steps_to_success_per_seed"])) for r in rows]
+    wm = [float(np.mean(r["wm_steps_to_success_per_seed"])) for r in rows]
+
+    def rho(a, b):
+        v = spearman(a, b) if len(a) >= 2 else float("nan")
+        return None if not np.isfinite(v) else float(v)
+
+    return {"step_coverage_abs_error": float(err.mean()),
+            "per_policy": {r["policy"]: float(np.mean(r["step_coverage_abs_error_per_seed"])) for r in rows},
+            "steps_to_success": {
+                "spearman_episodes": rho(g, w), "spearman_policies": rho(gm, wm),
+                "episodes": int(len(g)), "both_succeed": int(both.sum()),
+                "mean_abs_gap_when_both_succeed": float(np.mean(np.abs(g[both] - w[both]))) if both.any() else None}}
+

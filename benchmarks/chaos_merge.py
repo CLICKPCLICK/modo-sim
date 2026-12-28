@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-SETTINGS = ("horizon", "copies", "radius_m", "yaw_deg", "env_id", "planner_scene", "mujoco_version")
+SETTINGS = ("horizon", "copies", "radius_m", "yaw_deg", "env_id", "planner_scene", "mujoco_version", "success_coverage")
 SUCCESS_COVERAGE = 0.95
 
 

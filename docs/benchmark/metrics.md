@@ -91,7 +91,19 @@ p_e = g\,w + (1 - g)(1 - w), \qquad
 \kappa^\ast = \frac{A^\ast - p_e}{1 - p_e}
 ```
 
-With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version, success threshold; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+
+Every task needs its own ceiling. Any task with a T-like block works with `--env-id`. Success is the task's own threshold (`success_coverage`), and `--spec KIND[:ARG,...]` adds any policy kind. `--parts N` splits the start states into N ranges, keeps each finished range as `<out>.part<k>.json`, and merges them into `--out` with `chaos_merge.py`, so a long map keeps its finished parts. The same commands, one per task:
+
+| Task | Command |
+| --- | --- |
+| Push-T | `python benchmarks/chaos_map.py --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pusht.json` |
+| Push-L | `python benchmarks/chaos_map.py --env-id ModoPushL-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pushl.json` |
+| Push-U | `python benchmarks/chaos_map.py --env-id ModoPushU-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pushu.json` |
+| Push-T with posts | `python benchmarks/chaos_map.py --env-id ModoPushTPosts-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_posts.json` |
+| Insertion | `python benchmarks/chaos_map.py --env-id ModoInsert-v0 --spec insertctl:0 --spec spiral:0 --seeds 30 --parts 3 --out chaos_insert.json` |
+
+`spiral` needs the spiral-search family (issue #418); without it, leave that `--spec` out. Each map costs (copies + 1) episodes per policy and start state. With the defaults that is 9 x 30 per policy, run separately. `--resume` continues an interrupted part.
 
 ## What to report first
 
@@ -100,6 +112,17 @@ Every Push-T pool contains two trivial anchors, `random` and `hold`, which leave
 ## Replay error (per policy)
 
 `replay_t_err_cm@10/50/100`: each policy's true action sequence is replayed open loop in the world model, and the distance between the imagined and the true block position is reported in centimetres after 10, 50 and 100 steps. It measures prediction drift with the policy's influence removed.
+
+## Soft ground truth (`summary.soft_verdicts`, opt-in)
+
+With chaos, one physics episode per start state is a single draw of a coin. `--repeats K` (`run_benchmark(..., repeats=K)`) runs every (policy, start state) K more times with the block moved by at most 0.5 mm and turned by at most 0.1 degrees, the perturbations of the chaos map. Write $p_j$ for the share of the K + 1 episodes (the original included) that reach the task's threshold; each row gets these as `gt_success_prob_per_seed`. With $v_j$ the world model's verdict (1 pass, 0 fail), the summary reports:
+
+- **Brier score** (`brier`, 0 is perfect): $\frac1m \sum_j (v_j - p_j)^2$. Even an evaluator that knows every $p_j$ cannot go below `brier_floor`, $\frac1m \sum_j p_j (1 - p_j)$.
+- **Expected agreement** (`expected_agreement`): $\frac1m \sum_j [v_j p_j + (1 - v_j)(1 - p_j)]$, the chance that a verdict matches a fresh draw of physics. Its ceiling is `agreement_ceiling`, $\frac1m \sum_j \max(p_j, 1 - p_j)$, the agreement ceiling of the chaos map.
+- **Calibration** (`ece`, `reliability`): the expected calibration error and reliability table of `benchmarks/coverage_calibration.py`, with the verdicts as predictions and $p_j$ as outcomes.
+- `uncertain_share`: the share of episodes with $0 < p_j < 1$.
+
+Without the option nothing changes. With it the run costs K + 1 physics episodes per (policy, start state) instead of one, and the copies are kept in the checkpoint.
 
 ## Per-policy bias (`summary.bias`, opt-in)
 
