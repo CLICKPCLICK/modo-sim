@@ -198,6 +198,10 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     env_id = cfg.get("env_id", "ModoPushT-v0")
     xml = scene_path(env_id)
     wm = load_world_model(cfg["world_model"], env_id=env_id)
+    if cfg.get("camera"):   # issue #465: the world model sees its context frames through a camera model
+        from modo_sim.real.camera import CameraModel, CameraWorldModel
+
+        wm = CameraWorldModel(wm, CameraModel.from_dict(cfg["camera"]))
     # A planning policy (the scripted expert) plans on its own scene; by default the task's.
     pxml = cfg.get("policy_xml") or xml
     pol = make_policy(spec, pxml)
@@ -373,6 +377,9 @@ def main() -> None:
                    help="Add a per-policy bias test (summary['bias']): paired bootstrap over start states, Holm-adjusted.")
     p.add_argument("--batch", action="store_true",
                    help="Roll out all seeds of a policy together when the world model supports it (batched = True).")
+    p.add_argument("--camera", type=Path, default=None,
+                   help="Camera model JSON (modo_sim.real.camera, issue #465): the world model sees its context frames "
+                        "through this camera (exposure, blur, noise, JPEG) instead of clean renders.")
     p.add_argument("--velocity", choices=VELOCITY_CHOICES, default="diff",
                    help="How policies inside the world model get velocities: one-step finite difference of the "
                         "predicted poses (diff, default), modo_sim.neural.velocity.LinearVelocityEstimator (learned), "
@@ -428,6 +435,9 @@ def main() -> None:
                         first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                         workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                         gt_cache=args.gt_cache, env_id=env_id, split=args.split)
+    if args.camera is not None:
+        cam = json.loads(Path(args.camera).read_text())
+        bench_kwargs["camera"] = cam.get("model", cam)
     limit = args.time_limit if args.time_limit is not None else args.max_minutes
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
@@ -468,7 +478,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
-                  estimate: bool = False) -> dict:
+                  estimate: bool = False, camera: dict | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -509,6 +519,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
     if profile:
         cfg["profile"] = True
+    if camera:   # issue #465: context frames through a camera model (modo_sim.real.camera)
+        cfg["camera"] = dict(camera)
     if estimate:   # issue #479: a pilot of every policy, then the estimate; nothing is written
         from modo_sim.bench.estimate import estimate_benchmark
 
@@ -552,7 +564,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm_name + (f"+{velocity}_velocity" if velocity != "diff" else ""), "env_id": env_id,
+        "world_model": wm_name + ("+camera" if camera else "") + (f"+{velocity}_velocity" if velocity != "diff" else ""),
+        "env_id": env_id,
+        **({"camera": dict(camera)} if camera else {}),   # absent otherwise: other results unchanged
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),

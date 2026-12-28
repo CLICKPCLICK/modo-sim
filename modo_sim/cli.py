@@ -361,6 +361,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
+    p.add_argument("--camera", type=Path, default=None,
+                   help="Camera model JSON (modo_sim.real.camera): the world model sees its context frames with "
+                        "this camera's exposure, blur, noise and JPEG artefacts instead of clean renders.")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched", "1.1"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
                         "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
@@ -499,6 +502,9 @@ def main(argv: list[str] | None = None) -> int:
                         workers=args.workers, batch=True,
                         velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
                         env_id=run_env_id)
+    if args.camera is not None:   # issue #465
+        cam = json.loads(Path(args.camera).read_text())
+        bench_kwargs["camera"] = cam.get("model", cam)
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
 
