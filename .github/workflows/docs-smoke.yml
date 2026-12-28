@@ -38,6 +38,7 @@ jobs:
         working-directory: /tmp
         run: |
           /tmp/clean/bin/modo-eval list
+          /tmp/clean/bin/modo-eval doctor   # missing extras are warnings, so a bare install exits 0
           /tmp/clean/bin/modo-eval verify $GITHUB_WORKSPACE/research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json
           set +e; /tmp/clean/bin/modo-eval --world-model oracle --track quick --dry-run 2> err.txt; code=$?; set -e
           cat err.txt; test "$code" = 2 && grep -q 'modo-sim\[train\]' err.txt
