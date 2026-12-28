@@ -113,6 +113,15 @@ breach, and by the pre-commit hooks) sets these limits for tracked files:
 - The few files allowed to be larger are listed in `ALLOWED` in the script, each with a reason and the size it may
   not grow beyond. A new entry needs a reason in the pull request.
 
+## Hugging Face cards
+
+The cards of the Hugging Face datasets and models live in `cards/` and are copied to the Hub when they change.
+`python scripts/check_cards.py` (CI runs it) keeps them consistent with the repository: each card's `license`
+must be the project licence, a pinned `modo-sim==X.Y.Z` must be the current version, and every table of benchmark
+numbers is generated from committed result files, between `<!-- card-table:NAME -->` and `<!-- /card-table -->`.
+To add or change such a table, define it in `CARD_TABLES` in the script (its rows' result files, or a row of
+`benchmarks/leaderboard_tables.json`) and run `python scripts/check_cards.py --write`; never type the numbers by hand.
+
 ## Licences of dependencies and assets
 
 modo-sim is Apache-2.0, and everything it needs at run time must allow that. `python scripts/check_licences.py`

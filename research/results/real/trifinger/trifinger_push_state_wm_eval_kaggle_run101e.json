@@ -1,0 +1,43 @@
+{
+ "episodes": 768,
+ "stride": 50,
+ "H1": {
+  "n": 12288,
+  "cube_cm_median": 0.014943319372832775,
+  "cube_cm_mean": 0.11550953984260559,
+  "still_cm_median": 0.0,
+  "still_cm_mean": 0.10599914938211441
+ },
+ "H10": {
+  "n": 11520,
+  "cube_cm_median": 0.43866732716560364,
+  "cube_cm_mean": 0.6411631107330322,
+  "still_cm_median": 0.4179885983467102,
+  "still_cm_mean": 0.6528805494308472
+ },
+ "H50": {
+  "n": 11520,
+  "cube_cm_median": 0.719845175743103,
+  "cube_cm_mean": 1.3563567399978638,
+  "still_cm_median": 0.5142182111740112,
+  "still_cm_mean": 1.4535620212554932
+ },
+ "records": "/kaggle/tmp/records/trifinger_push_real_expert",
+ "config": {
+  "records": "/kaggle/tmp/records/trifinger_push_real_expert",
+  "out": "/kaggle/working/tf_wm_full",
+  "max_episodes": null,
+  "members": 5,
+  "hidden": 256,
+  "blocks": 2,
+  "steps": 50000,
+  "batch": 256,
+  "lr": 0.001,
+  "val_fraction": 0.2,
+  "seed": 0,
+  "save_every": 200,
+  "stride": 50
+ },
+ "train_episodes": 3072,
+ "val_episodes": 768
+}

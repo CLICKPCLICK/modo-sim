@@ -103,7 +103,7 @@ def _writable(path: Path) -> tuple[bool, str]:
 
 def _offline() -> bool:
     return any(os.environ.get(v, "").strip().lower() in ("1", "true", "yes", "on")
-               for v in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"))
+               for v in ("MODO_OFFLINE", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"))
 
 
 # ------------------------------------------------------------------ checks
@@ -237,12 +237,13 @@ def check_offline() -> Check:
     kit = {None: "huggingface_hub not installed", True: "Fidelity Kit in the local cache",
            False: "Fidelity Kit not in the local cache"}[cached]
     if not _offline():
-        return Check("internet-free mode", OK, f"off (HF_HUB_OFFLINE unset); {kit}")
+        return Check("internet-free mode", OK, f"off (MODO_OFFLINE and HF_HUB_OFFLINE unset); {kit}")
     if cached is False:
-        return Check("internet-free mode", FAIL, "on (HF_HUB_OFFLINE=1), but the Fidelity Kit is not in the local cache",
-                     "Download the kit once while online (run modo-eval with the track you need, or "
+        return Check("internet-free mode", FAIL, "on (MODO_OFFLINE or HF_HUB_OFFLINE set), but the Fidelity Kit is not "
+                     "in the local cache",
+                     "Download the kit once while online (modo-eval prefetch --track TRACK, or "
                      f"hf download {KIT_REPO}), or pass --kit-dir with a copy of it.")
-    return Check("internet-free mode", OK, f"on (HF_HUB_OFFLINE=1); {kit}")
+    return Check("internet-free mode", OK, f"on (MODO_OFFLINE or HF_HUB_OFFLINE set); {kit}")
 
 
 def run_checks(render: bool = True) -> list[Check]:

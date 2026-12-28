@@ -123,6 +123,43 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+### TriFinger: first runs on Kaggle (runs 99a, 99b)
+
+Run 99a checked that the datasets load on a Kaggle CPU machine and what they hold
+(`research/results/real/trifinger/trifinger_datasets_report_kaggle_run99a.json`). The real mixed push dataset has
+3,200 episodes and 2,410,084 transitions; the real expert push dataset has 3,840 episodes and 2,888,562 transitions.
+Each step has 97 observation numbers and 9 action numbers. The expert push policy bundled with `trifinger_rl_example`
+reached the goal in 3 of 3 episodes in the PyBullet simulator
+(`trifinger_sim_bundled_expert_kaggle_run99a.json`).
+
+Run 99b ran the 28 push training checkpoints of the released archive (Edmond, DOI 10.17617/3.JA8ZW4, CC BY 4.0) and
+its final `trifinger.pt` in the PyBullet simulator, 16 episodes each with seed 0
+(`research/results/real/trifinger/trifinger_sim_checkpoint_success_kaggle_run99b.json`: file name, success rate,
+mean return; per-episode values in `sim_eval_kaggle_run99b/`). Success climbs from 0.06 to 0.13 for the checkpoints up to training episode 1,400, to 0.25 at 1,600,
+0.69 at 1,800 and 0.88 at 2,000; from 2,200 on, 17 of 20 checkpoints succeed in 15 or 16 of 16 episodes and the
+others in 11 to 14. These are the simulator's success rates for a pool of policies with a wide spread of skill: the
+reference a world model trained on the real data has to rank. They are simulator numbers, not real-robot ones, and 16
+episodes give each rate an uncertainty of up to about ±0.25 (95%).
+
+### TriFinger push state world model on the real expert data (run 101e)
+
+Run 101e converted the real expert push dataset (3,840 episodes) to records and trained the state world model of
+`training/train_trifinger_dynamics.py` with PR #504's full-run command: an ensemble of 5, 50,000 steps, 3,072 training
+and 768 held-out episodes (`research/results/real/trifinger/trifinger_push_state_wm_eval_kaggle_run101e.json`; model
+SHA-256 `f680eb52…`, kept with the Kaggle output). Cube position error on held-out episodes, against a cube that does
+not move:
+
+| Horizon (steps at 50 Hz) | Model median (cm) | Still cube median (cm) | Model mean (cm) | Still cube mean (cm) |
+| --- | --- | --- | --- | --- |
+| 1 | 0.01 | 0.00 | 0.12 | 0.11 |
+| 10 | 0.44 | 0.42 | 0.64 | 0.65 |
+| 50 | 0.72 | 0.51 | 1.36 | 1.45 |
+
+The model does not yet beat a still cube: its median error is slightly higher at 10 steps and clearly higher at 50,
+while its mean is slightly lower at both. Part of the reason is in the data: the cube pose comes from cameras at about
+10 Hz, so between camera updates the recorded pose does not move and "still" is hard to beat at short horizons. One
+training seed; 11,520 to 12,288 evaluation windows per horizon.
+
 `eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
 
 #### Sim-trained vs real-trained [EXPERIMENTAL]
@@ -166,6 +203,25 @@ MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt 
 | `1s`, `3s` | The summaries in the layout the script wrote before, for older readers |
 
 The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
+
+## A start state from a photo [EXPERIMENTAL]
+
+`modo_sim.real.photo_start` starts a Modo episode from a photo of a real T on a table. Mark four or more table points in the photo whose positions in Modo's frame you know (metres, origin at the centre of the goal T), for example the corners of a sheet of paper laid on the goal. Three steps turn the photo into a start state:
+
+- **Rectify.** `rectify` maps the photo onto Modo's overhead camera with the homography those points give.
+- **Recolour.** `recolour` paints the real T's and pusher's colours in Modo's, because the standard pose reader finds them by colour.
+- **Read.** `start_pose` reads the T (and the pusher, or takes `pusher_xy`) with that reader. It returns the state for `env.reset(options={"start_pose": ...})`.
+
+```
+python examples/start_from_photo.py --photo table.jpg --point 412,630=-0.105,-0.1485 ... --t-color 30,110,200 \
+    --pusher-xy 0 -0.25 --out start.json --preview start.png
+python examples/start_from_photo.py --self-test 20      # error of the chain on rendered frames with known poses
+```
+
+`error_report` (`--self-test`) renders random start states, shows each through a random camera tilt, then rectifies and reads it, and reports the T position, T yaw and pusher errors. The check covers the geometry and the reader, not a real camera:
+
+- **Parallax.** The rectification is exact for points on the table, but a real T's top is 4 cm above it and a tilted camera sees it shifted. A photo taken from close to straight above keeps this small.
+- **Size and colour.** A T of another size than Modo's is read as Modo's T, and colours close to the table's cannot be separated by `recolour`.
 
 ## Quality checks
 
@@ -227,3 +283,24 @@ python benchmarks/start_distribution.py rank --starts benchmarks/splits/real_mat
 - **Ranking.** Each policy runs from every uniform start (the benchmark's seeds from 200000) and every real-matched start, with Modo's physics (position actions, 150 steps). `OUT_DIR/start_distribution.json` has each policy's mean final coverage on both sets, the Spearman and Kendall tau-b between the two rankings and the policies that change rank. Every finished episode is appended to `OUT_DIR/episodes.jsonl`, and a rerun skips those already there.
 
 An environment starts from a given pose with `env.reset(seed=..., options={"start_pose": {"t_x": ..., "t_y": ..., "t_yaw": ..., "pusher_x": ..., "pusher_y": ...}})`, the block and the pusher at rest; without the option, reset is unchanged.
+
+## Actuator model
+
+Real pushers do not reach commanded positions exactly: they carry out part of a command, late, smoothed, and with noise. `modo_sim.real.actuator` models this per axis, with `u_t` the commanded displacement and `y_t` the achieved one:
+
+```
+y_t = a * y_{t-1} + (1 - a) * g * u_{t-d} + e_t,    e_t ~ N(0, sigma^2)
+```
+
+with gain `g`, delay `d` (whole steps), first-order lag `a` (time constant `-dt / ln a`) and noise `sigma`. `fit` finds them by least squares for each delay and keeps the physically sensible fit (positive command coefficient, `0 <= a < 1`) with the smallest residual; `ActuatorModel.at_rate` converts a model to another step rate with the delay and time constant kept in seconds.
+
+```
+python benchmarks/actuator_model.py fit --dataset path/to/columbia_cairlab_pusht_real --out actuator_pusht.json
+python benchmarks/actuator_model.py rank --model actuator_pusht.json \
+    --policies kit/policies/dp_pusht_state_step{10000,30000,50000,70000,90000}.pt --expert-eps 0 0.25 0.5 \
+    --seeds 30 --out-dir runs/actuator_model
+```
+
+`fit` reads a local copy of the real Push-T dataset with `modo_sim.real.lerobot`, pairs each frame's commanded pusher displacement (`action[:2]`) with the achieved one (the change of `observation.state[:2]` to the next frame), and stores the model at the data's 10 Hz and at Modo's 50 Hz. `rank` runs each policy from the benchmark's start states with Modo's ideal pusher and with the fitted actuator, and writes mean final coverages, Spearman and Kendall tau-b between the two rankings, and the policies that change rank; every finished episode goes to `OUT_DIR/episodes.jsonl` and a rerun skips it.
+
+An environment applies a model with `gym.make("ModoPushT-v0", actuator=model.at_rate(50).to_dict())`: the commanded displacement of the pusher target goes through the model and the target moves by the achieved displacement (noise from the environment's seeded generator). Without `actuator`, the environment is unchanged.
