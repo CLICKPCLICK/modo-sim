@@ -61,6 +61,35 @@ python benchmarks/baselines_table.py
 
 What it does not show: a classifier that matches the world model on this pool may still fail on a policy whose descriptor says nothing useful about it (a new family). The leave-one-policy-out row measures that for the families in the pool.
 
+## Importance sampling and doubly robust
+
+Fitted Q evaluation is one member of the standard off-policy evaluation family. `benchmarks/ope_baselines.py` adds the other two on the same logged data (20 random and 20 expert episodes on training seeds) with the estimators of `modo_sim/bench/ope.py`:
+
+- **Per-decision importance sampling (PDIS)**: the reward at each step weighted by the product of the target-to-behaviour probability ratios up to that step.
+- **Weighted PDIS**: the same weights normalised over the episodes at each step; biased, but much less noisy.
+- **Doubly robust (DR)**: FQE's value at the start states plus the importance-weighted temporal-difference errors of the FQE fit along the logged episodes (Jiang and Li, 2016). One DR estimate per FQE seed.
+
+All three are on FQE's scale (discounted mean coverage), so only rankings are compared with physics.
+
+Which policies qualify, and why. Importance sampling needs the probability of each logged action under the policy being scored, in closed form:
+
+| Policy | Qualifies | Why |
+| --- | --- | --- |
+| `random` | yes | the same mechanism as the random behaviour: every ratio on the random episodes is 1 |
+| `expert_eps0.25`, `expert_eps0.5` | partly | a known mixture: the expert's action with probability 1 - eps, a uniform random delta with probability eps. Only stretches that are all noise (covered by the random episodes) or all expert actions (covered by the expert episodes) carry weight, so the estimate is biased low |
+| `expert_eps0`, `hold` | partly | deterministic: weight only where its action equals the logged expert action. The expert planned from scratch at a logged state reproduces the logged action on only part of the steps, so these weights die out within a few steps |
+| Diffusion Policy checkpoints | no | actions come from a diffusion sampler whose density has no closed form, so they get no weight: PDIS is 0, weighted PDIS is undefined and written as 0, DR equals FQE |
+
+The report (`--out`) records, for every policy, how many episodes still carry weight and the effective sample size at steps 0, 9, 49 and the last step, so a reader can see where an estimate rests on almost nothing.
+
+```bash
+python benchmarks/ope_baselines.py --gamma 0.95 --fqe-seeds 5 --out ope_baselines_mixed_g095.json \
+    --scores-prefix research/results/push_t/ope_mixed_g095_5seeds
+python benchmarks/baselines_table.py
+```
+
+This writes three `baseline_scores` files (`_pdis`, `_wpdis`, `_dr`); once committed, they are rows of the table.
+
 ## Episode verdicts
 
 A ranking can be right while single episodes are judged wrongly. The second table scores pass and fail verdicts on every (policy, start state) episode against physics, for every row that predicts episodes: the world model (imagined final coverage at least 0.95) and any `baseline_scores` file with `per_start_state` values. Signals that only score whole policies (fitted Q evaluation, errors) have no verdicts. Intervals use the same two-level bootstrap as the ranking table.
