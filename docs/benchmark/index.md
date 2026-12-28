@@ -4,7 +4,7 @@
 
 A world model is only useful for evaluating or training robot policies if it can tell good policies from bad ones. The Fidelity Benchmark checks exactly that. Every policy in a fixed pool runs from the same start states twice: once in MuJoCo, and once closed-loop inside the world model, where the policy only sees what the world model predicts. Both runs are scored by how much of the target the block covers after 150 steps, and the two sets of scores are compared.
 
-[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md). Labs with a Push-T rig can run Modo's policies on their robot with the [Real Push-T Protocol](real-protocol.md). Whether results hold when policies act slower than 50 Hz is checked by [control-rate sensitivity](control-rate.md). Whether they hold when commands reach the robot late is checked by [actuation delay](action-delay.md). One score per method across tasks, with intervals, is on [one score across tasks](task-aggregation.md).
+[Read a result file field by field](result-file.md) to interpret the JSON written by `--out`. Real robot episodes from any source are stored in [one record format](real.md). Labs with a Push-T rig can run Modo's policies on their robot with the [Real Push-T Protocol](real-protocol.md). Whether results hold when policies act slower than 50 Hz is checked by [control-rate sensitivity](control-rate.md). Whether they hold when commands reach the robot late is checked by [actuation delay](action-delay.md). Whether they depend on how many actions a learned policy executes before it re-plans is checked by [action chunking](action-chunking.md). One score per method across tasks, with intervals, is on [one score across tasks](task-aggregation.md).
 
 ## The two numbers
 
@@ -17,13 +17,20 @@ The **physics oracle** (MuJoCo judging itself, with the world model's observatio
 
 Spearman and MMRV compare policy means, so a model can rank well while calling single episodes wrongly: errors in opposite directions cancel in a mean. Every result therefore also has `summary.verdicts`, which compares each (policy, start state) episode as pass or fail (Push-T tasks: final coverage at least 0.95, the environment's success rule; pick-and-place: the success flag). It reports raw agreement, the agreement expected by chance, Cohen's kappa, the false-pass rate (passes in imagination, fails in physics), the false-fail rate and the signed pass-rate bias. A rate with no cases to count (for example false passes when physics never fails) is `null`, not 0. `benchmarks/verdict_report.py` computes the same for saved result files.
 
+Verdicts and rankings both look only at the end of an episode. Since issue #473 every policy row also keeps step-level values per start state:
+
+- `step_coverage_abs_error_per_seed`: the mean absolute gap between the imagined and the physical coverage curves over the imagined steps;
+- `gt_steps_to_success_per_seed` and `wm_steps_to_success_per_seed`: the step at which coverage first reaches the success threshold, or the horizon plus one if it never does.
+
+`benchmarks/verdict_report.py` summarises them as `step_level`: the mean per-step coverage error (overall and per policy) and how well the model predicts *when* episodes succeed. That is Spearman between model and physics steps to success over all episodes and over the policies' means, plus the mean gap on episodes where both succeed. Result files written before #473 have no step-level values and are reported without them.
+
 On the headline Push-T model (run 75a, protocol v0.1) Spearman is 0.98 but kappa is 0.24: the model ranks policies well, but its single-episode verdicts are only a little better than chance, and it fails 69% of the episodes that pass in physics. Use the benchmark to compare policies, not to judge single episodes.
 
 To see where the episode verdicts disagree, draw one result file as a grid of policies by start states (`python benchmarks/plot_verdict_agreement.py result.json --threshold 0.95 --out verdicts.png`): each cell is an agreed pass, an agreed fail, a false pass or a false fail, with each policy's agreement rate beside its row.
 
 ### Protocol versions
 
-The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates. [Rollout-free baselines](baselines.md) compares the world model's ranking with signals that need no rollouts (fitted Q evaluation, world-model replay error, policy action error), and [Linear and k-NN dynamics](simple-dynamics.md) gives world models with no neural network as a lower bound.
+The full specification is on [Fidelity Protocol 1.0](protocol.md), and every metric's formula is on [Metric definitions](metrics.md). What a result does and does not show (simulator reference, ranking versus single episodes, which models fit, the policy pool, real data) is on [What the benchmark shows](scope.md). A separate study, [Exploitability](exploitability.md), asks whether a planner that optimises inside the world model finds actions the model over-rates. [Rollout-free baselines](baselines.md) compares the world model's ranking with signals that need no rollouts (fitted Q evaluation, world-model replay error, policy action error), and [Linear and k-NN dynamics](simple-dynamics.md) gives world models with no neural network as a lower bound. A [state diffusion model](state-diffusion.md) adds a third model family, one that samples the next state.
 
 | Protocol | Flag | What happens at the hand-over to the world model |
 | --- | --- | --- |

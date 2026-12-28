@@ -48,6 +48,11 @@ class DiffusionPolicyWrapper(Policy):
         self._fingerprint = _file_sha256(path)
         self.pol = load_policy(path)
         self.ddpm = DDPM(100)
+        self.default_execute, self.max_execute = int(self.pol.Ta), int(self.pol.Tp)
+
+    def set_execute(self, n: int) -> None:
+        """Execute the first ``n`` of the ``Tp`` predicted actions before re-planning (issue #492)."""
+        self.pol.Ta = int(n)
 
     def reset(self, seed: int) -> None:
         """Clear the action chunk and seed the diffusion sampler for this episode."""
@@ -78,12 +83,17 @@ class BCPolicyWrapper(Policy):
         ck = safe_load(path, map_location="cpu")
         sd = ck["state_dict"]
         self.chunk, self.execute = int(ck.get("chunk", 1)), int(ck.get("execute", 1))
+        self.default_execute, self.max_execute = self.execute, self.chunk
         self.model = MLPPolicy(sd["obs_mean"].shape[0], 2 * self.chunk)
         self.model.load_state_dict(sd)
         self.model.eval()
         self.name = path.stem
         self._fingerprint = _file_sha256(path)
         self.b = MujocoBackend()
+
+    def set_execute(self, n: int) -> None:
+        """Execute the first ``n`` of the ``chunk`` predicted actions before re-planning (issue #492)."""
+        self.execute = int(n)
 
     def reset(self, seed: int) -> None:
         """Clear the action chunk; the network is deterministic, so ``seed`` is unused."""
@@ -153,6 +163,43 @@ class SampleHoldPolicy(Policy):
             self._held = np.asarray(self.inner(history), np.float32)
         self._t += 1
         return self._held.copy()
+
+
+class ExecutionHorizonPolicy(Policy):
+    """A chunking policy run with another execution horizon (issue #492): it re-plans after executing ``execute`` of
+    its predicted actions open-loop instead of its own default. Works for policies that predict action chunks and
+    say how many they may execute (``default_execute``, ``max_execute``, ``set_execute``): Diffusion Policy and
+    chunked behaviour cloning. At the policy's default horizon it is the policy itself, name and cache key
+    included."""
+
+    def __init__(self, inner: Policy, execute: int) -> None:
+        if not hasattr(inner, "set_execute"):
+            raise ValueError(f"{inner.name} does not predict action chunks: no execution horizon to change")
+        lo, hi = 1, int(getattr(inner, "max_execute"))
+        if not lo <= int(execute) <= hi:
+            raise ValueError(f"{inner.name}: execution horizon must be between {lo} and its predicted chunk "
+                             f"length {hi}, got {execute}")
+        self.inner, self.execute = inner, int(execute)
+        default = int(getattr(inner, "default_execute"))
+        inner.set_execute(self.execute)  # type: ignore[attr-defined]
+        same = self.execute == default
+        self.name = inner.name if same else f"{inner.name}@exec{self.execute}"
+        self._fingerprint = inner.fingerprint if same else f"exec{self.execute}:{inner.fingerprint}"
+
+    @property
+    def fingerprint(self) -> str:
+        return self._fingerprint
+
+    def __getattr__(self, name: str):
+        if name in ("inner", "execute", "_fingerprint", "__setstate__", "__getstate__"):
+            raise AttributeError(name)
+        return getattr(self.inner, name)
+
+    def reset(self, seed: int) -> None:
+        self.inner.reset(seed)
+
+    def __call__(self, history):
+        return self.inner(history)
 
 
 class DelayedPolicy(Policy):
@@ -270,6 +317,38 @@ class InsertControllerPolicy(Policy):
         return np.clip(target / self.workspace_limit, -1, 1).astype(np.float32)
 
 
+class SpiralSearchPolicy(Policy):
+    """A second scripted family for ``ModoInsert-v0``: press the T towards the slot while a spiral search sweeps the
+    pressing point from side to side around the yaw-aligned point (``modo_sim.env.insert.spiral_offset``), where
+    ``insertctl`` presses at the aligned point alone. It uses the same approach around the block (``insert_delta``). With probability ``eps`` a
+    step's action is replaced by a uniform random delta, as for the other scripted families.
+    """
+
+    def __init__(self, eps: float, xml_path: str | Path | None = None) -> None:
+        from modo_sim.physics.mujoco_backend import INSERT_SCENE_PATH
+
+        self.eps = float(eps)
+        self.name = f"spiral_eps{self.eps:g}"
+        b = MujocoBackend(xml_path=xml_path or INSERT_SCENE_PATH)
+        self.action_scale, self.workspace_limit = float(b.action_scale), float(b.workspace_limit)
+
+    def reset(self, seed: int) -> None:
+        self.rng = np.random.default_rng(30_000 + seed)
+        self.step = 0
+
+    def __call__(self, history):
+        from modo_sim.env.insert import insert_delta, spiral_offset
+
+        s = np.asarray(history[-1], np.float64)
+        yaw = float(np.arctan2(s[7], s[6]))
+        delta = insert_delta(s[4:6], yaw, s[0:2], self.action_scale, offset=spiral_offset(self.step, yaw))
+        self.step += 1
+        if self.rng.random() < self.eps:
+            delta = self.rng.uniform(-1, 1, 2)
+        target = s[:2] + np.asarray(delta, np.float64) * self.action_scale
+        return np.clip(target / self.workspace_limit, -1, 1).astype(np.float32)
+
+
 def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBackend) -> np.ndarray:
     """Position action -> the delta action that commands the same target (as far as it can)."""
     target = pos_action * backend.workspace_limit
@@ -303,9 +382,9 @@ class HeldOutPolicy(Policy):
 # Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
-POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
+POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "spiral", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
                 "ppo", "rate", "delay")
-STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate",
+STATEFUL_KINDS = ("bc", "expert", "insertctl", "spiral", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate",
                   "delay")
 
 
@@ -324,6 +403,10 @@ def _scripted_sources(policy) -> list | None:
         from modo_sim.env import insert
 
         return [InsertControllerPolicy, insert.insert_delta]
+    if isinstance(policy, SpiralSearchPolicy):
+        from modo_sim.env import insert
+
+        return [SpiralSearchPolicy, insert.insert_delta, insert.spiral_offset]
     return None
 
 
@@ -346,13 +429,16 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     ``("insertctl", eps)``, ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
     ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)``, ``("ppo", snapshot.zip)`` or
     ``("rate", every, *inner_spec)`` (the inner policy asked every ``every`` steps, its action held in between) or
-    ``("delay", steps, drop, *inner_spec)`` (its commands arriving ``steps`` late, each lost with probability ``drop``). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("delay", steps, drop, *inner_spec)`` (its commands arriving ``steps`` late, each lost with probability ``drop``) or
+    ``("chunk", n, *inner_spec)`` (a chunking policy re-planning after ``n`` executed actions). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
     if kind == "delay":  # ("delay", steps, drop, *inner_spec): commands arrive `steps` late (issue #463)
         return DelayedPolicy(make_policy(tuple(spec[3:]), xml_path), int(spec[1]), float(spec[2]))
+    if kind == "chunk":  # ("chunk", n, *inner_spec): re-plan after n executed actions (issue #492)
+        return ExecutionHorizonPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "rate":  # ("rate", every, *inner_spec): the inner policy asked every `every` steps (issue #491)
         return SampleHoldPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "ppo":   # ("ppo", snapshot.zip): Stable-Baselines3 PPO, see modo_sim.bench.ppo_policy
@@ -381,6 +467,8 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
         return ExpertPolicy(spec[1], xml_path)
     if kind == "insertctl":
         return InsertControllerPolicy(spec[1], xml_path)
+    if kind == "spiral":
+        return SpiralSearchPolicy(spec[1], xml_path)
     if kind == "random":
         return RandomPolicy()
     if kind == "hold":
