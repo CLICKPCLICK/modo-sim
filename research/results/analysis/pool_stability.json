@@ -4382,6 +4382,38 @@
   {
    "file": "push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json",
    "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_knn_block_quick-state_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_knn_block_quick_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_knn_raw_quick-state_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_knn_raw_quick_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_ridge_block_quick-state_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_ridge_block_quick_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_ridge_raw_quick-state_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_simple_dynamics_ridge_raw_quick_kaggle_run101d.json",
+   "why": "no first seed recorded: start states unknown"
   }
  ]
 }
