@@ -123,6 +123,8 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+`eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
+
 ### TriFinger: first runs on Kaggle (runs 99a, 99b)
 
 Run 99a checked that the datasets load on a Kaggle CPU machine and what they hold
@@ -159,8 +161,6 @@ The model does not yet beat a still cube: its median error is slightly higher at
 while its mean is slightly lower at both. Part of the reason is in the data: the cube pose comes from cameras at about
 10 Hz, so between camera updates the recorded pose does not move and "still" is hard to beat at short horizons. One
 training seed; 11,520 to 12,288 evaluation windows per horizon.
-
-`eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
 
 #### Sim-trained vs real-trained [EXPERIMENTAL]
 
