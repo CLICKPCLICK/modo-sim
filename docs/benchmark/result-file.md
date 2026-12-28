@@ -14,6 +14,34 @@ For example, these two fields come from the summary in
 
 This is a physics reference run with controller velocity on PushT. Check the task and velocity convention before comparing it with a learned model. The field guide below follows the current writer in `modo_sim/bench/fidelity.py`. Older files may omit fields. Missing values do not imply zero.
 
+## Read it in Python
+
+`modo_sim.results` loads a result file into typed, read-only objects and checks its protocol version. It needs
+neither PyTorch nor MuJoCo.
+
+```python
+from modo_sim.results import load_result
+
+r = load_result("research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json",
+                protocols=("1.0",))           # refuse files of any other protocol version
+s = r.summary
+print(s.world_model, s.protocol_version, s.spearman, s.metric("core.mmrv"))
+for p in r.policies:                          # one PolicyRecord per row of `policies`
+    print(f"{p.name:30s} physics {p.gt_final_coverage:.3f}  imagined {p.wm_final_coverage:.3f}  gap {p.gap:+.3f}")
+first = r.policy(r.policy_names[0])
+for e in first.episodes()[:3]:               # per start state: e.start_state is first_seed + index
+    print(e.start_state, e.gt_passed(s.success_coverage), e.wm_passed(s.success_coverage))
+```
+
+- `load_result` raises `ResultFormatError` (a `ValueError`) for a file that is not a push-task Fidelity result, and
+  `ProtocolVersionError` for a protocol or `protocol_version` this release does not know, for the two fields
+  disagreeing, or for a version outside `protocols`. Older files without `protocol_version` get the version their
+  `protocol` maps to (`matched` is `0.1-legacy`).
+- `iter_results(["research/results/push_t"], protocols=["1.0"])` walks folders and skips other files.
+- Summary metrics missing from a file are `None`, never zero. `summary.metric("a.b")` reads any nested number, and
+  every object keeps its JSON in `raw` for fields without an attribute.
+- `summary.success_coverage` is the threshold stored with the verdicts, or the task's own threshold.
+
 ## What was run?
 
 | Summary field | Meaning |

@@ -11,14 +11,18 @@ import statistics
 from pathlib import Path
 from typing import Any
 
+from modo_sim.results import ResultFormatError
+from modo_sim.results import load_result as load_typed_result
+
 METRICS = (
     "spearman", "pearson", "mean_abs_gap", "mmrv", "kendall_tau_b",
     "pairwise_agreement", "pairwise_agreement_tol0.02",
 )
 
 
-def load_result(path: str | Path) -> dict[str, Any]:
-    """Read and minimally validate a Fidelity result file."""
+def _load_minimal(path: str | Path) -> dict[str, Any]:
+    """Read and minimally validate a result file that ``modo_sim.results`` does not read: pick-place results and
+    older files without final coverages (the checks this script always made)."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("summary"), dict):
         raise ValueError(f"{path}: expected an object with a summary object")
@@ -31,6 +35,16 @@ def load_result(path: str | Path) -> dict[str, Any]:
     if len(set(names)) != len(names):
         raise ValueError(f"{path}: policy names must be unique")
     return data
+
+
+def load_result(path: str | Path) -> dict[str, Any]:
+    """Read and validate a Fidelity result file with ``modo_sim.results``; a file it does not read (a pick-place
+    result, or an older file) falls back to the minimal checks, so every result this script compared before still
+    compares (a ``ValueError`` if it is not a result file at all)."""
+    try:
+        return dict(load_typed_result(path).raw)
+    except ResultFormatError:
+        return _load_minimal(path)
 
 
 def _per_seed(row: dict[str, Any], key: str) -> list[float] | None:
