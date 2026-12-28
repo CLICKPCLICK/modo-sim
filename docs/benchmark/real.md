@@ -145,3 +145,22 @@ MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt 
 | `1s`, `3s` | The summaries in the layout the script wrote before, for older readers |
 
 The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
+
+## Any LeRobot dataset
+
+`modo_sim.real.lerobot` reads a local copy of a real dataset in the LeRobot layout (v2: one parquet file per episode; v3: several episodes per file plus `meta/episodes`) into `RealEpisode` records, with a small column mapping instead of new code for each dataset. A mapping file for the real Push-T dataset of Diffusion Policy:
+
+```json
+{"source": "lerobot/columbia_cairlab_pusht_real", "robot": "ur5", "task": "push-t",
+ "licence": "CC BY 4.0", "citation": "Chi et al., Diffusion Policy, RSS 2023",
+ "state": "observation.state", "action": "action", "reward": "next.reward"}
+```
+
+```python
+from modo_sim.real.lerobot import ColumnMap, load_lerobot
+from modo_sim.real import write_episodes
+episodes = load_lerobot("path/to/local/copy", ColumnMap.from_json("mapping.json"))
+write_episodes("records/columbia_pusht_lerobot", episodes)
+```
+
+`state` becomes the observation stream `state` and `action` the actions; `timestamp`, `frame_index` and `reward` are kept as streams when present, and each column listed in `extra` as a stream of its own. The episode's `success` comes from a boolean column named in `success` (its last value, or any value with `"success_rule": "any"`), or from `"reward_success_threshold"` applied to the final reward; otherwise it stays empty. Only states and actions are read: `load_lerobot(..., videos=True)` adds where each episode's frames are in the dataset's video files (path and time range) without decoding them. Nothing is downloaded; fetch the dataset first, for example with `huggingface_hub.snapshot_download`.
