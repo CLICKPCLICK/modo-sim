@@ -280,6 +280,7 @@ modo-eval --world-model wm.pt --camera camera_pusht.json --out result_camera.jso
 `fit` reads real frames (a folder of images or a video, centre-cropped and resized to the renders' 128 x 128) and clean renders of the benchmark's start states, and matches image statistics, since the two show different scenes: brightness and contrast give the exposure; blur length, noise and JPEG quality are searched together for the closest sharpness (at full and half resolution), noise estimate (Immerkaer's method, per colour channel) and 8 x 8 blockiness. The blur's direction is not fitted (horizontal by default). The file stores the model and the statistics of the real frames, the clean renders and the renders through the fitted camera.
 
 With `--camera` (also `python -m modo_sim.bench.fidelity --camera` and `run_benchmark(..., camera=...)`), the world model receives its context frames through the camera; each start state always gets the same augmentation, because it is seeded by the frames themselves. Physics, policies and the ground truth are unchanged. The result's `summary.world_model` ends in `+camera` and `summary.camera` records the parameters. World models that read true states (the oracles) are unaffected.
+
 ## Actuator model
 
 Real pushers do not reach commanded positions exactly: they carry out part of a command, late, smoothed, and with noise. `modo_sim.real.actuator` models this per axis, with `u_t` the commanded displacement and `y_t` the achieved one:
