@@ -20,6 +20,10 @@ next to cheap rollout-free ranking signals on the same policy pool and the same 
   how later baselines (world-model action error on training seeds from ``benchmarks/wm_action_error.py``,
   linear and k-NN dynamics, a direct success predictor, importance sampling) add a row: they commit one such file and this script picks it up.
 
+Episode verdicts (issue #493): rows that predict single episodes (the world model's imagined coverage, or a
+``baseline_scores`` file with ``per_start_state``) are also scored on pass/fail verdicts over every (policy, start
+state) episode: Cohen's kappa, agreement, false-pass and false-fail rates, in a second table.
+
 Each row is scored against physics with Spearman, Kendall tau-b and MMRV on all policies and on the core pool
 (without ``random`` and ``hold``). A row's point value is the mean over its replicates (world-model seeds, FQE
 seeds, or one replicate). The 95% interval is a two-level bootstrap as in ``modo_sim.bench.seeds``: draw the
@@ -55,7 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modo_sim.bench.metrics import TRIVIAL_POLICIES, kendall_tau_b, mmrv, spearman  # noqa: E402
+from modo_sim.bench.metrics import TRIVIAL_POLICIES, kendall_tau_b, mmrv, spearman, success_coverage  # noqa: E402
+from modo_sim.bench.verdicts import verdict_agreement  # noqa: E402
 
 RESULTS = ROOT / "research" / "results"
 OUT = RESULTS / "analysis" / "baselines_table.json"
@@ -71,6 +76,7 @@ FQE = {0.95: "push_t/fqe_baseline_mixed_g095_5seeds_kaggle_run89a.json",
 ACTION_ERROR = "push_t/offline_mixed_ranking_heldout700000.json"
 VAL_LOSS = "push_t/offline_checkpoint_ranking_gpu_pool_heldout700000.json"
 REPLAY_KEY = "replay_t_err_cm@10/50/100"
+SUCCESS = success_coverage("ModoPushT-v0")   # an episode passes in physics at this final coverage
 
 BASELINE_SCHEMA = """A ``baseline_scores`` result file:
     {"kind": "baseline_scores",
@@ -161,8 +167,11 @@ def discovered_baselines(results: Path | None = None) -> list[dict]:
         except (ValueError, UnicodeDecodeError):
             continue
         if isinstance(d, dict) and d.get("kind") == "baseline_scores":
-            out.append({"signal": d["signal"], "source": rel, "higher_is_better": bool(d["higher_is_better"]),
-                        "description": d.get("description", ""), "replicates": d["replicates"]})
+            b = {"signal": d["signal"], "source": rel, "higher_is_better": bool(d["higher_is_better"]),
+                 "description": d.get("description", ""), "replicates": d["replicates"]}
+            if "per_start_state" in d:   # optional (issue #493): episode-level predictions, scored as verdicts
+                b |= {k: d[k] for k in ("per_start_state", "pass_threshold", "start_states")}
+            out.append(b)
     return out
 
 
@@ -204,7 +213,7 @@ def score_row(G: np.ndarray, preds: list[np.ndarray], keep: np.ndarray, n_boot: 
     dropped = {k: 0 for k in METRICS}
     for _ in range(n_boot):
         reps = rng.integers(0, n_rep, n_rep)
-        idx = rng.integers(0, n_start, n_start)
+        idx = np.asarray(rng.integers(0, n_start, n_start))
         m = mean_of(idx, reps)
         for k in METRICS:
             if np.isnan(m[k]):
@@ -214,6 +223,61 @@ def score_row(G: np.ndarray, preds: list[np.ndarray], keep: np.ndarray, n_boot: 
     lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
     ci = {k: ([float(np.percentile(v, lo)), float(np.percentile(v, hi))] if v else None) for k, v in draws.items()}
     return {"point": point, "ci95": ci, "n_dropped": dropped, "metric_of_replicate_mean": of_mean}
+
+
+VERDICT_METRICS = ("kappa", "agreement", "false_pass_rate", "false_fail_rate")
+
+
+def _verdicts(G: np.ndarray, P: np.ndarray) -> dict:
+    v = verdict_agreement(G.ravel(), P.ravel())
+    return {k: (float("nan") if v[k] is None else float(v[k])) for k in VERDICT_METRICS}
+
+
+def score_verdicts(gt_pass: np.ndarray, passes: list[np.ndarray], n_boot: int, seed: int,
+                   level: float = LEVEL) -> dict:
+    """Episode verdicts of one row against physics, over every (policy, start state) episode of the pool.
+
+    ``gt_pass`` and each replicate in ``passes`` are boolean matrices (policies x start states). Point value: mean
+    over replicates; interval: the same two-level bootstrap as the ranking metrics (replicates, then start
+    states, the same draw for every policy). Kappa is undefined (NaN) when the chance agreement is 1 (both
+    sides give one and the same verdict on every episode)."""
+    n_rep, n_start = len(passes), gt_pass.shape[1]
+
+    def mean_of(idx: np.ndarray, reps) -> dict:
+        each = [_verdicts(gt_pass[:, idx], passes[r][:, idx]) for r in reps]
+        return {k: float(np.nanmean([e[k] for e in each])) if any(np.isfinite(e[k]) for e in each)
+                else float("nan") for k in VERDICT_METRICS}
+
+    point = mean_of(np.arange(n_start), range(n_rep))
+    rng = np.random.default_rng(seed)
+    draws: dict[str, list[float]] = {k: [] for k in VERDICT_METRICS}
+    for _ in range(n_boot):
+        m = mean_of(np.asarray(rng.integers(0, n_start, n_start)), rng.integers(0, n_rep, n_rep))
+        for k in VERDICT_METRICS:
+            if np.isfinite(m[k]):
+                draws[k].append(m[k])
+    lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    ci = {k: ([float(np.percentile(v, lo)), float(np.percentile(v, hi))] if v else None) for k, v in draws.items()}
+    return {"point": {k: (None if np.isnan(v) else v) for k, v in point.items()}, "ci95": ci,
+            "n_episodes": int(gt_pass.size)}
+
+
+def _episode_passes(b: dict, names: list[str], info: dict) -> np.ndarray:
+    """Pass matrix (policies x start states) of a baseline file with ``per_start_state`` predictions."""
+    st = b["start_states"]
+    want = {"env_id": info["env_id"], "first_seed": info["first_seed"], "n": info["n_start_states"]}
+    if {k: st.get(k) for k in want} != want:
+        raise ValueError(f"{b['source']}: per_start_state is for {st}, the physics truth is {want}")
+    pps = b["per_start_state"]
+    miss = [n for n in names if n not in pps]
+    if miss:
+        raise ValueError(f"{b['source']}: no per_start_state values for {miss}")
+    if any(len(pps[n]) != info["n_start_states"] for n in names):
+        raise ValueError(f"{b['source']}: per_start_state must be finite, one value per start state")
+    M = np.array([pps[n] for n in names], dtype=float)
+    if not np.all(np.isfinite(M)):
+        raise ValueError(f"{b['source']}: per_start_state must be finite, one value per start state")
+    return M >= float(b["pass_threshold"]) if b["higher_is_better"] else M <= float(b["pass_threshold"])
 
 
 def _vector(rep: dict, names: list[str], sign: float, where: str) -> np.ndarray:
@@ -235,7 +299,8 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
 
     rows: list[dict[str, Any]] = [{"signal": "world model (headline, large, 20% expert data)", "kind": "world model",
              "source": ", ".join(HEADLINE), "higher_is_better": True, "n_replicates": len(W),
-             "description": "imagined final coverage, matched actions, Protocol 1.0", "preds": W}]
+             "description": "imagined final coverage, matched actions, Protocol 1.0", "preds": W,
+             "passes": [w >= SUCCESS for w in W]}]
     for b in builtin + discovered_baselines(results):
         sign = 1.0 if b["higher_is_better"] else -1.0
         reps = b["replicates"]
@@ -244,7 +309,8 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
         preds = [_vector(r, names, sign, b["source"]) for r in reps]
         rows.append({"signal": b["signal"], "kind": "rollout-free", "source": b["source"],
                      "higher_is_better": b["higher_is_better"], "n_replicates": len(preds),
-                     "description": b["description"], "preds": preds})
+                     "description": b["description"], "preds": preds,
+                     **({"passes": [_episode_passes(b, names, info)]} if "per_start_state" in b else {})})
 
     signals = [r["signal"] for r in rows]
     if len(set(signals)) != len(signals):
@@ -252,12 +318,16 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
     out_rows = []
     for i, r in enumerate(rows):
         scored = {pool: score_row(G, r["preds"], keep, n_boot, seed + i) for pool, keep in pools.items()}
-        out_rows.append({k: v for k, v in r.items() if k != "preds"} | scored)
+        if "passes" in r:
+            scored["verdicts"] = score_verdicts(G >= SUCCESS, r["passes"], n_boot, seed + i)
+        out_rows.append({k: v for k, v in r.items() if k not in ("preds", "passes")} | scored)
     return {"description": "Rollout-free ranking baselines against the headline world model (issue #429), "
                            "from committed result files only; benchmarks/baselines_table.py",
             "physics": info | {"policies": names, "core": [n for n in names if n not in TRIVIAL_POLICIES]},
             "bootstrap": {"resamples": n_boot, "seed": seed, "level": LEVEL,
                           "levels": "replicates with replacement, then start states with replacement"},
+            "verdicts": {"success_coverage": SUCCESS, "episodes": "every (policy, start state) of the full pool",
+                         "note": "only rows with episode-level predictions"},
             "rows": out_rows, "not_in_table": missing}
 
 
@@ -267,6 +337,13 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
 def _cell(block: dict, metric: str) -> str:
     p, ci = block["point"][metric], block["ci95"][metric]
     if np.isnan(p):
+        return "n/a"
+    return f"{p:.2f} [{ci[0]:.2f}, {ci[1]:.2f}]" if ci else f"{p:.2f}"
+
+
+def _vcell(block: dict, metric: str) -> str:
+    p, ci = block["point"][metric], block["ci95"][metric]
+    if p is None:
         return "n/a"
     return f"{p:.2f} [{ci[0]:.2f}, {ci[1]:.2f}]" if ci else f"{p:.2f}"
 
@@ -287,6 +364,15 @@ def table(res: dict) -> str:
                      f"| {_cell(r['all'], 'spearman')} | {_cell(r['core'], 'spearman')} "
                      f"| {_cell(r['core'], 'kendall_tau_b')} | {_cell(r['core'], 'mmrv')} "
                      f"| {', '.join(f'`{s.strip()}`' for s in r['source'].split(','))} |")
+    vrows = [r for r in res["rows"] if "verdicts" in r]
+    if vrows:
+        lines += ["", f"Episode verdicts: an episode passes at final coverage {res['verdicts']['success_coverage']:g} "
+                      "(world model: imagined coverage; a classifier: predicted probability at least its "
+                      "threshold), over every policy and start state of the pool. Kappa: Cohen's kappa against "
+                      "physics; it is 0 when a signal gives the same verdict on every episode.", "",
+                  "| Signal | Kappa | Agreement | False-pass rate | False-fail rate |", "| --- | --- | --- | --- | --- |"]
+        for r in vrows:
+            lines.append(f"| {r['signal']} | " + " | ".join(_vcell(r["verdicts"], k) for k in VERDICT_METRICS) + " |")
     if res["not_in_table"]:
         lines += ["", "Not in the table:", ""]
         lines += [f"- {m['signal']}: {m['reason']}." for m in res["not_in_table"]]

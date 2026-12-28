@@ -41,6 +41,11 @@
   "level": 0.95,
   "levels": "replicates with replacement, then start states with replacement"
  },
+ "verdicts": {
+  "success_coverage": 0.95,
+  "episodes": "every (policy, start state) of the full pool",
+  "note": "only rows with episode-level predictions"
+ },
  "rows": [
   {
    "signal": "world model (headline, large, 20% expert data)",
@@ -110,6 +115,33 @@
      "kendall_tau_b": 0.7142857142857143,
      "mmrv": 0.009383400537634437
     }
+   },
+   "verdicts": {
+    "point": {
+     "kappa": 0.23295649284304273,
+     "agreement": 0.8333333333333334,
+     "false_pass_rate": 0.10404896421845573,
+     "false_fail_rate": 0.6485507246376812
+    },
+    "ci95": {
+     "kappa": [
+      0.14953819327177198,
+      0.315995881839388
+     ],
+     "agreement": [
+      0.8049895833333334,
+      0.8649999999999999
+     ],
+     "false_pass_rate": [
+      0.07620038501473195,
+      0.1290974135158904
+     ],
+     "false_fail_rate": [
+      0.5610493108134343,
+      0.731302887008462
+     ]
+    },
+    "n_episodes": 800
    }
   },
   {

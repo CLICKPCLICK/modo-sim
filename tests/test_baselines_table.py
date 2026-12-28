@@ -165,3 +165,51 @@ def test_stored_analysis_is_reproduced():
             for key in ("point", "metric_of_replicate_mean"):
                 for m, v in r[pool][key].items():
                     assert n[pool][key][m] == pytest.approx(v, abs=1e-12), (r["signal"], pool, key, m)
+
+
+def test_episode_verdicts_for_the_world_model_and_a_per_start_state_file(tmp_path, monkeypatch):
+    res = _results(tmp_path, monkeypatch)
+    heads = [json.loads((res / rel).read_text()) for rel in bt.HEADLINE]
+    G = np.array([r["gt_final_coverage_per_seed"] for r in heads[0]["policies"]])
+    # a classifier that knows every physics verdict exactly, as probabilities
+    exact = {n: (G[i] >= bt.SUCCESS).astype(float).tolist() for i, n in enumerate(NAMES)}
+    doc = {"kind": "baseline_scores", "signal": "oracle classifier", "description": "d", "higher_is_better": True,
+           "replicates": [{n: float(np.mean(v)) for n, v in exact.items()}], "per_start_state": exact,
+           "pass_threshold": 0.5, "start_states": {"env_id": "ModoPushT-v0", "first_seed": 900000, "n": 16}}
+    (res / "t" / "clf.json").write_text(json.dumps(doc))
+    out = bt.run()
+    wm = _row(out, "world model (headline, large, 20% expert data)")["verdicts"]
+    want = []
+    for h in heads:
+        W = np.array([r["wm_final_coverage_per_seed"] for r in h["policies"]])
+        want.append(bt.verdict_agreement((G >= bt.SUCCESS).ravel(), (W >= bt.SUCCESS).ravel())["agreement"])
+    assert wm["point"]["agreement"] == pytest.approx(np.mean(want)) and wm["n_episodes"] == G.size
+    clf = _row(out, "oracle classifier")["verdicts"]
+    assert clf["point"]["agreement"] == 1.0 and clf["point"]["false_pass_rate"] == 0.0
+    assert "verdicts" not in _row(out, "FQE, gamma 0.95")      # no episode-level predictions, no verdicts
+    text = bt.table(out)
+    assert "| oracle classifier | " in text.split("Episode verdicts")[1]
+
+
+def test_per_start_state_file_for_other_start_states_is_refused(tmp_path, monkeypatch):
+    res = _results(tmp_path, monkeypatch)
+    pps = {n: [0.5] * 16 for n in NAMES}
+    doc = {"kind": "baseline_scores", "signal": "x", "description": "d", "higher_is_better": True,
+           "replicates": [{n: 0.5 for n in NAMES}], "per_start_state": pps, "pass_threshold": 0.5,
+           "start_states": {"env_id": "ModoPushT-v0", "first_seed": 200000, "n": 16}}
+    (res / "t" / "bad.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="physics truth"):
+        bt.run()
+    doc["start_states"]["first_seed"] = 900000
+    doc["per_start_state"]["hold"] = [0.5] * 3
+    (res / "t" / "bad.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="one value per start state"):
+        bt.run()
+
+
+def test_kappa_of_a_constant_verdict_is_zero_and_undefined_when_both_are_constant():
+    g = np.array([[True, False, True, False]])
+    out = bt.score_verdicts(g, [np.zeros_like(g)], n_boot=20, seed=0)
+    assert out["point"]["kappa"] == 0.0 and out["point"]["agreement"] == 0.5
+    none = np.zeros((1, 4), bool)
+    assert bt.score_verdicts(none, [none.copy()], n_boot=5, seed=0)["point"]["kappa"] is None
