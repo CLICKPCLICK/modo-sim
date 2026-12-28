@@ -31,12 +31,23 @@ Other pushing tasks (record their expert data locally first):
         --ckpt-every 10000 --resume runs/dp_pushu/train_state.pt --save runs/dp_pushu/dp_state.pt
 On ModoPushTGoal-v0 the policy also observes the target pose (14-D observations). ``--resume`` keeps a full
 training state every ``--ckpt-every`` steps, so an interrupted run continues where it stopped.
+
+A small CPU configuration for the insertion task (issue #417; ``--preset insert-cpu``: U-Net widths 32/64/128,
+batch 64, 30,000 steps, a checkpoint and training state every 1,000 steps, seeded batch order so that a resumed run
+gives exactly the weights of an uninterrupted one):
+    python training/generate_dataset.py --env-id ModoInsert-v0 --policy expert --episodes 500 --out data/insert_expert
+    python training/train_diffusion.py --preset insert-cpu --data data/insert_expert \
+        --resume runs/dp_insert/train_state.pt --save runs/dp_insert/dp_insert.pt
+``--batch-order seeded`` draws each epoch's order from its own generator (seed and epoch), so batches do not depend
+on where a run was interrupted; the default (``loader``) keeps the original PyTorch data loader order.
+``--stop-after N`` ends a session after N steps in total with the training state saved (time-limited sessions).
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import sys
 import json
 import math
 from pathlib import Path
@@ -58,6 +69,27 @@ from modo_sim.seeding import seed_everything
 
 
 GOAL_TASKS = ("ModoPushTGoal-v0",)   # the policy also observes the episode's target pose (x, y, yaw)
+
+# Named configurations: each sets defaults that explicit command-line options still override.
+PRESETS = {
+    "insert-cpu": {"env_id": "ModoInsert-v0", "dims": [32, 64, 128], "batch": 64, "steps": 30_000,
+                   "ckpt_every": 1_000, "batch_order": "seeded", "n_infer": 8, "eval_episodes": 20,
+                   "save": Path("dp_insert_cpu.pt")},
+}
+
+
+def seeded_batches(n: int, batch: int, seed: int, step: int):
+    """Index batches from global step ``step`` on: epoch ``e`` is ``randperm(n)`` from a generator seeded with
+    ``(seed, e)``, incomplete last batches dropped, so batch ``k`` is the same whatever step a run starts from."""
+    per_epoch = n // batch
+    if per_epoch == 0:
+        raise ValueError(f"batch {batch} is larger than the dataset ({n} windows)")
+    while True:
+        epoch, pos = divmod(step, per_epoch)
+        perm = torch.randperm(n, generator=torch.Generator().manual_seed(seed * 1_000_003 + epoch))
+        for k in range(pos, per_epoch):
+            yield perm[k * batch:(k + 1) * batch]
+            step += 1
 
 
 def goal_obs(env_id: str, seed: int) -> np.ndarray | None:
@@ -155,8 +187,19 @@ def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
         torch.set_rng_state(st["torch_rng"])
         print(f"Resumed from {resume} at step {step}", flush=True)
     args.losses = []
-    while step < args.steps:
-        for obs, act in loader:
+    seeded = getattr(args, "batch_order", "loader") == "seeded"
+    stop = getattr(args, "stop_after", None)
+    end = args.steps if stop is None else min(args.steps, int(stop))
+
+    def batches():
+        if seeded:
+            for idx in seeded_batches(len(ds), args.batch, args.seed, step):
+                yield ds.obs[idx], ds.act[idx]
+        else:
+            yield from loader
+
+    while step < end:
+        for obs, act in batches():
             obs, act = obs.to(args.device), act.to(args.device)
             x0 = policy.act_norm.normalize(act)
             noise = torch.randn_like(x0)
@@ -177,15 +220,16 @@ def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
             if step % args.log_every == 0 or step == args.steps:
                 print(f"  step {step:6d}/{args.steps}  loss {running:.4f}  "
                       f"({(time.perf_counter() - t0) / 60:.1f} min)", flush=True)
-            if args.ckpt_every and step % args.ckpt_every == 0:
-                save(ema, args, args.save.with_name(f"{args.save.stem}_step{step}.pt"), step)
+            if (args.ckpt_every and step % args.ckpt_every == 0) or (stop is not None and step == end < args.steps):
+                if args.ckpt_every and step % args.ckpt_every == 0:
+                    save(ema, args, args.save.with_name(f"{args.save.stem}_step{step}.pt"), step)
                 if resume is not None:  # full training state, so an interrupted run continues with --resume
                     tmp = Path(resume).with_suffix(".tmp")
                     torch.save({"policy": policy.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                                 "sched": sched.state_dict(), "step": step, "running": running,
                                 "torch_rng": torch.get_rng_state()}, tmp)
                     tmp.replace(resume)
-            if step >= args.steps:
+            if step >= end:
                 break
     return policy, ema
 
@@ -235,12 +279,12 @@ def evaluate(policy: DiffusionPolicy, n_episodes: int, first_seed: int, n_infer:
             "mean_max_coverage": float(np.mean(max_cov)), "n_episodes": n_episodes}
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Diffusion Policy (state) on Modo Push-T expert demos.")
     p.add_argument("--data", type=Path, default=Path("data/pusht_expert"))
     p.add_argument("--env-id", default="ModoPushT-v0",
                    help="Task of the data and the evaluation: any pushing task (ModoPushT-v0, ModoPushL-v0, "
-                        "ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0, ModoPushTGoal-v0). The goal task "
+                        "ModoPushTPosts-v0, ModoPushU-v0, ModoPushTContact-v0, ModoPushTGoal-v0, ModoInsert-v0). The goal task "
                         "also observes the target pose.")
     p.add_argument("--include-failures", action="store_true", help="Also train on episodes that did not succeed.")
     p.add_argument("--resume", type=Path, default=None,
@@ -265,7 +309,21 @@ def main() -> None:
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--save", type=Path, default=Path("dp_pusht_state.pt"))
     p.add_argument("--eval-ckpts", type=Path, nargs="+", help="Only evaluate these checkpoints (no training).")
-    args = p.parse_args()
+    p.add_argument("--preset", choices=sorted(PRESETS), default=None,
+                   help="Named configuration (insert-cpu: small CPU config for ModoInsert-v0); explicit options win.")
+    p.add_argument("--batch-order", choices=("loader", "seeded"), default="loader",
+                   help="seeded: each epoch's order from (seed, epoch), so resumed runs match uninterrupted ones.")
+    p.add_argument("--stop-after", type=int, default=None,
+                   help="End this session after N steps in total, keeping the training state for --resume.")
+    args = p.parse_args(argv)
+    if args.preset is not None:
+        tokens = [t.split("=", 1)[0] for t in (argv if argv is not None else sys.argv[1:])]
+        given = {a.dest for a in p._actions if any(o in tokens for o in a.option_strings)}
+        for k, v in PRESETS[args.preset].items():
+            if k not in given:
+                setattr(args, k, v)
+    if args.stop_after is not None and args.resume is None:
+        p.error("--stop-after needs --resume, where the training state is kept")
     if args.pose_only and args.obs_horizon < 3:
         p.error("--pose-only needs --obs-horizon 3 or more: the policy infers motion from its pose history")
 
@@ -286,6 +344,10 @@ def main() -> None:
     if args.pose_only:
         episodes = [(pose_obs(states), actions) for states, actions in episodes]
     _, ema = train(episodes, args)
+    if args.stop_after is not None and args.stop_after < args.steps:
+        print(f"Stopped after {args.stop_after} steps; run the same command without --stop-after (or a later one) "
+              "to continue from --resume", flush=True)
+        return
     save(ema, args, args.save, args.steps)
     print(f"Saved {args.save.resolve()}  ({(time.perf_counter() - start) / 60:.1f} min)")
 

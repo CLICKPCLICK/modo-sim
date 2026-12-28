@@ -29,18 +29,23 @@ PyPI runs from a GitHub release through Trusted Publishing (`.github/workflows/p
 repository. Steps:
 
 1. Start from `main` with every check of `.github/workflows/tests.yml` green, on Linux, macOS and Windows.
-2. Set the new version in `pyproject.toml`, `modo_sim/__init__.py` and `CITATION.cff`.
+2. Set the new version in `pyproject.toml`, `modo_sim/__init__.py`, `CITATION.cff` and the citations in
+   `README.md` and `docs/cite.md` (BibTeX, APA and plain text).
 3. Move the **Unreleased** entries in `docs/changelog.md` under the new version with the date. Announce any
    breaking change one minor release ahead, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 4. Regenerate the generated files and check they are current: `python scripts/build_results_registry.py --check`,
-   `python scripts/make_leaderboard.py --check`, `python scripts/make_static_leaderboard.py --check`.
+   `python scripts/make_leaderboard.py --check`, `python scripts/make_static_leaderboard.py --check`, and
+   `python scripts/check_citation.py` (versions, title, licence and DOIs agree everywhere Modo is cited; CI runs it
+   in the `citation` job).
 5. Check that every stored result on the locked test start states has its line in
    `research/results/TEST_SEED_LOG.md` (the test suite checks this).
 6. Open a pull request with these changes, merge it, then tag `vX.Y.Z` on the merge commit and publish a GitHub
    release with the changelog section as its notes.
 7. After the release: check that the PyPI upload finished, that the container image was built
    (`.github/workflows/container.yml`; pushing is on only when the repository variable `PUBLISH_CONTAINER` is
-   `true`) and that its digest is in the release notes, and that Zenodo archived the release with a DOI.
+   `true`) and that its digest is in the release notes, and that Zenodo archived the release with a DOI. Add that
+   version DOI to `CITATION.cff` (`identifiers`), `docs/cite.md` and the README's Cite section; citations keep
+   the concept DOI, which always resolves to the latest version.
 
 When a second person has release permission, they are named here and either of the two can release. The
 locked test start states are a separate question, tracked in issue #381.
