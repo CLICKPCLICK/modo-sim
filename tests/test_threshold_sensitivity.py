@@ -41,9 +41,10 @@ def test_committed_outputs(tmp_path):
     bench = next(r for r in res["rows"] if r["threshold"] == res["benchmark_threshold"])
     assert 0 <= bench["point"]["agreement"] <= 1 and res["seeds"] == 3
     assert "(benchmark)" in ts.table(res, "x.png") and ts.alt_text(res).startswith("Line plot")
+    assert ts.main(["--check"]) == 0
+    pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     ts.plot(res, tmp_path / "p.png")
     assert (tmp_path / "p.png").stat().st_size > 1000
-    assert ts.main(["--check"]) == 0
 
 
 def test_benchmark_threshold_matches_the_baselines_table():
