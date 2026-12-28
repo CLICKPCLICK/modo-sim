@@ -29,7 +29,8 @@ Pillow. Everything else comes with an extra, `pip install "modo-sim[EXTRA]"`, se
 | `onnx` | onnx, onnxruntime | `scripts/export_onnx.py`, the browser demo export |
 | `mjx` | MuJoCo MJX 4.2.0 (pinned) | the [EXPERIMENTAL] batched MJX backend |
 | `trifinger` | zarr (below 3), lmdb | reading the TriFinger RL Datasets (`modo_sim.real.trifinger`) |
-| `dev` | pytest, nbformat, pandas, pyarrow, SciPy, onnx, onnxruntime | the test suite |
+| `camera` | OpenCV (headless) | the camera model for pixel world models (`modo_sim.real.camera`, `benchmarks/camera_model.py`) |
+| `dev` | pytest, nbformat, pandas, pyarrow, SciPy, onnx, onnxruntime, OpenCV (headless) | the test suite |
 
 `scripts/check_extras.py` checks that the core modules import none of these packages and that each extra
 installs cleanly; CI runs it for the core install and for every extra (`.github/workflows/extras.yml`).

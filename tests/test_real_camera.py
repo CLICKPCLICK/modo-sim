@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from modo_sim.real import camera as cm
+pytest.importorskip("cv2", reason='the camera model needs OpenCV: pip install "modo-sim[camera]"')
+
+from modo_sim.real import camera as cm  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 import camera_model as cms  # noqa: E402
@@ -111,3 +113,9 @@ def test_script_fit_and_preview(tmp_path, renders):
     assert cms.main(["preview", "--camera", str(out), "--out", str(png)]) == 0
     np.testing.assert_array_equal(a, cv2.imread(str(png)))
     assert a.shape == (28 + 128 * 3, 128 * 6 + 8, 3)
+
+
+def test_missing_opencv_names_the_extra(monkeypatch):
+    monkeypatch.setitem(sys.modules, "cv2", None)
+    with pytest.raises(ImportError, match=r"modo-sim\[camera\]"):
+        cm.motion_kernel(3, 0.0)

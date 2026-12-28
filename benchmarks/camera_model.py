@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modo_sim.real.camera import CameraModel, fit  # noqa: E402
+from modo_sim.real.camera import CameraModel, _cv2, fit  # noqa: E402
 
 SIZE = 128
 # Illustrative parameters for the docs' before/after picture; not fitted to any camera.
@@ -37,7 +37,7 @@ IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".bmp")
 
 def square(img: np.ndarray, size: int = SIZE) -> np.ndarray:
     """Centre-crop to a square and resize to ``size`` x ``size`` (area interpolation), RGB uint8."""
-    import cv2
+    cv2 = _cv2()
 
     h, w = img.shape[:2]
     s = min(h, w)
@@ -47,7 +47,7 @@ def square(img: np.ndarray, size: int = SIZE) -> np.ndarray:
 
 def read_frames(path: Path, max_frames: int = 200, size: int = SIZE) -> list[np.ndarray]:
     """Real frames from a folder of images or a video file, evenly spaced, RGB, ``size`` x ``size``."""
-    import cv2
+    cv2 = _cv2()
 
     if path.is_dir():
         files = sorted(p for p in path.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES)
@@ -99,7 +99,7 @@ def do_fit(a) -> int:
 
 def preview_image(model: CameraModel, seed: int = 200_000, scale: int = 3) -> np.ndarray:
     """A clean render and the same render through ``model``, side by side, enlarged ``scale`` times, labelled."""
-    import cv2
+    cv2 = _cv2()
 
     clean = clean_renders(1, seed)[0]
     cam = model.apply_frames(clean[None], seed)[0]
@@ -113,7 +113,7 @@ def preview_image(model: CameraModel, seed: int = 200_000, scale: int = 3) -> np
 
 
 def do_preview(a) -> int:
-    import cv2
+    cv2 = _cv2()
 
     if a.example:
         model = EXAMPLE

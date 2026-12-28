@@ -27,6 +27,15 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+def _cv2() -> Any:
+    """OpenCV, imported when needed so the core install does not need it."""
+    try:
+        import cv2
+    except ImportError as exc:
+        raise ImportError('the camera model needs OpenCV: pip install "modo-sim[camera]"') from exc
+    return cv2
+
+
 _NOISE_KERNEL = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float64)
 
 
@@ -59,7 +68,7 @@ class CameraModel:
 
     def apply(self, frame: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         """One (H, W, 3) uint8 frame through the camera."""
-        import cv2
+        cv2 = _cv2()
 
         img = np.asarray(frame, np.float32)
         if self.gain != 1.0 or self.offset != 0.0:
@@ -88,7 +97,7 @@ class CameraModel:
 
 def motion_kernel(length: int, angle_deg: float) -> np.ndarray:
     """A normalised line kernel ``length`` pixels long at ``angle_deg``."""
-    import cv2
+    cv2 = _cv2()
 
     k = np.zeros((length, length), np.float32)
     k[length // 2, :] = 1.0
@@ -111,7 +120,7 @@ def _gray(img: np.ndarray) -> np.ndarray:
 def noise_level(img: np.ndarray) -> float:
     """Immerkaer's fast noise estimate of one image: the standard deviation of per-channel noise in grey levels
     (averaged over colour channels), the unit of ``CameraModel.noise_sigma``."""
-    import cv2
+    cv2 = _cv2()
 
     a = np.asarray(img, np.float64)
     chans = [a[..., c] for c in range(a.shape[2])] if a.ndim == 3 else [a]
@@ -125,7 +134,7 @@ def noise_level(img: np.ndarray) -> float:
 
 def sharpness(img: np.ndarray) -> float:
     """Variance of the Laplacian of the grey image."""
-    import cv2
+    cv2 = _cv2()
 
     return float(cv2.Laplacian(_gray(img), cv2.CV_64F).var())
 
@@ -145,7 +154,7 @@ def blockiness(img: np.ndarray) -> float:
 
 def coarse_sharpness(img: np.ndarray) -> float:
     """Sharpness at half resolution: blur lowers it, pixel noise mostly does not (it averages out)."""
-    import cv2
+    cv2 = _cv2()
 
     g = _gray(img)
     return sharpness(cv2.resize(g, (g.shape[1] // 2, g.shape[0] // 2), interpolation=cv2.INTER_AREA))

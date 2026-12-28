@@ -438,6 +438,7 @@ def main() -> None:
     if args.camera is not None:
         cam = json.loads(Path(args.camera).read_text())
         bench_kwargs["camera"] = cam.get("model", cam)
+        settings["camera"] = file_identity(args.camera)   # a changed camera file is not resumed from an old checkpoint
     limit = args.time_limit if args.time_limit is not None else args.max_minutes
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
