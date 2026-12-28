@@ -82,6 +82,7 @@ def test_frontier():
 
 
 def test_plot_writes_a_file_and_describes_it(tmp_path):
+    pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     pts = [{"label": "a", "cost": 0.01, "fidelity": 0.5}, {"label": "b", "cost": 1.0, "fidelity": 0.9},
            {"label": "c", "cost": 2.0, "fidelity": 0.4}]
     alt = cost.plot(pts, tmp_path / "f.png", "seconds", "Spearman")
@@ -96,6 +97,7 @@ def _result(path: Path, core: float, mmrv: float, first_seed=900000, n=3, names=
 
 
 def test_script_end_to_end(tmp_path):
+    pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     root = tmp_path / "repo"
     (root / "r").mkdir(parents=True)
     _result(root / "r" / "o.json", 0.9, 0.01)
