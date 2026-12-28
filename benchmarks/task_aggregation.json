@@ -1,0 +1,15 @@
+{
+ "description": "Methods scored on several tasks, for benchmarks/task_aggregation.py: for each method, the leaderboard row (benchmarks/leaderboard_tables.json) that holds it in each task's table. Every task uses the mixed policy pool. reference: the method whose score is the ceiling of each task (normalised score = score / reference score).",
+ "reference": "Physics oracle",
+ "tasks": {"Push-T": "mixed-family", "Push-L": "push-l-mixed", "Push-T with posts": "posts"},
+ "methods": {
+  "Physics oracle": {"Push-T": "Physics oracle (upper reference)", "Push-L": "Physics oracle (upper reference)",
+                     "Push-T with posts": "Physics oracle (upper reference)"},
+  "World Model v0, random + 20% expert data": {"Push-T": "World Model v0, GPU, random + 20% expert data (3 seeds)",
+                     "Push-L": "World Model v0, GPU, random + 20% expert data",
+                     "Push-T with posts": "World Model v0, GPU, random + 20% expert data"},
+  "World Model v0, random data": {"Push-T": "World Model v0, GPU, random data (3 seeds)",
+                     "Push-L": "World Model v0, GPU, random data",
+                     "Push-T with posts": "World Model v0, GPU, random data"}
+ }
+}
