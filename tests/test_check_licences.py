@@ -71,14 +71,18 @@ def test_dependencies_are_flagged_or_accepted(monkeypatch):
 
 
 def test_licence_from_files(tmp_path):
-    """Packages such as setuptools 79 state their licence only in a licence file."""
-    mit = tmp_path / "LICENSE"
-    mit.write_text("Permission is hereby granted, free of charge, to any person ...\n"
-                   'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND\n')
-    apache = tmp_path / "LICENSE.apache"
-    apache.write_text("                Apache License\n          Version 2.0, January 2004\n")
-    other = tmp_path / "NOTICE"
-    other.write_text("All rights reserved.")
+    """Packages such as setuptools 79 state their licence only in a licence file in their .dist-info folder."""
+    info = tmp_path / "pkg-1.0.dist-info"
+    (info / "licenses").mkdir(parents=True)
+    (info / "licenses" / "LICENSE").write_text("Permission is hereby granted, free of charge, to any person ...\n"
+                                               'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND\n')
+    (info / "LICENSE.apache").write_text("                Apache License\n          Version 2.0, January 2004\n")
+    (info / "NOTICE").write_text("All rights reserved.")
+    (info / "COPYING").write_text("                    GNU GENERAL PUBLIC LICENSE\n   Version 3, 29 June 2007\n")
+    vendored = tmp_path / "pkg" / "_vendor" / "dep-1.0.dist-info"
+    vendored.mkdir(parents=True)
+    (vendored / "LICENSE").write_text("PSF licence history ... unlike the GNU General Public License ...")
+    (tmp_path / "pkg" / "_vendor" / "LICENSE").write_text("GNU GENERAL PUBLIC LICENSE\n")
 
     class Dist(FakeDist):
         def __init__(self, names):
@@ -88,15 +92,15 @@ def test_licence_from_files(tmp_path):
         def locate_file(self, f):
             return tmp_path / f
 
-    assert cl.licence_from_files(Dist(["LICENSE"])) == "MIT"
-    assert cl.licence_from_files(Dist(["LICENSE", "LICENSE.apache"])) == "Apache-2.0 AND MIT"
-    assert cl.licence_from_files(Dist(["NOTICE"])) is None
-    gpl = tmp_path / "COPYING"
-    gpl.write_text("GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n")
-    found = cl.licence_from_files(Dist(["LICENSE", "COPYING"]))
+    lic = "pkg-1.0.dist-info/licenses/LICENSE"
+    assert cl.licence_from_files(Dist([lic])) == "MIT"
+    assert cl.licence_from_files(Dist([lic, "pkg-1.0.dist-info/LICENSE.apache"])) == "Apache-2.0 AND MIT"
+    assert cl.licence_from_files(Dist(["pkg-1.0.dist-info/NOTICE"])) is None
+    # vendored licence files are not the package's licence, even if they mention or are the GPL
+    assert cl.licence_from_files(Dist([lic, "pkg/_vendor/dep-1.0.dist-info/LICENSE", "pkg/_vendor/LICENSE"])) == "MIT"
+    found = cl.licence_from_files(Dist([lic, "pkg-1.0.dist-info/COPYING"]))
     assert "LicenseRef-GNU-copyleft" in found and not cl.accepted(found)
-    lic, source = cl.licence_of(Dist(["LICENSE"]))
-    assert (lic, source) == ("MIT", "licence file")
+    assert cl.licence_of(Dist([lic])) == ("MIT", "licence file")
 
 
 def test_bundled_assets(tmp_path, monkeypatch):

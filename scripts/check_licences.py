@@ -116,24 +116,30 @@ LICENCE_TEXTS = (
 
 
 def licence_from_files(dist: md.Distribution) -> str | None:
-    """The licence named by the text of the distribution's licence files (``License-File`` or a LICENSE file)."""
+    """The licence named by the distribution's own licence files: those in its ``.dist-info`` folder (where
+    ``License-File`` entries are installed), not licence files of code it vendors."""
     texts = []
     for f in getattr(dist, "files", None) or []:
-        if LICENSE_FILE.match(Path(str(f)).name) or Path(str(f)).name.lower().startswith(("license", "licence")):
+        parts = Path(str(f)).parts
+        in_dist_info = len(parts) > 1 and parts[0].endswith(".dist-info")
+        name = Path(str(f)).name
+        if (in_dist_info or len(parts) == 1) and (LICENSE_FILE.match(name) or
+                                                    name.lower().startswith(("license", "licence"))):
             try:
                 texts.append(Path(str(dist.locate_file(f))).read_text(encoding="utf-8", errors="replace"))
             except OSError:
                 continue
     found = set()
     for text in texts:
-        if any(g in text.upper() for g in ("GNU GENERAL PUBLIC LICENSE", "GNU LESSER GENERAL PUBLIC LICENSE",
-                                           "GNU AFFERO GENERAL PUBLIC LICENSE")):
+        head = text[:400].upper()   # a GNU licence names itself in its heading
+        if any(g in head for g in ("GNU GENERAL PUBLIC LICENSE", "GNU LESSER GENERAL PUBLIC LICENSE",
+                                   "GNU AFFERO GENERAL PUBLIC LICENSE", "GNU LIBRARY GENERAL PUBLIC LICENSE")):
             found.add("LicenseRef-GNU-copyleft")   # never accepted: needs a reviewed entry
             continue
-        for name, phrases in LICENCE_TEXTS:
-            if all(p.lower() in text.lower() for p in phrases):
-                found.add(name)
-                break
+        hits = {lic for lic, phrases in LICENCE_TEXTS if all(p.lower() in text.lower() for p in phrases)}
+        if "BSD-3-Clause" in hits:   # the BSD-2-Clause phrases are part of every BSD-3-Clause text
+            hits.discard("BSD-2-Clause")
+        found |= hits   # a file can hold several licences (for example of bundled libraries): report all
     return " AND ".join(sorted(found)) if found else None
 
 
