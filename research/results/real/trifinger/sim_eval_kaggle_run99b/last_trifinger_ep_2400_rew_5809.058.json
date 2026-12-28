@@ -1,0 +1,128 @@
+{
+ "checkpoint": "last_trifinger_ep_2400_rew_5809.058.pt",
+ "n_episodes": 16,
+ "seed": 0,
+ "summary": {
+  "n_episodes": 16.0,
+  "success_rate": 1.0,
+  "mean_momentary_success": 0.888053738317757,
+  "transient_success_rate": 1.0,
+  "return": 678.0317993164062,
+  "max_reward": 0.9849478006362915
+ },
+ "episodes": [
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.7957276368491322,
+   "transient_success_rate": 1.0,
+   "return": 598.1172485351562,
+   "max_reward": 0.9839121699333191
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9253333333333333,
+   "transient_success_rate": 1.0,
+   "return": 694.6590576171875,
+   "max_reward": 0.9916433095932007
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9213333333333333,
+   "transient_success_rate": 1.0,
+   "return": 729.6576538085938,
+   "max_reward": 0.997298538684845
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9386666666666666,
+   "transient_success_rate": 1.0,
+   "return": 706.9501953125,
+   "max_reward": 0.9898059964179993
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8146666666666667,
+   "transient_success_rate": 1.0,
+   "return": 626.94921875,
+   "max_reward": 0.9947265982627869
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8386666666666667,
+   "transient_success_rate": 1.0,
+   "return": 667.1204223632812,
+   "max_reward": 0.987916886806488
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.928,
+   "transient_success_rate": 1.0,
+   "return": 727.9616088867188,
+   "max_reward": 0.9937957525253296
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9386666666666666,
+   "transient_success_rate": 1.0,
+   "return": 667.6670532226562,
+   "max_reward": 0.944506049156189
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8491321762349799,
+   "transient_success_rate": 1.0,
+   "return": 647.2190551757812,
+   "max_reward": 0.9838454723358154
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8986666666666666,
+   "transient_success_rate": 1.0,
+   "return": 675.9242553710938,
+   "max_reward": 0.9624803066253662
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8613333333333333,
+   "transient_success_rate": 1.0,
+   "return": 644.6072387695312,
+   "max_reward": 0.9599121809005737
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9253333333333333,
+   "transient_success_rate": 1.0,
+   "return": 713.7628784179688,
+   "max_reward": 0.993026852607727
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8813333333333333,
+   "transient_success_rate": 1.0,
+   "return": 679.6009521484375,
+   "max_reward": 0.9952751398086548
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.9186666666666666,
+   "transient_success_rate": 1.0,
+   "return": 703.2470092773438,
+   "max_reward": 0.9975404739379883
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8946666666666667,
+   "transient_success_rate": 1.0,
+   "return": 676.1910400390625,
+   "max_reward": 0.9842692613601685
+  },
+  {
+   "success_rate": 1.0,
+   "mean_momentary_success": 0.8786666666666667,
+   "transient_success_rate": 1.0,
+   "return": 688.8740234375,
+   "max_reward": 0.9992089867591858
+  }
+ ],
+ "seconds": 765
+}

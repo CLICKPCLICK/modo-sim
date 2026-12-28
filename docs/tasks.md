@@ -82,6 +82,13 @@ The same scripted expert, which solves 49 of 50 Push-T seeds, solves **33 of 50*
 
 Push-T driven by an SO-ARM100 arm (The Robot Studio; MJCF from MuJoCo Menagerie, Apache-2.0, files and licence in `modo_sim/physics/assets/so_arm100/`). The action space is Push-T's (planar pusher deltas, 2 cm per step); the environment turns the commanded position into joint targets with damped least-squares inverse kinematics, and the arm's position servos follow them. Two simplifications, both in `scripts/make_arm_scene.py`: the arm's lengths are scaled by 1.75 so that its tip reaches the whole 63 × 63 cm pusher workspace (at real size it reaches about 48 cm from its base), and the pusher is a tool on a compliant mount at the arm's tip, pulled towards it by Push-T's own 800 N/m drive; the arm's links do not collide. In a local check on 50 dev start states the tip tracked the commanded position to 0.28 mm on average (95th percentile 0.62 mm), but the Push-T scripted expert, driven through the arm, solved only 2 of 50: the arm's step response differs from Push-T's pusher by about 1.3 cm under the same actions, and the expert's plans assume Push-T's. Details: `arm_results/README.md` on the branch that added the task.
 
+Whether the arm changes the benchmark's answers is checked by `benchmarks/cross_embodiment.py`. It runs the Fidelity Benchmark on the same policy pool and start states on `ModoPushT-v0` and on `ModoArmPushT-v0`, then reports two things against the pusher-only task: how the physics ranking changes (Spearman, Kendall tau-b, and which policies move rank), and the world model's ranking agreement and verdicts on each task. Each task's result is kept and reused when the command runs again, and an interrupted task resumes with `--resume`. `--world-model oracle` compares the two tasks' physics alone. The full run costs about two mixed-pool Fidelity runs, the arm task being the slower one. No results are published yet.
+
+```
+python benchmarks/cross_embodiment.py --world-model kit/world_model/wm.pt --policies kit/policies/*.pt \
+    --expert-eps 0 0.25 0.5 --seeds 30 --out-dir runs/cross_embodiment
+```
+
 ## Reaching with a robot arm: ModoArmReach-v0 [EXPERIMENTAL]
 
 The SO-ARM100 arm of `ModoArmPushT-v0` (MuJoCo Menagerie, Apache-2.0) on its own, without the block: move the arm's tip to a random target with joint position control. The action changes the five joint position targets (1.0 = 0.05 rad per 20 ms step); the observation is the joint positions and velocities, the tip position and the target position (16 numbers). Every target is reachable (drawn from a random joint configuration) and lies above the table. The reward is minus the tip-to-target distance, and the episode ends when the tip is within 2 cm. `modo_sim.env.arm_reach.ArmReachExpert` is a scripted controller (inverse kinematics on the tip position). This is an exploratory task for learning with an articulated arm, not part of the benchmark.
@@ -105,9 +112,42 @@ print(info["is_success"], info["distance"])
 
 Push-T with a block of generated shape: `gym.make("ModoPushShape-v0", shape_seed=k)` builds a connected polyomino of 4 to 6 square cells (5 cm each) from `k`, by a random walk that adds cells next to the shape. The block and the target are that shape, centred on its centre of area, with Push-T's thickness, density and friction; the scene is written once per shape to `~/.cache/modo-sim/shapes` (or under `$MODO_CACHE`). The 11-number state, actions, reset, reward and coverage success rule are Push-T's, and the scripted expert plans for any shape unchanged because it reads the block's boxes from the backend. Training on some shape seeds and testing on others is a controlled study of how policies and world models generalise to unseen geometry. No benchmark track or results exist for it yet.
 
+## Your own object from a mesh: ModoPushMesh [EXPERIMENTAL]
+
+Real objects are not T-shaped. `modo_sim.env.push_mesh` builds a pushing task from an STL or OBJ mesh (for example a 3D scan of a lab's object) with its mass and friction, so Modo can be matched to that object:
+
+```
+python benchmarks/mesh_task.py example --out box_10x5x4cm.stl                   # a 10 x 5 x 4 cm box, in metres
+python benchmarks/mesh_task.py build box_10x5x4cm.stl --out tasks/box --mass 0.2 --target 0 0 0
+python benchmarks/mesh_task.py check tasks/box --episodes 20                    # scripted expert, written to tasks/box/check.json
+```
+
+```python
+import gymnasium as gym
+from modo_sim.env.push_mesh import register_mesh_task
+
+env = gym.make(register_mesh_task("tasks/box"), obs_mode="state")   # "ModoPushMesh-Box10X5X4Cm-v0"
+```
+
+`build` writes a task folder: `scene.xml` (Push-T's scene with the T replaced by the object and the target zone by its outline), `object.stl` (the mesh in metres, centred on the outline's centre of area and standing on the table) and `task.json` (the mesh's SHA-256 and scale, mass, friction, collision model, outline, target and success rule). A file in millimetres needs `--scale 0.001`; objects wider than 30 cm are rejected because they do not fit Push-T's table.
+
+- **Collision.** A convex mesh collides as itself (`hull`; MuJoCo collides meshes through their convex hull). A mesh that is not convex (volume under 97% of its hull's) is split into convex pieces with CoACD when it is installed (`pip install coacd`, optional; `pieces`), and otherwise collides as its outline's rectangles extruded to its height (`footprint`; exact for prisms, an approximation for other shapes). `--collision` picks one. The object is always drawn as the mesh.
+- **Physics.** `--mass` (kg) is spread over the collision geometry by volume. Pusher contact friction is Push-T's 0.3 (`--contact-friction`). Table friction follows Push-T's model, friction loss on the block's planar joints: `--table-friction` times the weight on each slide, and on the yaw joint that force times the outline's mean distance from its centre, scaled so the T gets Push-T's values. The default table friction is Push-T's ratio of slide friction loss to the T's weight, so a T of the T's mass behaves like Push-T.
+- **Outline.** The object seen from above, on a 5 mm grid (`--resolution`), stored as non-overlapping rectangles that the backend reads as the block's boxes. Coverage, spawn clearance and the scripted expert (`PushTExpert`) therefore work unchanged.
+- **Success.** By pose error, not coverage: the outline's centre within 1.5 cm of the target (`--position-tol`) and the yaw within 10 degrees (`--yaw-tol-deg`). The yaw error counts the outline's rotational symmetry, so a box also matches after half a turn and a square after a quarter turn. `info` adds `position_error` and `yaw_error`; `coverage` and `iou` are still reported.
+
+State, actions, reset and reward are Push-T's (the completion bonus follows the pose rule). The expert's own cost does not know about symmetry, so it does less well on nearly square outlines; `check` measures it on a given task. No benchmark track or results exist for mesh tasks yet.
+
 ## Peg insertion: ModoInsert-v0 [EXPERIMENTAL]
 
 Planar peg insertion with the Push-T block: the T's stem is the peg and its bar the head. A slot south of the table centre has two fixed walls 5.2 cm apart, which leaves 4 mm of clearance on each side of the 4.4 cm stem. The slot runs from its entrance at y = -10 cm to the south rail, with a funnel from the entrance out to &plusmn;10 cm at y = -4 cm, where the bar stops. `info["insertion_depth"]` is how far the stem's tip is past the entrance (metres, 0 while the tip is outside the slot's width). An episode succeeds at 5 cm (`success_depth`); the target drawn on the table is the inserted pose, and `coverage` is measured against it. Starts are drawn from the reset seed: the block within 5 cm of the slot's axis, 8 to 15 cm north of the centre, turned at most 0.3 rad, and the pusher behind it. State, actions and rendering are Push-T's; the scene is `modo_sim/physics/assets/insert.xml`. `InsertExpert` (in `modo_sim/env/insert.py`) presses on the top of the bar, off centre to turn the stem, and lets the funnel align it. Tight clearances are where learned dynamics usually fail; no benchmark track or results exist for this task yet.
+
+Insertion pools have two scripted policy families, so a world model's ranking can be checked for bias towards one family:
+
+- `("insertctl", eps)` is the expert's feedback controller: it presses at the point the block's yaw gives.
+- `("spiral", eps)` presses while a spiral search sweeps the pressing point from side to side around that point. The sweep widens over the first second to 3 cm each side, with a period of 1.2 s; `modo_sim.env.insert.spiral_offset` gives the details.
+
+Both replace a step's action with a random one with probability `eps`, and their names are `insertctl_eps<eps>` and `spiral_eps<eps>`. `benchmarks/insert_policy_table.py --eps 0 0.25 0.5 --seeds 20 --out insert_policies.json` runs both families with the physics oracle on the benchmark's start states and prints their success rates.
 
 ## Two blocks: ModoPushTwo-v0 [EXPERIMENTAL]
 

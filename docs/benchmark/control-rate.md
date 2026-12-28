@@ -17,3 +17,5 @@ This is the mixed pool (five Diffusion Policy checkpoints, the planner at three 
 | `world_model` | The world model's ranking agreement at this rate (Spearman, core Spearman, MMRV, mean gap), its episode verdicts (kappa, agreement, false pass and false fail rates) and its mean coverages |
 
 **For environments.** `gym.make("ModoPushT-v0", action_repeat=k)` makes one `env.step` apply the action for `k` control steps of 20 ms (the physics timestep is unchanged), so an agent acting through the environment runs at `50 / k` Hz. The default, 1, is the environment as before. With position actions this holds the target; with delta actions the same step is repeated `k` times.
+
+The same comparison under uncertain physics parameters, with the policies fixed, is the [domain-randomised oracle](randomised-oracle.md).

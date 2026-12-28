@@ -10,7 +10,7 @@ Older releases are not patched, so please upgrade to the latest version.
 Please **do not open a public issue** for a security problem. Report it privately through GitHub's
 [private vulnerability reporting](https://github.com/CLICKPCLICK/modo-sim/security/advisories/new) for this
 repository. If you cannot use GitHub, e-mail the maintainer at
-[raopriyanshu.2007@gmail.com](mailto:raopriyanshu.2007@gmail.com) with "Modo security" in the subject.
+[raopriyanshu.2007@gmail.com](mailto:personalemailexist@gmail.com) with "Modo security" in the subject.
 
 Please include:
 

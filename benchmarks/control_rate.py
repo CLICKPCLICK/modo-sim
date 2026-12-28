@@ -47,8 +47,9 @@ def pool_specs(policies, expert_eps, references: bool) -> list[tuple]:
 
 
 def base_name(name: str) -> str:
-    """The policy's name without the rate suffix ``@25Hz`` or the delay suffix ``+delay2`` / ``+delay2-drop0.1``."""
-    return re.sub(r"(@[0-9.]+Hz|\+delay[0-9]+(-drop[0-9.]+)?)$", "", name)
+    """The policy's name without the rate suffix ``@25Hz``, the delay suffix ``+delay2`` / ``+delay2-drop0.1`` or the
+    execution-horizon suffix ``@exec4``."""
+    return re.sub(r"(@[0-9.]+Hz|\+delay[0-9]+(-drop[0-9.]+)?|@exec[0-9]+)$", "", name)
 
 
 def run_rate(k: int, specs: list[tuple], args, out: Path) -> dict:
@@ -71,12 +72,15 @@ def run_rate(k: int, specs: list[tuple], args, out: Path) -> dict:
     return res
 
 
-def compare(results: dict[int, dict], describe=lambda k: {"policy_hz": BASE_HZ / k}) -> dict:
-    """Physics ranking and world-model scores at each setting, against the smallest key (the default setting).
+def compare(results: dict[int, dict], describe=lambda k: {"policy_hz": BASE_HZ / k}, base: int | None = None) -> dict:
+    """Physics ranking and world-model scores at each setting, against the smallest key (the default setting) or
+    ``base`` when given.
 
     ``describe(k)`` gives the fields that say what setting ``k`` is (default: the policy rate for divisor ``k``);
-    ``benchmarks/action_delay.py`` passes its own for delays."""
-    base_k = min(results)
+    ``benchmarks/action_delay.py`` and ``benchmarks/action_chunking.py`` pass their own."""
+    base_k = min(results) if base is None else base
+    if base_k not in results:
+        raise ValueError(f"no result for the base setting {base_k}")
     def scores(res, key):
         return {base_name(r["policy"]): float(r[key]) for r in res["policies"]}
     g0 = scores(results[base_k], "gt_final_coverage")
