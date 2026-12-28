@@ -41,11 +41,12 @@ def parse_hf_spec(spec: str) -> HubSpec:
 def download(spec: str) -> Path:
     """Local path of the file named by an hf:// spec (downloaded once, then taken from the cache)."""
     s = parse_hf_spec(spec)
+    from modo_sim.offline import fetch_file   # offline mode (issue #494): cache only, with a clear error
+
     try:
-        from huggingface_hub import hf_hub_download
+        return fetch_file(s.repo_id, s.filename, s.revision)
     except ImportError as e:
         raise ImportError('hf:// world models need huggingface_hub: pip install "modo-sim[train]"') from e
-    return Path(hf_hub_download(repo_id=s.repo_id, filename=s.filename, revision=s.revision))
 
 
 def provenance(spec: str) -> dict:
