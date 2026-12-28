@@ -126,7 +126,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.98] | diffusion: 1.00 [0.89, 1.00]; planner: 1.00 [0.90, 1.00]; cem: 0.90 [0.73, 0.97]; chase: 0.93 [0.81, 0.98] |
 | `push_t/fidelity_wm_kit_mixed_large_30seeds_p10_kaggle_run89i.json` | ModoPushT-v0 | 30 | 0.98 [0.93, 0.98] | diffusion: 0.99 [0.92, 0.99]; planner: 0.99 [0.94, 0.99]; scheduled: 0.96 [0.89, 0.98]; mpc: 0.96 [0.86, 0.96] |
 
-**Two-family mixed files, random and hold kept as a third family ("reference")** (69 files, registry status current)
+**Two-family mixed files, random and hold kept as a third family ("reference")** (81 files, registry status current)
 
 | Result file | Task | Start states | Spearman, pool | Spearman without each family |
 | --- | --- | --- | --- | --- |
@@ -164,6 +164,12 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_oracle_noisy_velocity_mixed_80seeds_p10_kaggle_run93c.json` | ModoPushT-v0 | 80 | 0.96 [0.90, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.89 [0.86, 1.00]; reference: 0.93 [0.81, 1.00] |
 | `push_t/fidelity_oracle_true_velocity_mixed_80seeds_matched_kaggle_run82a.json` | ModoPushT-v0 | 80 | 0.99 [0.90, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.98 [0.81, 1.00] |
 | `push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json` | ModoPushT-v0 | 80 | 1.00 [0.98, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 1.00 [0.96, 1.00]; reference: 1.00 [0.95, 1.00] |
+| `push_t/fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a.json` | ModoPushT-v0 | 80 | 0.96 [0.90, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.93 [0.81, 1.00] |
+| `push_t/fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a.json` | ModoPushT-v0 | 80 | 1.00 [0.96, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 1.00 [0.89, 1.00]; reference: 1.00 [0.93, 1.00] |
+| `push_t/fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a.json` | ModoPushT-v0 | 80 | 0.96 [0.89, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.93 [0.79, 1.00] |
+| `push_t/fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a.json` | ModoPushT-v0 | 80 | 0.96 [0.92, 1.00] | diffusion: 1.00 [1.00, 1.00]; planner: 0.89 [0.86, 1.00]; reference: 0.93 [0.83, 1.00] |
+| `push_t/fidelity_ppo_family_kit_mixed_30seeds_kaggle_run96a.json` | ModoPushT-v0 | 30 | 0.94 [0.85, 0.97] | diffusion: 0.88 [0.61, 0.98]; planner: 0.93 [0.76, 0.98]; reference: 0.86 [0.55, 0.93] |
+| `push_t/fidelity_ppo_family_oracle_mixed_30seeds_kaggle_run96a.json` | ModoPushT-v0 | 30 | 0.99 [0.94, 0.99] | diffusion: 0.99 [0.87, 1.00]; planner: 0.99 [0.90, 0.99]; reference: 0.95 [0.74, 0.98] |
 | `push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json` | ModoPushT-v0 | 30 | 0.95 [0.81, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.93 [0.68, 1.00]; reference: 0.90 [0.62, 0.98] |
 | `push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json` | ModoPushT-v0 | 30 | 0.92 [0.77, 0.98] | diffusion: 0.90 [0.80, 1.00]; planner: 0.86 [0.71, 1.00]; reference: 0.86 [0.57, 0.98] |
 | `push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json` | ModoPushT-v0 | 30 | 0.94 [0.68, 0.95] | diffusion: 0.90 [0.90, 1.00]; planner: 0.96 [0.64, 1.00]; reference: 0.90 [0.40, 0.93] |
@@ -197,6 +203,12 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json` | ModoPushT-v0 | 80 | 0.98 [0.87, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.95 [0.74, 0.98] |
 | `push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json` | ModoPushT-v0 | 80 | 0.98 [0.88, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.95 [0.76, 0.98] |
 | `push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json` | ModoPushT-v0 | 80 | 0.90 [0.70, 0.96] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.68, 1.00]; reference: 0.81 [0.43, 0.95] |
+| `push_t/fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b.json` | ModoPushT-v0 | 80 | 0.99 [0.90, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.98 [0.83, 1.00] |
+| `push_t/fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b.json` | ModoPushT-v0 | 80 | 1.00 [0.93, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 1.00 [0.86, 1.00] |
+| `push_t/fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a.json` | ModoPushT-v0 | 80 | 0.99 [0.87, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.98 [0.76, 1.00] |
+| `push_t/fidelity_wm_xl_mix20_s1_mixed_80seeds_p10_kaggle_run94a.json` | ModoPushT-v0 | 80 | 0.98 [0.87, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.95 [0.74, 1.00] |
+| `push_t/fidelity_wm_xl_mix20_s2_mixed_80seeds_p10_kaggle_run94a.json` | ModoPushT-v0 | 80 | 0.99 [0.90, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.98 [0.81, 1.00] |
 | `push_u/fidelity_frozen_pushu_ptdp_planner_30seeds_p10_gha51775696533.json` | ModoPushU-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
 | `push_u/fidelity_oracle_pushu_ptdp_planner_30seeds_p10_gha51755836604.json` | ModoPushU-v0 | 30 | 0.90 [0.72, 0.96] | diffusion: 1.00 [1.00, 1.00]; planner: 0.76 [0.39, 0.90]; reference: 0.85 [0.59, 0.93] |
 <!-- /family-holdout-all -->
@@ -243,8 +255,8 @@ autoencoder, 2000 random and 500 expert episodes, three training seeds. Each mod
 
 The only 256-wide convolutional model scored the same way, with the same velocity channel and start states, is seed 2
 of run 92b. Against it the transformer ranks the pool about as well and gives the same weak verdicts: a different
-dynamics architecture does not remove the false failures. The 512-wide convolutional models of run 94a are still being
-scored.
+dynamics architecture does not remove the false failures. The 512-wide convolutional models of run 94a are scored
+below.
 
 ## Pick-and-place: how far each episode gets (Kaggle run 97a)
 
@@ -292,3 +304,43 @@ snapshot ends at random-policy coverage, 0.10 to 0.12, against 0.12 for random a
 PPO family to test: the snapshots only add near-ties at the bottom of the pool. A local CPU run of the same code was
 reported to reach about 0.35 coverage after 700k steps; the difference has not been explained yet, so the PPO family
 stays out of the headline pool.
+
+## A 512-wide convolutional world model (Kaggle runs 94a, 94c, 94d)
+
+Run 94a trained three World Model v0 seeds with dynamics twice as wide and twice as deep as the headline models
+(`--dyn-width 512 --dyn-blocks 8`); it reached Kaggle's 12-hour limit while scoring, so runs 94c and 94d scored the
+saved models on CPU. Protocol 1.0, the 10-policy mixed pool, 80 dev start states, finite-difference velocities, the
+ground-truth cache of run 91a (`research/results/push_t/fidelity_wm_xl_mix20_s*_mixed_80seeds_p10_kaggle_run94a.json`;
+the files keep the `run94a` name because the models are run 94a's).
+
+| Model | Seed | Spearman | Core Spearman | Verdict kappa | False-fail rate |
+| --- | --- | --- | --- | --- | --- |
+| 512-wide conv | 0 | 0.99 | 0.98 | 0.16 | 0.76 |
+| 512-wide conv | 1 | 0.98 | 0.95 | 0.16 | 0.70 |
+| 512-wide conv | 2 | 0.99 | 0.98 | 0.22 | 0.68 |
+
+Doubling the dynamics again changes neither picture: the ranking stays near perfect and the verdicts stay weak, as for
+the 256-wide models and the transformer of run 94b.
+
+## Velocity 2 x 2 on the physics oracle (Kaggle run 98a)
+
+Run 98a gave the physics oracle's policies the simulator's velocity or the finite-difference estimate separately for the
+pusher and for the block (`--world-model oracle-velocity:{none,pusher,block,both}`, issue #374): the mixed pool, 80 dev
+start states, the ground-truth cache of run 91d, so all four cells share the same physics episodes
+(`research/results/push_t/fidelity_oracle_velocity_*_mixed_80seeds_p10_kaggle_run98a.json`, analysis
+`research/results/analysis/velocity_factorial_oracle_kaggle_run98a.json`). The `none` cell reproduces run 92a exactly
+(same physics, largest imagined difference 0.0).
+
+| Pusher velocity | Block velocity | Verdict kappa | False-fail rate |
+| --- | --- | --- | --- |
+| finite difference | finite difference | 0.41 | 0.59 |
+| true | finite difference | 0.49 | 0.46 |
+| finite difference | true | 0.38 | 0.56 |
+| true | true | 0.96 | 0.04 |
+
+Paired effects with 95% intervals over start states (2000 resamples): on kappa, pusher +0.33 [0.25, 0.41], block
++0.22 [0.16, 0.28], interaction +0.50 [0.37, 0.63]. Most of the gain needs both channels at once: making only one of
+them exact barely moves the verdicts, and only exact velocities for both remove the false failures. Spearman is 0.96 in
+the three cells with any finite difference and 1.00 with both exact. One run on one pool; the oracle's physics is
+exact, so this measures the velocity channel alone.
+

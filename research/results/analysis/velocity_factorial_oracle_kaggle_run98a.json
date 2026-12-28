@@ -1,0 +1,91 @@
+{
+ "description": "Paired change of verdict kappa and false-fail rate when the pusher's or the block's velocity is true instead of finite differences (start states resampled jointly for all cells; 95% intervals). For learned models the pusher's 'true' level is the controller velocity; only the physics oracle has a true block velocity.",
+ "resamples": 2000,
+ "seed": 0,
+ "models": {
+  "oracle": {
+   "files": {
+    "pusher_true__block_true": "push_t/fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a.json",
+    "pusher_true__block_fd": "push_t/fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a.json",
+    "pusher_fd__block_true": "push_t/fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a.json",
+    "pusher_fd__block_fd": "push_t/fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a.json"
+   },
+   "n_policies": 10,
+   "n_start_states": 80,
+   "all_policies": {
+    "cells": {
+     "pusher_true__block_true": {
+      "kappa": 0.9583828775267537,
+      "false_fail_rate": 0.041666666666666664
+     },
+     "pusher_true__block_fd": {
+      "kappa": 0.4863831820353556,
+      "false_fail_rate": 0.4583333333333333
+     },
+     "pusher_fd__block_true": {
+      "kappa": 0.3795620437956211,
+      "false_fail_rate": 0.5625
+     },
+     "pusher_fd__block_fd": {
+      "kappa": 0.41018766756032216,
+      "false_fail_rate": 0.59375
+     }
+    },
+    "effects": {
+     "kappa": {
+      "pusher": {
+       "value": 0.32750817410308297,
+       "ci95": [
+        0.2535141011657381,
+        0.40813250768635284
+       ],
+       "n_resamples": 2000
+      },
+      "block": {
+       "value": 0.2206870358633485,
+       "ci95": [
+        0.1599734868660316,
+        0.27793816601665405
+       ],
+       "n_resamples": 2000
+      },
+      "interaction": {
+       "value": 0.5026253192560992,
+       "ci95": [
+        0.37364924097105134,
+        0.6307664391282118
+       ],
+       "n_resamples": 2000
+      }
+     },
+     "false_fail_rate": {
+      "pusher": {
+       "value": -0.328125,
+       "ci95": [
+        -0.4101189845240619,
+        -0.25554421768707486
+       ],
+       "n_resamples": 2000
+      },
+      "block": {
+       "value": -0.22395833333333331,
+       "ci95": [
+        -0.2818205996131528,
+        -0.16071428571428573
+       ],
+       "n_resamples": 2000
+      },
+      "interaction": {
+       "value": -0.3854166666666667,
+       "ci95": [
+        -0.5252622377622378,
+        -0.23762376237623767
+       ],
+       "n_resamples": 2000
+      }
+     }
+    }
+   }
+  }
+ }
+}

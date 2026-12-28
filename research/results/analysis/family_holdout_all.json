@@ -2804,6 +2804,466 @@
     "n_families": 3
    }
   },
+  "push_t/fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_velocity_block",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_velocity_both",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9999999999999999,
+    "lo": 0.9636363636363635,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8928571428571429,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 1.0,
+     "lo": 0.9285714285714287,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_velocity_none",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.8909090909090909,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.7857142857142858,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_velocity_pusher",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.9151515151515152,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_ppo_family_kit_mixed_30seeds_kaggle_run96a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "ppo_pusht_100000",
+     "ppo_pusht_200000",
+     "ppo_pusht_400000",
+     "ppo_pusht_1000000",
+     "ppo_pusht_3000000",
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9428571428571427,
+    "lo": 0.8499999999999999,
+    "hi": 0.9714285714285713
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.39999999999999997,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    },
+    "reference": {
+     "value": 0.642857142857143,
+     "lo": -0.14285714285714288,
+     "hi": 0.9285714285714288,
+     "n_policies": 7
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8787878787878788,
+     "lo": 0.6121212121212121,
+     "hi": 0.9757575757575757,
+     "n_policies": 10
+    },
+    "planner": {
+     "value": 0.9300699300699302,
+     "lo": 0.7622377622377624,
+     "hi": 0.9790209790209792,
+     "n_policies": 12
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_ppo_family_oracle_mixed_30seeds_kaggle_run96a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "ppo_pusht_100000",
+     "ppo_pusht_200000",
+     "ppo_pusht_400000",
+     "ppo_pusht_1000000",
+     "ppo_pusht_3000000",
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9892857142857142,
+    "lo": 0.9392620258359754,
+    "hi": 0.9928571428571428
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    },
+    "reference": {
+     "value": 0.9642857142857145,
+     "lo": 0.6071428571428572,
+     "hi": 1.0,
+     "n_policies": 7
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9878787878787878,
+     "lo": 0.8666666666666665,
+     "hi": 0.9999999999999999,
+     "n_policies": 10
+    },
+    "planner": {
+     "value": 0.9860139860139862,
+     "lo": 0.9020979020979022,
+     "hi": 0.9930069930069931,
+     "n_policies": 12
+    },
+    "reference": {
+     "value": 0.9523809523809524,
+     "lo": 0.7380952380952381,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json": {
    "group": "b",
    "keep_references": true,
@@ -5569,6 +6029,444 @@
      "value": 0.8095238095238096,
      "lo": 0.4285714285714286,
      "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.8787878787878788,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.7619047619047621,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9999999999999999,
+    "lo": 0.9272727272727272,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 1.0,
+     "lo": 0.8571428571428572,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.8666666666666665,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.7619047619047621,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_xl_mix20_s1_mixed_80seeds_p10_kaggle_run94a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9757575757575757,
+    "lo": 0.8663636363636362,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9523809523809524,
+     "lo": 0.7380952380952381,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_xl_mix20_s2_mixed_80seeds_p10_kaggle_run94a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
      "n_policies": 8
     }
    },
