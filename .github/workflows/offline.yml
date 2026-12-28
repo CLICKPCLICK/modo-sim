@@ -1,0 +1,55 @@
+name: Offline
+
+# Offline mode (issue #494): warm the cache, then run the quick track with MODO_OFFLINE=1 and no network, and check
+# that a missing asset is named. Runs when the download code changes, weekly, and by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["modo_sim/offline.py", "modo_sim/cli.py", "modo_sim/bench/hub.py", ".github/workflows/offline.yml"]
+  pull_request:
+    paths: ["modo_sim/offline.py", "modo_sim/cli.py", "modo_sim/bench/hub.py", ".github/workflows/offline.yml"]
+  schedule:
+    - cron: "41 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quick-track-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MUJOCO_GL: egl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ".[train]"
+      - name: Warm the cache while online
+        run: modo-eval prefetch --track quick
+      - name: The quick track runs offline (no network for the command)
+        # The command runs in its own network namespace with no interfaces up, so it cannot reach anything;
+        # the runner keeps its own connection to GitHub.
+        run: |
+          sudo unshare --net -- sudo -u "$(id -un)" env PATH="$PATH" HOME="$HOME" MUJOCO_GL=egl MODO_OFFLINE=1 \
+            bash -c 'if curl -sS --max-time 5 https://huggingface.co > /dev/null 2>&1; then
+                       echo "network still reachable"; exit 1
+                     fi
+                     modo-eval --world-model oracle --track quick --seeds 2 --workers 1 --quiet --out offline.json'
+          python -c "import json; d = json.load(open('offline.json')); assert d['summary']['n_policies'] == 5, d['summary']"
+      - name: A missing asset is named
+        run: |
+          if sudo unshare --net -- sudo -u "$(id -un)" env PATH="$PATH" HOME="$HOME" MUJOCO_GL=egl MODO_OFFLINE=1 \
+               HF_HUB_CACHE=/tmp/empty-cache \
+               modo-eval --world-model oracle --track quick --seeds 1 --quiet --out missing.json 2> err.txt; then
+            echo "expected a failure with an empty cache"; exit 1
+          fi
+          cat err.txt
+          grep -q "offline mode" err.txt && grep -q "dp_pusht_state_step10000.pt" err.txt

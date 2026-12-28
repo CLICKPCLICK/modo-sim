@@ -93,8 +93,23 @@ def _git_commit() -> str:
         return "unknown"
 
 
-def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
-    """One policy's result: means over start states plus the per-seed final coverages (for bootstrap CIs)."""
+def _policy_row(name, gt_cov, wm_cov, gt_max, wm_max, replay_err, steps=None) -> dict:
+    """One policy's result: means over start states plus the per-seed final coverages (for bootstrap CIs).
+
+    ``steps`` (issue #473): per start state, the mean absolute error of the imagined coverage curve against physics
+    over the imagined steps, and the step at which physics and the model first reach success (``horizon + 1`` if
+    never). Rows from checkpoints written before #473 carry no step-level fields."""
+    row = _policy_row_base(name, gt_cov, wm_cov, gt_max, wm_max, replay_err)
+    if steps is not None and len(steps[0]) == len(gt_cov) and len(gt_cov):
+        err, gs, ws = steps
+        row |= {"step_coverage_abs_error": float(np.mean(err)),
+                "step_coverage_abs_error_per_seed": [float(x) for x in err],
+                "gt_steps_to_success_per_seed": [float(x) for x in gs],
+                "wm_steps_to_success_per_seed": [float(x) for x in ws]}
+    return row
+
+
+def _policy_row_base(name, gt_cov, wm_cov, gt_max, wm_max, replay_err) -> dict:
     return {"policy": name, "gt_final_coverage": float(np.mean(gt_cov)), "wm_final_coverage": float(np.mean(wm_cov)),
             "gt_max_coverage": float(np.mean(gt_max)), "wm_max_coverage": float(np.mean(wm_max)),
             "replay_t_err_cm@10/50/100": [float(x) for x in np.mean(replay_err, 0)],
@@ -209,6 +224,9 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
     ood_states: dict[int, np.ndarray] = {}    # issue #472: physics states already in hand, by seed
+    step_err: list[float] = []
+    gt_steps: list[float] = []
+    wm_steps: list[float] = []
     vel_est = None
     if cfg.get("velocity", "diff") == "learned":
         from modo_sim.neural.velocity import LinearVelocityEstimator
@@ -247,14 +265,30 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
                 checkpoint.put_arrays(key, *gt)
         return gt
 
+    from modo_sim.bench.metrics import success_coverage
+
+    thr = success_coverage(env_id)
+
+    def steps_to_success(curve, n_steps):
+        """Step at which coverage first reaches the success threshold (1-based); ``horizon + 1`` if never."""
+        hit = np.flatnonzero(np.asarray(curve) >= thr)
+        return float(horizon - n_steps + hit[0] + 1) if hit.size else float(horizon + 1)
+
     def metrics(gt, ci, pr, nonfinite):
         states, _, _, _, cov = gt
         err = np.linalg.norm(pr[:, 2:4] - states[start: start + len(pr), 4:6], axis=1) * 100
+        # issue #473: the imagined curve covers the steps after the hand-over; align it with physics at the end
+        c = np.asarray(ci, dtype=float)
+        g = np.asarray(cov, dtype=float)[-len(c):]
         return (cov[-1], ci[-1], cov.max(), ci.max(), [err[min(h, len(err) - 1)] for h in (10, 50, 100)],
-                bool(nonfinite))
+                bool(nonfinite), float(np.mean(np.abs(c - g))), steps_to_success(g, len(c)),
+                steps_to_success(c, len(c)))
 
     def add(row):
-        g, w, gm, wm_, err, nf = row
+        g, w, gm, wm_, err, nf, *step = row
+        if len(step) == 3:   # checkpoints written before issue #473 have no step-level values
+            for out, v in zip((step_err, gt_steps, wm_steps), step):
+                out.append(float(np.asarray(v)[()]))
         gt_cov.append(np.asarray(g)[()])
         wm_cov.append(np.asarray(w)[()])
         gt_max.append(np.asarray(gm)[()])
@@ -292,8 +326,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite = sum(add(row) for row in zip(*saved))
-        return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err),
-                                       n_nonfinite))
+        return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                                   (step_err, gt_steps, wm_steps)), n_nonfinite))
 
     n_nonfinite = 0
     for seed in seeds:
@@ -322,7 +356,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite += add(saved)
-    return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite))
+    return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                               (step_err, gt_steps, wm_steps)), n_nonfinite))
 
 
 def _with_nonfinite(row: dict, n: int) -> dict:
@@ -399,6 +434,9 @@ def main() -> None:
     p.add_argument("--profile", action="store_true",
                    help="Record wall time per component (physics, rendering, policy, world model, pose reading, cache, "
                         "result writing) in summary.profile. Machine-specific; the scores do not change.")
+    p.add_argument("--repeats", type=int, default=0,
+                   help="Also run each (policy, start state) K more times with the block moved by under a millimetre; "
+                        "rows get gt_success_prob_per_seed and the summary soft_verdicts (Brier score, calibration).")
     p.add_argument("--estimate", action="store_true",
                    help="Time a short pilot of every policy, print the estimated run time and exit without writing "
                         "anything (exit code 3 if the estimate is over --time-limit).")
@@ -427,7 +465,7 @@ def main() -> None:
 
         wm_input = file_identity(download(args.world_model))
     settings = {"kind": "fidelity",
-                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile")},
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile", "repeats")},
                 "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
                 "policies": [file_identity(c) for c in args.policies],
                 "bc_policies": [file_identity(c) for c in args.bc_policies],
@@ -443,6 +481,9 @@ def main() -> None:
                         first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                         workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                         gt_cache=args.gt_cache, env_id=env_id, split=args.split)
+    if args.repeats:
+        bench_kwargs["repeats"] = args.repeats
+        settings["repeats"] = args.repeats   # only when set, so checkpoints of standard runs still resume
     limit = args.time_limit if args.time_limit is not None else args.max_minutes
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
@@ -483,7 +524,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
-                  estimate: bool = False, ood_data: str | Path | None = None) -> dict:
+                  estimate: bool = False, ood_data: str | Path | None = None, repeats: int = 0) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -497,8 +538,13 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     Set ``verbose=False`` to omit per-policy progress and send warnings to stderr. ``profile=True`` adds
     ``summary["profile"]``: machine-specific wall time per component (``modo_sim.bench.profiling``); the scores do
     not change. ``estimate=True`` runs only a short pilot of every policy and returns ``{"estimate": Estimate}``
-    (``modo_sim.bench.estimate``) without writing anything.
+    (``modo_sim.bench.estimate``) without writing anything. ``repeats=K`` (issue #426) also runs every (policy,
+    start state) K more times with the block moved by under a millimetre (``modo_sim.bench.soft_truth``): each row
+    gets ``gt_success_prob_per_seed`` and the summary ``soft_verdicts`` (Brier score, expected agreement and
+    calibration of the world model's verdicts against these probabilities); without it nothing changes.
     """
+    if int(repeats) < 0:
+        raise ValueError("repeats must be 0 or more")
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
     from modo_sim.bench.splits import check_seed_range
@@ -630,6 +676,22 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     from modo_sim.bench.metrics import success_coverage
 
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", success_coverage(env_id))
+    if repeats:   # issue #426: soft ground truth; absent otherwise, so other result files are unchanged
+        from modo_sim.bench.soft_truth import soft_verdict_metrics, success_probabilities
+
+        if not matched:
+            raise ValueError("repeats needs a matched protocol (1.0 or 0.1)")
+        thr = success_coverage(env_id)
+        seed_list = list(range(first_seed, first_seed + seeds))
+        all_p, all_w = [], []
+        for i, (spec, row) in enumerate(zip(specs, rows)):
+            pol = make_policy(spec, policy_xml or scene_path(env_id))
+            row["gt_success_prob_per_seed"] = success_probabilities(
+                pol, seed_list, row["gt_final_coverage_per_seed"], horizon, int(repeats), thr, env_id,
+                store=checkpoint, key=f"{i}")
+            all_p += row["gt_success_prob_per_seed"]
+            all_w += row["wm_final_coverage_per_seed"]
+        summary["soft_verdicts"] = {"repeats": int(repeats), **soft_verdict_metrics(all_p, all_w, thr)}
     if v is not None:
         summary["verdicts"] = v
     if ood_data:   # issue #472: own key, only with ood_data

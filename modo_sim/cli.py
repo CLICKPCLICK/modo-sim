@@ -208,13 +208,50 @@ def kit_files(track: str, need_world_model: bool) -> list[str]:
 
 
 def download_kit(track: str, need_world_model: bool, kit_dir: Path | None) -> Path:
-    """Download (or reuse from the cache) the Push-T kit files the track needs; return the local folder."""
+    """Download (or reuse from the cache) the Push-T kit files the track needs; return the local folder.
+
+    In offline mode (``MODO_OFFLINE=1`` or ``HF_HUB_OFFLINE=1``, issue #494) nothing is downloaded and a missing file
+    ends the run with a message that names it."""
+    from modo_sim.offline import MissingAssetError, fetch_files
+
     try:
-        from huggingface_hub import snapshot_download
+        return fetch_files(KIT_REPO, kit_files(track, need_world_model), local_dir=kit_dir)
     except ImportError:
         sys.exit('modo-eval needs the training extras: pip install "modo-sim[train]"')
-    return Path(snapshot_download(KIT_REPO, allow_patterns=kit_files(track, need_world_model),
-                                  local_dir=str(kit_dir) if kit_dir else None))
+    except MissingAssetError as e:
+        sys.exit(f"modo-eval: {e}")
+
+
+def prefetch(argv: list[str]) -> int:
+    """``modo-eval prefetch``: download what later offline runs need into the local cache (issue #494)."""
+    p = argparse.ArgumentParser(prog="modo-eval prefetch",
+                                description="Download the Fidelity Kit files of the given tracks (and hf:// world "
+                                            "models) into the local cache, so that later runs work offline with "
+                                            "MODO_OFFLINE=1.")
+    p.add_argument("--track", nargs="+", default=["quick"], choices=sorted({**TRACKS, **BC_TRACKS}),
+                   help="Tracks whose kit files to fetch (default: quick).")
+    p.add_argument("--world-model", nargs="*", default=[],
+                   help="Also fetch these world models: kit (the kit's World Model v0) or hf://owner/repo/file[@rev].")
+    p.add_argument("--kit-dir", type=Path, default=None, help="Put the kit files in this folder instead of the cache.")
+    args = p.parse_args(argv)
+    from modo_sim.offline import is_offline
+
+    if is_offline():
+        print("modo-eval prefetch: MODO_OFFLINE or HF_HUB_OFFLINE is set; unset it to download", file=sys.stderr)
+        return 1
+    need_wm = "kit" in args.world_model
+    for i, track in enumerate(args.track):
+        folder = download_kit(track, need_wm and i == 0, args.kit_dir)
+        print(f"{track}: {len(kit_files(track, need_wm and i == 0))} kit file(s) in {folder}")
+    for spec in args.world_model:
+        if spec.startswith("hf://"):
+            from modo_sim.bench.hub import download
+
+            print(f"{spec}: {download(spec)}")
+        elif spec != "kit":
+            p.error(f"--world-model takes kit or hf://... (a local file needs no prefetch), got {spec!r}")
+    print("Done: runs with these tracks now work offline (MODO_OFFLINE=1).")
+    return 0
 
 
 def verdict(result: dict) -> list[str]:
@@ -329,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
+    if argv[:1] == ["prefetch"]:   # issue #494
+        return prefetch(argv[1:])
     if argv[:1] == ["doctor"]:   # issue #478
         from modo_sim.doctor import main as doctor_main
 
@@ -354,7 +393,9 @@ def main(argv: list[str] | None = None) -> int:
               + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
               + "it start state by start state."
               + "\nmodo-eval doctor [--json] [--no-render]: check the installation (MuJoCo, rendering, extras, "
-              + "caches, internet-free mode) and print a fix for each problem.")
+              + "caches, internet-free mode) and print a fix for each problem."
+              + "\nmodo-eval prefetch [--track T ...] [--world-model kit hf://...]: download what offline runs "
+              + "(MODO_OFFLINE=1) need.")
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
