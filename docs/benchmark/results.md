@@ -126,7 +126,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.98] | diffusion: 1.00 [0.89, 1.00]; planner: 1.00 [0.90, 1.00]; cem: 0.90 [0.73, 0.97]; chase: 0.93 [0.81, 0.98] |
 | `push_t/fidelity_wm_kit_mixed_large_30seeds_p10_kaggle_run89i.json` | ModoPushT-v0 | 30 | 0.98 [0.93, 0.98] | diffusion: 0.99 [0.92, 0.99]; planner: 0.99 [0.94, 0.99]; scheduled: 0.96 [0.89, 0.98]; mpc: 0.96 [0.86, 0.96] |
 
-**Two-family mixed files, random and hold kept as a third family ("reference")** (86 files, registry status current)
+**Two-family mixed files, random and hold kept as a third family ("reference")** (89 files, registry status current)
 
 | Result file | Task | Start states | Spearman, pool | Spearman without each family |
 | --- | --- | --- | --- | --- |
@@ -203,6 +203,9 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json` | ModoPushT-v0 | 80 | 0.90 [0.76, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.81 [0.55, 0.95] |
 | `push_t/fidelity_wm_big_random_s2_mixed_80seeds_v02_kaggle_run90b.json` | ModoPushT-v0 | 80 | 0.95 [0.83, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.82, 1.00]; reference: 0.90 [0.67, 0.98] |
 | `push_t/fidelity_wm_big_s0_mixed_80seeds_p10_test_kaggle_run89g.json` | ModoPushT-v0 | 80 | 0.82 [0.73, 0.95] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.64 [0.48, 0.90] |
+| `push_t/fidelity_wm_kit_mixed_30seeds_p10_rate1_kaggle_run101a.json` | ModoPushT-v0 | 30 | 0.92 [0.77, 0.95] | diffusion: 0.90 [0.80, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.86 [0.55, 0.93] |
+| `push_t/fidelity_wm_kit_mixed_30seeds_p10_rate2_kaggle_run101a.json` | ModoPushT-v0 | 30 | 0.78 [0.61, 0.95] | diffusion: 1.00 [0.80, 1.00]; planner: 0.54 [0.32, 0.95]; reference: 0.57 [0.24, 0.90] |
+| `push_t/fidelity_wm_kit_mixed_30seeds_p10_rate5_kaggle_run101a.json` | ModoPushT-v0 | 30 | 0.81 [0.33, 0.94] | diffusion: 0.60 [0.20, 1.00]; planner: 0.96 [0.20, 1.00]; reference: 0.69 [-0.07, 0.95] |
 | `push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json` | ModoPushT-v0 | 80 | 0.89 [0.70, 0.96] | diffusion: 0.90 [0.80, 1.00]; planner: 0.93 [0.71, 1.00]; reference: 0.81 [0.43, 0.95] |
 | `push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json` | ModoPushT-v0 | 80 | 0.95 [0.79, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.64, 1.00]; reference: 0.90 [0.60, 0.98] |
 | `push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json` | ModoPushT-v0 | 80 | 0.98 [0.87, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.95 [0.74, 0.98] |
@@ -381,4 +384,41 @@ scale-1 file has the same values as run 93c (Spearman 0.964, kappa 0.36, false-f
 
 Verdict agreement does not fall steadily as the noise grows: half the noise gives a little more agreement, double
 the noise about the same as scale 1. The ranking hardly moves. One run per scale.
+
+## Control-rate sensitivity (Kaggle run 101a)
+
+Run 101a ran `benchmarks/control_rate.py` (issue #491) with the kit's world model and the mixed pool on 30 dev start
+states: policies are asked every 1, 2 or 5 control steps (50, 25 and 10 Hz) and hold their action in between
+(`research/results/push_t/control_rate_kit_mixed_30seeds_kaggle_run101a.json`, with the per-rate files
+`fidelity_wm_kit_mixed_30seeds_p10_rate{1,2,5}_kaggle_run101a.json`).
+
+| Policy rate | Physics ranking vs 50 Hz (Spearman) | Policies that change rank | World model Spearman |
+| --- | --- | --- | --- |
+| 50 Hz | 1.00 | 0 | 0.92 |
+| 25 Hz | 0.67 | 6 | 0.78 |
+| 10 Hz | 0.85 | 8 | 0.81 |
+
+A slower policy rate changes the physics ranking itself, and the world model follows the new ranking less closely
+than at 50 Hz. At 25 and 10 Hz almost no episode succeeds in physics, so the verdict scores are not defined there.
+One run, the kit model only.
+
+## Direct success predictor (Kaggle run 101c)
+
+Run 101c ran PR #510's full run (issue #493): a logistic regression on the start state and a policy descriptor, fitted
+on the physics outcomes of 100 training start states per policy (from 120000), then scored on the headline start
+states (`research/results/push_t/direct_success_predictor{,_lopo}_mixed_100seeds_kaggle_run101c.json`). Its rows are
+in `docs/benchmark/baselines.md`. Fitted on every policy, it ranks the mixed pool about as well as the headline world
+model (Spearman 0.95 against 0.92; core 0.90 against 0.84) and its episode verdicts agree a little more with physics
+(kappa 0.29 against 0.23). But it needs 100 physics episodes of each policy it scores: with the policy left out of the
+fit, Spearman falls to 0.65 and kappa to 0.03. The world model needs no physics episodes of the policies it ranks.
+
+## TriFinger state world model on the real mixed push data (Kaggle run 102d)
+
+Run 102d repeated run 101e's TriFinger state world model (`training/train_trifinger_dynamics.py`, ensemble of 5,
+50,000 steps) on the real mixed push dataset instead of the expert one: 3,200 episodes from policies of different
+skill, 2,560 for training and 640 held out
+(`research/results/real/trifinger/trifinger_push_state_wm_mixed_eval_kaggle_run102d.json`). Median cube position
+error against a cube that does not move: 0.03 against 0.00 cm at 1 step, 0.55 against 0.50 cm at 10 steps, 1.04
+against 0.62 cm at 50 steps. As on the expert data (run 101e), the model does not yet beat a still cube on held-out
+windows, and the gap at 50 steps is larger here.
 

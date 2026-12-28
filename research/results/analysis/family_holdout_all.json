@@ -5926,6 +5926,225 @@
     "n_families": 3
    }
   },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate1_kaggle_run101a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7693939393939394,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate2_kaggle_run101a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@25Hz",
+     "dp_pusht_state_step30000@25Hz",
+     "dp_pusht_state_step50000@25Hz",
+     "dp_pusht_state_step70000@25Hz",
+     "dp_pusht_state_step90000@25Hz"
+    ],
+    "planner": [
+     "expert_eps0@25Hz",
+     "expert_eps0.25@25Hz",
+     "expert_eps0.5@25Hz"
+    ],
+    "reference": [
+     "random@25Hz",
+     "hold@25Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.7818181818181817,
+    "lo": 0.6121212121212121,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": -0.3,
+     "lo": -0.8999999999999998,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5357142857142858,
+     "lo": 0.3214285714285715,
+     "hi": 0.9549937104572925,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.5714285714285715,
+     "lo": 0.2380952380952381,
+     "hi": 0.9047619047619048,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate5_kaggle_run101a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@10Hz",
+     "dp_pusht_state_step30000@10Hz",
+     "dp_pusht_state_step50000@10Hz",
+     "dp_pusht_state_step70000@10Hz",
+     "dp_pusht_state_step90000@10Hz"
+    ],
+    "planner": [
+     "expert_eps0@10Hz",
+     "expert_eps0.25@10Hz",
+     "expert_eps0.5@10Hz"
+    ],
+    "reference": [
+     "random@10Hz",
+     "hold@10Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8060606060606059,
+    "lo": 0.33320672483968083,
+    "hi": 0.9362550223204651
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": -0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.6,
+     "lo": 0.19999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.198206241793023,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.6904761904761906,
+     "lo": -0.0720238095238095,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": -0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json": {
    "group": "b",
    "keep_references": true,

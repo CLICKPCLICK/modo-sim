@@ -146,6 +146,27 @@ MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt 
 
 The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
 
+### Scores with the fixed split (run 102c)
+
+Run 102c scored four world models on run 62's track file with the fixed held-out split, episode-bootstrap intervals
+and quality checks in report mode (`research/results/real/real_pusht_track_heldout_*_kaggle_run102c.json`). Median
+error of the T position on held-out windows, cm (95% interval):
+
+| Predictor | 1 s | 3 s |
+| --- | --- | --- |
+| T that does not move | 4.24 [3.60, 4.78] | 4.65 [3.80, 5.57] |
+| kit World Model v0 | 2.95 [2.50, 3.26] | 4.40 [4.06, 4.72] |
+| headline 20%-expert model, seed 0 | 3.09 [2.62, 3.59] | 3.54 [2.95, 4.12] |
+| headline 20%-expert model, seed 1 | 3.03 [2.60, 3.69] | 3.53 [2.88, 4.01] |
+| headline 20%-expert model, seed 2 | 3.19 [2.67, 3.58] | 3.40 [2.73, 4.21] |
+| Modo physics, default parameters | 1.11 [0.94, 1.32] | 1.29 [1.13, 1.56] |
+| Modo physics, fitted parameters | 0.50 [0.43, 0.57] | 0.50 [0.46, 0.59] |
+
+Every world model beats a still T, the headline models also at 3 s, but none comes near Modo's physics, which is
+2 to 3 times more accurate at 1 s even with default parameters. The quality checks flag 12 of the 136 episodes (9 with
+more than 20% of frames without a confident pose, 3 with missing values); report mode keeps their windows. 379
+windows at 1 s over 40 held-out episodes.
+
 ## Quality checks
 
 Real episodes contain tracking failures and timing faults that would silently change a score. `modo_sim.real.quality` checks every `RealEpisode` the same way, whatever its source, and reports per episode:

@@ -423,6 +423,270 @@
      "mmrv": 0.13585069444444448
     }
    }
+  },
+  {
+   "signal": "direct success predictor, policy left out",
+   "kind": "rollout-free",
+   "source": "push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "logistic regression on start state x policy descriptor, fitted on physics outcomes of 100 training seeds per policy from 120000; mean predicted success probability; benchmarks/direct_success_predictor.py; each policy predicted by a model fitted without it",
+   "all": {
+    "point": {
+     "spearman": 0.6484848484848483,
+     "kendall_tau_b": 0.5111111111111111,
+     "mmrv": 0.32117383512544806
+    },
+    "ci95": {
+     "spearman": [
+      0.5272727272727272,
+      0.6606060606060605
+     ],
+     "kendall_tau_b": [
+      0.3766666666666686,
+      0.5555555555555556
+     ],
+     "mmrv": [
+      0.29373555107526866,
+      0.3483828965053761
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.6484848484848483,
+     "kendall_tau_b": 0.5111111111111111,
+     "mmrv": 0.32117383512544806
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.4285714285714286,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.21154233870967748
+    },
+    "ci95": {
+     "spearman": [
+      0.19047619047619052,
+      0.4523809523809524
+     ],
+     "kendall_tau_b": [
+      0.1410714285714317,
+      0.42857142857142855
+     ],
+     "mmrv": [
+      0.17805401545698918,
+      0.24508533546146963
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.4285714285714286,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.21154233870967748
+    }
+   },
+   "verdicts": {
+    "point": {
+     "kappa": 0.027116539018836,
+     "agreement": 0.8825,
+     "false_pass_rate": 0.005649717514124294,
+     "false_fail_rate": 0.9782608695652174
+    },
+    "ci95": {
+     "kappa": [
+      -0.014232229424531478,
+      0.08320612577779495
+     ],
+     "agreement": [
+      0.85625,
+      0.9075
+     ],
+     "false_pass_rate": [
+      0.0013907722917632516,
+      0.011578264184549847
+     ],
+     "false_fail_rate": [
+      0.9444444444444444,
+      1.0
+     ]
+    },
+    "n_episodes": 800
+   }
+  },
+  {
+   "signal": "direct success predictor",
+   "kind": "rollout-free",
+   "source": "push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "logistic regression on start state x policy descriptor, fitted on physics outcomes of 100 training seeds per policy from 120000; mean predicted success probability; benchmarks/direct_success_predictor.py",
+   "all": {
+    "point": {
+     "spearman": 0.9515151515151514,
+     "kendall_tau_b": 0.8666666666666667,
+     "mmrv": 0.06402777777777785
+    },
+    "ci95": {
+     "spearman": [
+      0.8545454545454544,
+      0.9636363636363635
+     ],
+     "kendall_tau_b": [
+      0.6888888888888889,
+      0.9111111111111111
+     ],
+     "mmrv": [
+      0.04663060035842287,
+      0.09056065188172027
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.9515151515151514,
+     "kendall_tau_b": 0.8666666666666667,
+     "mmrv": 0.06402777777777785
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.9047619047619048,
+     "kendall_tau_b": 0.7857142857142857,
+     "mmrv": 0.08003472222222231
+    },
+    "ci95": {
+     "spearman": [
+      0.7142857142857144,
+      0.9285714285714287
+     ],
+     "kendall_tau_b": [
+      0.5,
+      0.8571428571428571
+     ],
+     "mmrv": [
+      0.058288250448028586,
+      0.11320081485215035
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.9047619047619048,
+     "kendall_tau_b": 0.7857142857142857,
+     "mmrv": 0.08003472222222231
+    }
+   },
+   "verdicts": {
+    "point": {
+     "kappa": 0.2930755472276632,
+     "agreement": 0.89625,
+     "false_pass_rate": 0.01694915254237288,
+     "false_fail_rate": 0.7717391304347826
+    },
+    "ci95": {
+     "kappa": [
+      0.189867621934557,
+      0.3902558177049854
+     ],
+     "agreement": [
+      0.8725,
+      0.91875
+     ],
+     "false_pass_rate": [
+      0.007352402104536831,
+      0.028211741390539266
+     ],
+     "false_fail_rate": [
+      0.6947295321637428,
+      0.8494623655913979
+     ]
+    },
+    "n_episodes": 800
+   }
+  },
+  {
+   "signal": "world-model action error, 1 step (training seeds)",
+   "kind": "rollout-free",
+   "source": "push_t/wm_action_error_k1_big_mix20_s012_kaggle_run102b.json",
+   "higher_is_better": false,
+   "n_replicates": 3,
+   "description": "mean block error (cm) of the model's 1-step prediction from windows of each policy's own physics episodes (10 training seeds from 100000, horizon 150); benchmarks/wm_action_error.py",
+   "all": {
+    "point": {
+     "spearman": -0.1757575757575757,
+     "kendall_tau_b": -0.08148148148148149,
+     "mmrv": 0.6919459378733572
+    },
+    "ci95": {
+     "spearman": [
+      -0.29696969696969694,
+      -0.022121212121212673
+     ],
+     "kendall_tau_b": [
+      -0.17037037037037037,
+      0.06666666666666667
+     ],
+     "mmrv": [
+      0.6621676000597372,
+      0.720540359916368
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.12727272727272726,
+     "kendall_tau_b": -0.06666666666666667,
+     "mmrv": 0.6898543906810036
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.4206349206349207,
+     "kendall_tau_b": 0.3333333333333333,
+     "mmrv": 0.10556955645161302
+    },
+    "ci95": {
+     "spearman": [
+      0.3333333333333334,
+      0.6507936507936509
+     ],
+     "kendall_tau_b": [
+      0.21428571428571427,
+      0.5476190476190476
+     ],
+     "mmrv": [
+      0.0683371135752689,
+      0.15241013758213862
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.4761904761904762,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.08594030017921157
+    }
+   }
   }
  ],
  "not_in_table": [
