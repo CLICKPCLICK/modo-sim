@@ -128,7 +128,7 @@ def horizon_label(H: int) -> str:
 
 def build_result(world_model: str, track_name: str, track_sha256: str, heldout: Mapping[str, Any],
                  per_horizon: Mapping[int, Mapping[str, Any]], n_boot: int = 1000, seed: int = 0,
-                 max_windows: int = 0) -> dict:
+                 max_windows: int = 0, quality: Mapping[str, Any] | None = None) -> dict:
     """The result document.
 
     ``per_horizon[H]`` holds ``k`` (window start frames), ``episodes`` (their episodes), ``world_model`` (errors
@@ -141,6 +141,8 @@ def build_result(world_model: str, track_name: str, track_sha256: str, heldout: 
         "heldout_episodes": len(heldout["episodes"]), "heldout_sha256": heldout["sha256"],
         "bootstrap": {"unit": "episode", "n_boot": n_boot, "seed": seed, "level": 0.95},
         "max_windows": max_windows or None, "horizons": {}}
+    if quality is not None:      # issue #490: data-quality report, and the episodes left out because of it
+        summary["quality"] = dict(quality)
     out: dict[str, Any] = {"world_model": world_model, "track": track_name}
     rows = []
     for H, d in per_horizon.items():

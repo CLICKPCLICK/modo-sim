@@ -132,3 +132,33 @@ def test_real_pusht_track_refuses_windows_outside_the_heldout_list(monkeypatch, 
     with pytest.raises(ValueError, match="not in the held-out list"):
         _run(monkeypatch, "real_pusht_track.py", "--world-model", "tiny_still_model:StillT", "--track", str(track),
              "--horizons", str(H), "--heldout", str(held), "--out", str(tmp_path / "o.json"))
+
+
+def test_real_pusht_track_quality_report_and_exclude(monkeypatch, tmp_path):
+    """Issue #490: a tracker jump in one episode is recorded, and with --quality exclude its windows are left out."""
+    n, H = 40, 10
+    t = np.linspace(0, 1, n)
+    T = np.stack([0.2 + 0.02 * t, 0.25 + 0.01 * t, 0.3 * t, np.full(n, 0.99), np.full(n, 800.0)], 1)
+    T[24, 0] += 0.3                                                     # 30 cm in one frame of episode 7
+    S = np.stack([0.15 + 0.04 * t, 0.24 + 0.015 * t], 1)
+    ks = np.array([5, 8, 22])
+    ep = np.repeat([3, 7], n // 2)
+    refs = {f"{r}_H{H}": np.abs(np.random.default_rng(0).normal(0, 0.01, (len(ks), 2))) for r in ("still", "default", "fitted")}
+    track = tmp_path / "track.npz"
+    np.savez(track, T=T, S=S, ep=ep, vis_frac=np.full(n, 0.9), scale=np.float64(1.0), **{f"k_H{H}": ks}, **refs)
+    from modo_sim.real.pusht_track import episodes_sha256, validate
+    held = tmp_path / "heldout.json"
+    held.write_text(json.dumps({"dataset": "fixture", "episodes": [3, 7], "sha256": episodes_sha256([3, 7])}))
+    (tmp_path / "tiny_still_model.py").write_text(TINY_MODEL)
+    monkeypatch.chdir(tmp_path)
+    for mode, windows in (("report", 3), ("exclude", 2)):
+        out = tmp_path / f"{mode}.json"
+        _run(monkeypatch, "real_pusht_track.py", "--world-model", "tiny_still_model:StillT", "--track", str(track),
+             "--horizons", str(H), "--heldout", str(held), "--n-boot", "20", "--quality", mode, "--out", str(out))
+        d = json.loads(out.read_text())
+        assert validate(d) == []
+        q = d["summary"]["quality"]
+        assert q["mode"] == mode and q["flagged"] == 1 and q["episodes_per_check"] == {"pose_jump": 1}
+        assert list(q["flagged_episodes"]) == ["columbia_pusht/0007"]
+        assert q["excluded_dataset_episodes"] == ([7] if mode == "exclude" else [])
+        assert d["summary"]["horizons"]["1s"]["windows"] == windows
