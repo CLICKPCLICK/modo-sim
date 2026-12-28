@@ -46,6 +46,28 @@ cache folders (`MODO_CACHE`, the Hugging Face cache, `.modo_gt_cache`) are writa
 (`HF_HUB_OFFLINE=1` with the Fidelity Kit in the local cache). Every row is `OK`, `WARN` or `FAIL`, with a fix
 under each problem. It uses no network and exits 1 if any check fails.
 
+## Offline runs
+
+Clusters often have no internet on the compute nodes. modo-sim downloads only from the Hugging Face Hub: the
+Fidelity Kit (Diffusion Policy checkpoints and World Model v0) for `modo-eval`, `hf://` world models, and the
+files `modo-eval reproduce` needs. Fetch them once on a machine with internet, then run offline:
+
+```bash
+modo-eval prefetch --track quick mixed                        # the kit files of these tracks
+modo-eval prefetch --track mixed --world-model kit hf://owner/repo/wm.pt@<commit>   # plus world models
+MODO_OFFLINE=1 modo-eval --world-model my_wm:MyWorldModel --track mixed            # no download is attempted
+```
+
+- `MODO_OFFLINE=1` (or Hugging Face's own `HF_HUB_OFFLINE=1`) forbids every download. Files come from the local
+  cache (`HF_HOME`, by default `~/.cache/huggingface`) or from `--kit-dir`. A missing file stops the run before
+  any rollout with a message that names the repository and the files and says how to fetch them.
+- To prepare the cache on another machine, run `modo-eval prefetch` there with the same `HF_HOME` (or
+  `--kit-dir DIR`) and copy that folder to the cluster.
+- `modo-eval doctor` reports whether offline mode is on and whether the kit is in the cache.
+
+CI checks this: it warms the cache, cuts the network and runs the quick track with `MODO_OFFLINE=1`
+(`.github/workflows/offline.yml`).
+
 ## Use
 
 ```python

@@ -1,0 +1,110 @@
+{
+ "trifinger-cube-push-real-mixed-v0": {
+  "keys": {
+   "observations": [
+    [
+     2410084,
+     97
+    ],
+    "float64"
+   ],
+   "actions": [
+    [
+     2410084,
+     9
+    ],
+    "float32"
+   ],
+   "rewards": [
+    [
+     2410084
+    ],
+    "float32"
+   ],
+   "timeouts": [
+    [
+     2410084
+    ],
+    "bool"
+   ]
+  },
+  "n_transitions": 2410084,
+  "n_episodes": 3200,
+  "other_keys": [
+   "infos"
+  ],
+  "seconds": 44
+ },
+ "trifinger-cube-push-real-expert-v0": {
+  "keys": {
+   "observations": [
+    [
+     2888562,
+     97
+    ],
+    "float64"
+   ],
+   "actions": [
+    [
+     2888562,
+     9
+    ],
+    "float32"
+   ],
+   "rewards": [
+    [
+     2888562
+    ],
+    "float32"
+   ],
+   "timeouts": [
+    [
+     2888562
+    ],
+    "bool"
+   ]
+  },
+  "n_transitions": 2888562,
+  "n_episodes": 3840,
+  "other_keys": [
+   "infos"
+  ],
+  "seconds": 49
+ },
+ "trifinger-cube-push-real-weak-n-expert-v0": {
+  "keys": {
+   "observations": [
+    [
+     2888566,
+     97
+    ],
+    "float64"
+   ],
+   "actions": [
+    [
+     2888566,
+     9
+    ],
+    "float32"
+   ],
+   "rewards": [
+    [
+     2888566
+    ],
+    "float32"
+   ],
+   "timeouts": [
+    [
+     2888566
+    ],
+    "bool"
+   ]
+  },
+  "n_transitions": 2888566,
+  "n_episodes": 3840,
+  "other_keys": [
+   "infos"
+  ],
+  "seconds": 43
+ }
+}

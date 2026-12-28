@@ -1,0 +1,392 @@
+{
+  "summary": {
+    "world_model": "knn_dynamics_block",
+    "env_id": "ModoPushT-v0",
+    "protocol": "1.0",
+    "n_policies": 5,
+    "seeds": 5,
+    "horizon": 150,
+    "spearman": 0.8999999999999998,
+    "pearson": 0.9526106961887846,
+    "mean_abs_gap": 0.1668817204301075,
+    "mmrv": 0.11082437275985665,
+    "kendall_tau_b": 0.8,
+    "pairwise_agreement": 0.9,
+    "pairwise_agreement_tol0.02": 0.8888888888888888,
+    "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
+    "protocol_version": "1.0",
+    "core": {
+      "n_policies": 3,
+      "excluded": [
+        "random",
+        "hold"
+      ],
+      "spearman": 0.5,
+      "kendall_tau_b": 0.3333333333333333,
+      "mmrv": 0.18470728793309443,
+      "pairwise_agreement": 0.6666666666666666,
+      "ci95": {
+        "spearman": [
+          -0.5,
+          1.0
+        ],
+        "mmrv": [
+          0.0,
+          0.4551971326164875
+        ],
+        "mean_abs_gap": [
+          0.15101553166069295,
+          0.4474313022700119
+        ],
+        "n_boot": 1000,
+        "level": 0.95,
+        "n_dropped": {
+          "spearman": 0,
+          "mmrv": 0,
+          "mean_abs_gap": 0
+        }
+      }
+    },
+    "command": "/usr/local/bin/modo-eval --track quick --world-model modo_sim.neural.simple_dynamics:SimpleDynamicsWM --out /kaggle/working/simple_dynamics/modo_eval_knn_block_quick.json",
+    "modo_version": "0.9.0",
+    "git_commit": "8c48b4c29cb7f0d28a533d3752429a9ad283e0fe",
+    "split": "dev",
+    "mujoco_version": "4.2.0",
+    "mujoco_matches_benchmark": true,
+    "torch_version": "2.11.0+cpu",
+    "environment": {
+      "python": "3.13.18",
+      "numpy": "2.1.3",
+      "torch": "2.11.0+cpu",
+      "mujoco": "4.2.0",
+      "gymnasium": "1.2.0",
+      "os": "Linux-6.18.67+-x86_64-with-glibc2.39",
+      "machine": "x86_64",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "gpu": null
+    },
+    "world_model_sha256": null,
+    "ci95": {
+      "spearman": [
+        0.2976298917604279,
+        0.9999999999999999
+      ],
+      "mmrv": [
+        0.0,
+        0.49419354838709684
+      ],
+      "mean_abs_gap": [
+        0.10093189964157707,
+        0.27978494623655914
+      ],
+      "n_boot": 1000,
+      "level": 0.95,
+      "n_dropped": {
+        "spearman": 0,
+        "mmrv": 0,
+        "mean_abs_gap": 0
+      }
+    },
+    "verdicts": {
+      "n_episodes": 25,
+      "both_pass": 0,
+      "both_fail": 24,
+      "false_pass": 0,
+      "false_fail": 1,
+      "agreement": 0.96,
+      "chance_agreement": 0.96,
+      "kappa": 0.0,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 1.0,
+      "gt_pass_rate": 0.04,
+      "wm_pass_rate": 0.0,
+      "pass_rate_bias": -0.04,
+      "balanced_accuracy": 0.5,
+      "mcc": null,
+      "per_policy": {
+        "dp_pusht_state_step10000": {
+          "agreement": 1.0,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "pass_rate_bias": 0.0
+        },
+        "dp_pusht_state_step50000": {
+          "agreement": 1.0,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "pass_rate_bias": 0.0
+        },
+        "dp_pusht_state_step100000": {
+          "agreement": 0.8,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": 1.0,
+          "pass_rate_bias": -0.2
+        },
+        "random": {
+          "agreement": 1.0,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "pass_rate_bias": 0.0
+        },
+        "hold": {
+          "agreement": 1.0,
+          "false_pass_rate": 0.0,
+          "false_fail_rate": null,
+          "pass_rate_bias": 0.0
+        }
+      },
+      "weak": true,
+      "ci95": {
+        "kappa": [
+          0.0,
+          0.0
+        ],
+        "mcc": null,
+        "balanced_accuracy": [
+          0.5,
+          0.5
+        ],
+        "false_fail_rate": [
+          1.0,
+          1.0
+        ],
+        "false_pass_rate": [
+          0.0,
+          0.0
+        ],
+        "n_boot": 1000,
+        "level": 0.95,
+        "resample": "start states (clusters of all policies' episodes)",
+        "n_dropped": {
+          "kappa": 308,
+          "mcc": 1000,
+          "balanced_accuracy": 308,
+          "false_fail_rate": 308,
+          "false_pass_rate": 0
+        }
+      },
+      "threshold": 0.95,
+      "auroc": 0.9166666666666666,
+      "deployment_regret": 0.0,
+      "deployed_policy": "dp_pusht_state_step100000",
+      "best_policy": "dp_pusht_state_step100000"
+    },
+    "pool_difficulty": {
+      "pool": "core",
+      "n_policies": 3,
+      "n_start_states": 5,
+      "true_spread_std": 0.17896075652858057,
+      "true_spread_range": 0.33476702508960565,
+      "near_tie_threshold": 0.02,
+      "near_tie_share": 0.0,
+      "noisy_oracle_spearman": 0.999,
+      "n_boot": 500,
+      "spearman": 0.5,
+      "spearman_relative_to_noisy_oracle": 0.5005005005005005
+    },
+    "track": "quick",
+    "canonical": true
+  },
+  "policies": [
+    {
+      "policy": "dp_pusht_state_step10000",
+      "gt_final_coverage": 0.5777777777777777,
+      "wm_final_coverage": 0.47240143369175625,
+      "gt_max_coverage": 0.7892473118279569,
+      "wm_max_coverage": 0.7315412186379928,
+      "replay_t_err_cm@10/50/100": [
+        0.14461250603199005,
+        6.85040283203125,
+        12.795797348022461
+      ],
+      "gt_final_coverage_per_seed": [
+        0.8620071684587813,
+        0.6684587813620072,
+        0.3225806451612903,
+        0.3906810035842294,
+        0.6451612903225806
+      ],
+      "wm_final_coverage_per_seed": [
+        0.0,
+        0.7491039426523297,
+        0.5017921146953405,
+        0.53584229390681,
+        0.5752688172043011
+      ],
+      "gt_max_coverage_per_seed": [
+        0.9050179211469535,
+        0.8709677419354839,
+        0.8315412186379928,
+        0.4283154121863799,
+        0.910394265232975
+      ],
+      "wm_max_coverage_per_seed": [
+        0.6397849462365591,
+        0.9336917562724014,
+        0.5053763440860215,
+        0.6953405017921147,
+        0.8835125448028673
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step50000",
+      "gt_final_coverage": 0.8548387096774194,
+      "wm_final_coverage": 0.46810035842293907,
+      "gt_max_coverage": 0.9487455197132617,
+      "wm_max_coverage": 0.7139784946236559,
+      "replay_t_err_cm@10/50/100": [
+        0.06619925796985626,
+        2.7548840045928955,
+        4.955434799194336
+      ],
+      "gt_final_coverage_per_seed": [
+        0.8817204301075269,
+        0.8261648745519713,
+        0.8387096774193549,
+        0.8207885304659498,
+        0.9068100358422939
+      ],
+      "wm_final_coverage_per_seed": [
+        0.8727598566308243,
+        0.5931899641577061,
+        0.0,
+        0.11469534050179211,
+        0.7598566308243727
+      ],
+      "gt_max_coverage_per_seed": [
+        0.9910394265232975,
+        0.953405017921147,
+        0.9372759856630825,
+        0.9551971326164874,
+        0.9068100358422939
+      ],
+      "wm_max_coverage_per_seed": [
+        0.8727598566308243,
+        0.7401433691756273,
+        0.8243727598566308,
+        0.3655913978494624,
+        0.7670250896057348
+      ]
+    },
+    {
+      "policy": "dp_pusht_state_step100000",
+      "gt_final_coverage": 0.9125448028673834,
+      "wm_final_coverage": 0.5885304659498207,
+      "gt_max_coverage": 0.9480286738351256,
+      "wm_max_coverage": 0.7842293906810036,
+      "replay_t_err_cm@10/50/100": [
+        0.07365423440933228,
+        3.301743984222412,
+        8.30420207977295
+      ],
+      "gt_final_coverage_per_seed": [
+        0.9498207885304659,
+        0.9301075268817204,
+        0.9014336917562724,
+        0.8154121863799283,
+        0.9659498207885304
+      ],
+      "wm_final_coverage_per_seed": [
+        0.7849462365591398,
+        0.931899641577061,
+        0.014336917562724014,
+        0.3960573476702509,
+        0.8154121863799283
+      ],
+      "gt_max_coverage_per_seed": [
+        0.9498207885304659,
+        0.9444444444444444,
+        0.9408602150537635,
+        0.9354838709677419,
+        0.9695340501792115
+      ],
+      "wm_max_coverage_per_seed": [
+        0.7849462365591398,
+        0.996415770609319,
+        0.4982078853046595,
+        0.7060931899641577,
+        0.9354838709677419
+      ]
+    },
+    {
+      "policy": "random",
+      "gt_final_coverage": 0.20896057347670252,
+      "wm_final_coverage": 0.1942652329749104,
+      "gt_max_coverage": 0.2225806451612903,
+      "wm_max_coverage": 0.2799283154121864,
+      "replay_t_err_cm@10/50/100": [
+        0.058767497539520264,
+        0.31653061509132385,
+        0.8968013525009155
+      ],
+      "gt_final_coverage_per_seed": [
+        0.3333333333333333,
+        0.31899641577060933,
+        0.18458781362007168,
+        0.2078853046594982,
+        0.0
+      ],
+      "wm_final_coverage_per_seed": [
+        0.22043010752688172,
+        0.4336917562724014,
+        0.1827956989247312,
+        0.017921146953405017,
+        0.11648745519713262
+      ],
+      "gt_max_coverage_per_seed": [
+        0.3655913978494624,
+        0.31899641577060933,
+        0.18458781362007168,
+        0.2078853046594982,
+        0.035842293906810034
+      ],
+      "wm_max_coverage_per_seed": [
+        0.36200716845878134,
+        0.4390681003584229,
+        0.1827956989247312,
+        0.21863799283154123,
+        0.1971326164874552
+      ]
+    },
+    {
+      "policy": "hold",
+      "gt_final_coverage": 0.2225806451612903,
+      "wm_final_coverage": 0.21899641577060933,
+      "gt_max_coverage": 0.2225806451612903,
+      "wm_max_coverage": 0.2193548387096774,
+      "replay_t_err_cm@10/50/100": [
+        0.0645548552274704,
+        0.06444275379180908,
+        0.06327277421951294
+      ],
+      "gt_final_coverage_per_seed": [
+        0.3655913978494624,
+        0.31899641577060933,
+        0.18458781362007168,
+        0.2078853046594982,
+        0.035842293906810034
+      ],
+      "wm_final_coverage_per_seed": [
+        0.3602150537634409,
+        0.31899641577060933,
+        0.17921146953405018,
+        0.1989247311827957,
+        0.03763440860215054
+      ],
+      "gt_max_coverage_per_seed": [
+        0.3655913978494624,
+        0.31899641577060933,
+        0.18458781362007168,
+        0.2078853046594982,
+        0.035842293906810034
+      ],
+      "wm_max_coverage_per_seed": [
+        0.36200716845878134,
+        0.31899641577060933,
+        0.17921146953405018,
+        0.1989247311827957,
+        0.03763440860215054
+      ]
+    }
+  ]
+}
