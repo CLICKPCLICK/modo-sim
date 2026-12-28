@@ -384,6 +384,9 @@ def main() -> None:
     p.add_argument("--profile", action="store_true",
                    help="Record wall time per component (physics, rendering, policy, world model, pose reading, cache, "
                         "result writing) in summary.profile. Machine-specific; the scores do not change.")
+    p.add_argument("--repeats", type=int, default=0,
+                   help="Also run each (policy, start state) K more times with the block moved by under a millimetre; "
+                        "rows get gt_success_prob_per_seed and the summary soft_verdicts (Brier score, calibration).")
     p.add_argument("--estimate", action="store_true",
                    help="Time a short pilot of every policy, print the estimated run time and exit without writing "
                         "anything (exit code 3 if the estimate is over --time-limit).")
@@ -412,7 +415,7 @@ def main() -> None:
 
         wm_input = file_identity(download(args.world_model))
     settings = {"kind": "fidelity",
-                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile")},
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile", "repeats")},
                 "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
                 "policies": [file_identity(c) for c in args.policies],
                 "bc_policies": [file_identity(c) for c in args.bc_policies],
@@ -428,6 +431,9 @@ def main() -> None:
                         first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
                         workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
                         gt_cache=args.gt_cache, env_id=env_id, split=args.split)
+    if args.repeats:
+        bench_kwargs["repeats"] = args.repeats
+        settings["repeats"] = args.repeats   # only when set, so checkpoints of standard runs still resume
     limit = args.time_limit if args.time_limit is not None else args.max_minutes
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
@@ -468,7 +474,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
-                  estimate: bool = False) -> dict:
+                  estimate: bool = False, repeats: int = 0) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -482,8 +488,13 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     Set ``verbose=False`` to omit per-policy progress and send warnings to stderr. ``profile=True`` adds
     ``summary["profile"]``: machine-specific wall time per component (``modo_sim.bench.profiling``); the scores do
     not change. ``estimate=True`` runs only a short pilot of every policy and returns ``{"estimate": Estimate}``
-    (``modo_sim.bench.estimate``) without writing anything.
+    (``modo_sim.bench.estimate``) without writing anything. ``repeats=K`` (issue #426) also runs every (policy,
+    start state) K more times with the block moved by under a millimetre (``modo_sim.bench.soft_truth``): each row
+    gets ``gt_success_prob_per_seed`` and the summary ``soft_verdicts`` (Brier score, expected agreement and
+    calibration of the world model's verdicts against these probabilities); without it nothing changes.
     """
+    if int(repeats) < 0:
+        raise ValueError("repeats must be 0 or more")
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
     from modo_sim.bench.splits import check_seed_range
@@ -613,6 +624,22 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     from modo_sim.bench.metrics import success_coverage
 
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", success_coverage(env_id))
+    if repeats:   # issue #426: soft ground truth; absent otherwise, so other result files are unchanged
+        from modo_sim.bench.soft_truth import soft_verdict_metrics, success_probabilities
+
+        if not matched:
+            raise ValueError("repeats needs a matched protocol (1.0 or 0.1)")
+        thr = success_coverage(env_id)
+        seed_list = list(range(first_seed, first_seed + seeds))
+        all_p, all_w = [], []
+        for i, (spec, row) in enumerate(zip(specs, rows)):
+            pol = make_policy(spec, policy_xml or scene_path(env_id))
+            row["gt_success_prob_per_seed"] = success_probabilities(
+                pol, seed_list, row["gt_final_coverage_per_seed"], horizon, int(repeats), thr, env_id,
+                store=checkpoint, key=f"{i}")
+            all_p += row["gt_success_prob_per_seed"]
+            all_w += row["wm_final_coverage_per_seed"]
+        summary["soft_verdicts"] = {"repeats": int(repeats), **soft_verdict_metrics(all_p, all_w, thr)}
     if v is not None:
         summary["verdicts"] = v
         if success_coverage(env_id) != SUCCESS_COVERAGE:   # recorded only where a task has its own threshold
