@@ -208,6 +208,7 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     matched, horizon, in_step = cfg["matched"], cfg["horizon"], cfg.get("in_step", False)
     cache = Path(cfg["gt_cache"]) if cfg["gt_cache"] else None
     gt_cov, wm_cov, gt_max, wm_max, replay_err = [], [], [], [], []
+    ood_states: dict[int, np.ndarray] = {}    # issue #472: physics states already in hand, by seed
     vel_est = None
     if cfg.get("velocity", "diff") == "learned":
         from modo_sim.neural.velocity import LinearVelocityEstimator
@@ -222,6 +223,17 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     checkpoint = Checkpoint(cfg["checkpoint"], cfg.get("deadline")) if cfg.get("checkpoint") else None
     prefix = str(cfg.get("policy_index", 0))
     prof = cfg.get("_profile")
+
+    def ood_row(row: dict) -> dict:
+        """Add ``ood_score`` (issue #472) from the physics states of every start state."""
+        if not cfg.get("ood_data"):
+            return row
+        from modo_sim.bench.ood import reference
+
+        ref = reference(cfg["ood_data"])
+        states = [ood_states[sd] if sd in ood_states else get_gt(sd)[0] for sd in seeds]
+        row["ood_score"] = float(np.mean([ref.score(st) for st in states]))
+        return row
 
     def get_gt(seed):
         key = f"{prefix}:gt:{seed}"
@@ -259,6 +271,7 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
         saved = checkpoint.get_arrays(key) if checkpoint else None
         if saved is None:
             gts = [get_gt(sd) for sd in seeds]
+            ood_states.update({sd: g[0] for sd, g in zip(seeds, gts)})
             pols = [pol] + [clone_policy(spec, pol, pxml) for _ in seeds[1:]]
             targets = [episode_target(env_id, sd) for sd in seeds]
             coverage_key = f"{prefix}:batch-closed-loop"
@@ -279,7 +292,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite = sum(add(row) for row in zip(*saved))
-        return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+        return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err),
+                                       n_nonfinite))
 
     n_nonfinite = 0
     for seed in seeds:
@@ -288,6 +302,7 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
         if saved is None:
             g = get_gt(seed)
             states, frames, actions, deltas, _ = g
+            ood_states[seed] = states
             dl = deltas if matched else None
             target = episode_target(env_id, seed)
             coverage_key = f"{prefix}:closed-loop:{seed}"
@@ -307,7 +322,7 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite += add(saved)
-    return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite)
+    return ood_row(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err), n_nonfinite))
 
 
 def _with_nonfinite(row: dict, n: int) -> dict:
@@ -468,7 +483,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
-                  estimate: bool = False) -> dict:
+                  estimate: bool = False, ood_data: str | Path | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -509,6 +524,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
     if profile:
         cfg["profile"] = True
+    if ood_data:   # issue #472: score how far each policy's physics states are from the model's training data
+        cfg["ood_data"] = str(ood_data)
     if estimate:   # issue #479: a pilot of every policy, then the estimate; nothing is written
         from modo_sim.bench.estimate import estimate_benchmark
 
@@ -615,6 +632,10 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     v = verdicts_from_rows(rows, "gt_final_coverage_per_seed", "wm_final_coverage_per_seed", success_coverage(env_id))
     if v is not None:
         summary["verdicts"] = v
+    if ood_data:   # issue #472: own key, only with ood_data
+        from modo_sim.bench.ood import ood_summary
+
+        summary["ood"] = ood_summary(rows, v)
         if success_coverage(env_id) != SUCCESS_COVERAGE:   # recorded only where a task has its own threshold
             summary["success_coverage"] = success_coverage(env_id)
     pee = physics_episode_equivalent_of_rows(rows)
