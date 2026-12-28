@@ -384,6 +384,12 @@ def main() -> None:
     p.add_argument("--profile", action="store_true",
                    help="Record wall time per component (physics, rendering, policy, world model, pose reading, cache, "
                         "result writing) in summary.profile. Machine-specific; the scores do not change.")
+    p.add_argument("--estimate", action="store_true",
+                   help="Time a short pilot of every policy, print the estimated run time and exit without writing "
+                        "anything (exit code 3 if the estimate is over --time-limit).")
+    p.add_argument("--time-limit", type=float, default=None, metavar="MINUTES",
+                   help="Warn when the estimated run time is over this many minutes (default: --max-minutes). "
+                        "Without --estimate the pilot runs first and the run continues after the warning.")
     args = p.parse_args()
     deadline = time.monotonic() + 60*args.max_minutes if args.max_minutes is not None else None
     env_id = args.env_id
@@ -414,17 +420,25 @@ def main() -> None:
                 "scene": file_identity(scene_path(env_id) or DEFAULT_SCENE_PATH),
                 "mujoco": mujoco.__version__, "modo": modo_sim.__version__, "torch": torch.__version__,
                 "numpy": np.__version__, "code": code_identity(), "commit": _git_commit()}
+    bench_kwargs = dict(policies=args.policies, bc_policies=args.bc_policies,
+                        expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
+                        cem_eps=args.cem_eps, chase_eps=args.chase_eps,
+                        extra_specs=[("insertctl", e) for e in args.insertctl_eps]
+                        + [("ppo", str(x)) for x in args.ppo_policies],
+                        first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
+                        workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
+                        gt_cache=args.gt_cache, env_id=env_id, split=args.split)
+    limit = args.time_limit if args.time_limit is not None else args.max_minutes
+    if args.estimate or args.time_limit is not None:   # issue #479
+        from modo_sim.bench.estimate import format_estimate
+
+        est = run_benchmark(args.world_model, **bench_kwargs, verbose=False, estimate=True)["estimate"]
+        print(format_estimate(est, limit), file=sys.stdout if args.estimate else sys.stderr, flush=True)
+        if args.estimate:
+            sys.exit(3 if est.over(limit) else 0)
     checkpoint = Checkpoint.start(args.out, settings, args.resume, deadline)
     try:
-        result = run_benchmark(args.world_model, policies=args.policies, bc_policies=args.bc_policies,
-                               expert_eps=args.expert_eps, references=not args.no_references, seeds=args.seeds,
-                               cem_eps=args.cem_eps, chase_eps=args.chase_eps,
-                               extra_specs=[("insertctl", e) for e in args.insertctl_eps]
-                               + [("ppo", str(x)) for x in args.ppo_policies],
-                               first_seed=first_seed, horizon=args.horizon, protocol=args.protocol,
-                               workers=args.workers, bootstrap=args.bootstrap, batch=args.batch, velocity=args.velocity,
-                               gt_cache=args.gt_cache, env_id=env_id, split=args.split, checkpoint=checkpoint,
-                               profile=args.profile)
+        result = run_benchmark(args.world_model, **bench_kwargs, checkpoint=checkpoint, profile=args.profile)
     except StoppedEarly:
         checkpoint.stop(args.max_minutes)
     result["summary"]["first_seed"] = first_seed  # the start states are first_seed .. first_seed + seeds - 1
@@ -453,7 +467,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   workers: int = 1, bootstrap: int = 1000, batch: bool = False, velocity: str = "diff",
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
-                  verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False) -> dict:
+                  verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
+                  estimate: bool = False) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -466,7 +481,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     of start-state resamples for the 95% intervals (0 = none). Coverage values in the result are in [0, 1].
     Set ``verbose=False`` to omit per-policy progress and send warnings to stderr. ``profile=True`` adds
     ``summary["profile"]``: machine-specific wall time per component (``modo_sim.bench.profiling``); the scores do
-    not change.
+    not change. ``estimate=True`` runs only a short pilot of every policy and returns ``{"estimate": Estimate}``
+    (``modo_sim.bench.estimate``) without writing anything.
     """
     if protocol not in PROTOCOLS:
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
@@ -493,6 +509,10 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
     if profile:
         cfg["profile"] = True
+    if estimate:   # issue #479: a pilot of every policy, then the estimate; nothing is written
+        from modo_sim.bench.estimate import estimate_benchmark
+
+        return {"estimate": estimate_benchmark(specs, cfg, workers)}
 
     t0 = time.perf_counter()
     if checkpoint:
