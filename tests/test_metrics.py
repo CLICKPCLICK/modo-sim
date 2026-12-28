@@ -46,13 +46,49 @@ def test_mmrv_zero_exactly_when_order_is_perfect():
     assert m.mmrv(t, [1, 3, 2, 4]) > 0.0
 
 
+@pytest.mark.parametrize("pred, correlation, agreement, violation", [
+    ([1, 2], 1, 1, 0),
+    ([2, 1], -1, 0, 0.5),
+    ([1, 1], np.nan, 0, 0.25),
+])
+def test_two_policies(pred, correlation, agreement, violation):
+    true = [0.25, 0.75]
+    for metric in (m.spearman, m.kendall_tau_b):
+        assert metric(true, pred) == pytest.approx(correlation, nan_ok=True)
+    assert m.pairwise_agreement(true, pred) == agreement
+    # A reversal penalises both policies by the gap. A predicted tie penalises only the worse one.
+    assert m.mmrv(true, pred) == violation
+
+
+def test_pairwise_agreement_excludes_the_only_pair_at_tolerance():
+    true, pred = [0.25, 0.75], [2, 1]
+    assert np.isnan(m.pairwise_agreement(true, pred, tol=0.5))
+    assert m.pairwise_agreement(true, pred, tol=0.49) == 0
+
+
+def test_two_policies_tied_in_both_rankings():
+    true, pred = [0.5, 0.5], [1, 1]
+    for metric in (m.spearman, m.kendall_tau_b, m.pairwise_agreement):
+        assert np.isnan(metric(true, pred))
+    assert m.mmrv(true, pred) == 0.0
+
+
 def test_core_metrics_drop_the_anchors():
     rows = [{"policy": n, "gt_final_coverage": g, "wm_final_coverage": w} for n, g, w in [
         ("random", 0.13, 0.12), ("hold", 0.13, 0.13), ("a", 0.5, 0.6), ("b", 0.6, 0.5), ("c", 0.9, 0.9)]]
     c = m.core_metrics(rows)
     assert c["n_policies"] == 3 and c["excluded"] == ["random", "hold"]
     assert c["spearman"] == pytest.approx(m.spearman([0.5, 0.6, 0.9], [0.6, 0.5, 0.9]))
-    assert np.isnan(m.core_metrics(rows[:4])["spearman"])  # only two non-anchor policies left
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_core_metrics_require_three_non_anchor_policies(n):
+    rows = [{"policy": name, "gt_final_coverage": i, "wm_final_coverage": i}
+            for i, name in enumerate(["random", "hold", "a", "b"][:2 + n])]
+    small = m.core_metrics(rows)
+    assert small["n_policies"] == n
+    for name in ("spearman", "kendall_tau_b", "pairwise_agreement", "mmrv"):
+        assert np.isnan(small[name])
 
 
 def test_p_better_is_half_for_identical_models_and_high_for_a_better_one():
