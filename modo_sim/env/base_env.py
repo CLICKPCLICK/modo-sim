@@ -74,8 +74,18 @@ class ModoPushTEnv(ModoEnv):
         action_repeat: int = 1,
         action_delay: int = 0,
         action_drop: float = 0.0,
+        actuator: dict | None = None,
     ) -> None:
         super().__init__()
+        # issue #464: an actuator model (modo_sim.real.actuator.ActuatorModel.to_dict(), at the control rate) between
+        # the commanded and the achieved pusher motion: gain, delay, first-order lag and noise. None: as before.
+        self.actuator_model = None
+        if actuator is not None:
+            from modo_sim.real.actuator import ActuatorModel
+
+            self.actuator_model = ActuatorModel.from_dict(actuator)
+        self._actuator: Any = None
+        self._target: np.ndarray | None = None
         # issue #463: the action applied at a step is the one sent action_delay steps earlier (before that, the
         # pusher holds still), and each sent action is lost with probability action_drop (the last applied one is
         # kept). Both default to the environment as before.
@@ -292,6 +302,7 @@ class ModoPushTEnv(ModoEnv):
         self._step_count = 0
         self._last_rgb = None
         self._pending, self._last_applied = [], None     # issue #463: no command in transit at the start
+        self._actuator, self._target = None, None          # issue #464: the actuator starts at rest
 
         # Derive backend seed via Gymnasium's seeded RNG for reproducible episodes.
         backend_seed = int(self.np_random.integers(0, 2**31 - 1))
@@ -333,6 +344,8 @@ class ModoPushTEnv(ModoEnv):
 
         if self.action_delay or self.action_drop:
             act = self._delayed(act)
+        if self.actuator_model is not None:
+            act = self._actuated(act)
         for _ in range(self.action_repeat):
             self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
         self._step_count += 1
@@ -343,6 +356,25 @@ class ModoPushTEnv(ModoEnv):
         if self._domain is not None:
             info["domain"] = dict(self._domain)
         return obs, reward, terminated, truncated, info
+
+    def _actuated(self, act: np.ndarray) -> np.ndarray:
+        """The command after the actuator model (issue #464): the commanded displacement of the pusher target goes
+        through gain, delay, lag and noise, and the target moves by the achieved displacement."""
+        from modo_sim.real.actuator import Actuator
+
+        if self._actuator is None:
+            assert self.actuator_model is not None
+            self._actuator = Actuator(self.actuator_model, self.np_random)
+            self._target = np.asarray(self.backend.get_proprio_state()[:2], float)
+        assert self._target is not None
+        limit = float(self.backend.workspace_limit)
+        if self.action_mode == "delta":      # the backend moves relative to the pusher: pass the achieved step on
+            scale = float(self.backend.action_scale)
+            achieved = self._actuator.step(np.asarray(act, float) * scale)
+            return np.clip(achieved / scale, -1.0, 1.0).astype(np.float32)
+        commanded = np.asarray(act, float) * limit - self._target
+        self._target = np.clip(self._target + self._actuator.step(commanded), -limit, limit)
+        return (self._target / limit).astype(np.float32)
 
     def _idle_action(self) -> np.ndarray:
         """What the robot does before any command arrives: hold the pusher where it is."""
