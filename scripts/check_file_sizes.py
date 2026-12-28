@@ -39,6 +39,10 @@ ALLOWED: dict[str, tuple[int, str]] = {
     "research/results/push_t/world_model_v0_rollouts.gif": (1100, "rollout animation shown in the results docs"),
     "docs/assets/modo_three_tasks.gif": (800, "README animation of the three main tasks"),
     "research/scenes/push_t_real_t.ply": (700, "Gaussian-splat scene of the real T block"),
+    "research/results/real/real_pusht_track_heldout_big_mix20_s0_kaggle_run102c.json": (330, "per-window scores of the full held-out real Push-T track (run 102c), kept as written by the run"),
+    "research/results/real/real_pusht_track_heldout_big_mix20_s1_kaggle_run102c.json": (330, "per-window scores of the full held-out real Push-T track (run 102c), kept as written by the run"),
+    "research/results/real/real_pusht_track_heldout_big_mix20_s2_kaggle_run102c.json": (330, "per-window scores of the full held-out real Push-T track (run 102c), kept as written by the run"),
+    "research/results/real/real_pusht_track_heldout_kit_kaggle_run102c.json": (330, "per-window scores of the full held-out real Push-T track (run 102c), kept as written by the run"),
 }
 SKIP_DIRS = {".git", "__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".venv", "node_modules"}
 
