@@ -82,6 +82,7 @@ def test_resume_gives_the_uninterrupted_result(tmp_path):
 
 
 def test_report_and_plot(tmp_path):
+    pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     groups, fit, _ = _synthetic()
     state = pi.bootstrap(groups, fit, 20, seed=0, log=lambda *_: None)
     result = {"level": 0.9, "intervals": pi.intervals(state["point"], state["replicates"], 0.9)}
