@@ -91,7 +91,19 @@ p_e = g\,w + (1 - g)(1 - w), \qquad
 \kappa^\ast = \frac{A^\ast - p_e}{1 - p_e}
 ```
 
-With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+With no flips both ceilings are 1 ($\kappa^\ast$ is undefined when every verdict is the same). `benchmarks/chaos_merge.py` merges chaos-map part files made with the same settings (horizon, copies, perturbation size, task, planner scene, MuJoCo version, success threshold; it refuses others) and reports the flip rate and both ceilings per policy and for the whole track. Read a world model's verdict kappa against $\kappa^\ast$ of the same track, not against 1.
+
+Every task needs its own ceiling. Any task with a T-like block works with `--env-id`. Success is the task's own threshold (`success_coverage`), and `--spec KIND[:ARG,...]` adds any policy kind. `--parts N` splits the start states into N ranges, keeps each finished range as `<out>.part<k>.json`, and merges them into `--out` with `chaos_merge.py`, so a long map keeps its finished parts. The same commands, one per task:
+
+| Task | Command |
+| --- | --- |
+| Push-T | `python benchmarks/chaos_map.py --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pusht.json` |
+| Push-L | `python benchmarks/chaos_map.py --env-id ModoPushL-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pushl.json` |
+| Push-U | `python benchmarks/chaos_map.py --env-id ModoPushU-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_pushu.json` |
+| Push-T with posts | `python benchmarks/chaos_map.py --env-id ModoPushTPosts-v0 --expert-eps 0 --spec chase:0 --seeds 30 --parts 3 --out chaos_posts.json` |
+| Insertion | `python benchmarks/chaos_map.py --env-id ModoInsert-v0 --spec insertctl:0 --spec spiral:0 --seeds 30 --parts 3 --out chaos_insert.json` |
+
+`spiral` needs the spiral-search family (issue #418); without it, leave that `--spec` out. Each map costs (copies + 1) episodes per policy and start state. With the defaults that is 9 x 30 per policy, run separately. `--resume` continues an interrupted part.
 
 ## What to report first
 
