@@ -58,6 +58,19 @@ docker run --rm modo-sim-dev modo-eval --world-model oracle --seeds 3   # a shor
    pytest -q         # the test suite
    ```
 
+   To run the quick checks on every commit instead, install the hooks once:
+
+   ```bash
+   pip install pre-commit && pre-commit install
+   pre-commit run --all-files    # the whole tree, e.g. before the first push
+   ```
+
+   `.pre-commit-config.yaml` runs ruff, codespell, mypy and the doc-reference check
+   (`scripts/check_doc_references.py`) with the same versions as CI, and refuses large files, merge-conflict markers,
+   broken YAML, TOML or JSON and trailing whitespace. It never rewrites anything under `research/`. mypy and the
+   doc-reference check use the Python environment you installed modo-sim into. The test suite is not a hook; run
+   `pytest -q` yourself.
+
 5. Push the branch and open a pull request. The template asks what you changed and how you checked it
    (a test, a command and its output, or a screenshot for plots and docs).
 

@@ -26,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6  # v3
+        with:
+          version: "0.16.9"   # the same ruff as lint-extended and .pre-commit-config.yaml
 
   citation:
     runs-on: ubuntu-latest
