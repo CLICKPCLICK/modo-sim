@@ -25,6 +25,7 @@ import torch
 
 from modo_sim.neural.diffusion_decoder import DiffusionDecoder, DiffusionDecoderConfig
 from modo_sim.neural.world_model import ModoWorldModel, to_tensor, to_uint8
+from modo_sim.seeding import seed_everything
 
 
 def episode_split(starts: np.ndarray, n_val: int):
@@ -129,7 +130,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.manual_seed(args.seed)
+    seed_everything(args.seed)   # modo_sim.seeding: the same PyTorch stream as torch.manual_seed
 
     wm = ModoWorldModel.load(args.world_model, args.device)
     d = dict(np.load(args.cache))

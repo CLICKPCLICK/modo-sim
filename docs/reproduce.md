@@ -98,6 +98,41 @@ Every number in the README and on the website comes from one of these runs. Each
 | 45 | [Large world model, 80% expert data, seeds 0 and 1 (GPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run45_large_wm_mix80_seeds01_gpu.ipynb) | The large-dynamics model (--dyn-width 256) with 500 random + 2,000 expert episodes, one seed per T4; inputs run 1 and run 14. |
 | 46 | [Large world model, 80% expert data, seeds 0 and 1: Fidelity Benchmark (CPU)](https://github.com/CLICKPCLICK/modo-sim/blob/main/research/notebooks/runs/kaggle_run46_large_wm_mix80_seeds01_fidelity_cpu.ipynb) | Scores the run 45 models on the mixed-family track (30 seeds, bootstrap 95% intervals). |
 
+## Seeding
+
+Every random number in modo-sim comes from a generator built from an explicit seed, so a rerun with the same
+arguments on the same machine gives the same files bit for bit. `modo_sim.seeding` is the one place for this:
+
+| Source | Where the seed comes from |
+| --- | --- |
+| Environments (start states, domain randomisation, occluders, camera shifts) | `env.reset(seed=...)`; MuJoCo itself draws no random numbers |
+| Benchmark episodes | start state `first_seed + i` (`--first-seed`, `--split`); scripted policies get their own generator per start state |
+| NumPy | `modo_sim.seeding.numpy_rng(seed, *stream)`, the same stream as `np.random.default_rng(seed)` (or `default_rng([seed, *stream])`) |
+| PyTorch | `torch_generator(seed, *stream)` passed as `generator=`, or `seed_everything(seed)` once at the start of a training script (the same stream as `torch.manual_seed(seed)`) |
+| Python's `random` | not used by modo-sim; `seed_everything` seeds it for other libraries |
+
+```python
+from modo_sim.seeding import numpy_rng, seed_everything, stream_seed
+
+seed_everything(0)                 # random, NumPy's legacy generator and PyTorch, for third-party code
+rng = numpy_rng(0)                 # what modo-sim code uses
+noise_rng = numpy_rng(0, 1)        # an independent sub-stream of seed 0
+child = stream_seed(0, 1)          # the same idea as an integer, e.g. for a worker process
+```
+
+Global random state is not allowed in `modo_sim/`, `training/`, `benchmarks/` or `scripts/`: no
+`np.random.seed`, no legacy calls such as `np.random.rand` or `np.random.choice`, no `default_rng()` without a
+seed, no `random.random()`, and inside `modo_sim/` no `torch.randn` without `generator=`. `tests/test_seeding.py`
+scans the source tree for these and lists the few deliberate exceptions with their reason. It also reruns, on
+CPU, dataset generation (`training/generate_dataset.py`, one worker against two), a Fidelity run with the oracle
+world model (`python -m modo_sim.bench.fidelity`, one worker against two), a short world-model training
+(`training/train_world_model.py`) and an environment rollout, each with a different `PYTHONHASHSEED`, and checks
+that the outputs match bit for bit (apart from the recorded command line and wall time).
+
+What a seed does not fix: results on a GPU, on another CPU type, or with another MuJoCo, NumPy or PyTorch build
+can differ in the last bits, which is why result files record their environment and the benchmark pins MuJoCo.
+Use `modo-eval reproduce RESULT.json` to compare a rerun with a stored result start state by start state.
+
 ## Stopping and resuming long runs
 
 A run that stops (a Kaggle session limit, a closed laptop) continues where it stopped: see

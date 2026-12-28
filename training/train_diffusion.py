@@ -51,6 +51,7 @@ import modo_sim  # noqa: F401  # Registers "ModoPushT-v0"
 from modo_sim.data import load_episode
 from modo_sim.physics.mujoco_backend import MujocoBackend
 from modo_sim.policies.diffusion import DDPM, WORKSPACE, DiffusionPolicy, Normalizer, load_policy, pose_obs  # noqa: F401
+from modo_sim.seeding import seed_everything
 
 # ----------------------------------------------------------------------------- data
 
@@ -124,7 +125,7 @@ class SequenceDataset(torch.utils.data.Dataset):
 
 
 def train(episodes, args) -> tuple[DiffusionPolicy, DiffusionPolicy]:
-    torch.manual_seed(args.seed)
+    seed_everything(args.seed)   # modo_sim.seeding: the same PyTorch stream as torch.manual_seed
     ds = SequenceDataset(episodes, args.obs_horizon, args.pred_horizon, not args.absolute)
     obs_norm, act_norm = Normalizer(ds.obs), Normalizer(ds.act)
     policy = DiffusionPolicy(obs_norm, act_norm, ds.obs.shape[-1], ds.act.shape[-1],
