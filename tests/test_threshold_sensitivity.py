@@ -44,3 +44,11 @@ def test_committed_outputs(tmp_path):
     ts.plot(res, tmp_path / "p.png")
     assert (tmp_path / "p.png").stat().st_size > 1000
     assert ts.main(["--check"]) == 0
+
+
+def test_benchmark_threshold_matches_the_baselines_table():
+    """At 0.95 the sweep gives the same verdict point values as the baselines table's world-model row."""
+    _, G, W, _ = ts.bt.physics_and_model(None)
+    row = ts.sweep(G, W, thresholds=(ts.bt.SUCCESS,), resamples=10)[0]
+    ref = ts.bt.score_verdicts(G >= ts.bt.SUCCESS, [w >= ts.bt.SUCCESS for w in W], 10, 0)
+    assert row["point"] == ref["point"]
