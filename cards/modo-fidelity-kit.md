@@ -43,4 +43,4 @@ Reference results with these files (v0.1 matched-action protocol, 50 seeds):
 
 ## Citation
 
-Priyanshu Yadav. *Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics.* Technical report, 2026. DOI: 10.5281/zenodo.25065102
+Priyanshu Yadav. *Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics.* Software, 2026. DOI: 10.5281/zenodo.24980992
