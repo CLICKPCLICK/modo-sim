@@ -26,7 +26,7 @@
    "methods": {}
   },
   "ModoPushTEnv": {
-   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0)",
+   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0, actuator=None)",
    "kind": "class",
    "methods": {
     "close": "(self)",
@@ -352,7 +352,7 @@
    }
   },
   "ModoPushTEnv": {
-   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0)",
+   "init": "(self, render_mode=None, render_backend='mujoco', obs_mode='rgb_state', width=128, height=128, camera_name='top_cam', n_substeps=10, success_coverage=0.95, action_mode='delta', goal_bonus=10.0, xml_path=None, renderer=None, renderer_kwargs=None, reset_mode='default', occluders=0, occluder_size=(0.1, 0.25), camera_shift=0.0, camera_yaw=0.0, mass_range=None, friction_range=None, action_repeat=1, action_delay=0, action_drop=0.0, actuator=None)",
    "kind": "class",
    "methods": {
     "close": "(self)",

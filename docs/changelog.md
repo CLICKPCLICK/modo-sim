@@ -4,6 +4,8 @@
 
 Fixes from the independent reassessment of 26 December 2026 (main at `43efa21`).
 
+- **Actuator model** (issue #464): `ModoPushTEnv(actuator=...)` (public API: a new keyword, default `None` keeps the environment as before) puts gain, delay, first-order lag and noise fitted from real Push-T logs (`modo_sim.real.actuator`) between the commanded and the achieved pusher motion; `benchmarks/actuator_model.py` fits the model and compares oracle rankings with and without it. See [Real data](benchmark/real.md).
+
 - **Ranking fidelity in SIMPLER units** (issue #414): `modo_sim.bench.metrics` gains `simpler_metrics` (Spearman, Kendall tau-b, Pearson, MMRV and the new `success_rate_mae`, all on per-policy success rates at the task's threshold, as real-vs-sim papers report them) and `success_rate_mae`. `benchmarks/simpler_table.py` makes the table from any set of result files. Stored results do not change.
 - **`GOVERNANCE.md`** (issue #382): the three areas (core and physics; benchmark and results; integrations) with their paths and reviewers, how repeat contributors become area reviewers, the rule that experimental integrations stay optional, and the release checklist.
 - **One stop-and-resume helper for long scripts** (issue #480): `modo_sim.bench.resume` re-exports the SQLite checkpoint and adds `PartStore`, a folder of atomic JSON part files with a manifest of the run's settings and an ordered merge. `benchmarks/exploitability.py` (and through it `exploitation_curve.py`) uses it, so saved episodes made with other settings are refused instead of mixed in; its episode files and outputs do not change. `velocity_factorial.py` and the two exploitation scripts write their outputs atomically. Guide for script authors: `docs/long-runs.md`.
