@@ -32,4 +32,4 @@ python training/generate_dataset.py --env-id ModoPushL-v0 --policy random --epis
 
 Results on this task (Diffusion Policy, World Model v0, Fidelity Benchmark) are in the Modo README, section "Second task".
 
-Created by Priyanshu Yadav. Citation: DOI 10.5281/zenodo.25065102.
+Created by Priyanshu Yadav. Citation: DOI 10.5281/zenodo.24980992.

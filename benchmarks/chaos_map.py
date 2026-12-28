@@ -16,6 +16,13 @@ Work is kept in <out>.partial.sqlite3. Without --resume an existing partial file
 is refused. --max-minutes stops after completed work, keeps the file and exits 3.
 
     python benchmarks/chaos_map.py --expert-eps 0 --policies ckpt.pt --seeds 30 --out chaos.json
+
+Any registered task with a T-like block (Push-T, Push-L, Push-U, Push-T with posts, insertion) works with
+``--env-id``; success is final coverage at least the task's threshold (``modo_sim.bench.metrics.success_coverage``)
+and ``--spec KIND[:ARG,...]`` adds any policy kind of ``make_policy`` (for example ``insertctl:0.5``,
+``spiral:0``, ``chase:0.3``, ``random``). ``--parts N`` splits the start states into N consecutive ranges, writes
+each finished range to ``<out>.part<k>.json`` (skipped when it exists) and merges them into ``--out`` with
+``benchmarks/chaos_merge.py``, so a long map keeps its finished parts even if the run stops.
 """
 
 from __future__ import annotations
@@ -36,7 +43,8 @@ import modo_sim  # noqa: E402,F401  (registers the environments)
 from modo_sim.bench.resume import (  # noqa: E402
     Checkpoint, StoppedEarly, add_resume_options, bounded_jobs, code_identity, command, file_identity,
 )
-from modo_sim.bench.fidelity import SUCCESS_COVERAGE, _git_commit, make_policy, to_delta  # noqa: E402
+from modo_sim.bench.fidelity import _git_commit, make_policy, to_delta  # noqa: E402
+from modo_sim.bench.metrics import success_coverage  # noqa: E402
 from modo_sim.bench.splits import resolve_first_seed  # noqa: E402
 
 
@@ -93,7 +101,8 @@ def _checkpoint_seed_job(job, path, index, deadline=None):
 
 def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, radius: float, yaw_deg: float,
               env_id: str = "ModoPushT-v0", workers: int = 1, checkpoint: Checkpoint | None = None) -> dict:
-    out = {"policies": []}
+    out: dict = {"policies": [], "success_coverage": success_coverage(env_id)}
+    threshold = out["success_coverage"]
     for index, spec in enumerate(specs):
         pol = make_policy(spec, _planner_scene(env_id))
         per_seed = []
@@ -124,7 +133,7 @@ def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, rad
                 results[seed] = covs
         for seed in range(first_seed, first_seed + seeds):
             covs = results[seed]
-            succ = [c >= SUCCESS_COVERAGE for c in covs]
+            succ = [c >= threshold for c in covs]
             per_seed.append({"seed": seed, "coverage": covs, "coverage_spread": float(np.max(covs) - np.min(covs)),
                              "success_rate": float(np.mean(succ)), "success_flips": bool(0 < sum(succ) < len(succ))})
         flips = [s["success_flips"] for s in per_seed]
@@ -136,6 +145,26 @@ def chaos_map(specs, seeds: int, first_seed: int, horizon: int, copies: int, rad
               f"median {row['median_coverage_spread']:.3f}  ({row['minutes']:.1f} min)", flush=True)
         out["policies"].append(row)
     return out
+
+
+def parse_spec(text: str) -> tuple:
+    """``KIND`` or ``KIND:ARG,ARG`` as a ``make_policy`` spec; arguments that read as numbers become floats."""
+    kind, _, rest = text.partition(":")
+    args: list = []
+    for x in filter(None, rest.split(",")):
+        try:
+            args.append(float(x))
+        except ValueError:
+            args.append(x)
+    return (kind, *args)
+
+
+def part_ranges(first: int, seeds: int, parts: int) -> list[tuple[int, int]]:
+    """``parts`` consecutive ``(first_seed, seeds)`` ranges covering ``first .. first + seeds - 1``."""
+    if not 1 <= parts <= seeds:
+        raise ValueError(f"--parts must be between 1 and the number of start states ({seeds})")
+    edges = np.linspace(0, seeds, parts + 1).round().astype(int)
+    return [(first + int(a), int(b - a)) for a, b in zip(edges[:-1], edges[1:])]
 
 
 def main(argv=None) -> None:
@@ -153,6 +182,9 @@ def main(argv=None) -> None:
     p.add_argument("--radius", type=float, default=5e-4, help="Largest block shift, metres (default 0.5 mm).")
     p.add_argument("--yaw", type=float, default=0.1, help="Largest block turn, degrees.")
     p.add_argument("--env-id", default="ModoPushT-v0")
+    p.add_argument("--spec", action="append", default=[], metavar="KIND[:ARG,...]",
+                   help="Any policy kind of make_policy, for example insertctl:0.5 or random (repeatable).")
+    p.add_argument("--parts", type=int, default=1, help="Split the start states into this many part files.")
     p.add_argument("--workers", type=int, default=1, help="Start states run in parallel processes.")
     add_resume_options(p)
     p.add_argument("--out", required=True)
@@ -160,6 +192,30 @@ def main(argv=None) -> None:
     deadline = time.monotonic() + 60*a.max_minutes if a.max_minutes is not None else None
     first = resolve_first_seed(a.split, a.first_seed, a.log_test_use, label=str(a.out), n_seeds=a.seeds)
     specs = [("dp", c) for c in a.policies] + [("expert", e) for e in a.expert_eps] + [("cem", e) for e in a.cem_eps]
+    specs += [parse_spec(t) for t in a.spec]
+    if not specs:
+        p.error("no policies: give --policies, --expert-eps, --cem-eps or --spec")
+    if a.parts > 1:
+        if a.split == "test":
+            p.error("--parts does not combine with the locked test start states")
+        sys.path.insert(0, str(ROOT / "benchmarks"))
+        from chaos_merge import merge  # type: ignore[import-not-found]
+
+        from modo_sim.bench.resume import write_json
+
+        out = Path(a.out)
+        files = []
+        for k, (f, n) in enumerate(part_ranges(first, a.seeds, a.parts)):
+            part = out.with_name(f"{out.name}.part{k}.json")
+            files.append(part)
+            if part.exists():
+                continue
+            main(_part_argv(list(argv if argv is not None else sys.argv[1:]), f, n, part))
+        merged = merge(files)
+        merged["command"] = command()
+        write_json(out, merged, newline=True)
+        print(f"-> {out} ({a.parts} parts)")
+        return
     from modo_sim.physics.mujoco_backend import DEFAULT_SCENE_PATH
 
     settings = {"kind": "chaos_map", **{k: v for k, v in vars(a).items() if k not in ("resume", "out", "workers", "max_minutes")},
@@ -173,11 +229,25 @@ def main(argv=None) -> None:
                         checkpoint=checkpoint)
     except StoppedEarly:
         checkpoint.stop(a.max_minutes)
-    res.update({"seeds": a.seeds, "first_seed": first, "split": a.split, "horizon": a.horizon, "copies": a.copies,
+    res.update({"seeds": a.seeds, "first_seed": first, "specs": [list(s) for s in specs], "split": a.split, "horizon": a.horizon, "copies": a.copies,
                 "radius_m": a.radius, "yaw_deg": a.yaw, "workers": a.workers,
                 "planner_scene": str(_planner_scene(a.env_id)), "env_id": a.env_id, "mujoco_version": mujoco.__version__,
                 "command": command()})
     checkpoint.finish(a.out, res)
+
+
+def _part_argv(argv: list[str], first: int, seeds: int, out: Path) -> list[str]:
+    """``argv`` for one part: the same options with its own start states and output, and no --parts or --split."""
+    drop = {"--parts": 1, "--first-seed": 1, "--seeds": 1, "--out": 1, "--split": 1, "--log-test-use": 1}
+    keep, i = [], 0
+    while i < len(argv):
+        name = argv[i].split("=", 1)[0]
+        if name in drop:
+            i += 1 if "=" in argv[i] else 1 + drop[name]
+            continue
+        keep.append(argv[i])
+        i += 1
+    return [*keep, "--first-seed", str(first), "--seeds", str(seeds), "--out", str(out)]
 
 
 if __name__ == "__main__":
