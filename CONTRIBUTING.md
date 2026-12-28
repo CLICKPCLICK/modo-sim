@@ -90,6 +90,29 @@ CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull re
 - **Credit.** Say where code, data or ideas came from (a paper, a repository, a dataset) in the pull request
   and in a comment or docstring where it is used.
 
+## Large files
+
+Keep the repository small and fast to clone. `scripts/check_file_sizes.py` (run by the tests, so CI fails on a
+breach, and by the pre-commit hooks) sets these limits for tracked files:
+
+| Kind | Limit per file |
+| --- | --- |
+| Result JSON under `research/results/` | 256 KB |
+| Notebook (`.ipynb`), committed with outputs cleared | 64 KB |
+| Image or video (`.png`, `.jpg`, `.gif`, `.webp`, `.svg`, `.mp4`, `.webm`) | 512 KB |
+| Mesh (`.stl`, `.ply`, `.obj`) | 512 KB |
+| Anything else | 1 MB |
+
+- Clear notebook outputs before committing: `jupyter nbconvert --clear-output --inplace NOTEBOOK.ipynb`. A run's
+  numbers belong in a result JSON, not in cell outputs.
+- Large outputs (datasets, checkpoints, episode files, long videos, full per-step logs) go in a dataset or model
+  repository, for example on the Hugging Face Hub. Commit only what a reader needs to find and check them: the
+  repository and file name, the revision, and the file's SHA-256 (`sha256sum FILE`), in the result JSON or the
+  README next to it.
+- Shrink a figure before asking for an exception: a lower resolution, fewer GIF frames, WebP instead of PNG or GIF.
+- The few files allowed to be larger are listed in `ALLOWED` in the script, each with a reason and the size it may
+  not grow beyond. A new entry needs a reason in the pull request.
+
 ## Versions and stability
 
 Modo is at 0.x, but people already publish numbers from it, so these parts change only on purpose:
