@@ -71,8 +71,14 @@ class ModoPushTEnv(ModoEnv):
         camera_yaw: float = 0.0,
         mass_range: tuple[float, float] | None = None,
         friction_range: tuple[float, float] | None = None,
+        action_repeat: int = 1,
     ) -> None:
         super().__init__()
+        # issue #491: one env step applies the action for action_repeat control steps of n_substeps physics steps
+        # each (the physics timestep is unchanged), so a policy acts at 1 / action_repeat of the default rate.
+        if int(action_repeat) < 1:
+            raise ValueError(f"action_repeat must be >= 1, got {action_repeat}")
+        self.action_repeat = int(action_repeat)
         for nm, rng_ in (("mass_range", mass_range), ("friction_range", friction_range)):
             if rng_ is not None and not (len(rng_) == 2 and 0 < float(rng_[0]) <= float(rng_[1])):
                 raise ValueError(f"{nm} must be (lo, hi) with 0 < lo <= hi, got {rng_!r}")
@@ -311,7 +317,8 @@ class ModoPushTEnv(ModoEnv):
         box = cast(spaces.Box, self.action_space)
         act = np.clip(act, box.low, box.high)
 
-        self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
+        for _ in range(self.action_repeat):
+            self.backend.step(act, n_substeps=self.n_substeps, mode=self.action_mode)
         self._step_count += 1
 
         obs = self._get_obs()

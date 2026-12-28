@@ -121,7 +121,8 @@ def kind_specs(checkpoints) -> dict[str, tuple | None]:
     return {"dp": ("dp", str(dp)), "bc": ("bc", str(bc)), "expert": ("expert", 0.5), "insertctl": ("insertctl", 0.5), "cem": ("cem", 0.5),
             "chase": ("chase", 0.5), "sched": ("sched", "burst", 1.0), "mpc": ("mpc", 8, 4),
             "random": ("random",), "hold": ("hold",), "lerobot": None if lr is None else ("lerobot", str(lr)),
-            "gbc": ("gbc", str(gbc)), "ppo": None if ppo is None else ("ppo", str(ppo))}
+            "gbc": ("gbc", str(gbc)), "ppo": None if ppo is None else ("ppo", str(ppo)),
+            "rate": ("rate", 3, "expert", 0.5)}   # issue #491: a stateful planner asked every 3 steps
 
 
 def _spec(checkpoints, kind):
