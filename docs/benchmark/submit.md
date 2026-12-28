@@ -56,6 +56,8 @@ cd examples
 modo-eval --track quick-state --world-model state_model_template:ConstantVelocityModel   # the template
 MODO_ENSEMBLE_CKPT=runs/ensemble/ensemble.pt \
     modo-eval --track mixed-state --world-model modo_sim.bench.state_models:EnsembleStateWM # Modo's PETS-style ensemble
+MODO_SIMPLE_DYNAMICS_CKPT=runs/simple/knn_block.npz \
+    modo-eval --track quick-state --world-model modo_sim.neural.simple_dynamics:SimpleDynamicsStateWM  # k-NN lower bound
 ```
 
 Your model sets `state_context = True` and takes `states` in `reset(frames, actions, states)`; start from
