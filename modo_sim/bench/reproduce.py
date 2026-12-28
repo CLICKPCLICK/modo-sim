@@ -147,10 +147,10 @@ def localise(path: str) -> str:
     m = HF_CACHE_PATH.search(path)
     if not m:
         raise FileNotFoundError(f"{path} does not exist on this machine")
-    from huggingface_hub import hf_hub_download
+    from modo_sim.offline import fetch_file   # offline mode (issue #494): cache only, with a clear error
 
     owner, repo, rev, rel = m.groups()
-    return hf_hub_download(f"{owner}/{repo}", rel.replace("\\", "/"), revision=rev)
+    return str(fetch_file(f"{owner}/{repo}", rel.replace("\\", "/"), revision=rev))
 
 
 def uses_test_split(prog: str, args: list[str], summary: dict) -> bool:

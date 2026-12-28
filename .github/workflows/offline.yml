@@ -1,0 +1,59 @@
+name: Offline
+
+# Offline mode (issue #494): warm the cache, cut the network, run the quick track with MODO_OFFLINE=1, and check
+# that a missing asset is named. Runs when the download code changes, weekly, and by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["modo_sim/offline.py", "modo_sim/cli.py", "modo_sim/bench/hub.py", ".github/workflows/offline.yml"]
+  pull_request:
+    paths: ["modo_sim/offline.py", "modo_sim/cli.py", "modo_sim/bench/hub.py", ".github/workflows/offline.yml"]
+  schedule:
+    - cron: "41 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quick-track-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MUJOCO_GL: egl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends libegl1 libgl1)
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ".[train]"
+      - name: Warm the cache while online
+        run: modo-eval prefetch --track quick
+      - name: Cut the network (loopback only)
+        run: |
+          for t in iptables ip6tables; do
+            sudo "$t" -I OUTPUT 1 -o lo -j ACCEPT
+            sudo "$t" -I OUTPUT 2 -j REJECT
+          done
+          if curl -sS --max-time 10 https://huggingface.co > /dev/null; then echo "network still reachable"; exit 1; fi
+      - name: The quick track runs offline
+        env:
+          MODO_OFFLINE: "1"
+        run: |
+          modo-eval --world-model oracle --track quick --seeds 2 --workers 1 --quiet --out offline.json
+          python -c "import json; d = json.load(open('offline.json')); assert d['summary']['n_policies'] == 5, d['summary']"
+      - name: A missing asset is named
+        env:
+          MODO_OFFLINE: "1"
+          HF_HUB_CACHE: /tmp/empty-cache
+        run: |
+          if modo-eval --world-model oracle --track quick --seeds 1 --quiet --out missing.json 2> err.txt; then
+            echo "expected a failure with an empty cache"; exit 1
+          fi
+          cat err.txt
+          grep -q "offline mode" err.txt && grep -q "dp_pusht_state_step10000.pt" err.txt
