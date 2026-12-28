@@ -143,3 +143,12 @@ def test_records_round_trip(tmp_path):
     write_episodes(tmp_path / "rs", eps, converter="modo_sim.real.lerobot")
     back = read_episodes(tmp_path / "rs")
     assert [b.meta() for b in back] == [e.meta() for e in eps]
+
+
+def test_loaded_records_pass_the_quality_checks(tmp_path):
+    from modo_sim.real import quality
+
+    eps = load_lerobot(_v3(tmp_path), CMAP)
+    assert all(r.ok for r in quality.check_episodes(eps))     # timestamps and frame_index are consistent
+    eps[0].observations["timestamp"][3] = eps[0].observations["timestamp"][2]
+    assert not quality.check_episode(eps[0]).ok
