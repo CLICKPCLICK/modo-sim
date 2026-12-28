@@ -122,3 +122,26 @@ python training/train_trifinger_dynamics.py --records records/trifinger_push_rea
 Episodes are split into training and validation by episode (seeded, 20% validation). Training writes `OUT/resume.pt` every 200 steps; rerunning the same command after an interruption continues from it and ends with the same weights as an uninterrupted run, and a resume file from other settings or other training data is refused. The run writes `OUT/model.pt`, `OUT/history.json` (losses and the split) and `OUT/eval.json`: the cube position error in cm after 1, 10 and 50 open-loop steps (0.02, 0.2 and 1 s) with the logged torques, from a start point every 50 steps of each validation episode, next to the error of a cube that does not move.
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
+
+## The real Push-T track
+
+`benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).
+
+```
+python scripts/real2sim/dynamics/export_track.py           # once, after run_all.sh steps 1-8: writes real_pusht_track.npz
+MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt \
+    --track $MODO_REAL_DIR/real_pusht_track.npz --out real_pusht_track_result.json
+```
+
+**Fixed split.** The scored windows all start in 40 held-out episodes, listed with the SHA-256 of the list in `benchmarks/splits/real_pusht_heldout.json` (made by the split rule of `scripts/real2sim/dynamics/segments.py`). The script refuses a list whose hash does not match and a track file with a window outside the held-out episodes or running past the end of its episode, so every result is scored on the same episodes. A different list can be passed with `--heldout`.
+
+**Result file.** Laid out like Fidelity results:
+
+| Field | Meaning |
+| --- | --- |
+| `summary` | `world_model`, `track` and `track_sha256`, `heldout_sha256`, and per horizon (`1s`, `3s`): number of windows and episodes, then for `world_model` and `ref_still`, `ref_default`, `ref_fitted` the median and mean position error (cm), median yaw error (deg) and `ci95` intervals |
+| `leaderboard` | One row: the median T position error at 1 s and 3 s of the world model and the three references, with intervals |
+| `windows` | One row per scored window: horizon, start frame `k`, episode, and position (cm) and yaw (deg) error of the world model and of each reference |
+| `1s`, `3s` | The summaries in the layout the script wrote before, for older readers |
+
+The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
