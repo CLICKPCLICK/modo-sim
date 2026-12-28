@@ -13,7 +13,7 @@ in its file: Spearman with physics (higher is better) and MMRV (lower is better)
   pool (ties count as their own order);
 * **top kept**: the share after which the full pool's best model is still best (tied best counts);
 * **Kendall tau-b** between the models' scores on the full pool and on the reduced pool, averaged over the sets;
-* for every pair of models, the share of sets in which their order flips;
+* for every two models next to each other in the full pool's order, the share of sets in which they swap places;
 
 A model whose score is undefined (NaN: it predicts one coverage for every policy) ranks last.
 * for every model, the lowest and highest score over the sets.
@@ -126,10 +126,21 @@ def stability(models: list[dict], names: list[str], metric: str, k: int) -> dict
                                    "min": float(np.nanmin(per_model[i])) if np.any(np.isfinite(per_model[i])) else None,
                                    "max": float(np.nanmax(per_model[i])) if np.any(np.isfinite(per_model[i])) else None}
                       for i, m in enumerate(models)}}
-    if len(models) >= 2:
-        out["pair_flips"] = {f"{models[i]['label']} vs {models[j]['label']}": float(flips[i, j] / len(sets))
-                             for i, j in itertools.combinations(range(len(models)), 2)}
-    return out
+    if len(models) >= 2:      # neighbours in the full pool's order: the swaps that change a conclusion
+        by_rank = sorted(range(len(models)), key=lambda i: (full_order[i], models[i]["label"]))
+        out["neighbour_flips"] = {f"{models[i]['label']} vs {models[j]['label']}": float(flips[i, j] / len(sets))
+                                  for i, j in zip(by_rank, by_rank[1:])}
+    return _round(out)
+
+
+def _round(x, digits: int = 4):
+    if isinstance(x, float):
+        return round(x, digits)
+    if isinstance(x, dict):
+        return {k: _round(v, digits) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_round(v, digits) for v in x]
+    return x
 
 
 def run(root: Path = RESULTS, min_policies: int = 4) -> dict:
@@ -168,7 +179,7 @@ def table(res: dict) -> str:
     if not n:
         lines.append("| no track has two models | | | | | |")
     lines += ["", f"{len(res['skipped'])} result files were skipped because they record no first seed; the JSON lists "
-              "them, and MMRV, pair flips and per-model score ranges."]
+              "them, and MMRV, swaps of neighbouring models and per-model score ranges."]
     return "\n".join(lines) + "\n"
 
 

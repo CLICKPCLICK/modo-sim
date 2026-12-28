@@ -51,11 +51,13 @@ def test_stability_counts_by_hand(results):
     s1 = ps.stability(models, NAMES, "spearman", 1)
     assert s1["sets"] == 6 and s1["top_kept"] == 1.0                      # perfect stays best
     # leaving out p0 or p1 removes the swapped pair: perfect and swapped tie, so the order changes
-    assert s1["order_unchanged"] == pytest.approx(4 / 6)
+    assert s1["order_unchanged"] == pytest.approx(4 / 6, abs=1e-4)          # values are rounded to 4 decimals
     lab = {m["label"]: m for m in models}
     assert s1["models"]["perfect"]["min"] == pytest.approx(1.0) and s1["models"]["frozen"]["full"] is None
     assert s1["models"]["swapped"]["max"] == pytest.approx(1.0) and s1["models"]["swapped"]["min"] < 0.99
-    assert s1["pair_flips"]["frozen vs perfect"] == 0.0
+    # full order: perfect, swapped, frozen (last: undefined); neighbours only
+    assert set(s1["neighbour_flips"]) == {"perfect vs swapped", "swapped vs frozen"}
+    assert s1["neighbour_flips"]["swapped vs frozen"] == 0.0
     assert set(lab) == {"perfect", "swapped", "frozen"}
     s3 = ps.stability(models, NAMES, "mmrv", 3)
     assert s3["sets"] == 20 and s3["models"]["perfect"]["max"] == pytest.approx(0.0)

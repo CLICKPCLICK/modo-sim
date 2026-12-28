@@ -8,7 +8,7 @@ Each model is scored again on the remaining policies from the per-policy mean co
 - **best model kept**: the share after which the full pool's best model is still best;
 - **mean Kendall tau-b** between the models' Spearman on the full pool and on the reduced pool.
 
-The JSON (`research/results/analysis/`) also has the same for MMRV, how often each pair of models swaps places, and each model's lowest and highest score. Files with no recorded first seed are skipped and listed there, because their start states cannot be matched. A pool never shrinks below four policies. A model whose score is undefined (it predicts the same coverage for every policy, as the frozen world does) ranks last.
+The JSON (`research/results/analysis/`) also has the same for MMRV, how often two models next to each other in the full pool's order swap places, and each model's lowest and highest score. Values are rounded to four decimals. Files with no recorded first seed are skipped and listed there, because their start states cannot be matched. A pool never shrinks below four policies. A model whose score is undefined (it predicts the same coverage for every policy, as the frozen world does) ranks last.
 
 ```bash
 python benchmarks/pool_stability.py          # writes the JSON and the table below
@@ -69,5 +69,5 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
 
-112 result files were skipped because they record no first seed; the JSON lists them, and MMRV, pair flips and per-model score ranges.
+112 result files were skipped because they record no first seed; the JSON lists them, and MMRV, swaps of neighbouring models and per-model score ranges.
 <!-- /pool-stability -->
