@@ -55,6 +55,19 @@ python -m modo_sim.real.protocol score --protocol protocol/real_pusht/protocol.j
 
 With `--world-model-result` (a Modo Fidelity result of a world model on start states from 200000, horizon 150, or a `{"world_model": ..., "scores": {policy: [20 coverages]}}` file) the result also compares the real outcomes with the world model's predictions: ranking agreement and per-episode verdicts, in the layout of every other Modo result. Send the log, the videos (or where to get them) and a short description of your rig by opening an issue on the Modo repository.
 
+## Try the protocol without a robot
+
+`modo_sim.real.protocol_dryrun` runs the whole protocol with MuJoCo standing in for the robot, so the pipeline can be checked before anyone runs a real episode:
+
+```
+python -m modo_sim.real.protocol_dryrun --policies expert_eps0 random hold --poses 3 --out-dir runs/dry_run
+python -m modo_sim.real.protocol_dryrun --kit-dir kit --out-dir runs/dry_run_full      # all ten policies, 20 poses
+```
+
+Every episode is run from the protocol's seed for its 150 steps. The simulated robot drives the pusher at most 2 cm per step towards the policy's target, as the benchmark executes actions, and the final T pose is read from the simulator. Each episode is written as one row of the lab log (`OUT_DIR/episodes.csv`, the template's columns). The protocol's checker then reads that file back and the scorer scores it, exactly as for a lab. The scored outcomes are compared with the direct Fidelity Benchmark result for the same policies and start states (`OUT_DIR/benchmark.json`, the physics oracle), and the two must agree to 1e-6 in every episode's coverage. `OUT_DIR/dry_run.json` says whether they do, per policy. The command exits with 1 if they do not.
+
+The checkpoint policies need the Modo policy kit (`--kit-dir`, the folder holding `policies/*.pt` at the protocol's revision). Episodes already in the log are kept when the command runs again, so an interrupted run continues. The full pack costs 200 episodes plus a benchmark run of the same policies and start states, so about twice a Fidelity run of the pack on 20 start states.
+
 ## How many episodes a claim needs
 
 Twenty episodes per policy is enough for some claims and far from enough for others. The table gives the episodes per policy needed for common targets, for three **chaos rates**: the chance that a real episode ends the other way (success instead of failure or the reverse) even with the same policy and start pose, because pushing is sensitive to small differences. Chaos makes policies look more alike, so it raises the episodes needed. Pairwise rows use a two-sided two-proportion test at level 0.05 with power 0.8; ranking rows are simulated (2000 runs) and ask that the observed success rates rank the policies with a Spearman correlation of at least 0.8 in 90% of runs; the last rows are the size of a 95% interval for one rate at its widest (rate 0.5), which chaos does not change.
