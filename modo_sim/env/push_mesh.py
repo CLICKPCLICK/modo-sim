@@ -288,7 +288,10 @@ def symmetric_yaw_error(yaw: float, target_yaw: float, order: int) -> float:
 # -- building a task --------------------------------------------------------------------------------------------------
 
 def _decompose_coacd(verts: np.ndarray, faces: np.ndarray, threshold: float) -> list[tuple[np.ndarray, np.ndarray]]:
-    import coacd  # optional: pip install coacd
+    try:
+        import coacd  # optional
+    except ImportError as exc:
+        raise ImportError("collision='pieces' needs CoACD: pip install coacd (or use collision='footprint')") from exc
 
     if hasattr(coacd, "set_log_level"):
         coacd.set_log_level("error")

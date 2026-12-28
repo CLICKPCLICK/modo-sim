@@ -191,6 +191,9 @@ def test_rejects_bad_input(tmp_path, box_task):
     register_mesh_task(box_task)
     with pytest.raises(ValueError, match="already registered"):
         register_mesh_task(other)
+    if importlib.util.find_spec("coacd") is None:
+        with pytest.raises(ImportError, match="pip install coacd"):
+            build_task(tmp_path / "big.stl", tmp_path / "x", scale=0.0001, collision="pieces")
     with pytest.raises(ValueError, match="xml_path"):
         push_mesh.ModoPushMeshEnv(task=box_task, xml_path="x.xml")
 
