@@ -41,6 +41,11 @@ import torch
 
 POSE_IDX = [0, 1, 4, 5, 6, 7]
 
+# the stable public API (docs/api.md); a change here needs a changelog entry
+__all__ = ["POSE_IDX", "ArmPhysicsOracle", "FrameModel", "FrozenWorld", "ModoWorldModelV0", "NoisyVelocityOracle",
+           "PartVelocityOracle", "PhysicsOracle", "ReadoutOracle", "StateContext", "WorldModelAPI",
+           "import_model_module", "load_world_model"]
+
 
 class WorldModelAPI:
     """Base class. Subclass it, set ``name`` and ``context``, implement ``reset`` and ``step``."""
