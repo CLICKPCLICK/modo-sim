@@ -36,3 +36,15 @@ The GPU model is the paper-size network (U-Net widths 128/256/512, batch 256) tr
 python training/train_diffusion.py --data data/pusht_expert --steps 100000 --ckpt-every 10000
 python training/train_diffusion.py --eval-ckpts dp_pusht_state_step*.pt --eval-episodes 100
 ```
+
+### Insertion on CPU [EXPERIMENTAL]
+
+`--preset insert-cpu` is a small configuration for `ModoInsert-v0`: U-Net widths 32/64/128, batch 64, 30,000 steps, 8 DDIM steps at test time, 20 evaluation episodes. It is meant to train on a CPU in hours. It saves an EMA checkpoint and the training state every 1,000 steps, and uses `--batch-order seeded`: each epoch's order comes from the seed and the epoch number, so a run resumed with `--resume` ends with exactly the weights of an uninterrupted run. `--stop-after N` ends a session after N steps in total and keeps the training state. Options given on the command line override the preset. The data are the insertion expert's episodes in the usual dataset format:
+
+```bash
+python training/generate_dataset.py --env-id ModoInsert-v0 --policy expert --episodes 500 --out data/insert_expert
+python training/train_diffusion.py --preset insert-cpu --data data/insert_expert \
+    --resume runs/dp_insert/train_state.pt --save runs/dp_insert/dp_insert.pt
+```
+
+No insertion policy is trained or published yet. The default batch order (`loader`, PyTorch's data loader) is unchanged for the other tasks.
