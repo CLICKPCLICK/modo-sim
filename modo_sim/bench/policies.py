@@ -270,6 +270,38 @@ class InsertControllerPolicy(Policy):
         return np.clip(target / self.workspace_limit, -1, 1).astype(np.float32)
 
 
+class SpiralSearchPolicy(Policy):
+    """A second scripted family for ``ModoInsert-v0``: press the T towards the slot while a spiral search sweeps the
+    pressing point from side to side around the yaw-aligned point (``modo_sim.env.insert.spiral_offset``), where
+    ``insertctl`` presses at the aligned point alone. It uses the same approach around the block (``insert_delta``). With probability ``eps`` a
+    step's action is replaced by a uniform random delta, as for the other scripted families.
+    """
+
+    def __init__(self, eps: float, xml_path: str | Path | None = None) -> None:
+        from modo_sim.physics.mujoco_backend import INSERT_SCENE_PATH
+
+        self.eps = float(eps)
+        self.name = f"spiral_eps{self.eps:g}"
+        b = MujocoBackend(xml_path=xml_path or INSERT_SCENE_PATH)
+        self.action_scale, self.workspace_limit = float(b.action_scale), float(b.workspace_limit)
+
+    def reset(self, seed: int) -> None:
+        self.rng = np.random.default_rng(30_000 + seed)
+        self.step = 0
+
+    def __call__(self, history):
+        from modo_sim.env.insert import insert_delta, spiral_offset
+
+        s = np.asarray(history[-1], np.float64)
+        yaw = float(np.arctan2(s[7], s[6]))
+        delta = insert_delta(s[4:6], yaw, s[0:2], self.action_scale, offset=spiral_offset(self.step, yaw))
+        self.step += 1
+        if self.rng.random() < self.eps:
+            delta = self.rng.uniform(-1, 1, 2)
+        target = s[:2] + np.asarray(delta, np.float64) * self.action_scale
+        return np.clip(target / self.workspace_limit, -1, 1).astype(np.float32)
+
+
 def to_delta(pos_action: np.ndarray, pusher_xy: np.ndarray, backend: MujocoBackend) -> np.ndarray:
     """Position action -> the delta action that commands the same target (as far as it can)."""
     target = pos_action * backend.workspace_limit
@@ -303,9 +335,9 @@ class HeldOutPolicy(Policy):
 # Every policy kind make_policy builds. Kinds that own a simulator (a planner's MuJoCo copy, or the backend the BC
 # wrapper converts actions with) are rebuilt for each start state by clone_policy; the others create their
 # per-episode state (queue, random generator) in reset() and share only read-only network weights.
-POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
+POLICY_KINDS = ("dp", "bc", "expert", "insertctl", "spiral", "cem", "chase", "sched", "mpc", "random", "hold", "lerobot", "gbc",
                 "ppo", "rate", "delay")
-STATEFUL_KINDS = ("bc", "expert", "insertctl", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate",
+STATEFUL_KINDS = ("bc", "expert", "insertctl", "spiral", "cem", "chase", "sched", "mpc", "lerobot", "gbc", "ppo", "rate",
                   "delay")
 
 
@@ -324,6 +356,10 @@ def _scripted_sources(policy) -> list | None:
         from modo_sim.env import insert
 
         return [InsertControllerPolicy, insert.insert_delta]
+    if isinstance(policy, SpiralSearchPolicy):
+        from modo_sim.env import insert
+
+        return [SpiralSearchPolicy, insert.insert_delta, insert.spiral_offset]
     return None
 
 
@@ -381,6 +417,8 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
         return ExpertPolicy(spec[1], xml_path)
     if kind == "insertctl":
         return InsertControllerPolicy(spec[1], xml_path)
+    if kind == "spiral":
+        return SpiralSearchPolicy(spec[1], xml_path)
     if kind == "random":
         return RandomPolicy()
     if kind == "hold":
