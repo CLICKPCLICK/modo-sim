@@ -17,6 +17,11 @@ The windows come from a fixed list of 40 held-out episodes stored with its SHA-2
 result (``--out``) has a ``summary`` with the median errors of the world model and the references per horizon
 and 95% intervals that resample held-out episodes, a ``leaderboard`` row (1 s and 3 s T error next to the three
 references) and a ``windows`` array with one row per scored window (``modo_sim.real.pusht_track``).
+
+Every episode of the track file first passes the real-data quality checks of ``modo_sim.real.quality`` (non-finite
+values, pose jumps between confident frames, tracking dropouts). ``--quality report`` (default) records the
+flagged episodes in ``summary.quality`` and scores every window; ``--quality exclude`` also leaves out the windows
+of flagged episodes and records which and why; ``--quality off`` skips the checks.
 """
 import argparse
 import hashlib
@@ -32,6 +37,8 @@ from world_model_api import load_world_model  # noqa: E402
 
 from modo_sim.physics.mujoco_backend import MujocoBackend  # noqa: E402
 from modo_sim.real import pusht_track as pt  # noqa: E402
+from modo_sim.real import quality as rq  # noqa: E402
+from modo_sim.real.records import from_track  # noqa: E402
 
 HELDOUT = Path(__file__).resolve().parent / "splits" / "real_pusht_heldout.json"
 
@@ -88,6 +95,28 @@ class Track:
 summarise = pt.summarise
 
 
+def track_quality(z, mode):
+    """Quality report of the track file's episodes and the dataset episodes to leave out (issue #490)."""
+    if mode == 'off':
+        return None, set()
+    eps = from_track(z)
+    T = np.asarray(z['T'])
+    valid = None
+    if T.shape[1] >= 4 and 'vis_frac' in z:
+        conf = rq.track_confidence(T, z['vis_frac'])
+        valid = {e.episode_id: conf[e.metadata['first_frame']:e.metadata['first_frame'] + e.metadata['frames']]
+                 for e in eps}
+    reports = rq.check_episodes(eps, pose='t_track', valid=valid, rate_hz=10.0)
+    flagged = {e.metadata['dataset_episode'] for e, r in zip(eps, reports) if not r.ok}
+    q = {'mode': mode, 'checks': list(rq.CHECKS), 'limits': dict(vars(rq.Limits())),
+         **rq.summary(reports)}
+    excluded = flagged if mode == 'exclude' else set()
+    q['excluded_dataset_episodes'] = sorted(int(e) for e in excluded)
+    print(f"quality: {q['flagged']} of {q['episodes']} episodes flagged"
+          + (f", {len(excluded)} left out" if excluded else ''), flush=True)
+    return q, excluded
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--world-model', required=True, help="wm.pt checkpoint or package.module:Class")
@@ -96,6 +125,8 @@ def main():
     p.add_argument('--max-windows', type=int, default=0, help='Use only the first N windows per horizon (0: all).')
     p.add_argument('--heldout', type=Path, default=HELDOUT, help='held-out episode list (default: the stored one)')
     p.add_argument('--n-boot', type=int, default=1000, help='bootstrap resamples of held-out episodes')
+    p.add_argument('--quality', choices=('report', 'exclude', 'off'), default='report',
+                   help='data-quality checks: record flagged episodes (report), also drop their windows (exclude)')
     p.add_argument('--out', type=Path, default=Path('real_pusht_track_result.json'))
     a = p.parse_args()
     heldout = pt.load_heldout(a.heldout)
@@ -103,21 +134,23 @@ def main():
     if 'ep' not in tr.z:
         raise SystemExit(f'{a.track} has no per-frame episode array "ep"; rebuild it with export_track.py')
     episodes = pt.check_windows(tr.z['ep'], {H: tr.z[f'k_H{H}'] for H in a.horizons}, heldout['episodes'])
+    quality, excluded = track_quality(tr.z, a.quality)
     wm = load_world_model(a.world_model)
     if getattr(wm, 'privileged', False):
         raise SystemExit('Privileged models (e.g. the physics oracle) need simulator states; real data has none.')
     per_horizon = {}
     for H in a.horizons:
-        ks = tr.z[f'k_H{H}']
+        keep = ~np.isin(episodes[H], sorted(excluded))
+        ks = tr.z[f'k_H{H}'][keep]
         n = len(ks) if a.max_windows <= 0 else min(a.max_windows, len(ks))
         E = np.array([tr.error(tr.rollout(wm, int(k), H), int(k), H) for k in ks[:n]], np.float64).reshape(-1, 2)
-        per_horizon[H] = {'k': ks[:n], 'episodes': episodes[H][:n], 'world_model': E,
-                          **{r: tr.z[f'{r}_H{H}'][:n] for r in pt.REFERENCES}}
+        per_horizon[H] = {'k': ks[:n], 'episodes': episodes[H][keep][:n], 'world_model': E,
+                          **{r: tr.z[f'{r}_H{H}'][keep][:n] for r in pt.REFERENCES}}
         print(f'{H / 10:g} s:', json.dumps({'world_model': summarise(E),
                                             **{f'ref_{r}': summarise(per_horizon[H][r]) for r in pt.REFERENCES}}),
               flush=True)
     out = pt.build_result(wm.name, a.track.name, hashlib.sha256(a.track.read_bytes()).hexdigest(), heldout,
-                          per_horizon, n_boot=a.n_boot, max_windows=a.max_windows)
+                          per_horizon, n_boot=a.n_boot, max_windows=a.max_windows, quality=quality)
     problems = pt.validate(out)
     if problems:
         raise SystemExit('result failed its own checks: ' + '; '.join(problems))

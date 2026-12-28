@@ -145,3 +145,26 @@ MUJOCO_GL=egl python benchmarks/real_pusht_track.py --world-model path/to/wm.pt 
 | `1s`, `3s` | The summaries in the layout the script wrote before, for older readers |
 
 The intervals are 95% percentile bootstrap intervals that resample held-out episodes with all their windows (1000 resamples, `--n-boot`), since windows from one episode are not independent; every entry uses the same resamples, and the world model's interval of `minus_fitted_pos_cm` is for its difference to the fitted physics. `--max-windows N` scores only the first N windows per horizon, for a quick check; the summary records it.
+
+## Quality checks
+
+Real episodes contain tracking failures and timing faults that would silently change a score. `modo_sim.real.quality` checks every `RealEpisode` the same way, whatever its source, and reports per episode:
+
+| Check | What it finds |
+| --- | --- |
+| `nan` | A non-finite value in the actions or any observation stream |
+| `timestamp_order` | Timestamps (or a `frame_index` stream) that do not increase |
+| `missing_frames` | A step longer than 1.5 nominal steps, or a jump in `frame_index` |
+| `uneven_timestamps` | Steps more than 25% longer or shorter than the nominal step |
+| `pose_jump` | The tracked object moving faster than 1 m/s or turning faster than two turns a second between two steps |
+| `tracking_dropout` | More than 20% of the steps without a confident pose |
+
+Timestamps come from a `timestamp` observation stream in seconds; without one, the episode's `rate_hz` is assumed and the timing checks that need timestamps are skipped. Steps without a confident pose are left out of the pose-jump check. The thresholds are in `modo_sim.real.quality.Limits`.
+
+```python
+from modo_sim.real import quality
+reports = quality.check_episodes(episodes, pose="t_track")
+keep, excluded = quality.split_flagged(episodes, reports)    # excluded: {episode_id: [reasons]}
+```
+
+The real Push-T track runs these checks on every episode of the track file, with the track's confidence rule (fit score at least 0.95 and at least 60% of the T visible). `--quality report` (the default) records the flagged episodes and their reasons in `summary.quality` and scores every window; `--quality exclude` also leaves out the windows of flagged episodes and lists them in `summary.quality.excluded_dataset_episodes`; `--quality off` skips the checks.
