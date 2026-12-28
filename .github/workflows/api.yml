@@ -1,0 +1,25 @@
+name: Public API
+
+# A pull request that changes the public API snapshot (docs/api-surface.json) must also change docs/changelog.md
+# (issue #487; policy in docs/api.md). Whether the snapshot matches the code is checked by tests/test_public_api.py.
+on:
+  pull_request:
+    paths: ["docs/api-surface.json", ".github/workflows/api.yml", "scripts/public_api.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: An API change comes with a changelog entry
+        run: python scripts/public_api.py --require-changelog "origin/$BASE"

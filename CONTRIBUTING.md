@@ -124,6 +124,9 @@ Modo is at 0.x, but people already publish numbers from it, so these parts chang
 - **Stable:** the world-model interface (`modo_sim.bench.world_model_api`), the `modo-eval` command and the
   `fidelity.py` options. A breaking change is announced in the changelog one minor release ahead; the old
   form keeps working with a `DeprecationWarning` for at least one minor release before it is removed.
+- **Public API:** the `__all__` of the modules listed in [docs/api.md](docs/api.md), recorded in
+  `docs/api-surface.json`. Additions need a changelog line; a change or removal is deprecated first with
+  `modo_sim.deprecation`, as described there.
 - **May change:** everything else (training scripts, plots, internal helpers).
 
 From 0.8.0 the result files that `fidelity.py` and `modo-eval` write record the Modo version they ran with.
