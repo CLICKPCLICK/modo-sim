@@ -72,15 +72,19 @@ def spearman(x, y) -> float:
     Raises ValueError for unequal lengths or non-finite values."""
     x, y = _pair(x, y)
     rx, ry = _average_ranks(x), _average_ranks(y)
-    if rx.std() == 0 or ry.std() == 0:
+    if np.ptp(rx) == 0 or np.ptp(ry) == 0:
         return float("nan")
     return float(np.corrcoef(rx, ry)[0, 1])
 
 
 def pearson(x, y) -> float:
-    """Pearson correlation; NaN (without a NumPy warning) if either side is constant."""
+    """Pearson correlation; NaN (without a NumPy warning) if either side is constant.
+
+    Constant means all values equal (max == min). ``std() == 0`` missed constants such as ``[0.4, 0.4, 0.4]``,
+    whose computed standard deviation is a rounding error above zero, and returned about 0 for them (issue #484).
+    """
     x, y = _pair(x, y)
-    if x.std() == 0 or y.std() == 0:
+    if np.ptp(x) == 0 or np.ptp(y) == 0:
         return float("nan")
     return float(np.corrcoef(x, y)[0, 1])
 
