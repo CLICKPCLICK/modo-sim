@@ -3,7 +3,6 @@
 If Push-T's physics parameters are uncertain, the "true" ranking of policies is a distribution, not one ordering. `benchmarks/randomised_oracle.py` measures how much it moves. It runs the physics oracle on the same pool and start states under sampled physics and compares each run with Modo's default physics.
 
 ```
-python benchmarks/physics_intervals.py fit --boot 50 --out physics_intervals.json    # needs the prepared real data
 python benchmarks/randomised_oracle.py --intervals physics_intervals.json --policies kit/policies/*.pt \
     --expert-eps 0 0.25 0.5 --samples 20 --seeds 30 --out-dir runs/randomised_oracle
 ```
@@ -13,7 +12,7 @@ python benchmarks/randomised_oracle.py --intervals physics_intervals.json --poli
 Each sample changes the T block's physics in Push-T's scene:
 
 - **What is scaled.** The sliding and turning friction loss and damping of the block's joints (`fl_xy`, `damp_xy`, `fl_yaw`, `damp_yaw`) and its contact friction (`mu`).
-- **By how much.** The ratio of one bootstrap replicate of the real-to-sim fit to the fit's point estimate (the result of `benchmarks/physics_intervals.py`, see `scripts/real2sim/dynamics/README.md`).
+- **By how much.** The ratio of one bootstrap replicate of the real-to-sim fit to the fit's point estimate (`--intervals`: a JSON file with the fit's `point` estimate and its bootstrap `replicates`, one object of parameter values each, as the episode bootstrap of issue #420 writes it; a file with only `intervals` (`low`, `high` and `point` per parameter) also works).
 - **Why ratios.** The fit identifies ratios better than absolute values, so samples are relative factors on Modo's defaults rather than the fitted values themselves. Drawing whole replicates keeps the parameters' correlation. A result without replicates is sampled uniformly within each interval.
 - **Mass.** `--mass-range LO HI` also scales the block's density by a factor drawn in that range. It has no default, because the fit has no mass.
 
