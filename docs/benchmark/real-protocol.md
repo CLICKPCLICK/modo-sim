@@ -55,8 +55,30 @@ python -m modo_sim.real.protocol score --protocol protocol/real_pusht/protocol.j
 
 With `--world-model-result` (a Modo Fidelity result of a world model on start states from 200000, horizon 150, or a `{"world_model": ..., "scores": {policy: [20 coverages]}}` file) the result also compares the real outcomes with the world model's predictions: ranking agreement and per-episode verdicts, in the layout of every other Modo result. Send the log, the videos (or where to get them) and a short description of your rig by opening an issue on the Modo repository.
 
+## How many episodes a claim needs
+
+Twenty episodes per policy is enough for some claims and far from enough for others. The table gives the episodes per policy needed for common targets, for three **chaos rates**: the chance that a real episode ends the other way (success instead of failure or the reverse) even with the same policy and start pose, because pushing is sensitive to small differences. Chaos makes policies look more alike, so it raises the episodes needed. Pairwise rows use a two-sided two-proportion test at level 0.05 with power 0.8; ranking rows are simulated (2000 runs) and ask that the observed success rates rank the policies with a Spearman correlation of at least 0.8 in 90% of runs; the last rows are the size of a 95% interval for one rate at its widest (rate 0.5), which chaos does not change.
+
+<!-- power-table:start -->
+| Target | chaos 0 | chaos 0.05 | chaos 0.1 |
+| --- | --- | --- | --- |
+| pairwise: success rates 0.45 vs 0.55 | 392 | 484 | 613 |
+| pairwise: success rates 0.40 vs 0.60 | 97 | 120 | 153 |
+| pairwise: success rates 0.35 vs 0.65 | 43 | 53 | 67 |
+| ranking: 10 policies, rates 0.1 to 0.9, Spearman >= 0.8 in 90% of runs | 10 | 15 | 20 |
+| ranking: 10 policies, rates 0.3 to 0.7, Spearman >= 0.8 in 90% of runs | 50 | 60 | 80 |
+| one rate (success or verdict agreement) to +-0.1, 95% interval | 97 | 97 | 97 |
+| one rate (success or verdict agreement) to +-0.05, 95% interval | 385 | 385 | 385 |
+
+With the protocol's 20 episodes per policy, the smallest difference in success rate around 0.5 that a pair of policies shows (power 0.8, level 0.05) is 0.43 at chaos 0, 0.48 at chaos 0.05, 0.54 at chaos 0.1.
+Ranking 10 policies with true rates spread evenly from 0.1 to 0.9 from 20 episodes each gives a Spearman of chaos 0: median 0.95, 10th percentile 0.90; chaos 0.05: median 0.94, 10th percentile 0.87; chaos 0.1: median 0.92, 10th percentile 0.83.
+Ranking 10 policies with true rates spread evenly from 0.3 to 0.7 from 20 episodes each gives a Spearman of chaos 0: median 0.81, 10th percentile 0.61; chaos 0.05: median 0.77, 10th percentile 0.55; chaos 0.1: median 0.73, 10th percentile 0.47.
+<!-- power-table:end -->
+
+The table is printed by `python benchmarks/power_analysis.py --real-protocol` (`modo_sim.real.power`). In short: twenty episodes per policy rank policies whose success rates are far apart, but telling two close policies apart needs many times more (the first rows). Measure your rig's chaos rate by repeating a few episodes from the same start pose, and say in your report which claims your episode count supports.
+
 ## What this protocol does not cover
 
 - It fixes what is run and how the outcome is measured, not your hardware. Differences in friction, pusher size, control rate and tracking error between labs stay in the results, so say what your rig is.
-- Twenty start poses give a coarse ranking of ten policies; how many episodes a given claim needs is a separate question.
+- Twenty start poses give a coarse ranking of ten policies; the table above shows which claims need more.
 - The start poses are the first twenty start states of Modo's benchmark (seeds 200000 to 200019), so simulated and world-model results for the same starts already exist.
