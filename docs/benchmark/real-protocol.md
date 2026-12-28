@@ -55,6 +55,19 @@ python -m modo_sim.real.protocol score --protocol protocol/real_pusht/protocol.j
 
 With `--world-model-result` (a Modo Fidelity result of a world model on start states from 200000, horizon 150, or a `{"world_model": ..., "scores": {policy: [20 coverages]}}` file) the result also compares the real outcomes with the world model's predictions: ranking agreement and per-episode verdicts, in the layout of every other Modo result. Send the log, the videos (or where to get them) and a short description of your rig by opening an issue on the Modo repository.
 
+## Try the protocol without a robot
+
+`modo_sim.real.protocol_dryrun` runs the whole protocol with MuJoCo standing in for the robot, so the pipeline can be checked before anyone runs a real episode:
+
+```
+python -m modo_sim.real.protocol_dryrun --policies expert_eps0 random hold --poses 3 --out-dir runs/dry_run
+python -m modo_sim.real.protocol_dryrun --kit-dir kit --out-dir runs/dry_run_full      # all ten policies, 20 poses
+```
+
+Every episode is run from the protocol's seed for its 150 steps. The simulated robot drives the pusher at most 2 cm per step towards the policy's target, as the benchmark executes actions, and the final T pose is read from the simulator. Each episode is written as one row of the lab log (`OUT_DIR/episodes.csv`, the template's columns). The protocol's checker then reads that file back and the scorer scores it, exactly as for a lab. The scored outcomes are compared with the direct Fidelity Benchmark result for the same policies and start states (`OUT_DIR/benchmark.json`, the physics oracle), and the two must agree to 1e-6 in every episode's coverage. `OUT_DIR/dry_run.json` says whether they do, per policy. The command exits with 1 if they do not.
+
+The checkpoint policies need the Modo policy kit (`--kit-dir`, the folder holding `policies/*.pt` at the protocol's revision). Episodes already in the log are kept when the command runs again, so an interrupted run continues. The full pack costs 200 episodes plus a benchmark run of the same policies and start states, so about twice a Fidelity run of the pack on 20 start states.
+
 ## How many episodes a claim needs
 
 Twenty episodes per policy is enough for some claims and far from enough for others. The table gives the episodes per policy needed for common targets, for three **chaos rates**: the chance that a real episode ends the other way (success instead of failure or the reverse) even with the same policy and start pose, because pushing is sensitive to small differences. Chaos makes policies look more alike, so it raises the episodes needed. Pairwise rows use a two-sided two-proportion test at level 0.05 with power 0.8; ranking rows are simulated (2000 runs) and ask that the observed success rates rank the policies with a Spearman correlation of at least 0.8 in 90% of runs; the last rows are the size of a 95% interval for one rate at its widest (rate 0.5), which chaos does not change.
@@ -76,6 +89,25 @@ Ranking 10 policies with true rates spread evenly from 0.3 to 0.7 from 20 episod
 <!-- power-table:end -->
 
 The table is printed by `python benchmarks/power_analysis.py --real-protocol` (`modo_sim.real.power`). In short: twenty episodes per policy rank policies whose success rates are far apart, but telling two close policies apart needs many times more (the first rows). Measure your rig's chaos rate by repeating a few episodes from the same start pose, and say in your report which claims your episode count supports.
+
+## Scoring from video [EXPERIMENTAL]
+
+A lab with only video can get the final pose and coverage from the episode's last frame. `modo_sim.real.outcome_frame` reads the T with the standard pose reader and scores it with the task's rule: coverage of the goal T at the read pose, and success at the task's threshold.
+
+```
+python -m modo_sim.real.outcome_frame final_frame.png                 # pose, coverage and success as JSON
+python -m modo_sim.real.outcome_frame --report 40 --out report.json   # accuracy on rendered frames with known poses
+```
+
+`--report` renders known poses, half of them within 3 cm and 0.3 rad of the goal where coverage decides success, and reports the coverage error and how often success is read right.
+
+Accuracy limits:
+
+- The frame must look like Modo's overhead view: 128 x 128 pixels, the camera straight above the goal, a blue block. A real frame first goes through the photo tools of the [real data page](real.md) (rectification and recolouring).
+- The reader's own small pose error moves coverage a little, so an episode that ends just above or below the threshold can be read on the wrong side of it. `--report` gives the size of that margin; report episodes inside it as borderline.
+- Lighting, shadows, motion blur and a T of another size or colour are not covered by the report on renders.
+
+Use `tracker: "pose reader (final frame)"` in the episode log for outcomes read this way.
 
 ## What this protocol does not cover
 

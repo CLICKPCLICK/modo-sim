@@ -42,4 +42,4 @@ Seed 0 was trained in Kaggle run 26b (`research/notebooks/runs/kaggle_run26b_pos
 
 ## Citation
 
-Priyanshu Yadav. *Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics.* Technical report, 2026. DOI: 10.5281/zenodo.25065102
+Priyanshu Yadav. *Modo: An Open Simulator for Checking Whether Robot World Models Rank Policies Like Physics.* Software, 2026. DOI: 10.5281/zenodo.24980992
