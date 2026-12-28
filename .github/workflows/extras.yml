@@ -1,0 +1,59 @@
+name: Extras
+
+# The core install alone, then each optional extra in a fresh environment (issue #443).
+# scripts/check_extras.py does the checks; tests/test_extras.py keeps it in step with pyproject.toml.
+on:
+  push:
+    branches: [main]
+    paths: ["pyproject.toml", "scripts/check_extras.py", ".github/workflows/extras.yml"]
+  pull_request:
+    paths: ["pyproject.toml", "scripts/check_extras.py", ".github/workflows/extras.yml"]
+  schedule:
+    - cron: "17 3 * * 1"   # weekly: new releases of the extras' packages
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    # pip install modo-sim with no extra: the core modules must import and work without any optional package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install the core package only
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+      - name: Core modules import no optional package
+        run: python scripts/check_extras.py --core
+      - name: The core commands run
+        run: |
+          modo-eval list
+          modo-eval doctor --no-render
+
+  extra:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        extra: [dev, bench, mjx, onnx, trifinger, train]
+    env:
+      EXTRA: ${{ matrix.extra }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"   # the bench and mjx pins (MuJoCo 4.2.0) need Python 3.11 or newer
+      - name: Install the extra
+        run: |
+          python -m pip install --upgrade pip
+          if [ "$EXTRA" = "train" ]; then python -m pip install torch --index-url https://download.pytorch.org/whl/cpu; fi
+          python -m pip install ".[$EXTRA]"
+      - name: Every package of the extra imports, and pins hold
+        run: python scripts/check_extras.py --extra "$EXTRA"
+      - name: Core modules still import no optional package
+        run: python scripts/check_extras.py --core

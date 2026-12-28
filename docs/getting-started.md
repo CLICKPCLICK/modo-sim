@@ -15,6 +15,25 @@ pip install -e ".[dev]"            # add ",train" for the PPO example
 pytest
 ```
 
+## Optional extras
+
+`pip install modo-sim` installs the simulator, the environments and the result tools (`modo-eval list`,
+`modo-eval verify`, `modo-eval doctor`) with four dependencies: Gymnasium, MuJoCo, NumPy and
+Pillow. Everything else comes with an extra, `pip install "modo-sim[EXTRA]"`, several at once as
+`"modo-sim[train,bench]"`:
+
+| Extra | Installs | Needed for |
+| --- | --- | --- |
+| `train` | PyTorch, Stable-Baselines3, huggingface_hub | `modo-eval` benchmark runs, training scripts, the Fidelity Kit and `hf://` models |
+| `bench` | MuJoCo 4.2.0 (pinned) | canonical benchmark numbers (the ground truth is defined for this build; Python 3.11+) |
+| `onnx` | onnx, onnxruntime | `scripts/export_onnx.py`, the browser demo export |
+| `mjx` | MuJoCo MJX 4.2.0 (pinned) | the [EXPERIMENTAL] batched MJX backend |
+| `trifinger` | zarr (below 3), lmdb | reading the TriFinger RL Datasets (`modo_sim.real.trifinger`) |
+| `dev` | pytest, nbformat, pandas, pyarrow, SciPy, onnx, onnxruntime | the test suite |
+
+`scripts/check_extras.py` checks that the core modules import none of these packages and that each extra
+installs cleanly; CI runs it for the core install and for every extra (`.github/workflows/extras.yml`).
+
 ## Check the installation
 
 ```bash
