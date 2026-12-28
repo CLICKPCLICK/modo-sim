@@ -188,6 +188,25 @@ write_episodes("records/columbia_pusht_lerobot", episodes)
 
 `state` becomes the observation stream `state` and `action` the actions; `timestamp`, `frame_index` and `reward` are kept as streams when present, and each column listed in `extra` as a stream of its own. The episode's `success` comes from a boolean column named in `success` (its last value, or any value with `"success_rule": "any"`), or from `"reward_success_threshold"` applied to the final reward; otherwise it stays empty. Only states and actions are read: `load_lerobot(..., videos=True)` adds where each episode's frames are in the dataset's video files (path and time range) without decoding them. Nothing is downloaded; fetch the dataset first, for example with `huggingface_hub.snapshot_download`.
 
+## Start states matched to real data
+
+Modo draws its start states uniformly: the block anywhere within 16 cm of the goal at any angle, the pusher anywhere clear of it. The real Push-T episodes start from their own distribution. `modo_sim.real.start_states` fits that distribution and `benchmarks/start_distribution.py` asks whether the physics ranking of a pool changes when the simulated starts look like the real ones.
+
+```
+python benchmarks/start_distribution.py fit --track $MODO_REAL_DIR/real_pusht_track.npz --n 30 \
+    --out benchmarks/splits/real_matched_starts.json
+python benchmarks/start_distribution.py rank --starts benchmarks/splits/real_matched_starts.json \
+    --policies kit/policies/dp_pusht_state_step{10000,30000,50000,70000,90000}.pt --expert-eps 0 0.25 0.5 \
+    --uniform-seeds 30 --out-dir runs/start_distribution
+```
+
+- **Real starts.** The first confident frame of each real episode (fit score at least 0.95 and at least 60% of the T visible), in Modo's frame: relative to the goal T, rotated by the goal's yaw and divided by the real T's scale. The goal is not recorded in the dataset, so it is the median final pose of the episodes unless `--goal` gives it.
+- **Sampler.** A smoothed bootstrap (a Gaussian kernel density estimate): a real start plus Gaussian noise with Scott's-rule bandwidth per dimension, with the yaw wrapped, kept only if Modo could start there (block within 25 cm of the goal, pusher within the workspace and clear of the block by Modo's own spawn clearance).
+- **Start list.** `fit` writes the drawn starts with ids from 800000, a range of their own away from the dev seeds (200000-599999) and the locked test seeds (900000 and up), and the SHA-256 of the poses; `rank` refuses a list whose hash does not match.
+- **Ranking.** Each policy runs from every uniform start (the benchmark's seeds from 200000) and every real-matched start, with Modo's physics (position actions, 150 steps). `OUT_DIR/start_distribution.json` has each policy's mean final coverage on both sets, the Spearman and Kendall tau-b between the two rankings and the policies that change rank. Every finished episode is appended to `OUT_DIR/episodes.jsonl`, and a rerun skips those already there.
+
+An environment starts from a given pose with `env.reset(seed=..., options={"start_pose": {"t_x": ..., "t_y": ..., "t_yaw": ..., "pusher_x": ..., "pusher_y": ...}})`, the block and the pusher at rest; without the option, reset is unchanged.
+
 ## Actuator model
 
 Real pushers do not reach commanded positions exactly: they carry out part of a command, late, smoothed, and with noise. `modo_sim.real.actuator` models this per axis, with `u_t` the commanded displacement and `y_t` the achieved one:

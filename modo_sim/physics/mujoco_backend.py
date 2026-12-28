@@ -222,6 +222,15 @@ class MujocoBackend:
                 break
         return self.get_object_poses()
 
+    def set_start_pose(self, t_x: float, t_y: float, t_yaw: float, pusher_x: float, pusher_y: float) -> PoseDict:
+        """Put the block and the pusher at a given start (at rest), as :meth:`reset` does for a drawn one."""
+        mujoco.mj_resetData(self.model, self.data)
+        for k, v in (("t_x", t_x), ("t_y", t_y), ("t_yaw", t_yaw), ("pusher_x", pusher_x), ("pusher_y", pusher_y)):
+            self.data.qpos[self._qpos_idx[k]] = float(v)
+        self.data.ctrl[0], self.data.ctrl[1] = float(pusher_x), float(pusher_y)
+        mujoco.mj_forward(self.model, self.data)
+        return self.get_object_poses()
+
     def _reset_wide(self) -> PoseDict:
         """``reset_mode="wide"``: block far from the target and strongly turned, pusher far from the block."""
         for _ in range(1000):

@@ -151,6 +151,7 @@ modo-eval list                                                      # tasks, tra
 modo-eval --world-model my_wm:MyWorldModel                          # quick run, a few minutes on CPU
 modo-eval --world-model hf://owner/repo/wm.pt@<commit>             # a checkpoint from the Hugging Face Hub
 modo-eval --world-model my_wm:MyWorldModel --track mixed --dry-run  # policies, start states and a time estimate, no run
+modo-eval --world-model my_wm:MyWorldModel --track mixed --estimate  # time a short pilot of every policy, print the run time
 modo-eval --world-model my_wm:MyWorldModel --track mixed            # 10 policies, 30 start states
 modo-eval --world-model my_wm:MyWorldModel --env-id ModoPushL-v0  # Push-L (or ModoPushTPosts-v0), planner pool
 modo-eval --world-model my_wm:MyWorldModel --track mixed --shift slippery  # physics shifted, your model unchanged

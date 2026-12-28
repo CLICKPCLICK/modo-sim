@@ -138,6 +138,27 @@ Use `modo-eval reproduce RESULT.json` to compare a rerun with a stored result st
 A run that stops (a Kaggle session limit, a closed laptop) continues where it stopped: see
 [Long runs: stop and resume](long-runs.md).
 
+## Estimate the run time first
+
+```bash
+modo-eval --world-model my_wm:MyWorldModel --track mixed --estimate                  # print the estimate, run nothing
+modo-eval --world-model my_wm:MyWorldModel --track mixed --time-limit 60             # warn if over 60 min, then run
+python -m modo_sim.bench.fidelity --world-model wm.pt ... --estimate --max-minutes 90  # the same for the script
+```
+
+`--estimate` times a short pilot of every policy on the real code path (one start state at 5 and at 15 steps, in
+physics and in the world model), fits each policy's fixed cost (loading, environment setup) and cost per step, and
+scales them to the run's start states, horizon and `--workers` (policies go to the next free worker, as in the
+run). It prints the total and the slowest policies, writes nothing and exits; the exit code is 3 when the
+estimate is over `--time-limit` (for `modo_sim.bench.fidelity` the limit defaults to `--max-minutes`, since a run
+that reaches it stops and has to be resumed). Without `--estimate`, `--time-limit` runs the pilot first, prints a
+warning when the estimate is over, and goes on with the run. `modo-eval` runs the pilot after the kit download
+and the API check, so the Diffusion Policy checkpoints are timed too; `--dry-run` remains the way to see a track
+without downloading anything.
+
+The estimate is for this machine and is accurate to roughly a factor of 1.5: it leaves out the bootstrap, a
+ground-truth cache shared across runs, and policies whose cost per step changes over an episode.
+
 ## Shared physics cache for long runs
 
 Physics rollouts do not depend on the world model, so every scoring run of a track computes the same ones; on

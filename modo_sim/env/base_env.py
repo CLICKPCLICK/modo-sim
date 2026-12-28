@@ -87,8 +87,8 @@ class ModoPushTEnv(ModoEnv):
         self._actuator: Any = None
         self._target: np.ndarray | None = None
         # issue #463: the action applied at a step is the one sent action_delay steps earlier (before that, the
-        # pusher holds still), and each sent action is lost with probability action_drop (the last applied one is
-        # kept). Both default to the environment as before.
+        # pusher holds still), and each sent action is lost with probability action_drop (position mode keeps the
+        # current target; delta mode applies no motion that step). Both default to the environment as before.
         if int(action_delay) < 0:
             raise ValueError(f"action_delay must be >= 0, got {action_delay}")
         if not 0.0 <= float(action_drop) < 1.0:
@@ -311,6 +311,10 @@ class ModoPushTEnv(ModoEnv):
         if self.camera_shift or self.camera_yaw:
             self._shift_camera(np.random.default_rng([backend_seed, 129]))
         self.backend.reset(seed=backend_seed)
+        # issue #466: options={"start_pose": {t_x, t_y, t_yaw, pusher_x, pusher_y}} starts from that pose instead
+        start = (options or {}).get("start_pose")
+        if start is not None:
+            self.backend.set_start_pose(**{k: float(start[k]) for k in ("t_x", "t_y", "t_yaw", "pusher_x", "pusher_y")})
         if self.occluders:
             self._occ_boxes = self._draw_occluders(np.random.default_rng([backend_seed, 128]))
 
@@ -388,8 +392,10 @@ class ModoPushTEnv(ModoEnv):
         dropped = bool(self.action_drop) and self.np_random.random() < self.action_drop
         self._pending.append(None if dropped else np.array(act, np.float32))
         arrived = self._pending.pop(0) if len(self._pending) > self.action_delay else None
-        if arrived is None:        # nothing arrives now (still in transit, or lost): keep the current command
-            arrived = self._last_applied if self._last_applied is not None else self._idle_action()
+        if arrived is None:        # nothing arrives now (still in transit, or lost)
+            # position mode keeps the current target; delta mode applies no motion that step, as a real robot would
+            last = self._last_applied
+            arrived = last if (self.action_mode == "position" and last is not None) else self._idle_action()
         self._last_applied = arrived
         return arrived
 
