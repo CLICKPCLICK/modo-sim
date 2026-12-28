@@ -58,3 +58,29 @@ def test_duplicate_policy_names_are_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="policy names must be unique"):
         diff_results.load_result(path)
+
+
+_RESULTS = Path(__file__).resolve().parents[1] / "research" / "results"
+
+
+@pytest.mark.parametrize("name", [
+    # a pick-place result: not a push-task protocol, so modo_sim.results does not read it
+    "pick_place/fidelity_pp_mix20_s0_v1_80seeds_kaggle_run76.json",
+    # an older file whose policy rows have no final coverages
+    "push_t/kaggle_run1_gpu.json",
+])
+def test_files_the_typed_loader_does_not_read_still_compare(name: str) -> None:
+    path = _RESULTS / name
+    data = diff_results.load_result(path)
+    assert data["policies"]
+    report = diff_results.compare(data, diff_results.load_result(path))
+    assert "spearman" in report
+
+
+def test_every_committed_result_file_loads() -> None:
+    files = [p for p in sorted(_RESULTS.rglob("*.json"))
+             if isinstance(d := json.loads(p.read_text(encoding="utf-8")), dict)
+             and isinstance(d.get("summary"), dict) and isinstance(d.get("policies"), list)]
+    assert files
+    for path in files:
+        diff_results.load_result(path)
