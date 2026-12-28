@@ -14,6 +14,8 @@
 | Success | the block covers at least 95% of the target area (`success_coverage=0.95`, adjustable) |
 | Extra metrics in `info` | `coverage` (share of the target area covered by the block) and `iou` |
 
+Exact observation and action spaces of every environment, with units and bounds: [Observation and action spaces](env-spaces.md).
+
 Success uses the same coverage rule as most Push-T benchmarks. For scale: a block shifted 1 cm, or turned about 9 degrees, from the target covers under 90% of it. Pass `success_coverage=0.9` to `gym.make` for an easier variant.
 
 ### Friction depends on direction
