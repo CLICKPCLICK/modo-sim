@@ -1,0 +1,39 @@
+# Run the CI checks before pushing:  pip install pre-commit && pre-commit install
+# Then they run on every commit; `pre-commit run --all-files` checks the whole tree.
+# Hook versions match the pins in .github/workflows/tests.yml (tests/test_pre_commit_config.py checks this).
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff-check      # the same rules as CI ([tool.ruff] in pyproject.toml); the repo has no formatter
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell       # reads .codespellrc
+        args: [--check-filenames]
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: trailing-whitespace
+        # never rewrite stored results, notebooks or data files (research/results/ is never edited by hand)
+        exclude: ^research/|\.(json|jsonl|ipynb|csv|npz|ply|stl|gif|png|svg|xml)$
+  - repo: local
+    hooks:
+      - id: doc-references
+        name: files named in the docs exist (scripts/check_doc_references.py)
+        entry: python scripts/check_doc_references.py
+        language: system
+        pass_filenames: false
+        files: \.md$
+      - id: mypy
+        name: mypy (the files listed in [tool.mypy])
+        entry: mypy
+        language: system
+        pass_filenames: false
+        types: [python]
