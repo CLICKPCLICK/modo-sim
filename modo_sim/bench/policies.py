@@ -48,6 +48,11 @@ class DiffusionPolicyWrapper(Policy):
         self._fingerprint = _file_sha256(path)
         self.pol = load_policy(path)
         self.ddpm = DDPM(100)
+        self.default_execute, self.max_execute = int(self.pol.Ta), int(self.pol.Tp)
+
+    def set_execute(self, n: int) -> None:
+        """Execute the first ``n`` of the ``Tp`` predicted actions before re-planning (issue #492)."""
+        self.pol.Ta = int(n)
 
     def reset(self, seed: int) -> None:
         """Clear the action chunk and seed the diffusion sampler for this episode."""
@@ -78,12 +83,17 @@ class BCPolicyWrapper(Policy):
         ck = safe_load(path, map_location="cpu")
         sd = ck["state_dict"]
         self.chunk, self.execute = int(ck.get("chunk", 1)), int(ck.get("execute", 1))
+        self.default_execute, self.max_execute = self.execute, self.chunk
         self.model = MLPPolicy(sd["obs_mean"].shape[0], 2 * self.chunk)
         self.model.load_state_dict(sd)
         self.model.eval()
         self.name = path.stem
         self._fingerprint = _file_sha256(path)
         self.b = MujocoBackend()
+
+    def set_execute(self, n: int) -> None:
+        """Execute the first ``n`` of the ``chunk`` predicted actions before re-planning (issue #492)."""
+        self.execute = int(n)
 
     def reset(self, seed: int) -> None:
         """Clear the action chunk; the network is deterministic, so ``seed`` is unused."""
@@ -153,6 +163,43 @@ class SampleHoldPolicy(Policy):
             self._held = np.asarray(self.inner(history), np.float32)
         self._t += 1
         return self._held.copy()
+
+
+class ExecutionHorizonPolicy(Policy):
+    """A chunking policy run with another execution horizon (issue #492): it re-plans after executing ``execute`` of
+    its predicted actions open-loop instead of its own default. Works for policies that predict action chunks and
+    say how many they may execute (``default_execute``, ``max_execute``, ``set_execute``): Diffusion Policy and
+    chunked behaviour cloning. At the policy's default horizon it is the policy itself, name and cache key
+    included."""
+
+    def __init__(self, inner: Policy, execute: int) -> None:
+        if not hasattr(inner, "set_execute"):
+            raise ValueError(f"{inner.name} does not predict action chunks: no execution horizon to change")
+        lo, hi = 1, int(getattr(inner, "max_execute"))
+        if not lo <= int(execute) <= hi:
+            raise ValueError(f"{inner.name}: execution horizon must be between {lo} and its predicted chunk "
+                             f"length {hi}, got {execute}")
+        self.inner, self.execute = inner, int(execute)
+        default = int(getattr(inner, "default_execute"))
+        inner.set_execute(self.execute)  # type: ignore[attr-defined]
+        same = self.execute == default
+        self.name = inner.name if same else f"{inner.name}@exec{self.execute}"
+        self._fingerprint = inner.fingerprint if same else f"exec{self.execute}:{inner.fingerprint}"
+
+    @property
+    def fingerprint(self) -> str:
+        return self._fingerprint
+
+    def __getattr__(self, name: str):
+        if name in ("inner", "execute", "_fingerprint", "__setstate__", "__getstate__"):
+            raise AttributeError(name)
+        return getattr(self.inner, name)
+
+    def reset(self, seed: int) -> None:
+        self.inner.reset(seed)
+
+    def __call__(self, history):
+        return self.inner(history)
 
 
 class DelayedPolicy(Policy):
@@ -346,13 +393,16 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     ``("insertctl", eps)``, ``("cem", eps)``, ``("chase", eps)``, ``("sched", kind, eps)``, ``("mpc", samples, horizon)``, ``("random",)``,
     ``("hold",)``, ``("lerobot", repo_id_or_folder[, convention])``, ``("gbc", checkpoint)``, ``("ppo", snapshot.zip)`` or
     ``("rate", every, *inner_spec)`` (the inner policy asked every ``every`` steps, its action held in between) or
-    ``("delay", steps, drop, *inner_spec)`` (its commands arriving ``steps`` late, each lost with probability ``drop``). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
+    ``("delay", steps, drop, *inner_spec)`` (its commands arriving ``steps`` late, each lost with probability ``drop``) or
+    ``("chunk", n, *inner_spec)`` (a chunking policy re-planning after ``n`` executed actions). ``sched`` and ``mpc`` are in :mod:`modo_sim.bench.extra_policies`.
 
     ``xml_path`` is the scene the scripted planners plan on (default: the task's own scene).
     """
     kind = spec[0]
     if kind == "delay":  # ("delay", steps, drop, *inner_spec): commands arrive `steps` late (issue #463)
         return DelayedPolicy(make_policy(tuple(spec[3:]), xml_path), int(spec[1]), float(spec[2]))
+    if kind == "chunk":  # ("chunk", n, *inner_spec): re-plan after n executed actions (issue #492)
+        return ExecutionHorizonPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "rate":  # ("rate", every, *inner_spec): the inner policy asked every `every` steps (issue #491)
         return SampleHoldPolicy(make_policy(tuple(spec[2:]), xml_path), int(spec[1]))
     if kind == "ppo":   # ("ppo", snapshot.zip): Stable-Baselines3 PPO, see modo_sim.bench.ppo_policy
