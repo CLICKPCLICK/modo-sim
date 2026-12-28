@@ -123,6 +123,43 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+### TriFinger: first runs on Kaggle (runs 99a, 99b)
+
+Run 99a checked that the datasets load on a Kaggle CPU machine and what they hold
+(`research/results/real/trifinger/trifinger_datasets_report_kaggle_run99a.json`). The real mixed push dataset has
+3,200 episodes and 2,410,084 transitions; the real expert push dataset has 3,840 episodes and 2,888,562 transitions.
+Each step has 97 observation numbers and 9 action numbers. The expert push policy bundled with `trifinger_rl_example`
+reached the goal in 3 of 3 episodes in the PyBullet simulator
+(`trifinger_sim_bundled_expert_kaggle_run99a.json`).
+
+Run 99b ran the 28 push training checkpoints of the released archive (Edmond, DOI 10.17617/3.JA8ZW4, CC BY 4.0) and
+its final `trifinger.pt` in the PyBullet simulator, 16 episodes each with seed 0
+(`research/results/real/trifinger/trifinger_sim_checkpoint_success_kaggle_run99b.json`: file name, success rate,
+mean return; per-episode values in `sim_eval_kaggle_run99b/`). Success climbs from 0.06 to 0.13 for the checkpoints up to training episode 1,400, to 0.25 at 1,600,
+0.69 at 1,800 and 0.88 at 2,000; from 2,200 on, 17 of 20 checkpoints succeed in 15 or 16 of 16 episodes and the
+others in 11 to 14. These are the simulator's success rates for a pool of policies with a wide spread of skill: the
+reference a world model trained on the real data has to rank. They are simulator numbers, not real-robot ones, and 16
+episodes give each rate an uncertainty of up to about ±0.25 (95%).
+
+### TriFinger push state world model on the real expert data (run 101e)
+
+Run 101e converted the real expert push dataset (3,840 episodes) to records and trained the state world model of
+`training/train_trifinger_dynamics.py` with PR #504's full-run command: an ensemble of 5, 50,000 steps, 3,072 training
+and 768 held-out episodes (`research/results/real/trifinger/trifinger_push_state_wm_eval_kaggle_run101e.json`; model
+SHA-256 `f680eb52…`, kept with the Kaggle output). Cube position error on held-out episodes, against a cube that does
+not move:
+
+| Horizon (steps at 50 Hz) | Model median (cm) | Still cube median (cm) | Model mean (cm) | Still cube mean (cm) |
+| --- | --- | --- | --- | --- |
+| 1 | 0.01 | 0.00 | 0.12 | 0.11 |
+| 10 | 0.44 | 0.42 | 0.64 | 0.65 |
+| 50 | 0.72 | 0.51 | 1.36 | 1.45 |
+
+The model does not yet beat a still cube: its median error is slightly higher at 10 steps and clearly higher at 50,
+while its mean is slightly lower at both. Part of the reason is in the data: the cube pose comes from cameras at about
+10 Hz, so between camera updates the recorded pose does not move and "still" is hard to beat at short horizons. One
+training seed; 11,520 to 12,288 evaluation windows per horizon.
+
 ## The real Push-T track
 
 `benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).
