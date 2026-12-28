@@ -76,7 +76,9 @@ def _average_ranks(x) -> np.ndarray:
 def spearman(x, y) -> float:
     """Spearman rank correlation with tied values given average ranks; NaN if either side is constant.
 
-    Raises ValueError for unequal lengths or non-finite values."""
+    With two untied policies, matching orders give +1 and opposite orders give -1.
+    Raises ValueError for unequal lengths or non-finite scores, including NaN.
+    """
     x, y = _pair(x, y)
     rx, ry = _average_ranks(x), _average_ranks(y)
     if np.ptp(rx) == 0 or np.ptp(ry) == 0:
@@ -97,7 +99,11 @@ def pearson(x, y) -> float:
 
 
 def kendall_tau_b(x, y) -> float:
-    """Kendall's tau-b (tie-corrected, as scipy.stats.kendalltau); NaN if either side is constant."""
+    """Kendall's tau-b (tie-corrected, as scipy.stats.kendalltau). NaN if either side is constant.
+
+    With two untied policies, matching orders give +1 and opposite orders give -1.
+    Raises ValueError for unequal lengths or non-finite scores, including NaN.
+    """
     x, y = _pair(x, y)
     n = len(x)
     conc = disc = tx = ty = 0
@@ -137,6 +143,8 @@ def pairwise_agreement(true, pred, tol: float = 0.0) -> float:
 
     Pairs whose true scores differ by ``tol`` or less are treated as ties and left out, so near-tied policies
     (which even physics cannot order reliably) do not count either way. NaN if no pair is left.
+    With two policies, the single eligible pair scores 1 for agreement and 0 for a reversal or predicted tie.
+    Raises ValueError for non-finite scores, including NaN, before filtering pairs.
     """
     true, pred = _pair(true, pred, ("true", "pred"))
     ok = total = 0
@@ -156,6 +164,9 @@ def mmrv(true, pred) -> float:
     predicted scores are equal but whose true scores differ count as a violation for the truly worse one: the
     model failed to separate them. This is why the frozen world, which scores every policy the same, gets a
     large MMRV. The rule is unchanged since protocol v0.1, so stored MMRV values stay comparable.
+
+    For two policies, a correct order costs zero, a reversal costs the true score gap and a predicted
+    tie costs half that gap. Raises ValueError for non-finite scores, including NaN.
     """
     true, pred = _pair(true, pred, ("true", "pred"))
     n = len(true)

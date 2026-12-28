@@ -113,3 +113,28 @@ def test_script_end_to_end(tmp_path, monkeypatch):
     for a, b in zip(sorted(plain["policies"], key=key), sorted(d0["policies"], key=key)):
         assert a["gt_final_coverage_per_seed"] == b["gt_final_coverage_per_seed"]
         assert a["wm_final_coverage_per_seed"] == b["wm_final_coverage_per_seed"]
+
+
+def test_lost_command_in_delta_mode_means_no_motion():
+    """Follow-up of #463 review: in delta mode a lost command applies a zero delta, not the previous delta."""
+    env = gym.make("ModoPushT-v0", obs_mode="state", action_mode="delta", action_drop=0.5)
+    env.reset(seed=11)
+    u = env.unwrapped
+    applied = []
+    for a in ACTS:
+        env.step(a)
+        applied.append(u._last_applied.copy())
+        assert np.array_equal(applied[-1], np.zeros(2, np.float32)) or np.array_equal(applied[-1], a)
+    applied = np.array(applied)
+    zero_rows = np.all(applied == 0, axis=1)
+    assert zero_rows.any() and (~zero_rows).any()             # some commands were lost, others applied as sent
+    np.testing.assert_array_equal(applied[~zero_rows], ACTS[~zero_rows])
+    # position mode still keeps the current target
+    pos = gym.make("ModoPushT-v0", obs_mode="state", action_mode="position", action_drop=0.5)
+    pos.reset(seed=11)
+    held = []
+    for a in ACTS:
+        pos.step(a)
+        held.append(pos.unwrapped._last_applied.copy())
+    held = np.array(held)
+    assert all(np.array_equal(h, a) or np.array_equal(h, held[i - 1]) for i, (h, a) in enumerate(zip(held, ACTS)) if i)

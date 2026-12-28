@@ -179,10 +179,11 @@ def policy_value(q: QNet, s: torch.Tensor, acts: dict) -> torch.Tensor:
 
 
 def fqe(data: dict, nxt: dict, start: tuple[torch.Tensor, dict], gamma: float, iters: int, steps: int,
-        batch: int, seed: int) -> float:
+        batch: int, seed: int, return_q: bool = False):
     """Fit Q for one policy; return its value at the start states as a discounted mean coverage.
 
-    Q is fitted to the (1 - gamma)-scaled return, so its values stay in [0, 1] like coverage."""
+    Q is fitted to the (1 - gamma)-scaled return, so its values stay in [0, 1] like coverage. With
+    ``return_q`` the fitted network is returned too, as ``(value, q)`` (used by ``benchmarks/ope_baselines.py``)."""
     torch.manual_seed(seed)
     q = QNet(data["mean"], data["std"])
     opt = torch.optim.Adam(q.parameters(), lr=3e-4)
@@ -201,7 +202,8 @@ def fqe(data: dict, nxt: dict, start: tuple[torch.Tensor, dict], gamma: float, i
             loss.backward()
             opt.step()
     with torch.no_grad():
-        return float(policy_value(q, *start).clamp(0.0, 1.0).mean())
+        value = float(policy_value(q, *start).clamp(0.0, 1.0).mean())
+    return (value, q) if return_q else value
 
 
 # ----------------------------------------------------------------------------- main
@@ -233,6 +235,14 @@ def main() -> None:
 
 
 def run(a, deadline=None):
+    ctx = prepare(a, deadline)
+    finish(a, ctx)
+
+
+def prepare(a, deadline=None, kind: str = "fqe") -> dict:
+    """Steps 1 and 2: logged data, start states, the checkpoint and every pool policy's actions.
+
+    Returns the pieces later steps need; ``benchmarks/ope_baselines.py`` reuses it with its own ``kind``."""
     from huggingface_hub import hf_hub_download
 
     from modo_sim.cli import KIT_REPO
@@ -276,7 +286,7 @@ def run(a, deadline=None):
     paths = {f"dp_pusht_state_step{step}": hf_hub_download(KIT_REPO, f"policies/dp_pusht_state_step{step}.pt")
              for step in DP_STEPS}
     weights = {name: file_identity(path) for name, path in paths.items()}
-    settings = {"kind": "fqe", **{k: v for k, v in vars(a).items()
+    settings = {"kind": kind, **{k: v for k, v in vars(a).items()
                                 if k not in ("resume", "out", "max_minutes", "workers")},
                 "data": file_identity(data_file), "starts": hashlib.sha256(s0.tobytes()).hexdigest(),
                 "pool": POOL, "weights": weights, "reference": file_identity(ROOT / "research" / "results" / REFERENCE),
@@ -304,7 +314,7 @@ def run(a, deadline=None):
     for step in DP_STEPS:
         name = f"dp_pusht_state_step{step}"
         path = paths[name]
-        to = make_policy(("dp", path)).pol.To
+        to = make_policy(("dp", path)).pol.To  # type: ignore[attr-defined]
         h0 = np.repeat(s0[:, None], to, 1)
         nxt, st = cached(name, lambda: (dp_actions(path, histories(episodes, to, True), 0),
                                         dp_actions(path, h0, 1)))
@@ -319,6 +329,15 @@ def run(a, deadline=None):
     acts["hold"] = ({"det": hold[:len(s2)], "noise": None, "eps": 0.0},
                     {"det": hold[len(s2):], "noise": None, "eps": 0.0})
 
+    return {"episodes": episodes, "s": s, "s2": s2, "s0": s0, "acts": acts, "checkpoint": checkpoint,
+            "paths": paths, "cached": cached, "log": log, "backend": backend, "t0": t0}
+
+
+def finish(a, ctx: dict) -> None:
+    """Steps 3 and 4: FQE per policy and the comparison with physics."""
+    episodes, s, s2, s0, acts = ctx["episodes"], ctx["s"], ctx["s2"], ctx["s0"], ctx["acts"]
+    checkpoint, log, t0 = ctx["checkpoint"], ctx["log"], ctx["t0"]
+
     # 3. FQE per policy
     def t(x):
         return None if x is None else torch.as_tensor(np.asarray(x, np.float32))
@@ -326,7 +345,7 @@ def run(a, deadline=None):
     data = {"s": t(s), "a": t(np.concatenate([ep["deltas"] for ep in episodes])), "s2": t(s2),
             "r": t(np.concatenate([ep["coverage"][1:] for ep in episodes])),
             "mean": s.mean(0), "std": s.std(0) + 1e-6}
-    estimates = {}
+    estimates: dict[str, list[float]] = {}
     for name in POOL:
         nxt, st = acts[name]
         nxt = {k: (t(v) if k != "eps" else v) for k, v in nxt.items()}

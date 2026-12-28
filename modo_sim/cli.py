@@ -387,9 +387,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true",
                    help="Print the track's policies, start states and the time estimate from the API check, then exit "
                         "without downloading the kit or running the benchmark.")
+    p.add_argument("--estimate", action="store_true",
+                   help="Time a short pilot of every policy (after the kit download and the API check), print the "
+                        "estimated run time and exit without writing a result (exit code 3 if over --time-limit).")
+    p.add_argument("--time-limit", type=float, default=None, metavar="MINUTES",
+                   help="Warn when the estimated run time is over this many minutes. Without --estimate the pilot "
+                        "runs first and the benchmark continues after the warning.")
     args = p.parse_args(argv)
     if args.summary_only and args.dry_run:
         p.error("--summary-only requires a benchmark result; omit --dry-run")
+    if args.estimate and (args.dry_run or args.summary_only):
+        p.error("--estimate runs its own pilot and writes no result; omit --dry-run and --summary-only")
     verbose = not (args.quiet or args.summary_only)
     diagnostics = sys.stdout if verbose else sys.stderr
 
@@ -484,13 +492,21 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.pusht_bc_pool import build_pool as build_bc_grid
 
         bc_policies = build_bc_grid(args.pool_dir, verbose=verbose, **track["bc_grid"])
-    result = run_benchmark(wm_spec, policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
-                           cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
-                           extra_specs=extra_specs,
-                           seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
-                           workers=args.workers, batch=True,
-                           velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
-                           env_id=run_env_id, verbose=verbose)
+    bench_kwargs = dict(policies=policies, bc_policies=bc_policies, expert_eps=track["expert_eps"],
+                        cem_eps=track.get("cem_eps", ()), chase_eps=track.get("chase_eps", ()),
+                        extra_specs=extra_specs,
+                        seeds=args.seeds or track["seeds"], horizon=track.get("horizon", 150),
+                        workers=args.workers, batch=True,
+                        velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
+                        env_id=run_env_id)
+    if args.estimate or args.time_limit is not None:   # issue #479
+        from modo_sim.bench.estimate import format_estimate
+
+        est = run_benchmark(wm_spec, **bench_kwargs, verbose=False, estimate=True)["estimate"]
+        print(format_estimate(est, args.time_limit), file=sys.stdout if args.estimate else diagnostics, flush=True)
+        if args.estimate:
+            return 3 if est.over(args.time_limit) else 0
+    result = run_benchmark(wm_spec, **bench_kwargs, verbose=verbose)
     result["summary"]["track"] = args.track
     if args.shift:
         result["summary"]["shift"] = args.shift
