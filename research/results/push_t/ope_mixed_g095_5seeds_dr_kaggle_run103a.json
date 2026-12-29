@@ -1,0 +1,86 @@
+{
+ "kind": "baseline_scores",
+ "signal": "doubly robust, gamma 0.95",
+ "description": "doubly robust (FQE value model); logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+ "higher_is_better": true,
+ "replicates": [
+  {
+   "dp_pusht_state_step10000": 0.24989841878414154,
+   "dp_pusht_state_step30000": 0.21955715119838715,
+   "dp_pusht_state_step50000": 0.27867552638053894,
+   "dp_pusht_state_step70000": 0.32308852672576904,
+   "dp_pusht_state_step90000": 0.32300809025764465,
+   "expert_eps0": 0.25420928518135494,
+   "expert_eps0.25": 0.19339772869116928,
+   "expert_eps0.5": 0.1876238235781516,
+   "random": 0.21536233851892295,
+   "hold": 0.236626535654068
+  },
+  {
+   "dp_pusht_state_step10000": 0.30590978264808655,
+   "dp_pusht_state_step30000": 0.18558679521083832,
+   "dp_pusht_state_step50000": 0.2738896310329437,
+   "dp_pusht_state_step70000": 0.27015405893325806,
+   "dp_pusht_state_step90000": 0.25854402780532837,
+   "expert_eps0": 0.3127495516582152,
+   "expert_eps0.25": 0.24288869378891828,
+   "expert_eps0.5": 0.20794335639847414,
+   "random": 0.19004665125637812,
+   "hold": 0.17278876900672913
+  },
+  {
+   "dp_pusht_state_step10000": 0.19356131553649902,
+   "dp_pusht_state_step30000": 0.2652701437473297,
+   "dp_pusht_state_step50000": 0.33300426602363586,
+   "dp_pusht_state_step70000": 0.3029446303844452,
+   "dp_pusht_state_step90000": 0.35124272108078003,
+   "expert_eps0": 0.19649140845735183,
+   "expert_eps0.25": 0.18506791413060636,
+   "expert_eps0.5": 0.17821217018407834,
+   "random": 0.18875964471252094,
+   "hold": 0.20049428939819336
+  },
+  {
+   "dp_pusht_state_step10000": 0.1804594099521637,
+   "dp_pusht_state_step30000": 0.2794386148452759,
+   "dp_pusht_state_step50000": 0.24849702417850494,
+   "dp_pusht_state_step70000": 0.21751578152179718,
+   "dp_pusht_state_step90000": 0.19714395701885223,
+   "expert_eps0": 0.1956352501276187,
+   "expert_eps0.25": 0.18455641176917637,
+   "expert_eps0.5": 0.21506066963524392,
+   "random": 0.23024109781998056,
+   "hold": 0.17637266218662262
+  },
+  {
+   "dp_pusht_state_step10000": 0.28687629103660583,
+   "dp_pusht_state_step30000": 0.2146146297454834,
+   "dp_pusht_state_step50000": 0.2804740369319916,
+   "dp_pusht_state_step70000": 0.22889846563339233,
+   "dp_pusht_state_step90000": 0.30677124857902527,
+   "expert_eps0": 0.170806065897811,
+   "expert_eps0.25": 0.20978143886299633,
+   "expert_eps0.5": 0.19616203873145394,
+   "random": 0.16369835334549207,
+   "hold": 0.1495225578546524
+  }
+ ],
+ "report": "/kaggle/working/ope/ope_baselines_mixed_g095.json",
+ "setting": {
+  "random_episodes": 20,
+  "expert_episodes": 20,
+  "horizon": 150,
+  "first_seed": 200000,
+  "seeds": 30,
+  "gamma": 0.95,
+  "iters": 100,
+  "steps": 200,
+  "batch": 512,
+  "noise_samples": 8,
+  "fqe_seeds": 5,
+  "match_tol": 1e-05,
+  "cache": "/kaggle/working/ope/cache",
+  "out": "/kaggle/working/ope/ope_baselines_mixed_g095.json",
+  "scores_prefix": "/kaggle/working/ope/ope_mixed_g095_5seeds"
+ }
+}

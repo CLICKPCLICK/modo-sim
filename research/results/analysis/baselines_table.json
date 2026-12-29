@@ -619,6 +619,426 @@
    }
   },
   {
+   "signal": "doubly robust, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_dr_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "doubly robust (FQE value model); logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": 0.32848484848484844,
+     "kendall_tau_b": 0.22666666666666666,
+     "mmrv": 0.3507970430107527
+    },
+    "ci95": {
+     "spearman": [
+      0.12727272727272726,
+      0.5878787878787877
+     ],
+     "kendall_tau_b": [
+      0.07555555555555556,
+      0.4311111111111111
+     ],
+     "mmrv": [
+      0.2402457885304659,
+      0.4610671034946237
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5151515151515151,
+     "kendall_tau_b": 0.37777777777777777,
+     "mmrv": 0.19225582437275984
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.11428571428571428,
+     "kendall_tau_b": 0.05714285714285713,
+     "mmrv": 0.16970934139784952
+    },
+    "ci95": {
+     "spearman": [
+      -0.1144047619047617,
+      0.49523809523809526
+     ],
+     "kendall_tau_b": [
+      -0.11428571428571428,
+      0.3714285714285714
+     ],
+     "mmrv": [
+      0.11833159722222215,
+      0.22643604390681007
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.11904761904761905,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.13585069444444448
+    }
+   }
+  },
+  {
+   "signal": "per-decision importance sampling, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_pdis_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.19118084775969726,
+      -0.047795211939924316
+     ],
+     "kendall_tau_b": [
+      -0.1632993161855452,
+      0.0
+     ],
+     "mmrv": [
+      0.660679939516129,
+      0.718722166218638
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    },
+    "ci95": {
+     "spearman": [
+      0.0545544725589981,
+      0.3000495990744895
+     ],
+     "kendall_tau_b": [
+      0.0,
+      0.2672612419124244
+     ],
+     "mmrv": [
+      0.21368356574820807,
+      0.29550711245519695
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    }
+   }
+  },
+  {
+   "signal": "weighted per-decision importance sampling, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_wpdis_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "weighted per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.34139437099945946,
+      -0.15704141065975133
+     ],
+     "kendall_tau_b": [
+      -0.2721655269759087,
+      -0.10886621079036346
+     ],
+     "mmrv": [
+      0.6603585909498207,
+      0.720158658154122
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    },
+    "ci95": {
+     "spearman": [
+      -0.2454951265154914,
+      0.08183170883849715
+     ],
+     "kendall_tau_b": [
+      -0.1781741612749496,
+      0.0890870806374748
+     ],
+     "mmrv": [
+      0.264004116263441,
+      0.35583550347222204
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    }
+   }
+  },
+  {
+   "signal": "doubly robust, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_dr_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "doubly robust (FQE value model); logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": 0.4351515151515152,
+     "kendall_tau_b": 0.31555555555555553,
+     "mmrv": 0.29992562724014343
+    },
+    "ci95": {
+     "spearman": [
+      0.18060606060606058,
+      0.6557575757575757
+     ],
+     "kendall_tau_b": [
+      0.16444444444444445,
+      0.5022222222222222
+     ],
+     "mmrv": [
+      0.2151246863799282,
+      0.39899009856630824
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5030303030303029,
+     "kendall_tau_b": 0.3333333333333333,
+     "mmrv": 0.1267674731182796
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.20000000000000004,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.16578349014336924
+    },
+    "ci95": {
+     "spearman": [
+      -0.08583333333333315,
+      0.4761904761904763
+     ],
+     "kendall_tau_b": [
+      -0.02857142857142857,
+      0.37142857142857144
+     ],
+     "mmrv": [
+      0.12173654513888885,
+      0.2202312387992831
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.04761904761904763,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.15684643817204308
+    }
+   }
+  },
+  {
+   "signal": "per-decision importance sampling, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_pdis_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.19118084775969726,
+      -0.047795211939924316
+     ],
+     "kendall_tau_b": [
+      -0.1632993161855452,
+      0.0
+     ],
+     "mmrv": [
+      0.6607957549283152,
+      0.71990625
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    },
+    "ci95": {
+     "spearman": [
+      0.0545544725589981,
+      0.3000495990744895
+     ],
+     "kendall_tau_b": [
+      0.0,
+      0.2672612419124244
+     ],
+     "mmrv": [
+      0.21453019993279565,
+      0.2951456093189962
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    }
+   }
+  },
+  {
+   "signal": "weighted per-decision importance sampling, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_wpdis_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "weighted per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.34139437099945946,
+      -0.15704141065975133
+     ],
+     "kendall_tau_b": [
+      -0.2721655269759087,
+      -0.10886621079036346
+     ],
+     "mmrv": [
+      0.6627193100358423,
+      0.7194960237455197
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    },
+    "ci95": {
+     "spearman": [
+      -0.2454951265154914,
+      0.08183170883849715
+     ],
+     "kendall_tau_b": [
+      -0.1781741612749496,
+      0.0890870806374748
+     ],
+     "mmrv": [
+      0.2641567960349463,
+      0.3577788978494621
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    }
+   }
+  },
+  {
    "signal": "world-model action error, 1 step (training seeds)",
    "kind": "rollout-free",
    "source": "push_t/wm_action_error_k1_big_mix20_s012_kaggle_run102b.json",
@@ -633,16 +1053,16 @@
     },
     "ci95": {
      "spearman": [
-      -0.29696969696969694,
-      -0.022121212121212673
+      -0.309090909090909,
+      -0.006060606060606061
      ],
      "kendall_tau_b": [
-      -0.17037037037037037,
-      0.06666666666666667
+      -0.1851851851851852,
+      0.08148148148148147
      ],
      "mmrv": [
-      0.6621676000597372,
-      0.720540359916368
+      0.6618183990442054,
+      0.7212347110215052
      ]
     },
     "n_dropped": {
@@ -664,16 +1084,16 @@
     },
     "ci95": {
      "spearman": [
-      0.3333333333333334,
-      0.6507936507936509
+      0.3253968253968254,
+      0.6587301587301588
      ],
      "kendall_tau_b": [
       0.21428571428571427,
       0.5476190476190476
      ],
      "mmrv": [
-      0.0683371135752689,
-      0.15241013758213862
+      0.0670968441980289,
+      0.15277868783602183
      ]
     },
     "n_dropped": {

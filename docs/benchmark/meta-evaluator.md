@@ -22,9 +22,15 @@ python benchmarks/meta_evaluator.py --check  # fails if either is out of date
 | policy action error | signal alone | 0.48 [0.43, 0.66] | 0.17 [0.07, 0.45] | 0.28 [0.26, 0.30] |
 | direct success predictor, policy left out | signal alone | 0.56 [0.45, 0.61] | 0.17 [-0.05, 0.26] | 0.24 [0.20, 0.29] |
 | direct success predictor | signal alone | 0.93 [0.81, 0.93] | 0.86 [0.62, 0.86] | 0.10 [0.08, 0.13] |
+| doubly robust, gamma 0.95 | signal alone | 0.52 [0.48, 0.67] | 0.12 [0.05, 0.43] | 0.19 [0.17, 0.21] |
+| per-decision importance sampling, gamma 0.95 | signal alone | -0.05 [-0.19, -0.05] | 0.30 [0.05, 0.30] | 0.69 [0.66, 0.72] |
+| weighted per-decision importance sampling, gamma 0.95 | signal alone | -0.16 [-0.34, -0.16] | 0.08 [-0.25, 0.08] | 0.69 [0.66, 0.72] |
+| doubly robust, gamma 0.98 | signal alone | 0.50 [0.38, 0.61] | 0.05 [-0.19, 0.26] | 0.13 [0.11, 0.15] |
+| per-decision importance sampling, gamma 0.98 | signal alone | -0.05 [-0.19, -0.05] | 0.30 [0.05, 0.30] | 0.69 [0.66, 0.72] |
+| weighted per-decision importance sampling, gamma 0.98 | signal alone | -0.16 [-0.34, -0.16] | 0.08 [-0.25, 0.08] | 0.69 [0.66, 0.72] |
 | world-model action error, 1 step (training seeds) | signal alone | -0.13 [-0.16, -0.03] | 0.48 [0.40, 0.67] | 0.69 [0.66, 0.72] |
-| rank average of all signals | combination | 0.88 [0.79, 0.96] | 0.76 [0.59, 0.93] | 0.04 [0.03, 0.06] |
-| ridge stacker, leave one policy out | combination | 0.79 [0.67, 0.94] | 0.62 [0.38, 0.88] | 0.09 [0.04, 0.14] |
+| rank average of all signals | combination | 0.86 [0.77, 0.89] | 0.86 [0.71, 0.93] | 0.17 [0.15, 0.23] |
+| ridge stacker, leave one policy out | combination | 0.24 [0.09, 0.38] | 0.57 [0.29, 0.81] | 0.62 [0.54, 0.64] |
 
 10 policies, 80 start states; 95% intervals from 1000 start-state resamples. MMRV: lower is better.
 <!-- /meta-evaluator -->

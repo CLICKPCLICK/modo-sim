@@ -4526,6 +4526,14 @@
   {
    "file": "push_t/modo_eval_simple_dynamics_ridge_raw_quick_kaggle_run101d.json",
    "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_state_diffusion_quick-state_kaggle_run104c.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/modo_eval_state_diffusion_quick_kaggle_run104c.json",
+   "why": "no first seed recorded: start states unknown"
   }
  ]
 }
