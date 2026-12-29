@@ -1,0 +1,90 @@
+{
+  "schema": "phase1_provenance_v1",
+  "created_utc": "2026-12-29T07:12:58Z",
+  "author": "Junhao Chen (@yisuanwang), SIGS, Tsinghua University, junhao-c24@mails.tsinghua.edu.cn",
+  "discussion_ref": "https://github.com/CLICKPCLICK/modo-sim/discussions/564",
+  "git_commit": "2b696973c9cfe19f2a20c347ac0992dbac3dbf1d",
+  "executable_model_provenance": {
+    "synthesis_method": "hand-engineered pure-NumPy 2-D rigid-body/contact physics + SciPy Nelder-Mead system identification (no LLM-generated runtime code)",
+    "privileged": false,
+    "observation_interface_primary": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose",
+    "observation_interface_ablation": "StateContext (mixed-state ablation only, reported separately)",
+    "action_interface": "nominal converted delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)",
+    "no_hidden_intervention_flags": true,
+    "no_mujoco_xml_access": true
+  },
+  "source_file_sha256": {
+    "benchmarks/phase1_action_gain.py": "98f2d7d3583b77d2049bb877e30dd42d3542da5f256c3cd30a2c6126a8fe605d",
+    "benchmarks/phase1_exec_world_model.py": "dede0ae3936a8c57bc40e3044bd9b897fffd8494049637f33d66edd126007127",
+    "benchmarks/phase1_intervention_ranking.py": "661db8f91b14ea0f9be6f1192cdc1918858178999d99b14f37ef9da8777dc386",
+    "benchmarks/phase1_action_swap.py": "35e48cfb42c4e088389852e17a5e0fef358e2068b43676ec582286367690072d"
+  },
+  "calibration_provenance": {
+    "label": "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 and locked test 900000-999999)",
+    "seeds": [
+      100000,
+      100001,
+      100002,
+      100003,
+      100004,
+      100005,
+      100006,
+      100007,
+      100008,
+      100009
+    ],
+    "seed_overlaps": {
+      "dev": [],
+      "test": []
+    },
+    "policies": [
+      "chase_eps0",
+      "chase_eps0.3"
+    ],
+    "horizon": 150,
+    "episodes_per_condition": 20,
+    "transitions_per_condition": 3000,
+    "observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
+    "action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
+  },
+  "exec_nominal_params_sha256": "31c850168b85fdd558090dc7eba5a8b2b7efa88acb02e26f8cc27252ef5c4125",
+  "exec_sysid_params_sha256": {
+    "nominal": "31c850168b85fdd558090dc7eba5a8b2b7efa88acb02e26f8cc27252ef5c4125",
+    "slippery": "7ddc52411e83b95c94a402bf6c974122fe0dd26962e83bc01521415dfb8fcca6",
+    "sticky": "f1b5c6ff9df6855bd28bb742021587cc8bc612f5092002b2889d0c3c52c5230a",
+    "action_gain_0p5": "3db5b3dea6e4bde4d13a22172c8a837f1ce42b13c77ec165f8b734c97f65994d"
+  },
+  "kit_world_model_sha256": "9f8141157a8226c63a7ba572304d4d527bb26037b96f7a5c827d871c62c54780",
+  "locked_test_split_untouched": true,
+  "versions": {
+    "python": "3.12.16",
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "modo_sim": "0.9.0",
+    "mujoco": "4.2.0",
+    "mujoco_matches_benchmark": true,
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "torch": "2.16.0"
+  },
+  "cli_config": {
+    "conditions": [
+      "nominal",
+      "slippery",
+      "sticky",
+      "action_gain_0p5"
+    ],
+    "models": [
+      "oracle",
+      "kit",
+      "exec_nominal",
+      "exec_sysid",
+      "frozen"
+    ],
+    "seeds": 30,
+    "first_seed": 200000,
+    "horizon": 150,
+    "include_state_ablation": true,
+    "bootstrap": 1000
+  },
+  "action_swap_included": true
+}

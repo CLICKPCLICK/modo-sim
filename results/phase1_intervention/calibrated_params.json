@@ -1,0 +1,211 @@
+{
+  "description": "Non-privileged pure-NumPy system identification fitted strictly from (read_pose(obs_rgb), converted_delta_action) on calibration-only custom seeds 100000-100009.",
+  "seed_provenance": {
+    "label": "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 and locked test 900000-999999)",
+    "seeds": [
+      100000,
+      100001,
+      100002,
+      100003,
+      100004,
+      100005,
+      100006,
+      100007,
+      100008,
+      100009
+    ],
+    "seed_overlaps": {
+      "dev": [],
+      "test": []
+    },
+    "policies": [
+      "chase_eps0",
+      "chase_eps0.3"
+    ],
+    "horizon": 150,
+    "episodes_per_condition": 20,
+    "transitions_per_condition": 3000,
+    "observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
+    "action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
+  },
+  "exec_nominal_protocol": "Fitted ONCE on nominal ModoPushT-v0 using the 20 calibration-only custom episodes (seeds 100000-100009 x {chase_eps0, chase_eps0.3} x 150 steps = 3,000 transitions) and kept strictly fixed across all four evaluated conditions.",
+  "exec_sysid_protocol": "Reported separately from exec_nominal; re-fits only the scalar physical parameters per condition using that condition's 20 calibration-only custom episodes (3,000 transitions) strictly from (read_pose(obs_rgb), converted_delta_action).",
+  "conditions": {
+    "nominal": {
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "params": {
+        "action_gain": 0.9978672814203585,
+        "pusher_kp": 9960.0,
+        "pusher_damping": 100.0,
+        "block_lin_friction": 5.312116408064884,
+        "block_lin_damping": 16.74985396006127,
+        "block_ang_friction": 70.20061127291603,
+        "block_ang_damping": 21.326131714341592,
+        "contact_mu": 0.17295466351956404,
+        "mass_ratio": 0.23100791580397204,
+        "contact_compliance": 0.002
+      },
+      "diagnostics": {
+        "n_trajectories": 20,
+        "n_transitions": 3000,
+        "seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004,
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "policies": [
+          "chase_eps0",
+          "chase_eps0.3"
+        ],
+        "n_free_space_windows": 43,
+        "n_contact_windows": 120,
+        "stage1_free_space_pusher_rmse_cm": 0.2754,
+        "stage2_contact_loss": 6.868e-05,
+        "contact_12step_block_xy_rmse_cm": 0.6506,
+        "contact_12step_block_yaw_rmse_deg": 4.0039,
+        "params_sha256": "31c850168b85fdd558090dc7eba5a8b2b7efa88acb02e26f8cc27252ef5c4125"
+      },
+      "elapsed_seconds": 313.58
+    },
+    "slippery": {
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "params": {
+        "action_gain": 0.9982191415561157,
+        "pusher_kp": 9960.0,
+        "pusher_damping": 100.0,
+        "block_lin_friction": 0.6125357617010186,
+        "block_lin_damping": 4.439683701539237,
+        "block_ang_friction": 4.466310038249419,
+        "block_ang_damping": 7.119878067670101,
+        "contact_mu": 0.3560113126229653,
+        "mass_ratio": 0.07284920788541412,
+        "contact_compliance": 0.002
+      },
+      "diagnostics": {
+        "n_trajectories": 20,
+        "n_transitions": 3000,
+        "seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004,
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "policies": [
+          "chase_eps0",
+          "chase_eps0.3"
+        ],
+        "n_free_space_windows": 45,
+        "n_contact_windows": 120,
+        "stage1_free_space_pusher_rmse_cm": 0.27,
+        "stage2_contact_loss": 0.00048416,
+        "contact_12step_block_xy_rmse_cm": 1.8434,
+        "contact_12step_block_yaw_rmse_deg": 6.8101,
+        "params_sha256": "7ddc52411e83b95c94a402bf6c974122fe0dd26962e83bc01521415dfb8fcca6"
+      },
+      "elapsed_seconds": 419.77
+    },
+    "sticky": {
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "params": {
+        "action_gain": 0.9970540302332037,
+        "pusher_kp": 9960.0,
+        "pusher_damping": 100.0,
+        "block_lin_friction": 10.507684577273526,
+        "block_lin_damping": 28.367554655091418,
+        "block_ang_friction": 68.43956560659144,
+        "block_ang_damping": 42.68165511934529,
+        "contact_mu": 0.3700702273541876,
+        "mass_ratio": 0.14370035679761758,
+        "contact_compliance": 0.002
+      },
+      "diagnostics": {
+        "n_trajectories": 20,
+        "n_transitions": 3000,
+        "seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004,
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "policies": [
+          "chase_eps0",
+          "chase_eps0.3"
+        ],
+        "n_free_space_windows": 42,
+        "n_contact_windows": 120,
+        "stage1_free_space_pusher_rmse_cm": 0.258,
+        "stage2_contact_loss": 4.884e-05,
+        "contact_12step_block_xy_rmse_cm": 0.504,
+        "contact_12step_block_yaw_rmse_deg": 2.1544,
+        "params_sha256": "f1b5c6ff9df6855bd28bb742021587cc8bc612f5092002b2889d0c3c52c5230a"
+      },
+      "elapsed_seconds": 277.49
+    },
+    "action_gain_0p5": {
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "params": {
+        "action_gain": 0.4965023038286578,
+        "pusher_kp": 9960.0,
+        "pusher_damping": 100.0,
+        "block_lin_friction": 4.096828209103179,
+        "block_lin_damping": 15.453907087408188,
+        "block_ang_friction": 29.654797379919987,
+        "block_ang_damping": 16.768107838000507,
+        "contact_mu": 0.23222277299711558,
+        "mass_ratio": 0.18118430899447227,
+        "contact_compliance": 0.002
+      },
+      "diagnostics": {
+        "n_trajectories": 20,
+        "n_transitions": 3000,
+        "seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004,
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "policies": [
+          "chase_eps0",
+          "chase_eps0.3"
+        ],
+        "n_free_space_windows": 115,
+        "n_contact_windows": 120,
+        "stage1_free_space_pusher_rmse_cm": 0.1484,
+        "stage2_contact_loss": 1.602e-05,
+        "contact_12step_block_xy_rmse_cm": 0.3407,
+        "contact_12step_block_yaw_rmse_deg": 1.3705,
+        "params_sha256": "3db5b3dea6e4bde4d13a22172c8a837f1ce42b13c77ec165f8b734c97f65994d"
+      },
+      "elapsed_seconds": 253.39
+    }
+  }
+}
