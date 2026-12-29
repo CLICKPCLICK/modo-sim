@@ -53,3 +53,13 @@ the goal outline, plus a summary line. The input and output formats are in its d
 unless you give it `--out`.
 
     python scripts/real2sim/replay_episodes.py --poses $MODO_REAL_DIR/t_track.npy --scale-file $MODO_REAL_DIR/s_h.npy --out real_replay.jsonl
+
+## Fitted parameters with intervals: `benchmarks/physics_intervals.py` [EXPERIMENTAL]
+
+`fit_physics.py` gives one value per parameter. `benchmarks/physics_intervals.py fit` reruns the same fit on bootstrap resamples of the training episodes. It uses the same objective, start, optimiser settings and segment subset. Each resample draws episodes with replacement and keeps all their segments, so segments of one episode stay together. The script writes each parameter's point estimate, bootstrap median and percentile interval to a result file. It also writes the two ratios `fl_yaw / fl_xy` and `damp_yaw / damp_xy`, which the data identify better than the absolute values. `report` prints a table and `plot` draws each interval relative to its point estimate.
+
+    MODO_REAL_DIR=runs/real_pusht_lerobot python benchmarks/physics_intervals.py fit --boot 50 --out physics_intervals.json
+    python benchmarks/physics_intervals.py report physics_intervals.json
+    python benchmarks/physics_intervals.py plot physics_intervals.json --out physics_intervals.png
+
+Each bootstrap fit costs as much as one run of `fit_physics.py` (up to 160 objective evaluations on up to 500 segments), so 50 replicates are done separately. Replicates are kept in `<out>.partial.json`, and an interrupted run continues from there and gives the same result. The bootstrap draws are fixed by `--seed`. Mass is not a separate parameter: it enters only through the sliding and turning resistances. No results are committed yet; the file is written by the script, not by hand.
