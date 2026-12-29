@@ -1,0 +1,11 @@
+{
+ "note": "Models with committed Fidelity results on the same pool and start states (mixed pool, 80 test start states from 900000). world_model is a load_world_model spec; REQUIRED means pass the checkpoint that produced the results with --model LABEL=SPEC.",
+ "models": [
+  {"label": "physics oracle", "world_model": "oracle",
+   "results": ["research/results/push_t/fidelity_oracle_mixed_80seeds_p10_test_kaggle_run89b.json"]},
+  {"label": "World Model v0 (large, 20% expert data)", "world_model": "REQUIRED",
+   "results": ["research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json",
+               "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json",
+               "research/results/push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json"]}
+ ]
+}
