@@ -123,6 +123,8 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+`eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
+
 ### TriFinger: first runs on Kaggle (runs 99a, 99b)
 
 Run 99a checked that the datasets load on a Kaggle CPU machine and what they hold
@@ -159,6 +161,25 @@ The model does not yet beat a still cube: its median error is slightly higher at
 while its mean is slightly lower at both. Part of the reason is in the data: the cube pose comes from cameras at about
 10 Hz, so between camera updates the recorded pose does not move and "still" is hard to beat at short horizons. One
 training seed; 11,520 to 12,288 evaluation windows per horizon.
+
+#### Sim-trained vs real-trained [EXPERIMENTAL]
+
+`benchmarks/trifinger_sim_vs_real.py` measures the sim-to-real gap of this world model directly. It trains one model on the simulated push episodes and one on the real ones, with the same settings and the same number of transitions, and tests both on the same held-out real episodes:
+
+```
+python benchmarks/trifinger_sim_vs_real.py train --source sim --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_sim
+python benchmarks/trifinger_sim_vs_real.py train --source real --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_real
+python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/tf_real/result.json
+```
+
+- **Held-out episodes.** 20% of the real episodes (`--heldout-fraction`), chosen by a seeded draw over episode ids, are held out for both runs. The real-trained model never sees them.
+- **Same budget.** Both sources are cut to the same number of transitions: by default the smaller of what the simulated records and the real training episodes hold, or `--transitions`. Whole episodes are taken in a seeded order and the last one is shortened to fit.
+- **Scores.** Each run writes `OUT/result.json`, with `summary` and per-episode `episodes` as in a Fidelity result. It holds the cube position (cm) and orientation (degrees) error after 1, 10 and 50 open-loop steps, and outcome agreement: whether a whole-episode rollout with the logged torques ends within 2 cm of the goal, as the logged episode did.
+- **Comparison.** `compare` prints both runs side by side with the gap (real-trained minus sim-trained) and refuses results with different held-out episodes or budgets.
+
+An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
 ## The real Push-T track
 

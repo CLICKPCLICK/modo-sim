@@ -32,7 +32,7 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 
 from modo_sim.real.records import RealEpisode
-from modo_sim.real.trifinger import ACTION_DIM, OBS_DIM, PUSH_SLICES
+from modo_sim.real.trifinger import ACTION_DIM, OBS_DIM, PUSH_SLICES, SUCCESS_DISTANCE_M
 
 DYNAMIC_FIELDS = (
     "camera_observation/object_position", "camera_observation/object_orientation",
@@ -273,7 +273,8 @@ def evaluate(model: TriFingerDynamics, episodes: Sequence[RealEpisode], horizons
     """Cube position error (cm) of open-loop rollouts from start points every ``stride`` steps of ``episodes``.
 
     For each horizon H the start points are those with H logged steps after them. Reports median and mean error
-    and the same for a cube that stays where it was at the start (``still``).
+    and the same for a cube that stays where it was at the start (``still``), and the cube's orientation error
+    (``cube_deg_*``, the angle between predicted and logged orientation).
     """
     out: dict[str, Any] = {"episodes": len(episodes), "stride": stride}
     hmax = max(horizons)
@@ -286,13 +287,15 @@ def evaluate(model: TriFingerDynamics, episodes: Sequence[RealEpisode], horizons
             h = min(hmax, len(o) - 1 - t)
             pad = hmax - h
             acts.append(np.pad(a[t:t + h], ((0, pad), (0, 0))))
-            truth.append(np.pad(o[t + 1:t + 1 + h, CUBE], ((0, pad), (0, 0)), constant_values=np.nan))
+            truth.append(np.pad(o[t + 1:t + 1 + h][:, np.r_[CUBE, QUAT]], ((0, pad), (0, 0)), constant_values=np.nan))
     if max_starts is not None:
         starts, obs0, acts, truth = starts[:max_starts], obs0[:max_starts], acts[:max_starts], truth[:max_starts]
     if not starts:
         raise ValueError("no start points")
-    pred = model.rollout(np.stack(obs0), np.stack(acts))[:, :, CUBE]
-    T = np.stack(truth)
+    rolled = model.rollout(np.stack(obs0), np.stack(acts))
+    pred, pred_q = rolled[:, :, CUBE], rolled[:, :, QUAT]
+    TQ = np.stack(truth)
+    T, Tq = TQ[:, :, :3], TQ[:, :, 3:]
     still = np.stack(obs0)[:, None, CUBE]
     for H in horizons:
         ok = np.isfinite(T[:, H - 1, 0])
@@ -303,4 +306,47 @@ def evaluate(model: TriFingerDynamics, episodes: Sequence[RealEpisode], horizons
                         "cube_cm_mean": float(err.mean()) if ok.any() else None,
                         "still_cm_median": float(np.median(err0)) if ok.any() else None,
                         "still_cm_mean": float(err0.mean()) if ok.any() else None}
+        deg = quaternion_angle_deg(pred_q[ok, H - 1], Tq[ok, H - 1])
+        out[f"H{H}"].update({"cube_deg_median": float(np.median(deg)) if ok.any() else None,
+                             "cube_deg_mean": float(deg.mean()) if ok.any() else None})
     return out
+
+
+def quaternion_angle_deg(q1: np.ndarray, q2: np.ndarray) -> np.ndarray:
+    """Rotation angle (degrees) between unit quaternions ``(..., 4)``; ``q`` and ``-q`` are the same rotation."""
+    a = np.asarray(q1, np.float64)
+    b = np.asarray(q2, np.float64)
+    a = a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
+    b = b / np.maximum(np.linalg.norm(b, axis=-1, keepdims=True), 1e-12)
+    d = np.clip(np.abs(np.sum(a * b, axis=-1)), 0.0, 1.0)
+    return np.degrees(2 * np.arccos(d))
+
+
+GOAL = PUSH_SLICES["desired_goal/object_position"][0]
+
+
+def outcome_agreement(model: TriFingerDynamics, episodes: Sequence[RealEpisode],
+                      success_distance: float = SUCCESS_DISTANCE_M) -> dict:
+    """Whole-episode open-loop rollouts with the logged torques: does the model predict the logged outcome?
+
+    The predicted outcome is whether the cube ends within ``success_distance`` of the goal (the push task's rule);
+    the logged one is the record's ``success``. Returns per-episode rows and the agreement over episodes with a
+    logged outcome.
+    """
+    rows = []
+    for e in episodes:
+        o, a = np.asarray(e.observations["obs"], np.float32), np.asarray(e.actions, np.float32)
+        n = min(len(o), len(a) + 1)
+        if n < 2:
+            continue
+        final = model.rollout(o[:1], a[None, :n - 1])[0, -1]
+        dist = float(np.linalg.norm(final[CUBE] - o[0, GOAL]))
+        logged = None if e.success is None else bool(e.success)
+        rows.append({"episode_id": e.episode_id, "logged_success": logged, "predicted_success": bool(dist < success_distance),
+                     "predicted_goal_distance_m": dist,
+                     "logged_goal_distance_m": float(np.linalg.norm(o[n - 1, CUBE] - o[0, GOAL]))})
+    known = [r for r in rows if r["logged_success"] is not None]
+    agree = [r["logged_success"] == r["predicted_success"] for r in known]
+    return {"episodes": rows, "n": len(known), "agreement": float(np.mean(agree)) if agree else None,
+            "logged_success_rate": float(np.mean([r["logged_success"] for r in known])) if known else None,
+            "predicted_success_rate": float(np.mean([r["predicted_success"] for r in known])) if known else None}
