@@ -20,8 +20,11 @@ python benchmarks/meta_evaluator.py --check  # fails if either is out of date
 | FQE, gamma 0.98 | signal alone | 0.50 [0.38, 0.61] | 0.05 [-0.19, 0.26] | 0.13 [0.11, 0.15] |
 | world-model replay error, 10 steps | signal alone | -0.42 [-0.52, -0.35] | 0.14 [-0.05, 0.29] | 0.70 [0.67, 0.73] |
 | policy action error | signal alone | 0.48 [0.43, 0.66] | 0.17 [0.07, 0.45] | 0.28 [0.26, 0.30] |
-| rank average of all signals | combination | 0.71 [0.66, 0.85] | 0.43 [0.33, 0.72] | 0.08 [0.07, 0.10] |
-| ridge stacker, leave one policy out | combination | 0.71 [0.53, 0.87] | 0.45 [0.09, 0.76] | 0.10 [0.07, 0.14] |
+| direct success predictor, policy left out | signal alone | 0.56 [0.45, 0.61] | 0.17 [-0.05, 0.26] | 0.24 [0.20, 0.29] |
+| direct success predictor | signal alone | 0.93 [0.81, 0.93] | 0.86 [0.62, 0.86] | 0.10 [0.08, 0.13] |
+| world-model action error, 1 step (training seeds) | signal alone | -0.13 [-0.16, -0.03] | 0.48 [0.40, 0.67] | 0.69 [0.66, 0.72] |
+| rank average of all signals | combination | 0.88 [0.79, 0.96] | 0.76 [0.59, 0.93] | 0.04 [0.03, 0.06] |
+| ridge stacker, leave one policy out | combination | 0.79 [0.67, 0.94] | 0.62 [0.38, 0.88] | 0.09 [0.04, 0.14] |
 
 10 policies, 80 start states; 95% intervals from 1000 start-state resamples. MMRV: lower is better.
 <!-- /meta-evaluator -->
