@@ -3940,6 +3940,10 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "insert/insert_policies_kaggle_run104a.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "posts/fidelity_posts_oracle_80seeds_kaggle_run48.json",
    "why": "no first seed recorded: start states unknown"
   },
@@ -4037,6 +4041,18 @@
   },
   {
    "file": "push_t/fidelity_bc_pool_oracle_30seeds_kaggle_run100a.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_bc_pool_wm_big_mix20_s0_30seeds_kaggle_run102f.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_bc_pool_wm_big_mix20_s1_30seeds_kaggle_run102f.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_bc_pool_wm_big_mix20_s2_30seeds_kaggle_run102f.json",
    "why": "no first seed recorded: start states unknown"
   },
   {
@@ -4308,6 +4324,34 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay0_kaggle_run102h.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay1_kaggle_run102h.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay2_kaggle_run102h.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay4_kaggle_run102h.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate1_kaggle_run102g.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate2_kaggle_run102g.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate5_kaggle_run102g.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
    "why": "no first seed recorded: start states unknown"
   },
@@ -4324,11 +4368,51 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay0_kaggle_run102k.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay1_kaggle_run102k.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay2_kaggle_run102k.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay4_kaggle_run102k.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate1_kaggle_run102i.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate2_kaggle_run102i.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate5_kaggle_run102i.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
    "why": "no first seed recorded: start states unknown"
   },
   {
    "file": "push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate1_kaggle_run102j.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate2_kaggle_run102j.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate5_kaggle_run102j.json",
    "why": "no first seed recorded: start states unknown"
   },
   {
@@ -4361,6 +4445,34 @@
   },
   {
    "file": "push_t/fidelity_wm_big_random_s2_mixed_80seeds_v02_kaggle_run90b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay0_kaggle_run101b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay1_kaggle_run101b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay2_kaggle_run101b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay4_kaggle_run101b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate1_kaggle_run101a.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate2_kaggle_run101a.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/fidelity_wm_kit_mixed_30seeds_p10_rate5_kaggle_run101a.json",
    "why": "no first seed recorded: start states unknown"
   },
   {
