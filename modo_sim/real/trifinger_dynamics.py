@@ -116,8 +116,8 @@ def split_episodes(episodes: Sequence[RealEpisode], val_fraction: float, seed: i
         raise ValueError("need at least two episodes to split into training and validation")
     order = np.random.default_rng(seed).permutation(len(episodes))
     n_val = min(len(episodes) - 1, max(1, int(round(val_fraction * len(episodes)))))
-    val = sorted(order[:n_val])
-    train = sorted(order[n_val:])
+    val = sorted(int(i) for i in order[:n_val])
+    train = sorted(int(i) for i in order[n_val:])
     return [episodes[i] for i in train], [episodes[i] for i in val]
 
 
