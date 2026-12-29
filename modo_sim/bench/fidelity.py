@@ -245,6 +245,13 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     prefix = str(cfg.get("policy_index", 0))
     prof = cfg.get("_profile")
 
+    arm_view = None
+    occlusion: dict[int, float] = {}
+    if cfg.get("view") == "arm":   # issue #467: context frames drawn with the SO-ARM100 in view
+        from modo_sim.bench.arm_view import ArmView
+
+        arm_view = ArmView()
+
     def get_gt(seed):
         key = f"{prefix}:gt:{seed}"
         gt = checkpoint.get_arrays(key) if checkpoint else None
@@ -255,6 +262,12 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
                                      keep_frames=max(8, start + wm.context))
             if checkpoint:
                 checkpoint.put_arrays(key, *gt)
+        if arm_view is not None:   # the stored ground truth keeps Push-T's frames; only the model's input changes
+            states, frames = gt[0], gt[1]
+            h, w = frames.shape[1:3]
+            arm_frames, occ = arm_view.frames(states[:len(frames)], width=w, height=h)
+            occlusion[seed] = float(np.mean(occ[start:start + wm.context]))
+            gt = (states, arm_frames, *gt[2:])
         return gt
 
     from modo_sim.bench.metrics import success_coverage
@@ -289,6 +302,16 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
         return int(nf)
 
     seeds = list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"]))
+
+    def with_view(row):
+        if arm_view is not None:   # the occlusion of every start state, also those restored from a checkpoint
+            for sd in seeds:
+                if sd not in occlusion:
+                    get_gt(sd)
+            row["occlusion_per_seed"] = [occlusion[sd] for sd in seeds]
+            arm_view.close()
+        return row
+
     if cfg.get("batch") and getattr(wm, "batched", False):
         if prof is not None:
             prof.batch_sizes.add(len(seeds))
@@ -317,8 +340,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite = sum(add(row) for row in zip(*saved))
-        return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
-                                                   (step_err, gt_steps, wm_steps)), n_nonfinite)
+        return with_view(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                                     (step_err, gt_steps, wm_steps)), n_nonfinite))
 
     n_nonfinite = 0
     for seed in seeds:
@@ -346,8 +369,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite += add(saved)
-    return _with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
-                                                   (step_err, gt_steps, wm_steps)), n_nonfinite)
+    return with_view(_with_nonfinite(_policy_row(pol.name, gt_cov, wm_cov, gt_max, wm_max, replay_err,
+                                                 (step_err, gt_steps, wm_steps)), n_nonfinite))
 
 
 def _with_nonfinite(row: dict, n: int) -> dict:
@@ -427,6 +450,9 @@ def main() -> None:
     p.add_argument("--profile", action="store_true",
                    help="Record wall time per component (physics, rendering, policy, world model, pose reading, cache, "
                         "result writing) in summary.profile. Machine-specific; the scores do not change.")
+    p.add_argument("--view", choices=("pusher", "arm"), default="pusher",
+                   help="arm: the world model's context frames show the SO-ARM100 holding the pusher, which can hide "
+                        "part of the T (physics unchanged); the summary reports fidelity per occlusion level.")
     p.add_argument("--repeats", type=int, default=0,
                    help="Also run each (policy, start state) K more times with the block moved by under a millimetre; "
                         "rows get gt_success_prob_per_seed and the summary soft_verdicts (Brier score, calibration).")
@@ -458,7 +484,7 @@ def main() -> None:
 
         wm_input = file_identity(download(args.world_model))
     settings = {"kind": "fidelity",
-                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile", "repeats", "camera")},
+                **{k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "max_minutes", "profile", "view", "repeats", "camera")},
                 "first_seed": first_seed, "env_id": env_id, "world_model": wm_input,
                 "policies": [file_identity(c) for c in args.policies],
                 "bc_policies": [file_identity(c) for c in args.bc_policies],
@@ -478,6 +504,9 @@ def main() -> None:
         cam = json.loads(Path(args.camera).read_text())
         bench_kwargs["camera"] = cam.get("model", cam)
         settings["camera"] = file_identity(args.camera)   # a changed camera file is not resumed from an old checkpoint
+    if args.view != "pusher":
+        bench_kwargs["view"] = args.view
+        settings["view"] = args.view   # only when set, so checkpoints of standard runs still resume
     if args.repeats:
         bench_kwargs["repeats"] = args.repeats
         settings["repeats"] = args.repeats   # only when set, so checkpoints of standard runs still resume
@@ -521,7 +550,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   gt_cache: Path | str | None = None, env_id: str = "ModoPushT-v0",
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
-                  estimate: bool = False, camera: dict | None = None, repeats: int = 0) -> dict:
+                  estimate: bool = False, camera: dict | None = None, view: str = "pusher", repeats: int = 0) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -535,11 +564,18 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     Set ``verbose=False`` to omit per-policy progress and send warnings to stderr. ``profile=True`` adds
     ``summary["profile"]``: machine-specific wall time per component (``modo_sim.bench.profiling``); the scores do
     not change. ``estimate=True`` runs only a short pilot of every policy and returns ``{"estimate": Estimate}``
-    (``modo_sim.bench.estimate``) without writing anything. ``repeats=K`` (issue #426) also runs every (policy,
-    start state) K more times with the block moved by under a millimetre (``modo_sim.bench.soft_truth``): each row
-    gets ``gt_success_prob_per_seed`` and the summary ``soft_verdicts`` (Brier score, expected agreement and
-    calibration of the world model's verdicts against these probabilities); without it nothing changes.
+    (``modo_sim.bench.estimate``) without writing anything. ``view="arm"`` (issue #467) gives the world model its
+    context frames drawn in the SO-ARM100 scene, with the arm over the pusher (``modo_sim.bench.arm_view``); physics
+    is unchanged, each row gets ``occlusion_per_seed`` and the summary ``view`` and ``occlusion_levels``.
+    ``repeats=K`` (issue #426) also runs every (policy, start state) K more times with the block moved by under a
+    millimetre (``modo_sim.bench.soft_truth``): each row gets ``gt_success_prob_per_seed`` and the summary
+    ``soft_verdicts`` (Brier score, expected agreement and calibration of the world model's verdicts against these
+    probabilities); without it nothing changes.
     """
+    if view not in ("pusher", "arm"):
+        raise ValueError(f"view must be 'pusher' or 'arm', got {view!r}")
+    if view == "arm" and env_id != "ModoPushT-v0":
+        raise ValueError("view='arm' draws Push-T states in the SO-ARM100 scene; it needs env_id='ModoPushT-v0'")
     if int(repeats) < 0:
         raise ValueError("repeats must be 0 or more")
     if protocol not in PROTOCOLS:
@@ -565,6 +601,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
+    if view != "pusher":
+        cfg["view"] = view
     if profile:
         cfg["profile"] = True
     if camera:   # issue #465: context frames through a camera model (modo_sim.real.camera)
@@ -612,7 +650,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     gt = np.array([r["gt_final_coverage"] for r in rows])
     im = np.array([r["wm_final_coverage"] for r in rows])
     summary = {
-        "world_model": wm_name + ("+camera" if camera else "") + (f"+{velocity}_velocity" if velocity != "diff" else ""),
+        "world_model": wm_name + ("+camera" if camera else "") + (f"+{velocity}_velocity" if velocity != "diff" else "") + ("+arm_view" if view == "arm" else ""),
         "env_id": env_id,
         **({"camera": dict(camera)} if camera else {}),   # absent otherwise: other results unchanged
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
@@ -629,6 +667,12 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         "core": {k: v for k, v in core_metrics(rows).items()},
         "command": command(),
     }
+    if view == "arm":   # absent otherwise, so other result files are unchanged
+        from modo_sim.bench.arm_view import occlusion_levels
+        from modo_sim.bench.metrics import success_coverage
+
+        summary["view"] = "arm"
+        summary["occlusion_levels"] = occlusion_levels(rows, success=success_coverage(env_id))
     n_nonfinite = sum(r.get("nonfinite_episodes", 0) for r in rows)
     if n_nonfinite:  # absent when every rollout stayed finite, so such result files are unchanged
         summary["n_nonfinite_episodes"] = int(n_nonfinite)
