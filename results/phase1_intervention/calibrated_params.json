@@ -1,5 +1,60 @@
 {
-  "description": "Non-privileged pure-NumPy system identification fitted strictly from (read_pose(obs_rgb), converted_delta_action) on calibration-only custom seeds 100000-100009.",
+  "description": "Non-privileged pure-NumPy parameter fitting from (read_pose(obs_rgb), converted_delta_action) on calibration-only custom seeds 100000-100009. Stage 1 fits scalar action_gain with nominal pusher PD servo prior (pusher_kp=9960, pusher_damping=100) fixed; Stage 2 jointly fits six effective tabletop/contact model parameters.",
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
+  "calibration_fingerprint_inputs": {
+    "schema": "phase1_calibration_fingerprint_v1",
+    "source_file_sha256": {
+      "benchmarks/phase1_action_gain.py": "bc0ab322f6dbb59baa3b2eed828ab9dc3953a9913b7cf5f93edc379584fb5367",
+      "benchmarks/phase1_exec_world_model.py": "ff2baf2ff83b33bd8615ccef022e230e1ea99f4a633c62ba3095116e777e5c27"
+    },
+    "seeds": [
+      100000,
+      100001,
+      100002,
+      100003,
+      100004,
+      100005,
+      100006,
+      100007,
+      100008,
+      100009
+    ],
+    "policy_specs": [
+      [
+        "chase",
+        0.0
+      ],
+      [
+        "chase",
+        0.3
+      ]
+    ],
+    "horizon": 150,
+    "use_rgb_readout": true,
+    "prior_params": {
+      "action_gain": 1.0,
+      "pusher_kp": 9960.0,
+      "pusher_damping": 100.0,
+      "block_lin_friction": 5.5,
+      "block_lin_damping": 9.0,
+      "block_ang_friction": 16.0,
+      "block_ang_damping": 8.0,
+      "contact_mu": 0.25,
+      "mass_ratio": 0.18,
+      "contact_compliance": 0.002
+    },
+    "versions": {
+      "modo_sim": "0.9.0",
+      "mujoco": "4.2.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1"
+    }
+  },
+  "data_collection_disclosure": {
+    "trajectory_collection_policy": "State-informed scripted geometric exploration policies (chase_eps0, chase_eps0.3) read obs['state'] during MuJoCo rollouts solely to generate contact-rich calibration trajectories.",
+    "parameter_fitter_inputs": "Non-privileged (privileged=False): fit_physics_params() receives ONLY 6-D poses extracted from 128x128 RGB frames via modo_sim.bench.pose_reader.read_pose(obs['rgb']) and nominal converted delta actions (ACTION_SCALE=0.02). Zero MuJoCo state, XML, or condition-flag access.",
+    "ground_truth_state_scope": "Ground-truth MuJoCo state is used solely for simulator execution, exploration policy rollout collection, and benchmark coverage/verdict evaluation."
+  },
   "seed_provenance": {
     "label": "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 and locked test 900000-999999)",
     "seeds": [
@@ -25,11 +80,12 @@
     "horizon": 150,
     "episodes_per_condition": 20,
     "transitions_per_condition": 3000,
-    "observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
-    "action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
+    "collection_policy_input": "obs['state'] (state-informed scripted exploration policy only)",
+    "parameter_fitter_observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
+    "parameter_fitter_action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
   },
   "exec_nominal_protocol": "Fitted ONCE on nominal ModoPushT-v0 using the 20 calibration-only custom episodes (seeds 100000-100009 x {chase_eps0, chase_eps0.3} x 150 steps = 3,000 transitions) and kept strictly fixed across all four evaluated conditions.",
-  "exec_sysid_protocol": "Reported separately from exec_nominal; re-fits only the scalar physical parameters per condition using that condition's 20 calibration-only custom episodes (3,000 transitions) strictly from (read_pose(obs_rgb), converted_delta_action).",
+  "exec_sysid_protocol": "Condition-specific known-condition adaptation reported separately from exec_nominal; re-fits only the scalar model parameters per condition using that condition's 20 calibration-only custom episodes (3,000 transitions) from (read_pose(obs_rgb), converted_delta_action).",
   "conditions": {
     "nominal": {
       "env_id": "ModoPushT-v0",
@@ -67,13 +123,146 @@
         ],
         "n_free_space_windows": 43,
         "n_contact_windows": 120,
+        "fixed_prior_parameters": {
+          "pusher_kp": 9960.0,
+          "pusher_damping": 100.0,
+          "contact_compliance": 0.002
+        },
+        "stage1_fitted_parameters": [
+          "action_gain"
+        ],
+        "stage2_effective_fitted_parameters": [
+          "block_lin_friction",
+          "block_lin_damping",
+          "block_ang_friction",
+          "block_ang_damping",
+          "contact_mu",
+          "mass_ratio"
+        ],
+        "fitting_window_note": "RMSE values below are in-sample fitting-window diagnostics; see heldout_validation for independent disjoint-seed validation within the calibration-only custom seeds.",
         "stage1_free_space_pusher_rmse_cm": 0.2754,
         "stage2_contact_loss": 6.868e-05,
         "contact_12step_block_xy_rmse_cm": 0.6506,
         "contact_12step_block_yaw_rmse_deg": 4.0039,
         "params_sha256": "31c850168b85fdd558090dc7eba5a8b2b7efa88acb02e26f8cc27252ef5c4125"
       },
-      "elapsed_seconds": 313.58
+      "elapsed_seconds": 437.69,
+      "heldout_validation": {
+        "protocol": "2-fold disjoint-seed validation strictly within calibration-only custom seeds",
+        "fold_a_seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004
+        ],
+        "fold_b_seeds": [
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "fold_a_fit_on_a": {
+          "params": {
+            "action_gain": 0.9941712373929193,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 6.755283637617084,
+            "block_lin_damping": 18.990027425437063,
+            "block_ang_friction": 75.768204580157,
+            "block_ang_damping": 25.37086964392638,
+            "contact_mu": 0.18908327342437956,
+            "mass_ratio": 0.277752715803872,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.5497,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 2.5354,
+          "heldout_eval_on_b": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 21,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2862,
+            "contact_12step_block_xy_rmse_cm": 0.8588,
+            "contact_12step_block_yaw_rmse_deg": 5.6063
+          }
+        },
+        "fold_b_fit_on_b": {
+          "params": {
+            "action_gain": 1.000867546925465,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 6.427531702695509,
+            "block_lin_damping": 11.039735306862699,
+            "block_ang_friction": 26.40429343354427,
+            "block_ang_damping": 30.686272822988595,
+            "contact_mu": 0.2139296917337521,
+            "mass_ratio": 0.2039619747434409,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.804,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 4.8476,
+          "heldout_eval_on_a": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 22,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2702,
+            "contact_12step_block_xy_rmse_cm": 0.6468,
+            "contact_12step_block_yaw_rmse_deg": 3.1334
+          }
+        },
+        "summary": {
+          "mean_fit_window_12step_block_xy_rmse_cm": 0.6768,
+          "mean_heldout_12step_block_xy_rmse_cm": 0.7528,
+          "mean_fit_window_12step_block_yaw_rmse_deg": 3.6915,
+          "mean_heldout_12step_block_yaw_rmse_deg": 4.3698,
+          "mean_heldout_5step_pusher_rmse_cm": 0.2782
+        },
+        "parameter_stability": {
+          "action_gain": {
+            "fold_a": 0.9942,
+            "fold_b": 1.0009,
+            "mean": 0.9975,
+            "relative_diff": 0.0067
+          },
+          "block_lin_friction": {
+            "fold_a": 6.7553,
+            "fold_b": 6.4275,
+            "mean": 6.5914,
+            "relative_diff": 0.0497
+          },
+          "block_lin_damping": {
+            "fold_a": 18.99,
+            "fold_b": 11.0397,
+            "mean": 15.0149,
+            "relative_diff": 0.5295
+          },
+          "block_ang_friction": {
+            "fold_a": 75.7682,
+            "fold_b": 26.4043,
+            "mean": 51.0862,
+            "relative_diff": 0.9663
+          },
+          "block_ang_damping": {
+            "fold_a": 25.3709,
+            "fold_b": 30.6863,
+            "mean": 28.0286,
+            "relative_diff": 0.1896
+          },
+          "contact_mu": {
+            "fold_a": 0.1891,
+            "fold_b": 0.2139,
+            "mean": 0.2015,
+            "relative_diff": 0.1233
+          },
+          "mass_ratio": {
+            "fold_a": 0.2778,
+            "fold_b": 0.204,
+            "mean": 0.2409,
+            "relative_diff": 0.3064
+          }
+        }
+      }
     },
     "slippery": {
       "env_id": "ModoPushTShiftSlippery-v0",
@@ -111,13 +300,146 @@
         ],
         "n_free_space_windows": 45,
         "n_contact_windows": 120,
+        "fixed_prior_parameters": {
+          "pusher_kp": 9960.0,
+          "pusher_damping": 100.0,
+          "contact_compliance": 0.002
+        },
+        "stage1_fitted_parameters": [
+          "action_gain"
+        ],
+        "stage2_effective_fitted_parameters": [
+          "block_lin_friction",
+          "block_lin_damping",
+          "block_ang_friction",
+          "block_ang_damping",
+          "contact_mu",
+          "mass_ratio"
+        ],
+        "fitting_window_note": "RMSE values below are in-sample fitting-window diagnostics; see heldout_validation for independent disjoint-seed validation within the calibration-only custom seeds.",
         "stage1_free_space_pusher_rmse_cm": 0.27,
         "stage2_contact_loss": 0.00048416,
         "contact_12step_block_xy_rmse_cm": 1.8434,
         "contact_12step_block_yaw_rmse_deg": 6.8101,
         "params_sha256": "7ddc52411e83b95c94a402bf6c974122fe0dd26962e83bc01521415dfb8fcca6"
       },
-      "elapsed_seconds": 419.77
+      "elapsed_seconds": 566.93,
+      "heldout_validation": {
+        "protocol": "2-fold disjoint-seed validation strictly within calibration-only custom seeds",
+        "fold_a_seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004
+        ],
+        "fold_b_seeds": [
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "fold_a_fit_on_a": {
+          "params": {
+            "action_gain": 0.9941365832607224,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 2.418041187479574,
+            "block_lin_damping": 2.272227700340648,
+            "block_ang_friction": 19.069774899775872,
+            "block_ang_damping": 6.837316924791413,
+            "contact_mu": 0.25781443910412716,
+            "mass_ratio": 0.19499207019260092,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.7217,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 4.1767,
+          "heldout_eval_on_b": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 22,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2797,
+            "contact_12step_block_xy_rmse_cm": 2.8698,
+            "contact_12step_block_yaw_rmse_deg": 10.327
+          }
+        },
+        "fold_b_fit_on_b": {
+          "params": {
+            "action_gain": 1.0015467082118454,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 0.7596666516421029,
+            "block_lin_damping": 4.455102227028118,
+            "block_ang_friction": 1.8944020315222463,
+            "block_ang_damping": 10.616672640045122,
+            "contact_mu": 0.14286529128711709,
+            "mass_ratio": 0.0655826442472968,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 2.2501,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 9.5976,
+          "heldout_eval_on_a": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 23,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2672,
+            "contact_12step_block_xy_rmse_cm": 1.5086,
+            "contact_12step_block_yaw_rmse_deg": 7.8364
+          }
+        },
+        "summary": {
+          "mean_fit_window_12step_block_xy_rmse_cm": 1.4859,
+          "mean_heldout_12step_block_xy_rmse_cm": 2.1892,
+          "mean_fit_window_12step_block_yaw_rmse_deg": 6.8872,
+          "mean_heldout_12step_block_yaw_rmse_deg": 9.0817,
+          "mean_heldout_5step_pusher_rmse_cm": 0.2734
+        },
+        "parameter_stability": {
+          "action_gain": {
+            "fold_a": 0.9941,
+            "fold_b": 1.0015,
+            "mean": 0.9978,
+            "relative_diff": 0.0074
+          },
+          "block_lin_friction": {
+            "fold_a": 2.418,
+            "fold_b": 0.7597,
+            "mean": 1.5889,
+            "relative_diff": 1.0438
+          },
+          "block_lin_damping": {
+            "fold_a": 2.2722,
+            "fold_b": 4.4551,
+            "mean": 3.3637,
+            "relative_diff": 0.649
+          },
+          "block_ang_friction": {
+            "fold_a": 19.0698,
+            "fold_b": 1.8944,
+            "mean": 10.4821,
+            "relative_diff": 1.6385
+          },
+          "block_ang_damping": {
+            "fold_a": 6.8373,
+            "fold_b": 10.6167,
+            "mean": 8.727,
+            "relative_diff": 0.4331
+          },
+          "contact_mu": {
+            "fold_a": 0.2578,
+            "fold_b": 0.1429,
+            "mean": 0.2003,
+            "relative_diff": 0.5738
+          },
+          "mass_ratio": {
+            "fold_a": 0.195,
+            "fold_b": 0.0656,
+            "mean": 0.1303,
+            "relative_diff": 0.9933
+          }
+        }
+      }
     },
     "sticky": {
       "env_id": "ModoPushTShiftSticky-v0",
@@ -155,13 +477,146 @@
         ],
         "n_free_space_windows": 42,
         "n_contact_windows": 120,
+        "fixed_prior_parameters": {
+          "pusher_kp": 9960.0,
+          "pusher_damping": 100.0,
+          "contact_compliance": 0.002
+        },
+        "stage1_fitted_parameters": [
+          "action_gain"
+        ],
+        "stage2_effective_fitted_parameters": [
+          "block_lin_friction",
+          "block_lin_damping",
+          "block_ang_friction",
+          "block_ang_damping",
+          "contact_mu",
+          "mass_ratio"
+        ],
+        "fitting_window_note": "RMSE values below are in-sample fitting-window diagnostics; see heldout_validation for independent disjoint-seed validation within the calibration-only custom seeds.",
         "stage1_free_space_pusher_rmse_cm": 0.258,
         "stage2_contact_loss": 4.884e-05,
         "contact_12step_block_xy_rmse_cm": 0.504,
         "contact_12step_block_yaw_rmse_deg": 2.1544,
         "params_sha256": "f1b5c6ff9df6855bd28bb742021587cc8bc612f5092002b2889d0c3c52c5230a"
       },
-      "elapsed_seconds": 277.49
+      "elapsed_seconds": 372.9,
+      "heldout_validation": {
+        "protocol": "2-fold disjoint-seed validation strictly within calibration-only custom seeds",
+        "fold_a_seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004
+        ],
+        "fold_b_seeds": [
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "fold_a_fit_on_a": {
+          "params": {
+            "action_gain": 0.9941712373929193,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 9.98432391043328,
+            "block_lin_damping": 47.69990623825598,
+            "block_ang_friction": 65.6881259079324,
+            "block_ang_damping": 51.92570687099315,
+            "contact_mu": 0.30942593561255555,
+            "mass_ratio": 0.16211987495738997,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.4321,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 1.4386,
+          "heldout_eval_on_b": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 20,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2494,
+            "contact_12step_block_xy_rmse_cm": 0.6392,
+            "contact_12step_block_yaw_rmse_deg": 2.3983
+          }
+        },
+        "fold_b_fit_on_b": {
+          "params": {
+            "action_gain": 0.9994314511057962,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 7.8252025238963725,
+            "block_lin_damping": 21.59969647281336,
+            "block_ang_friction": 48.215338779826624,
+            "block_ang_damping": 32.43918631715762,
+            "contact_mu": 0.3065089028185555,
+            "mass_ratio": 0.11074772208293537,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.5557,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 2.4383,
+          "heldout_eval_on_a": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 22,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.2689,
+            "contact_12step_block_xy_rmse_cm": 0.4488,
+            "contact_12step_block_yaw_rmse_deg": 1.8005
+          }
+        },
+        "summary": {
+          "mean_fit_window_12step_block_xy_rmse_cm": 0.4939,
+          "mean_heldout_12step_block_xy_rmse_cm": 0.544,
+          "mean_fit_window_12step_block_yaw_rmse_deg": 1.9385,
+          "mean_heldout_12step_block_yaw_rmse_deg": 2.0994,
+          "mean_heldout_5step_pusher_rmse_cm": 0.2591
+        },
+        "parameter_stability": {
+          "action_gain": {
+            "fold_a": 0.9942,
+            "fold_b": 0.9994,
+            "mean": 0.9968,
+            "relative_diff": 0.0053
+          },
+          "block_lin_friction": {
+            "fold_a": 9.9843,
+            "fold_b": 7.8252,
+            "mean": 8.9048,
+            "relative_diff": 0.2425
+          },
+          "block_lin_damping": {
+            "fold_a": 47.6999,
+            "fold_b": 21.5997,
+            "mean": 34.6498,
+            "relative_diff": 0.7533
+          },
+          "block_ang_friction": {
+            "fold_a": 65.6881,
+            "fold_b": 48.2153,
+            "mean": 56.9517,
+            "relative_diff": 0.3068
+          },
+          "block_ang_damping": {
+            "fold_a": 51.9257,
+            "fold_b": 32.4392,
+            "mean": 42.1824,
+            "relative_diff": 0.462
+          },
+          "contact_mu": {
+            "fold_a": 0.3094,
+            "fold_b": 0.3065,
+            "mean": 0.308,
+            "relative_diff": 0.0095
+          },
+          "mass_ratio": {
+            "fold_a": 0.1621,
+            "fold_b": 0.1107,
+            "mean": 0.1364,
+            "relative_diff": 0.3765
+          }
+        }
+      }
     },
     "action_gain_0p5": {
       "env_id": "ModoPushTActionGain0p5-v0",
@@ -199,13 +654,146 @@
         ],
         "n_free_space_windows": 115,
         "n_contact_windows": 120,
+        "fixed_prior_parameters": {
+          "pusher_kp": 9960.0,
+          "pusher_damping": 100.0,
+          "contact_compliance": 0.002
+        },
+        "stage1_fitted_parameters": [
+          "action_gain"
+        ],
+        "stage2_effective_fitted_parameters": [
+          "block_lin_friction",
+          "block_lin_damping",
+          "block_ang_friction",
+          "block_ang_damping",
+          "contact_mu",
+          "mass_ratio"
+        ],
+        "fitting_window_note": "RMSE values below are in-sample fitting-window diagnostics; see heldout_validation for independent disjoint-seed validation within the calibration-only custom seeds.",
         "stage1_free_space_pusher_rmse_cm": 0.1484,
         "stage2_contact_loss": 1.602e-05,
         "contact_12step_block_xy_rmse_cm": 0.3407,
         "contact_12step_block_yaw_rmse_deg": 1.3705,
         "params_sha256": "3db5b3dea6e4bde4d13a22172c8a837f1ce42b13c77ec165f8b734c97f65994d"
       },
-      "elapsed_seconds": 253.39
+      "elapsed_seconds": 328.68,
+      "heldout_validation": {
+        "protocol": "2-fold disjoint-seed validation strictly within calibration-only custom seeds",
+        "fold_a_seeds": [
+          100000,
+          100001,
+          100002,
+          100003,
+          100004
+        ],
+        "fold_b_seeds": [
+          100005,
+          100006,
+          100007,
+          100008,
+          100009
+        ],
+        "fold_a_fit_on_a": {
+          "params": {
+            "action_gain": 0.4940013086926422,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 3.365710917612961,
+            "block_lin_damping": 9.75616350780332,
+            "block_ang_friction": 20.288011044895715,
+            "block_ang_damping": 14.646591625845225,
+            "contact_mu": 0.24504193373773986,
+            "mass_ratio": 0.13867206532134468,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.2617,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 1.1734,
+          "heldout_eval_on_b": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 55,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.1405,
+            "contact_12step_block_xy_rmse_cm": 0.4125,
+            "contact_12step_block_yaw_rmse_deg": 1.6212
+          }
+        },
+        "fold_b_fit_on_b": {
+          "params": {
+            "action_gain": 0.4983467792656001,
+            "pusher_kp": 9960.0,
+            "pusher_damping": 100.0,
+            "block_lin_friction": 4.3831408045214415,
+            "block_lin_damping": 14.651694513969446,
+            "block_ang_friction": 35.45768537152821,
+            "block_ang_damping": 14.628463993377645,
+            "contact_mu": 0.19488525450593927,
+            "mass_ratio": 0.18749939588839432,
+            "contact_compliance": 0.002
+          },
+          "fit_window_contact_12step_block_xy_rmse_cm": 0.3874,
+          "fit_window_contact_12step_block_yaw_rmse_deg": 1.6434,
+          "heldout_eval_on_a": {
+            "n_trajectories": 10,
+            "n_free_space_windows": 60,
+            "n_contact_windows": 120,
+            "free_space_5step_pusher_rmse_cm": 0.1595,
+            "contact_12step_block_xy_rmse_cm": 0.2626,
+            "contact_12step_block_yaw_rmse_deg": 1.2099
+          }
+        },
+        "summary": {
+          "mean_fit_window_12step_block_xy_rmse_cm": 0.3246,
+          "mean_heldout_12step_block_xy_rmse_cm": 0.3376,
+          "mean_fit_window_12step_block_yaw_rmse_deg": 1.4084,
+          "mean_heldout_12step_block_yaw_rmse_deg": 1.4156,
+          "mean_heldout_5step_pusher_rmse_cm": 0.15
+        },
+        "parameter_stability": {
+          "action_gain": {
+            "fold_a": 0.494,
+            "fold_b": 0.4983,
+            "mean": 0.4962,
+            "relative_diff": 0.0088
+          },
+          "block_lin_friction": {
+            "fold_a": 3.3657,
+            "fold_b": 4.3831,
+            "mean": 3.8744,
+            "relative_diff": 0.2626
+          },
+          "block_lin_damping": {
+            "fold_a": 9.7562,
+            "fold_b": 14.6517,
+            "mean": 12.2039,
+            "relative_diff": 0.4011
+          },
+          "block_ang_friction": {
+            "fold_a": 20.288,
+            "fold_b": 35.4577,
+            "mean": 27.8728,
+            "relative_diff": 0.5442
+          },
+          "block_ang_damping": {
+            "fold_a": 14.6466,
+            "fold_b": 14.6285,
+            "mean": 14.6375,
+            "relative_diff": 0.0012
+          },
+          "contact_mu": {
+            "fold_a": 0.245,
+            "fold_b": 0.1949,
+            "mean": 0.22,
+            "relative_diff": 0.228
+          },
+          "mass_ratio": {
+            "fold_a": 0.1387,
+            "fold_b": 0.1875,
+            "mean": 0.1631,
+            "relative_diff": 0.2994
+          }
+        }
+      }
     }
   }
 }

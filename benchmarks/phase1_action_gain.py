@@ -16,10 +16,12 @@ command and apply the ``0.5`` gain identically.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 from gymnasium.envs.registration import register, registry
+import numpy as np
 
 from modo_sim.bench.world_model_api import PhysicsOracle
 from modo_sim.env.base_env import ModoPushTEnv
@@ -201,6 +203,31 @@ def register_condition_env(condition: str) -> str:
 CACHE_META_FILENAME = ".phase1_gt_cache_meta.json"
 
 
+def sanitize_json_value(obj: Any) -> Any:
+    """Recursively convert non-finite floats (NaN/Inf/-Inf) to ``None`` for strict RFC 8259 JSON."""
+    if obj is None or isinstance(obj, (bool, str, int)):
+        return obj
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, (float, np.floating)):
+        val = float(obj)
+        return val if math.isfinite(val) else None
+    if isinstance(obj, np.ndarray):
+        return sanitize_json_value(obj.tolist())
+    if isinstance(obj, dict):
+        return {str(k): sanitize_json_value(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [sanitize_json_value(v) for v in obj]
+    return obj
+
+
+def dumps_strict_json(obj: Any, indent: int = 2) -> str:
+    """Serialize ``obj`` to strict standard JSON with ``allow_nan=False`` (non-finite floats -> ``null``)."""
+    return json.dumps(sanitize_json_value(obj), indent=indent, allow_nan=False) + "\n"
+
+
 def assert_gt_cache_condition_isolated(
     cache_dir: Path | str,
     condition: str,
@@ -244,7 +271,7 @@ def assert_gt_cache_condition_isolated(
                     f"GT cache isolation error in {path}: found non-{env_id} cache entries "
                     f"(e.g. {foreign[0]!r}); refusing to mix nominal/other trajectories with {condition!r}."
                 )
-        meta_path.write_text(json.dumps(expected, indent=2) + "\n", encoding="utf-8")
+        meta_path.write_text(dumps_strict_json(expected, indent=2), encoding="utf-8")
     return path
 
 
@@ -259,7 +286,9 @@ __all__ = [
     "ActionGainPushTEnv",
     "action_gain_env_id",
     "assert_gt_cache_condition_isolated",
+    "dumps_strict_json",
     "gain_tag",
     "register_action_gain",
     "register_condition_env",
+    "sanitize_json_value",
 ]

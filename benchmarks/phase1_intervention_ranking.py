@@ -20,7 +20,9 @@ rendered 128x128 RGB context frames). An optional ``--include-state-ablation`` r
 artifact/table (never pooled with ``--track mixed``).
 
 Calibration uses strictly disjoint calibration-only custom seeds ``100000-100009`` (20 episodes =
-3,000 transitions per condition via ``read_pose(obs_rgb)`` and converted delta actions only).
+3,000 transitions per condition). Trajectory collection executes state-informed scripted policies
+(``chase_eps0``, ``chase_eps0.3``) using ``obs["state"]``, while the parameter fitter receives ONLY
+RGB-derived poses (``read_pose(obs["rgb"])``) and converted delta actions (``privileged = False``).
 The locked test split (``900000-999999``) is never accessed.
 
 Usage:
@@ -63,6 +65,7 @@ from benchmarks.phase1_action_gain import (  # noqa: E402
     CONDITION_SPECS,
     PHASE1_CONDITIONS,
     assert_gt_cache_condition_isolated,
+    dumps_strict_json,
     register_condition_env,
 )
 from benchmarks.phase1_exec_world_model import (  # noqa: E402
@@ -75,7 +78,10 @@ from benchmarks.phase1_exec_world_model import (  # noqa: E402
     SYSID_STATE_SPEC_BY_CONDITION,
     assert_calibration_seeds_disjoint,
     collect_calibration_trajectories,
+    compute_calibration_fingerprint,
+    evaluate_heldout_calibration_validation,
     fit_physics_params,
+    validate_calibration_artifact,
 )
 
 DEFAULT_MODELS: tuple[str, ...] = ("oracle", "kit", "exec_nominal", "exec_sysid", "frozen")
@@ -88,9 +94,32 @@ EVALUATED_SOURCE_FILES: tuple[str, ...] = (
     "benchmarks/phase1_action_swap.py",
 )
 
+DATA_COLLECTION_DISCLOSURE: dict[str, str] = {
+    "trajectory_collection_policy": (
+        "State-informed scripted geometric exploration policies (chase_eps0, chase_eps0.3) read "
+        "obs['state'] during MuJoCo rollouts solely to generate contact-rich calibration trajectories."
+    ),
+    "parameter_fitter_inputs": (
+        "Non-privileged (privileged=False): fit_physics_params() receives ONLY 6-D poses extracted "
+        "from 128x128 RGB frames via modo_sim.bench.pose_reader.read_pose(obs['rgb']) and nominal "
+        "converted delta actions (ACTION_SCALE=0.02). Zero MuJoCo state, XML, or condition-flag access."
+    ),
+    "ground_truth_state_scope": (
+        "Ground-truth MuJoCo state is used solely for simulator execution, exploration policy "
+        "rollout collection, and benchmark coverage/verdict evaluation."
+    ),
+}
+
 
 def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _source_snapshot(root: Path = ROOT) -> tuple[dict[str, str], str]:
+    """Return ``(per_file_sha256, aggregate_source_snapshot_sha256)`` over evaluated Phase 1 files."""
+    source_hashes = {rel: _sha256_file(root / rel) for rel in EVALUATED_SOURCE_FILES if (root / rel).exists()}
+    canonical = json.dumps(source_hashes, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return source_hashes, hashlib.sha256(canonical).hexdigest()
 
 
 def _git_commit() -> str:
@@ -186,33 +215,39 @@ def _compact_metrics(result: dict[str, Any], condition: str, model_key: str) -> 
     }
 
 
-def run_calibration(
-    out_path: Path,
-    conditions: Sequence[str] = PHASE1_CONDITIONS,
-    force: bool = False,
+def _calibration_header(
+    expected_fp: str,
+    fp_inputs: dict[str, Any],
+    overlaps: dict[str, list[tuple[int, int]]],
 ) -> dict[str, Any]:
-    """Fit non-privileged physical parameters per condition on calibration-only custom seeds 100000-100009."""
-    overlaps = assert_calibration_seeds_disjoint(CALIBRATION_CUSTOM_SEEDS)
-    if out_path.exists() and not force:
-        existing = json.loads(out_path.read_text(encoding="utf-8"))
-        if all(c in existing.get("conditions", {}) for c in conditions):
-            return existing
-
-    cal_data: dict[str, Any] = {
+    return {
         "description": (
-            "Non-privileged pure-NumPy system identification fitted strictly from "
-            "(read_pose(obs_rgb), converted_delta_action) on calibration-only custom seeds 100000-100009."
+            "Non-privileged pure-NumPy parameter fitting from (read_pose(obs_rgb), converted_delta_action) "
+            "on calibration-only custom seeds 100000-100009. Stage 1 fits scalar action_gain with nominal "
+            "pusher PD servo prior (pusher_kp=9960, pusher_damping=100) fixed; Stage 2 jointly fits six "
+            "effective tabletop/contact model parameters."
         ),
+        "calibration_fingerprint": expected_fp,
+        "calibration_fingerprint_inputs": fp_inputs,
+        "data_collection_disclosure": DATA_COLLECTION_DISCLOSURE,
         "seed_provenance": {
-            "label": "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 and locked test 900000-999999)",
+            "label": (
+                "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 "
+                "and locked test 900000-999999)"
+            ),
             "seeds": list(CALIBRATION_CUSTOM_SEEDS),
             "seed_overlaps": overlaps,
             "policies": [f"{s[0]}_eps{s[1]:g}" if len(s) == 2 else str(s[0]) for s in CALIBRATION_POLICY_SPECS],
             "horizon": CALIBRATION_HORIZON,
             "episodes_per_condition": CALIBRATION_EPISODES_PER_CONDITION,
             "transitions_per_condition": CALIBRATION_TRANSITIONS_PER_CONDITION,
-            "observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
-            "action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)",
+            "collection_policy_input": "obs['state'] (state-informed scripted exploration policy only)",
+            "parameter_fitter_observation_interface": (
+                "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)"
+            ),
+            "parameter_fitter_action_interface": (
+                "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
+            ),
         },
         "exec_nominal_protocol": (
             "Fitted ONCE on nominal ModoPushT-v0 using the 20 calibration-only custom episodes "
@@ -220,20 +255,48 @@ def run_calibration(
             "and kept strictly fixed across all four evaluated conditions."
         ),
         "exec_sysid_protocol": (
-            "Reported separately from exec_nominal; re-fits only the scalar physical parameters per "
-            "condition using that condition's 20 calibration-only custom episodes (3,000 transitions) "
-            "strictly from (read_pose(obs_rgb), converted_delta_action)."
+            "Condition-specific known-condition adaptation reported separately from exec_nominal; "
+            "re-fits only the scalar model parameters per condition using that condition's 20 "
+            "calibration-only custom episodes (3,000 transitions) from (read_pose(obs_rgb), converted_delta_action)."
         ),
         "conditions": {},
     }
 
+
+def run_calibration(
+    out_path: Path,
+    conditions: Sequence[str] = PHASE1_CONDITIONS,
+    force: bool = False,
+    include_heldout_validation: bool = True,
+) -> dict[str, Any]:
+    """Fit non-privileged model parameters per condition on calibration-only custom seeds 100000-100009.
+
+    Validates ``calibration_fingerprint`` before reusing any existing ``calibrated_params.json``;
+    stale or mismatched calibration artifacts raise ``ValueError`` rather than being silently reused.
+    """
+    overlaps = assert_calibration_seeds_disjoint(CALIBRATION_CUSTOM_SEEDS)
+    expected_fp, fp_inputs = compute_calibration_fingerprint()
+
+    cal_data: dict[str, Any]
+    if out_path.exists() and not force:
+        existing = json.loads(out_path.read_text(encoding="utf-8"))
+        # Refuse stale or mismatched calibration artifacts loudly instead of silently reusing them.
+        validate_calibration_artifact(existing, expected_fp, required_conditions=(), source_label=str(out_path))
+        if all(c in existing.get("conditions", {}) for c in conditions):
+            return existing
+        cal_data = existing
+    else:
+        cal_data = _calibration_header(expected_fp, fp_inputs, overlaps)
+
     for cond in conditions:
+        if cond in cal_data["conditions"] and not force:
+            continue
         t0 = time.perf_counter()
         env_id = register_condition_env(cond)
         print(
             f"[calibrate] condition={cond} env_id={env_id} "
             f"(calibration-only custom seeds {CALIBRATION_CUSTOM_SEEDS[0]}-{CALIBRATION_CUSTOM_SEEDS[-1]}, "
-            f"{CALIBRATION_EPISODES_PER_CONDITION} episodes, RGB read_pose only)...",
+            f"{CALIBRATION_EPISODES_PER_CONDITION} episodes, RGB read_pose -> fitter)...",
             flush=True,
         )
         trajs = collect_calibration_trajectories(
@@ -244,22 +307,25 @@ def run_calibration(
             use_rgb_readout=True,
         )
         params, diag = fit_physics_params(trajs)
-        cal_data["conditions"][cond] = {
+        entry: dict[str, Any] = {
             "env_id": env_id,
             "physics_reference": CONDITION_SPECS[cond]["physics_reference_description"],
             "params": params.to_dict(),
             "diagnostics": diag,
             "elapsed_seconds": round(time.perf_counter() - t0, 2),
         }
+        if include_heldout_validation:
+            entry["heldout_validation"] = evaluate_heldout_calibration_validation(trajs)
+        cal_data["conditions"][cond] = entry
         print(
             f"  fitted action_gain={params.action_gain:.3f} lin_fric={params.block_lin_friction:.2f} "
-            f"lin_damp={params.block_lin_damping:.2f} contact_12step_xy_rmse={diag['contact_12step_block_xy_rmse_cm']} cm "
-            f"({cal_data['conditions'][cond]['elapsed_seconds']} s)",
+            f"lin_damp={params.block_lin_damping:.2f} fit_12step_xy_rmse={diag['contact_12step_block_xy_rmse_cm']} cm "
+            f"({entry['elapsed_seconds']} s)",
             flush=True,
         )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(cal_data, indent=2) + "\n", encoding="utf-8")
+    out_path.write_text(dumps_strict_json(cal_data, indent=2), encoding="utf-8")
     return cal_data
 
 
@@ -304,23 +370,30 @@ def format_markdown_summary(
     summary_rows: list[dict[str, Any]],
     title: str,
     track_label: str,
-    calibration_info: dict[str, Any],
+    calibration_info: dict[str, Any] | None,
+    conditions: Sequence[str] = PHASE1_CONDITIONS,
 ) -> str:
     lines = [
         f"# {title}",
         "",
         f"- **Track:** `{track_label}` (10 policies, 8 core; 30 dev start states `200000-200029`, horizon `150`, Protocol `1.0`)",
         "- **Locked test split (`900000-999999`):** Completely untouched.",
-        "- **Calibration-only custom seeds (`100000-100009`):** Verified disjoint from dev and locked test via `seed_overlaps()`.",
-        f"- **`exec_nominal` budget:** {calibration_info['exec_nominal_protocol']}",
-        f"- **`exec_sysid` budget (reported separately):** {calibration_info['exec_sysid_protocol']}",
+        "- **Undefined JSON metrics (`null` / `n/a`):** Rank/linear correlations are serialized as strict JSON `null` (`allow_nan=False`) whenever predicted or true scores have zero variance (e.g., `FrozenWorld`).",
+    ]
+    if calibration_info is not None:
+        lines += [
+            "- **Calibration-only custom seeds (`100000-100009`):** Verified disjoint from dev and locked test via `seed_overlaps()`.",
+            f"- **`exec_nominal` budget:** {calibration_info['exec_nominal_protocol']}",
+            f"- **`exec_sysid` budget (reported separately):** {calibration_info['exec_sysid_protocol']}",
+        ]
+    lines += [
         "",
         "## Matched Physics References per Condition",
         "",
         "| Condition | Env ID | Intervention Type | Matched MuJoCo Physics Reference |",
         "|---|---|---|---|",
     ]
-    for cond in PHASE1_CONDITIONS:
+    for cond in conditions:
         spec = CONDITION_SPECS[cond]
         lines.append(
             f"| `{cond}` | `{spec['env_id']}` | `{spec['intervention_type']}` | {spec['physics_reference_description']} |"
@@ -347,43 +420,74 @@ def format_markdown_summary(
 
 def build_provenance_manifest(
     out_dir: Path,
-    calibration_data: dict[str, Any],
+    calibration_data: dict[str, Any] | None,
     kit_dir: Path | None,
     cli_args: dict[str, Any],
 ) -> dict[str, Any]:
-    source_hashes = {}
-    for rel in EVALUATED_SOURCE_FILES:
-        p = ROOT / rel
-        if p.exists():
-            source_hashes[rel] = _sha256_file(p)
+    """Write complete cryptographic provenance linking code snapshot, calibration, Kit assets, and results."""
+    source_hashes, source_snapshot_sha256 = _source_snapshot(ROOT)
     wm_pt = (kit_dir / "world_model" / "wm.pt") if kit_dir is not None else None
-    manifest = {
-        "schema": "phase1_provenance_v1",
+    kit_cfg = (kit_dir / "config.json") if kit_dir is not None else None
+
+    dp_hashes: dict[str, str] = {}
+    if kit_dir is not None:
+        for step in TRACKS["mixed"]["steps"]:
+            rel = f"policies/dp_pusht_state_step{step}.pt"
+            p = kit_dir / rel
+            if p.exists():
+                dp_hashes[rel] = _sha256_file(p)
+
+    # Link all generated JSON result artifacts in out_dir (excluding provenance_manifest.json itself).
+    result_hashes: dict[str, str] = {}
+    for p in sorted(out_dir.rglob("*.json")):
+        rel = p.relative_to(out_dir).as_posix()
+        if rel == "provenance_manifest.json":
+            continue
+        result_hashes[rel] = _sha256_file(p)
+
+    cond_map = (calibration_data or {}).get("conditions", {})
+    base_commit = _git_commit()
+    manifest: dict[str, Any] = {
+        "schema": "phase1_provenance_v2",
         "created_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "author": "Junhao Chen (@yisuanwang), SIGS, Tsinghua University, junhao-c24@mails.tsinghua.edu.cn",
         "discussion_ref": "https://github.com/CLICKPCLICK/modo-sim/discussions/564",
-        "git_commit": _git_commit(),
+        "git_commit": base_commit,
+        "base_git_commit": base_commit,
+        "git_commit_note": (
+            "base_git_commit records the repository HEAD at result-generation time (upstream base before "
+            "the PR commit itself, since a committed manifest cannot contain its own commit SHA). "
+            "source_snapshot_sha256 and source_file_sha256 unambiguously identify the exact Phase 1 code."
+        ),
+        "source_snapshot_sha256": source_snapshot_sha256,
+        "source_file_sha256": source_hashes,
+        "calibration_fingerprint": (calibration_data or {}).get("calibration_fingerprint"),
         "executable_model_provenance": {
-            "synthesis_method": "hand-engineered pure-NumPy 2-D rigid-body/contact physics + SciPy Nelder-Mead system identification (no LLM-generated runtime code)",
+            "synthesis_method": (
+                "hand-engineered pure-NumPy 2-D rigid-body/contact physics + two-stage SciPy parameter "
+                "fitting (Stage 1: 1-D bounded action_gain with fixed nominal servo prior; Stage 2: "
+                "multi-start Nelder-Mead over six effective tabletop/contact parameters; no LLM-generated runtime code)"
+            ),
             "privileged": False,
+            "data_collection_disclosure": DATA_COLLECTION_DISCLOSURE,
             "observation_interface_primary": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose",
             "observation_interface_ablation": "StateContext (mixed-state ablation only, reported separately)",
             "action_interface": "nominal converted delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)",
             "no_hidden_intervention_flags": True,
             "no_mujoco_xml_access": True,
         },
-        "source_file_sha256": source_hashes,
-        "calibration_provenance": calibration_data["seed_provenance"],
+        "calibration_provenance": (calibration_data or {}).get("seed_provenance"),
         "exec_nominal_params_sha256": (
-            calibration_data["conditions"]["nominal"]["diagnostics"]["params_sha256"]
-            if "nominal" in calibration_data.get("conditions", {})
-            else None
+            cond_map["nominal"]["diagnostics"]["params_sha256"] if "nominal" in cond_map else None
         ),
         "exec_sysid_params_sha256": {
-            cond: info["diagnostics"]["params_sha256"]
-            for cond, info in calibration_data.get("conditions", {}).items()
+            cond: info["diagnostics"]["params_sha256"] for cond, info in cond_map.items()
         },
+        "kit_snapshot_revision": kit_dir.name if kit_dir is not None else None,
+        "kit_config_sha256": _sha256_file(kit_cfg) if (kit_cfg is not None and kit_cfg.exists()) else None,
         "kit_world_model_sha256": _sha256_file(wm_pt) if (wm_pt is not None and wm_pt.exists()) else None,
+        "dp_policy_checkpoints_sha256": dp_hashes,
+        "result_artifacts_sha256": result_hashes,
         "locked_test_split_untouched": True,
         "versions": {
             "python": platform.python_version(),
@@ -397,8 +501,24 @@ def build_provenance_manifest(
         },
         "cli_config": cli_args,
     }
-    (out_dir / "provenance_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "provenance_manifest.json").write_text(dumps_strict_json(manifest, indent=2), encoding="utf-8")
     return manifest
+
+
+def resolve_calibration_conditions(conditions: Sequence[str], models: Sequence[str]) -> list[str]:
+    """Determine which conditions must be calibrated for ``(conditions, models)``.
+
+    Explicitly includes ``"nominal"`` whenever ``"exec_nominal"`` is evaluated (even if the user
+    selected a subset excluding ``"nominal"``, e.g., ``--conditions slippery``).
+    """
+    needed: list[str] = []
+    if "exec_nominal" in models:
+        needed.append("nominal")
+    if "exec_sysid" in models:
+        for cond in conditions:
+            if cond not in needed:
+                needed.append(cond)
+    return needed
 
 
 def run_suite(
@@ -414,7 +534,7 @@ def run_suite(
     force_calibration: bool = False,
     bootstrap: int = 1000,
 ) -> dict[str, Any]:
-    """Run the full Phase 1 intervention ranking suite and write verified JSON/Markdown artifacts."""
+    """Run the full Phase 1 intervention ranking suite and write verified strict-JSON/Markdown artifacts."""
     # Enforce split discipline: dev seeds only, locked test range strictly untouched.
     split_label = check_seed_range(first_seed, seeds, split=None)
     if split_label in ("test", "unlocked-test"):
@@ -431,12 +551,20 @@ def run_suite(
     track = TRACKS["mixed"]
     dp_policies = [resolved_kit_dir / "policies" / f"dp_pusht_state_step{s}.pt" for s in track["steps"]]
 
-    # Step 1: Non-privileged calibration on calibration-only custom seeds 100000-100009.
+    # Step 1: Calibrate all required conditions (explicitly ensuring "nominal" whenever exec_nominal is run).
     cal_path = out_dir / "calibrated_params.json"
-    cal_data = run_calibration(cal_path, conditions=conditions, force=force_calibration)
-    nominal_params_sha = cal_data["conditions"]["nominal"]["diagnostics"]["params_sha256"]
+    cal_conditions = resolve_calibration_conditions(conditions, models)
+    cal_data: dict[str, Any] | None = None
+    if cal_conditions:
+        cal_data = run_calibration(cal_path, conditions=cal_conditions, force=force_calibration)
+    cal_fp = cal_data["calibration_fingerprint"] if cal_data is not None else None
+    nominal_params_sha = (
+        cal_data["conditions"]["nominal"]["diagnostics"]["params_sha256"]
+        if (cal_data is not None and "nominal" in cal_data.get("conditions", {}))
+        else None
+    )
 
-    # Step 2: Primary --track mixed evaluation across all conditions and models.
+    # Step 2: Primary --track mixed evaluation across all requested conditions and models.
     mixed_rows: list[dict[str, Any]] = []
     physics_gt_by_condition: dict[str, dict[str, float]] = {}
 
@@ -476,12 +604,12 @@ def run_suite(
                     env_id=env_id,
                     verbose=True,
                 )
-            # Tag Phase 1 metadata clearly while keeping verify() 100% happy.
             cal_meta: dict[str, Any] | None = None
             if model_key == "exec_nominal":
                 cal_meta = {
                     "type": "fixed_nominal_fit",
                     "calibration_condition": "nominal",
+                    "calibration_fingerprint": cal_fp,
                     "calibration_seeds_label": "calibration-only custom seeds",
                     "calibration_seeds": list(CALIBRATION_CUSTOM_SEEDS),
                     "episodes": CALIBRATION_EPISODES_PER_CONDITION,
@@ -490,9 +618,11 @@ def run_suite(
                     "parameters_fixed_across_conditions": True,
                 }
             elif model_key == "exec_sysid":
+                assert cal_data is not None
                 cal_meta = {
-                    "type": "condition_specific_sysid",
+                    "type": "condition_specific_known_condition_adaptation",
                     "calibration_condition": cond,
+                    "calibration_fingerprint": cal_fp,
                     "calibration_seeds_label": "calibration-only custom seeds",
                     "calibration_seeds": list(CALIBRATION_CUSTOM_SEEDS),
                     "episodes": CALIBRATION_EPISODES_PER_CONDITION,
@@ -515,33 +645,37 @@ def run_suite(
                 "calibration": cal_meta,
                 "elapsed_seconds": round(time.perf_counter() - t0, 2),
             }
-            errors = verify_fidelity_result(res)
+            strict_text = dumps_strict_json(res, indent=1)
+            parsed_strict = json.loads(strict_text)
+            errors = verify_fidelity_result(parsed_strict)
             if errors:
                 raise RuntimeError(f"modo-eval verify failed for ({cond}, {model_key}): {errors}")
 
             out_file = mixed_dir / f"{cond}__{model_key}.json"
-            out_file.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
-            compact = _compact_metrics(res, cond, model_key)
+            out_file.write_text(strict_text, encoding="utf-8")
+            compact = _compact_metrics(parsed_strict, cond, model_key)
             mixed_rows.append(compact)
             if cond not in physics_gt_by_condition:
                 physics_gt_by_condition[cond] = {
-                    r["policy"]: round(float(r["gt_final_coverage"]), 4) for r in res["policies"]
+                    r["policy"]: round(float(r["gt_final_coverage"]), 4) for r in parsed_strict["policies"]
                 }
 
-    # Cross-condition physics rank movements relative to nominal.
+    # Cross-condition physics rank movements relative to nominal (when nominal is present).
     physics_shift_summary: dict[str, Any] = {}
-    if "nominal" in physics_gt_by_condition:
-        nom = physics_gt_by_condition["nominal"]
-        for cond, scores in physics_gt_by_condition.items():
-            physics_shift_summary[cond] = {
-                "env_id": CONDITION_SPECS[cond]["env_id"],
-                "physics_reference": CONDITION_SPECS[cond]["physics_reference_description"],
-                "policy_gt_final_coverage": scores,
-                "mean_coverage_delta_vs_nominal": round(
-                    float(np.mean([scores[p] - nom[p] for p in nom])), 4
-                ),
-            }
+    nom_scores = physics_gt_by_condition.get("nominal")
+    for cond, scores in physics_gt_by_condition.items():
+        entry_gt: dict[str, Any] = {
+            "env_id": CONDITION_SPECS[cond]["env_id"],
+            "physics_reference": CONDITION_SPECS[cond]["physics_reference_description"],
+            "policy_gt_final_coverage": scores,
+        }
+        if nom_scores is not None:
+            entry_gt["mean_coverage_delta_vs_nominal"] = round(
+                float(np.mean([scores[p] - nom_scores[p] for p in nom_scores])), 4
+            )
+        physics_shift_summary[cond] = entry_gt
 
+    _, source_snapshot_sha256 = _source_snapshot(ROOT)
     mixed_summary = {
         "track": "mixed",
         "split": split_label,
@@ -549,20 +683,29 @@ def run_suite(
         "seeds": seeds,
         "horizon": horizon,
         "protocol": "1.0",
+        "source_snapshot_sha256": source_snapshot_sha256,
+        "calibration_fingerprint": cal_fp,
         "locked_test_split_untouched": True,
+        "non_finite_serialization": "Strict JSON (allow_nan=False); undefined correlations serialized as null.",
         "conditions": {c: CONDITION_SPECS[c] for c in conditions},
         "physics_ground_truth_by_condition": physics_shift_summary,
         "results": mixed_rows,
     }
-    (out_dir / "mixed_summary.json").write_text(json.dumps(mixed_summary, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "mixed_summary.json").write_text(dumps_strict_json(mixed_summary, indent=2), encoding="utf-8")
     (out_dir / "mixed_summary.md").write_text(
-        format_markdown_summary(mixed_rows, "Phase 1 Physical-Intervention Ranking (Primary: --track mixed)", "mixed", cal_data),
+        format_markdown_summary(
+            mixed_rows,
+            "Phase 1 Physical-Intervention Ranking (Primary: --track mixed)",
+            "mixed",
+            cal_data,
+            conditions=conditions,
+        ),
         encoding="utf-8",
     )
 
     # Step 3: Separate --track mixed-state ablation (never pooled with --track mixed).
     ablation_rows: list[dict[str, Any]] = []
-    if include_state_ablation:
+    if include_state_ablation and any(m in models for m in STATE_ABLATION_MODELS):
         ablation_dir = out_dir / "mixed_state_ablation"
         ablation_dir.mkdir(parents=True, exist_ok=True)
         for cond in conditions:
@@ -613,15 +756,20 @@ def run_suite(
                     },
                     "model_key": f"{model_key}+state_context",
                     "model_role": f"{role}_state_ablation",
-                    "ablation_note": "Separate --track mixed-state readout ablation; NOT comparable to or pooled with --track mixed.",
+                    "calibration_fingerprint": cal_fp,
+                    "ablation_note": (
+                        "Separate --track mixed-state readout ablation; NOT comparable to or pooled with --track mixed."
+                    ),
                     "elapsed_seconds": round(time.perf_counter() - t0, 2),
                 }
-                errors = verify_fidelity_result(res)
+                strict_text = dumps_strict_json(res, indent=1)
+                parsed_strict = json.loads(strict_text)
+                errors = verify_fidelity_result(parsed_strict)
                 if errors:
                     raise RuntimeError(f"modo-eval verify failed for mixed-state ({cond}, {model_key}): {errors}")
                 out_file = ablation_dir / f"{cond}__{model_key}_state.json"
-                out_file.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
-                ablation_rows.append(_compact_metrics(res, cond, f"{model_key}+state_context"))
+                out_file.write_text(strict_text, encoding="utf-8")
+                ablation_rows.append(_compact_metrics(parsed_strict, cond, f"{model_key}+state_context"))
 
         ablation_summary = {
             "track": "mixed-state",
@@ -634,10 +782,12 @@ def run_suite(
             "seeds": seeds,
             "horizon": horizon,
             "protocol": "1.0",
+            "source_snapshot_sha256": source_snapshot_sha256,
+            "calibration_fingerprint": cal_fp,
             "results": ablation_rows,
         }
         (out_dir / "mixed_state_ablation_summary.json").write_text(
-            json.dumps(ablation_summary, indent=2) + "\n", encoding="utf-8"
+            dumps_strict_json(ablation_summary, indent=2), encoding="utf-8"
         )
         (out_dir / "mixed_state_ablation_summary.md").write_text(
             format_markdown_summary(
@@ -645,6 +795,7 @@ def run_suite(
                 "Phase 1 Separate Readout Ablation (--track mixed-state, NOT pooled with --track mixed)",
                 "mixed-state",
                 cal_data,
+                conditions=conditions,
             ),
             encoding="utf-8",
         )

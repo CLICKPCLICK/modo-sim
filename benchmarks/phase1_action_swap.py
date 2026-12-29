@@ -2,26 +2,27 @@
 # SPDX-License-Identifier: Apache-2.0
 """Phase 1 Cross-Policy Action-Swap Counterfactual Evaluation on ModoPushT-v0.
 
-Uses ONLY the 30 standard dev starting states (``200000-200029``, horizon 150, Protocol 1.0
-``K = 2`` context; mid-episode contact hand-over is deferred to a follow-up extension).
-For each physical condition (``nominal``, ``slippery``, ``sticky``, ``action_gain_0p5``) and
-each start state:
+Uses ONLY the 30 standard dev starting states (``200000-200029``, horizon 150; open-loop replay
+of recorded action sequences from standard starting states — live mid-episode contact hand-over is
+explicitly deferred to a follow-up extension). For each physical condition (``nominal``,
+``slippery``, ``sticky``, ``action_gain_0p5``) and each start state:
 
 1. Records the executed converted delta-action sequences (via nominal ``to_delta``) from six
-   contrasting policy families in the ``--track mixed`` pool:
-   ``dp_pusht_state_step90000``, ``dp_pusht_state_step10000``, ``expert_eps0``, ``expert_eps0.5``,
-   ``random``, and ``hold``.
+   policy instances spanning four policy categories in the ``--track mixed`` pool:
+   two Diffusion Policy checkpoints (``dp_pusht_state_step90000``, ``dp_pusht_state_step10000``),
+   two scripted-expert noise variants (``expert_eps0``, ``expert_eps0.5``), ``random``, and ``hold``.
 2. Replays those exact six recorded action sequences open-loop from the IDENTICAL start state and
-   Protocol 1.0 context in both the condition's MuJoCo environment and every evaluated world model
-   (``oracle`` / matched ``ActionGainPhysicsOracle``, ``kit``, ``exec_nominal``, ``exec_sysid``,
-   ``frozen``).
+   shared context (sized to the maximum ``wm.context`` across evaluated models, with each model
+   receiving its trailing ``wm.context`` frames/actions so all models hand over at the exact same
+   step) in both the condition's MuJoCo environment and every evaluated world model.
 3. Reports counterfactual pose divergence (cm + yaw), counterfactual sensitivity ratio
    (``mean(delta_pose_wm) / mean(delta_pose_gt)``), counterfactual coverage-delta MAE, pairwise
    branch-ordering agreement (for pairs with ``|delta_cov_gt| > 0.02``), per-start-state Spearman
    over swapped branches, top-1 hit rate, and counterfactual regret.
 
 Usage:
-    python benchmarks/phase1_action_swap.py --out-dir results/phase1_intervention
+    python benchmarks/phase1_action_swap.py --out-dir results/phase1_intervention \
+        --calibrated-params results/phase1_intervention/calibrated_params.json
 """
 
 from __future__ import annotations
@@ -55,13 +56,16 @@ from modo_sim.physics.mujoco_backend import MujocoBackend  # noqa: E402
 from benchmarks.phase1_action_gain import (  # noqa: E402
     CONDITION_SPECS,
     PHASE1_CONDITIONS,
+    dumps_strict_json,
     register_condition_env,
 )
 from benchmarks.phase1_exec_world_model import (  # noqa: E402
-    DEFAULT_CALIBRATED_PARAMS_PATH,
     SYSID_SPEC_BY_CONDITION,
+    compute_calibration_fingerprint,
+    validate_calibration_artifact,
 )
 
+# Six policy instances spanning four policy categories (2 DP checkpoints, 2 expert noise variants, random, hold).
 ACTION_SWAP_POLICIES: tuple[str, ...] = (
     "dp_pusht_state_step90000",
     "dp_pusht_state_step10000",
@@ -70,6 +74,12 @@ ACTION_SWAP_POLICIES: tuple[str, ...] = (
     "random",
     "hold",
 )
+ACTION_SWAP_POLICY_CATEGORIES: dict[str, list[str]] = {
+    "diffusion_policy_checkpoints": ["dp_pusht_state_step90000", "dp_pusht_state_step10000"],
+    "scripted_expert_noise_variants": ["expert_eps0", "expert_eps0.5"],
+    "random_anchor": ["random"],
+    "hold_anchor": ["hold"],
+}
 DEFAULT_MODELS: tuple[str, ...] = ("oracle", "kit", "exec_nominal", "exec_sysid", "frozen")
 YAW_SCALE_M_PER_RAD: float = 0.05
 TOP1_TIE_TOL: float = 0.01
@@ -113,7 +123,7 @@ def _policy_spec_for_name(name: str, kit_dir: Path) -> tuple[Any, ...]:
 
 
 def _shared_context(seed: int, k: int, env_id: str, nominal_backend: MujocoBackend) -> dict[str, np.ndarray]:
-    """Protocol 1.0 start context shared across all swapped branches: K frames + K-1 hold actions."""
+    """Start context shared across all swapped branches: ``k`` frames + ``k - 1`` hold actions."""
     states, frames, _, deltas, _ = run_ground_truth(
         make_policy(("hold",)),
         seed=seed,
@@ -210,23 +220,72 @@ def _replay_in_world_model(
     return block_poses, covs
 
 
-def _load_model_for_condition(model_key: str, condition: str, env_id: str, kit_dir: Path, params_path: Path):
+def _load_model_for_condition(
+    model_key: str,
+    condition: str,
+    env_id: str,
+    kit_dir: Path | None,
+    params_path: Path | None,
+):
+    env_vars: dict[str, str | None] = {}
     if model_key == "oracle":
-        spec = CONDITION_SPECS[condition]["physics_reference_spec"]
-        env_vars = {"MODO_ALLOW_PRIVILEGED": "1"} if ":" in spec else {}
+        spec = str(CONDITION_SPECS[condition]["physics_reference_spec"])
+        if ":" in spec:
+            env_vars["MODO_ALLOW_PRIVILEGED"] = "1"
     elif model_key == "frozen":
-        spec, env_vars = "frozen", {}
+        spec = "frozen"
     elif model_key == "kit":
-        spec, env_vars = str(kit_dir / "world_model" / "wm.pt"), {}
+        if kit_dir is None:
+            raise ValueError("kit model requires a downloaded Fidelity Kit directory")
+        spec = str(kit_dir / "world_model" / "wm.pt")
     elif model_key == "exec_nominal":
-        spec, env_vars = "benchmarks.phase1_exec_world_model:ExecNominalWorldModel", {}
+        spec = "benchmarks.phase1_exec_world_model:ExecNominalWorldModel"
     elif model_key == "exec_sysid":
-        spec, env_vars = SYSID_SPEC_BY_CONDITION[condition], {}
+        spec = SYSID_SPEC_BY_CONDITION[condition]
     else:
         raise ValueError(f"Unknown model key {model_key!r}")
 
-    with _scoped_env({**env_vars, "MODO_PHASE1_PARAMS_PATH": str(params_path)}):
+    if params_path is not None:
+        env_vars["MODO_PHASE1_PARAMS_PATH"] = str(params_path)
+    with _scoped_env(env_vars):
         return load_world_model(spec, env_id=env_id)
+
+
+def resolve_and_validate_calibration_path(
+    out_dir: Path,
+    calibrated_params: Path | str | None,
+    conditions: Sequence[str],
+    models: Sequence[str],
+) -> tuple[Path | None, str | None]:
+    """Require an explicit or local ``calibrated_params.json`` with a valid calibration fingerprint.
+
+    Never silently falls back to ``DEFAULT_CALIBRATED_PARAMS_PATH`` from an unrelated prior run.
+    Returns ``(resolved_path, calibration_fingerprint)`` or ``(None, None)`` when no executable
+    calibrated model is requested.
+    """
+    need_nominal = "exec_nominal" in models
+    need_sysid = "exec_sysid" in models
+    if not (need_nominal or need_sysid):
+        return None, None
+
+    cal_path = Path(calibrated_params) if calibrated_params is not None else (out_dir / "calibrated_params.json")
+    if not cal_path.exists():
+        raise FileNotFoundError(
+            f"Required calibration artifact not found at {cal_path}. "
+            "Refusing to fall back silently to a default/unrelated calibration file; "
+            "run benchmarks/phase1_intervention_ranking.py first or pass --calibrated-params <path>."
+        )
+    cal_data = json.loads(cal_path.read_text(encoding="utf-8"))
+    required_conds: list[str] = []
+    if need_nominal:
+        required_conds.append("nominal")
+    if need_sysid:
+        for cond in conditions:
+            if cond not in required_conds:
+                required_conds.append(cond)
+    expected_fp, _ = compute_calibration_fingerprint()
+    validate_calibration_artifact(cal_data, expected_fp, required_conditions=required_conds, source_label=str(cal_path))
+    return cal_path, expected_fp
 
 
 def evaluate_condition_action_swap(
@@ -235,25 +294,28 @@ def evaluate_condition_action_swap(
     policy_names: Sequence[str],
     seeds: Sequence[int],
     horizon: int,
-    kit_dir: Path,
-    params_path: Path,
+    kit_dir: Path | None,
+    params_path: Path | None,
 ) -> dict[str, Any]:
-    """Run the cross-policy action-swap probe for one physical condition."""
+    """Run the open-loop cross-policy action-swap probe for one physical condition."""
     env_id = register_condition_env(condition)
     xml = scene_path(env_id)
     nominal_backend = MujocoBackend(xml_path=xml)
-    policies = [make_policy(_policy_spec_for_name(name, kit_dir), xml_path=xml) for name in policy_names]
+    policies = [
+        make_policy(_policy_spec_for_name(name, kit_dir or Path(".")), xml_path=xml) for name in policy_names
+    ]
 
-    # Load models up front to determine the maximum required context length (e.g., kit uses k=4).
+    # Load models up front to determine exact per-model contexts and shared handover length (e.g. kit uses k=4).
     loaded_models = {
         mkey: _load_model_for_condition(mkey, condition, env_id, kit_dir, params_path) for mkey in models
     }
-    ctx_k = max(2, *(int(wm.context) for wm in loaded_models.values()))
+    per_model_context = {mkey: int(wm.context) for mkey, wm in loaded_models.items()}
+    shared_ctx = max(2, *per_model_context.values())
 
     # Collect shared start contexts and recorded delta-action sequences once per start state.
     per_seed_data: list[dict[str, Any]] = []
     for seed in seeds:
-        ctx = _shared_context(seed, k=ctx_k, env_id=env_id, nominal_backend=nominal_backend)
+        ctx = _shared_context(seed, k=shared_ctx, env_id=env_id, nominal_backend=nominal_backend)
         seqs, gt_poses, gt_covs = [], [], []
         for pol in policies:
             seq, pose, cov = _record_policy_delta_sequence(pol, seed, ctx, horizon, env_id, nominal_backend)
@@ -333,6 +395,7 @@ def evaluate_condition_action_swap(
         sensitivity = float(mean_wm_div / mean_gt_div) if mean_gt_div > 1e-9 else None
         model_results[model_key] = {
             "world_model_name": getattr(wm, "name", model_key),
+            "model_context": per_model_context[model_key],
             "n_start_states": len(seeds),
             "n_swap_pairs_total": len(gt_divs_cm),
             "n_nontrivial_coverage_pairs": len(pair_sign_hits),
@@ -369,7 +432,8 @@ def evaluate_condition_action_swap(
     return {
         "condition": condition,
         "env_id": env_id,
-        "context_frames_shared": ctx_k,
+        "shared_context": shared_ctx,
+        "per_model_context": per_model_context,
         "physics_reference": CONDITION_SPECS[condition]["physics_reference_description"],
         "models": model_results,
     }
@@ -382,12 +446,14 @@ def _fmt(val: float | None, digits: int = 3) -> str:
 
 
 def format_action_swap_markdown(result: dict[str, Any]) -> str:
+    ctx_str = ", ".join(f"`{m}={c}`" for m, c in result["per_model_context"].items())
     lines = [
         "# Phase 1 Cross-Policy Action-Swap Counterfactual Evaluation",
         "",
-        f"- **Start states:** {result['seeds']} standard dev starting states (`{result['first_seed']}-{result['first_seed'] + result['seeds'] - 1}`), horizon `{result['horizon']}`, Protocol 1.0 (`K = 2`).",
-        "- **Mid-episode contact hand-over:** Explicitly deferred to follow-up extension.",
-        f"- **Swapped policy families ({len(result['policies'])}):** {', '.join(f'`{p}`' for p in result['policies'])}.",
+        f"- **Start states:** {result['seeds']} standard dev starting states (`{result['first_seed']}-{result['first_seed'] + result['seeds'] - 1}`), horizon `{result['horizon']}`.",
+        f"- **Shared handover context:** `shared_context = {result['shared_context']}` frames (per-model context: {ctx_str}; each model receives its trailing `wm.context` frames/actions so all models hand over at the exact same step).",
+        "- **Protocol scope:** Open-loop replay of recorded delta-action sequences from standard starting states (live mid-episode contact hand-over is explicitly deferred to a follow-up extension).",
+        f"- **Swapped policies ({len(result['policies'])} policy instances across 4 policy categories — 2 Diffusion Policy checkpoints, 2 scripted-expert noise variants, random, hold):** {', '.join(f'`{p}`' for p in result['policies'])}.",
         "- **Locked test split (`900000-999999`):** Completely untouched.",
         "",
         "| Condition | Model | Physics Ref | Sensitivity (WM/GT) | Pose Div MAE (cm) | ΔCov MAE | Pair Sign Acc | Branch Spearman | Top-1 Hit | CF Regret |",
@@ -416,7 +482,7 @@ def run_action_swap_suite(
     first_seed: int = DEV_FIRST_SEED,
     horizon: int = 150,
     kit_dir: Path | None = None,
-    params_path: Path | None = None,
+    calibrated_params: Path | str | None = None,
 ) -> dict[str, Any]:
     split_label = check_seed_range(first_seed, seeds, split=None)
     if split_label in ("test", "unlocked-test"):
@@ -424,30 +490,24 @@ def run_action_swap_suite(
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    resolved_kit_dir = download_kit("mixed", "kit" in models, kit_dir)
-    cal_path = Path(params_path) if params_path is not None else (out_dir / "calibrated_params.json")
-    if not cal_path.exists():
-        cal_path = DEFAULT_CALIBRATED_PARAMS_PATH
+    cal_path, cal_fp = resolve_and_validate_calibration_path(
+        out_dir=out_dir,
+        calibrated_params=calibrated_params,
+        conditions=conditions,
+        models=models,
+    )
+
+    need_kit = ("kit" in models) or any(p.startswith("dp_") for p in policy_names)
+    resolved_kit_dir = download_kit("mixed", "kit" in models, kit_dir) if need_kit else kit_dir
 
     seed_list = list(range(first_seed, first_seed + seeds))
-    result: dict[str, Any] = {
-        "schema": "phase1_action_swap_v1",
-        "split": split_label,
-        "first_seed": first_seed,
-        "seeds": seeds,
-        "horizon": horizon,
-        "context": 2,
-        "yaw_scale_m_per_rad": YAW_SCALE_M_PER_RAD,
-        "near_tie_tol": NEAR_TIE,
-        "policies": list(policy_names),
-        "locked_test_split_untouched": True,
-        "mid_episode_handover": False,
-        "conditions": {},
-    }
+    cond_outputs: dict[str, Any] = {}
+    all_model_contexts: dict[str, int] = {}
+    max_shared_context = 2
 
     for cond in conditions:
         print(f"\n=== Action-Swap Condition: {cond} ===", flush=True)
-        result["conditions"][cond] = evaluate_condition_action_swap(
+        cres = evaluate_condition_action_swap(
             condition=cond,
             models=models,
             policy_names=policy_names,
@@ -456,8 +516,31 @@ def run_action_swap_suite(
             kit_dir=resolved_kit_dir,
             params_path=cal_path,
         )
+        cond_outputs[cond] = cres
+        max_shared_context = max(max_shared_context, int(cres["shared_context"]))
+        all_model_contexts.update(cres["per_model_context"])
 
-    (out_dir / "action_swap_summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    result: dict[str, Any] = {
+        "schema": "phase1_action_swap_v2",
+        "evaluation_mode": "open_loop_recorded_sequence_replay_from_standard_starts",
+        "split": split_label,
+        "first_seed": first_seed,
+        "seeds": seeds,
+        "horizon": horizon,
+        "shared_context": max_shared_context,
+        "per_model_context": all_model_contexts,
+        "calibration_fingerprint": cal_fp,
+        "calibration_params_file": cal_path.name if cal_path is not None else None,
+        "yaw_scale_m_per_rad": YAW_SCALE_M_PER_RAD,
+        "near_tie_tol": NEAR_TIE,
+        "policies": list(policy_names),
+        "policy_categories": ACTION_SWAP_POLICY_CATEGORIES,
+        "locked_test_split_untouched": True,
+        "mid_episode_handover": False,
+        "conditions": cond_outputs,
+    }
+
+    (out_dir / "action_swap_summary.json").write_text(dumps_strict_json(result, indent=2), encoding="utf-8")
     (out_dir / "action_swap_summary.md").write_text(format_action_swap_markdown(result), encoding="utf-8")
     return result
 
@@ -472,7 +555,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--first-seed", type=int, default=DEV_FIRST_SEED)
     ap.add_argument("--horizon", type=int, default=150)
     ap.add_argument("--kit-dir", type=Path, default=None)
-    ap.add_argument("--params-path", type=Path, default=None)
+    ap.add_argument(
+        "--calibrated-params",
+        "--params-path",
+        dest="calibrated_params",
+        type=Path,
+        default=None,
+        help="Path to calibrated_params.json (defaults to <out-dir>/calibrated_params.json; never falls back silently).",
+    )
     args = ap.parse_args(argv)
     run_action_swap_suite(
         out_dir=args.out_dir,
@@ -483,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
         first_seed=args.first_seed,
         horizon=args.horizon,
         kit_dir=args.kit_dir,
-        params_path=args.params_path,
+        calibrated_params=args.calibrated_params,
     )
     print(f"\nPhase 1 action-swap counterfactual evaluation complete -> {args.out_dir}", flush=True)
     return 0

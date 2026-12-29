@@ -327,19 +327,19 @@
       "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
       "model_key": "frozen",
       "world_model_name": "frozen_world",
-      "spearman_all": NaN,
+      "spearman_all": null,
       "spearman_all_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
       "mmrv_all": 0.27239545997610526,
       "mean_abs_gap_all": 0.5446057347670251,
-      "spearman_core": NaN,
+      "spearman_core": null,
       "spearman_core_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
-      "kendall_core": NaN,
+      "kendall_core": null,
       "mmrv_core": 0.1359617682198328,
       "pairwise_agreement_tol0p02": 0.0,
       "verdict_kappa": 0.0,
@@ -650,19 +650,19 @@
       "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
       "model_key": "frozen",
       "world_model_name": "frozen_world",
-      "spearman_all": NaN,
+      "spearman_all": null,
       "spearman_all_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
       "mmrv_all": 0.4635244922341696,
       "mean_abs_gap_all": 0.28311827956989244,
-      "spearman_core": NaN,
+      "spearman_core": null,
       "spearman_core_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
-      "kendall_core": NaN,
+      "kendall_core": null,
       "mmrv_core": 0.3920997610513739,
       "pairwise_agreement_tol0p02": 0.0,
       "verdict_kappa": 0.0,
@@ -948,19 +948,19 @@
       "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
       "model_key": "frozen",
       "world_model_name": "frozen_world",
-      "spearman_all": NaN,
+      "spearman_all": null,
       "spearman_all_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
       "mmrv_all": 0.27571087216248513,
       "mean_abs_gap_all": 0.4564277180406212,
-      "spearman_core": NaN,
+      "spearman_core": null,
       "spearman_core_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
-      "kendall_core": NaN,
+      "kendall_core": null,
       "mmrv_core": 0.16151433691756276,
       "pairwise_agreement_tol0p02": 0.0,
       "verdict_kappa": 0.0,
@@ -1234,19 +1234,19 @@
       "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
       "model_key": "frozen",
       "world_model_name": "frozen_world",
-      "spearman_all": NaN,
+      "spearman_all": null,
       "spearman_all_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
       "mmrv_all": 0.2503405017921146,
       "mean_abs_gap_all": 0.23173835125448022,
-      "spearman_core": NaN,
+      "spearman_core": null,
       "spearman_core_ci95": [
-        NaN,
-        NaN
+        null,
+        null
       ],
-      "kendall_core": NaN,
+      "kendall_core": null,
       "mmrv_core": 0.19489994026284338,
       "pairwise_agreement_tol0p02": 0.0,
       "verdict_kappa": 0.0,
@@ -1295,5 +1295,8 @@
         }
       ]
     }
-  ]
+  ],
+  "source_snapshot_sha256": "4d3215691e74ea36e0f1f1ad646486269887172e20ca7e3f7ff4294ccf211c30",
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
+  "non_finite_serialization": "Strict JSON (allow_nan=False); undefined correlations serialized as null."
 }

@@ -1,8 +1,9 @@
 # Phase 1 Cross-Policy Action-Swap Counterfactual Evaluation
 
-- **Start states:** 30 standard dev starting states (`200000-200029`), horizon `150`, Protocol 1.0 (`K = 2`).
-- **Mid-episode contact hand-over:** Explicitly deferred to follow-up extension.
-- **Swapped policy families (6):** `dp_pusht_state_step90000`, `dp_pusht_state_step10000`, `expert_eps0`, `expert_eps0.5`, `random`, `hold`.
+- **Start states:** 30 standard dev starting states (`200000-200029`), horizon `150`.
+- **Shared handover context:** `shared_context = 4` frames (per-model context: `oracle=2`, `kit=4`, `exec_nominal=2`, `exec_sysid=2`, `frozen=2`; each model receives its trailing `wm.context` frames/actions so all models hand over at the exact same step).
+- **Protocol scope:** Open-loop replay of recorded delta-action sequences from standard starting states (live mid-episode contact hand-over is explicitly deferred to a follow-up extension).
+- **Swapped policies (6 policy instances across 4 policy categories — 2 Diffusion Policy checkpoints, 2 scripted-expert noise variants, random, hold):** `dp_pusht_state_step90000`, `dp_pusht_state_step10000`, `expert_eps0`, `expert_eps0.5`, `random`, `hold`.
 - **Locked test split (`900000-999999`):** Completely untouched.
 
 | Condition | Model | Physics Ref | Sensitivity (WM/GT) | Pose Div MAE (cm) | ΔCov MAE | Pair Sign Acc | Branch Spearman | Top-1 Hit | CF Regret |

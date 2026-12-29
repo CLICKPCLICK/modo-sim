@@ -241,7 +241,8 @@
    "model_key": "exec_sysid+state_context",
    "model_role": "exec_sysid_adapted_state_ablation",
    "ablation_note": "Separate --track mixed-state readout ablation; NOT comparable to or pooled with --track mixed.",
-   "elapsed_seconds": 1127.31
+   "elapsed_seconds": 1127.31,
+   "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763"
   }
  },
  "policies": [

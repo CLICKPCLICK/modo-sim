@@ -11,14 +11,21 @@ Implements a lightweight, deterministic 2-D rigid-body planar-pushing world mode
 * On ``--track mixed-state`` (separate ablation), ``state_context = True`` subclasses may be
   wrapped with ``modo_sim.bench.world_model_api.StateContext`` to decouple readout error from
   dynamics error; those results are reported separately and never pooled with ``--track mixed``.
-* ``exec_nominal`` uses physical parameters fitted ONCE on nominal ``ModoPushT-v0`` from 20
-  non-privileged RGB+delta calibration episodes on calibration-only custom seeds ``100000-100009``
-  (10 seeds x 2 scene-agnostic scripted policies x 150 steps = 3,000 transitions) and keeps those
-  parameters strictly fixed across all four conditions.
-* ``exec_sysid`` uses the exact same pure-NumPy physics structure, re-identifying only its low-
-  dimensional scalar physical parameters from the 20 condition-specific calibration episodes on
-  calibration-only custom seeds ``100000-100009`` (strictly from ``read_pose(obs_rgb)`` and
-  converted delta actions; zero access to MuJoCo XML, MuJoCo state, or hidden shift flags).
+* ``exec_nominal`` uses effective model parameters fitted ONCE on nominal ``ModoPushT-v0`` from 20
+  calibration episodes on calibration-only custom seeds ``100000-100009`` (10 seeds x 2 scripted
+  exploration policies x 150 steps = 3,000 transitions) and keeps those parameters strictly fixed
+  across all four conditions.
+* ``exec_sysid`` represents condition-specific known-condition adaptation using the exact same
+  pure-NumPy physics structure, re-fitting only its low-dimensional scalar parameters from the 20
+  condition-specific calibration episodes on calibration-only custom seeds ``100000-100009``.
+* Calibration information-channel disclosure:
+  1. Trajectory collection runs state-informed scripted exploration policies (``chase_eps0``,
+     ``chase_eps0.3``) inside MuJoCo using ``obs["state"]`` solely to generate contact-rich
+     interaction rollouts.
+  2. The parameter fitter (``fit_physics_params``) receives ONLY RGB-derived 6-D poses from
+     ``modo_sim.bench.pose_reader.read_pose(obs["rgb"])`` and nominal converted delta actions
+     (``privileged = False``; zero MuJoCo state, XML, or condition-flag access).
+  3. Ground-truth MuJoCo state is used solely for simulator execution and benchmark evaluation.
 """
 
 from __future__ import annotations
@@ -33,9 +40,12 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import gymnasium as gym
+import mujoco
 import numpy as np
+import scipy
 from scipy.optimize import minimize, minimize_scalar
 
+import modo_sim
 from modo_sim.bench.policies import make_policy, to_delta
 from modo_sim.bench.pose_reader import PUSHER_R, T_BOXES, blue_mask, read_pose, read_pusher
 from modo_sim.bench.splits import seed_overlaps
@@ -84,6 +94,11 @@ _LOCAL_CORNERS_Y = np.array(
 DEFAULT_CALIBRATED_PARAMS_PATH = (
     Path(__file__).resolve().parents[1] / "results" / "phase1_intervention" / "calibrated_params.json"
 )
+CALIBRATION_FINGERPRINT_SCHEMA = "phase1_calibration_fingerprint_v1"
+CALIBRATION_SOURCE_FILES: tuple[str, ...] = (
+    "benchmarks/phase1_action_gain.py",
+    "benchmarks/phase1_exec_world_model.py",
+)
 
 
 def assert_calibration_seeds_disjoint(seeds: Sequence[int] = CALIBRATION_CUSTOM_SEEDS) -> dict[str, list]:
@@ -130,6 +145,76 @@ class PhysicsParams:
 
 # Initial uncalibrated physical prior (used solely as optimization starting point).
 PRIOR_PARAMS = PhysicsParams()
+
+
+def compute_calibration_fingerprint(
+    seeds: Sequence[int] = CALIBRATION_CUSTOM_SEEDS,
+    policy_specs: Sequence[tuple[Any, ...]] = CALIBRATION_POLICY_SPECS,
+    horizon: int = CALIBRATION_HORIZON,
+    use_rgb_readout: bool = True,
+    root: Path | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Deterministic SHA-256 fingerprint over calibration code, config, policies, seeds, and versions.
+
+    Used to guarantee cached ``calibrated_params.json`` artifacts are never silently reused across
+    source changes, seed/policy budget changes, or MuJoCo/NumPy/SciPy version mismatches.
+    """
+    repo_root = root or Path(__file__).resolve().parents[1]
+    src_hashes: dict[str, str] = {}
+    for rel in CALIBRATION_SOURCE_FILES:
+        p = repo_root / rel
+        if not p.exists():
+            raise FileNotFoundError(f"Calibration source file missing for fingerprint: {p}")
+        src_hashes[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+
+    payload: dict[str, Any] = {
+        "schema": CALIBRATION_FINGERPRINT_SCHEMA,
+        "source_file_sha256": src_hashes,
+        "seeds": [int(s) for s in seeds],
+        "policy_specs": [[x for x in spec] for spec in policy_specs],
+        "horizon": int(horizon),
+        "use_rgb_readout": bool(use_rgb_readout),
+        "prior_params": PRIOR_PARAMS.to_dict(),
+        "versions": {
+            "modo_sim": modo_sim.__version__,
+            "mujoco": mujoco.__version__,
+            "numpy": np.__version__,
+            "scipy": scipy.__version__,
+        },
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest(), payload
+
+
+def validate_calibration_artifact(
+    cal_data: dict[str, Any],
+    expected_fingerprint: str,
+    required_conditions: Sequence[str] = (),
+    source_label: str = "calibrated_params.json",
+) -> None:
+    """Validate that a loaded calibration artifact matches ``expected_fingerprint`` and has required conditions."""
+    stored_fp = cal_data.get("calibration_fingerprint")
+    if not isinstance(stored_fp, str) or not stored_fp:
+        raise ValueError(
+            f"Calibration artifact {source_label} is missing 'calibration_fingerprint'; "
+            "refusing to reuse unverified calibration parameters (re-run with --force-calibration)."
+        )
+    if stored_fp != expected_fingerprint:
+        raise ValueError(
+            f"Stale or mismatched calibration artifact {source_label}: "
+            f"stored fingerprint {stored_fp[:12]} != expected {expected_fingerprint[:12]}. "
+            "Refusing to silently reuse parameters; re-run calibration with --force-calibration "
+            "or pass a matching --calibrated-params file."
+        )
+    conditions = cal_data.get("conditions")
+    if not isinstance(conditions, dict):
+        raise ValueError(f"Calibration artifact {source_label} has no 'conditions' mapping.")
+    missing = [c for c in required_conditions if c not in conditions]
+    if missing:
+        raise ValueError(
+            f"Calibration artifact {source_label} is missing required condition(s): {missing}. "
+            f"Available: {sorted(conditions.keys())}."
+        )
 
 
 def _wrap_pi_arr(angle: np.ndarray) -> np.ndarray:
@@ -582,11 +667,14 @@ def collect_calibration_trajectories(
 ) -> list[CalibrationTrajectory]:
     """Collect calibration trajectories on calibration-only custom seeds ``100000-100009``.
 
-    Policies emit normalized position actions converted to delta actions via nominal
-    ``ACTION_SCALE = 0.02`` (matching the benchmark interface). When ``use_rgb_readout=True``
-    (default and mandatory for Phase 1), poses are read strictly from rendered ``128x128`` RGB
-    frames via ``modo_sim.bench.pose_reader.read_pose``; ground-truth MuJoCo states are NEVER
-    returned to the parameter fitter.
+    Data-collection disclosure:
+      - Trajectory collection executes state-informed scripted exploration policies (``chase_eps0``,
+        ``chase_eps0.3``) using ``obs["state"]`` to emit normalized position actions, which are
+        converted to delta actions via nominal ``ACTION_SCALE = 0.02`` (matching the benchmark).
+      - When ``use_rgb_readout=True`` (default and mandatory for Phase 1), the returned trajectories
+        contain ONLY RGB-derived 6-D poses read via ``modo_sim.bench.pose_reader.read_pose`` and
+        the nominal converted delta actions. Ground-truth MuJoCo states are never returned to the
+        parameter fitter.
     """
     assert_calibration_seeds_disjoint(seeds)
     jobs = [(env_id, int(seed), tuple(spec), int(horizon), bool(use_rgb_readout)) for spec in policy_specs for seed in seeds]
@@ -682,16 +770,163 @@ def _select_contact_windows(
     return selected
 
 
+def _evaluate_params_on_trajectories(
+    trajectories: Sequence[CalibrationTrajectory],
+    params: PhysicsParams,
+) -> dict[str, Any]:
+    """Evaluate ``params`` on free-space (5-step) and contact-rich (12-step) rollout windows."""
+    free_w = _select_free_space_windows(trajectories, window=5)
+    contact_w = _select_contact_windows(trajectories, window=12)
+
+    free_rmse_cm: float | None = None
+    if free_w:
+        f_init, f_acts, f_obs = _pack_windows(trajectories, free_w, steps=5)
+        pred_p = _rollout_packed_batch(f_init, f_acts, params)[:, :, 0:2]
+        diff = pred_p - f_obs[:, :, 0:2]
+        free_rmse_cm = round(math.sqrt(max(0.0, float(np.mean(np.sum(diff * diff, axis=2))))) * 100.0, 4)
+
+    xy_rmse_cm: float | None = None
+    yaw_rmse_deg: float | None = None
+    if contact_w:
+        c_init, c_acts, c_obs = _pack_windows(trajectories, contact_w, steps=12)
+        pred_c = _rollout_packed_batch(c_init, c_acts, params)
+        xy_err = np.linalg.norm(pred_c[:, :, 2:4] - c_obs[:, :, 2:4], axis=2)
+        pyaw = np.arctan2(pred_c[:, :, 5], pred_c[:, :, 4])
+        oyaw = np.arctan2(c_obs[:, :, 5], c_obs[:, :, 4])
+        yaw_err = np.abs(np.arctan2(np.sin(pyaw - oyaw), np.cos(pyaw - oyaw)))
+        xy_rmse_cm = round(float(np.sqrt(np.mean(xy_err * xy_err))) * 100.0, 4)
+        yaw_rmse_deg = round(float(math.degrees(np.sqrt(np.mean(yaw_err * yaw_err)))), 4)
+
+    return {
+        "n_trajectories": len(trajectories),
+        "n_free_space_windows": len(free_w),
+        "n_contact_windows": len(contact_w),
+        "free_space_5step_pusher_rmse_cm": free_rmse_cm,
+        "contact_12step_block_xy_rmse_cm": xy_rmse_cm,
+        "contact_12step_block_yaw_rmse_deg": yaw_rmse_deg,
+    }
+
+
+def evaluate_heldout_calibration_validation(
+    trajectories: Sequence[CalibrationTrajectory],
+    fold_a_seeds: Sequence[int] | None = None,
+    fold_b_seeds: Sequence[int] | None = None,
+    init_params: PhysicsParams | None = None,
+) -> dict[str, Any]:
+    """2-fold held-out calibration validation and parameter-stability analysis within calibration seeds.
+
+    Splits the calibration-only custom trajectories into two disjoint seed halves (by default
+    ``100000-100004`` vs. ``100005-100009``), fits parameters independently on each half, evaluates
+    12-step contact-window and 5-step free-space RMSE on the opposite held-out half, and reports
+    cross-fold parameter stability. Never touches dev (``200000-599999``) or locked test
+    (``900000-999999``) seeds.
+    """
+    all_seeds = sorted({t.seed for t in trajectories})
+    assert_calibration_seeds_disjoint(all_seeds)
+    if fold_a_seeds is None or fold_b_seeds is None:
+        mid = len(all_seeds) // 2
+        fold_a_set = set(all_seeds[:mid])
+        fold_b_set = set(all_seeds[mid:])
+    else:
+        fold_a_set = {int(s) for s in fold_a_seeds}
+        fold_b_set = {int(s) for s in fold_b_seeds}
+    if not fold_a_set or not fold_b_set or (fold_a_set & fold_b_set):
+        raise ValueError(
+            f"Held-out calibration folds must be non-empty and disjoint: A={sorted(fold_a_set)}, B={sorted(fold_b_set)}"
+        )
+
+    trajs_a = [t for t in trajectories if t.seed in fold_a_set]
+    trajs_b = [t for t in trajectories if t.seed in fold_b_set]
+    params_a, diag_a = fit_physics_params(trajs_a, init_params=init_params)
+    params_b, diag_b = fit_physics_params(trajs_b, init_params=init_params)
+
+    val_a_on_b = _evaluate_params_on_trajectories(trajs_b, params_a)
+    val_b_on_a = _evaluate_params_on_trajectories(trajs_a, params_b)
+
+    fitted_keys = (
+        "action_gain",
+        "block_lin_friction",
+        "block_lin_damping",
+        "block_ang_friction",
+        "block_ang_damping",
+        "contact_mu",
+        "mass_ratio",
+    )
+    pa_dict = params_a.to_dict()
+    pb_dict = params_b.to_dict()
+    stability: dict[str, dict[str, float]] = {}
+    for k in fitted_keys:
+        va, vb = float(pa_dict[k]), float(pb_dict[k])
+        mean_v = 0.5 * (va + vb)
+        rel_diff = abs(va - vb) / max(abs(mean_v), 1e-12)
+        stability[k] = {
+            "fold_a": round(va, 4),
+            "fold_b": round(vb, 4),
+            "mean": round(mean_v, 4),
+            "relative_diff": round(rel_diff, 4),
+        }
+
+    def _avg(x: float | None, y: float | None) -> float | None:
+        vals = [v for v in (x, y) if v is not None]
+        return round(float(np.mean(vals)), 4) if vals else None
+
+    return {
+        "protocol": "2-fold disjoint-seed validation strictly within calibration-only custom seeds",
+        "fold_a_seeds": sorted(fold_a_set),
+        "fold_b_seeds": sorted(fold_b_set),
+        "fold_a_fit_on_a": {
+            "params": params_a.to_dict(),
+            "fit_window_contact_12step_block_xy_rmse_cm": diag_a["contact_12step_block_xy_rmse_cm"],
+            "fit_window_contact_12step_block_yaw_rmse_deg": diag_a["contact_12step_block_yaw_rmse_deg"],
+            "heldout_eval_on_b": val_a_on_b,
+        },
+        "fold_b_fit_on_b": {
+            "params": params_b.to_dict(),
+            "fit_window_contact_12step_block_xy_rmse_cm": diag_b["contact_12step_block_xy_rmse_cm"],
+            "fit_window_contact_12step_block_yaw_rmse_deg": diag_b["contact_12step_block_yaw_rmse_deg"],
+            "heldout_eval_on_a": val_b_on_a,
+        },
+        "summary": {
+            "mean_fit_window_12step_block_xy_rmse_cm": _avg(
+                diag_a["contact_12step_block_xy_rmse_cm"], diag_b["contact_12step_block_xy_rmse_cm"]
+            ),
+            "mean_heldout_12step_block_xy_rmse_cm": _avg(
+                val_a_on_b["contact_12step_block_xy_rmse_cm"], val_b_on_a["contact_12step_block_xy_rmse_cm"]
+            ),
+            "mean_fit_window_12step_block_yaw_rmse_deg": _avg(
+                diag_a["contact_12step_block_yaw_rmse_deg"], diag_b["contact_12step_block_yaw_rmse_deg"]
+            ),
+            "mean_heldout_12step_block_yaw_rmse_deg": _avg(
+                val_a_on_b["contact_12step_block_yaw_rmse_deg"], val_b_on_a["contact_12step_block_yaw_rmse_deg"]
+            ),
+            "mean_heldout_5step_pusher_rmse_cm": _avg(
+                val_a_on_b["free_space_5step_pusher_rmse_cm"], val_b_on_a["free_space_5step_pusher_rmse_cm"]
+            ),
+        },
+        "parameter_stability": stability,
+    }
+
+
 def fit_physics_params(
     trajectories: Sequence[CalibrationTrajectory],
     init_params: PhysicsParams | None = None,
 ) -> tuple[PhysicsParams, dict[str, Any]]:
-    """Two-stage non-privileged system identification strictly from ``(poses, deltas)``.
+    """Two-stage non-privileged parameter fitting strictly from ``(poses, deltas)``.
 
-    Stage 1 fits ``(action_gain, pusher_kp, pusher_damping)`` on free-space pusher motion windows
-    (with multi-start over ``action_gain`` so gain scaling cannot be confounded with damping).
-    Stage 2 fits tabletop friction/damping and contact parameters on contact-rich multi-step rollout
-    windows while keeping Stage 1 pusher kinematics fixed.
+    Stage 1 optimizes the scalar ``action_gain`` via bounded 1-D search on 5-step free-space
+    pusher motion windows while holding ``pusher_kp`` (``9960.0``) and ``pusher_damping``
+    (``100.0``) fixed at their nominal PD servo prior values. Rationale: on short constant-delta
+    free-space windows, steady-state pusher displacement depends on the product
+    ``(pusher_kp / pusher_damping) * action_gain``; fixing the nominal servo bandwidth eliminates
+    this structural collinearity and cleanly isolates the command-gain multiplier.
+
+    Stage 2 holds the Stage 1 pusher parameters fixed and jointly optimizes a 6-D vector of
+    **effective fitted model parameters** (``block_lin_friction``, ``block_lin_damping``,
+    ``block_ang_friction``, ``block_ang_damping``, ``contact_mu``, ``mass_ratio``; with
+    ``contact_compliance`` held fixed at its prior value) on 12-step contact-rich rollout windows
+    via multi-start Nelder-Mead. Because these six parameters are jointly fitted to minimize
+    multi-step rollout error rather than independently identified, they should be interpreted as
+    effective simulator parameters rather than uniquely identified physical constants.
     """
     base = init_params or PRIOR_PARAMS
     free_w = _select_free_space_windows(trajectories, window=5)
@@ -811,6 +1046,24 @@ def fit_physics_params(
         "policies": sorted({t.policy_name for t in trajectories}),
         "n_free_space_windows": len(free_w),
         "n_contact_windows": len(contact_w),
+        "fixed_prior_parameters": {
+            "pusher_kp": fit_kp,
+            "pusher_damping": fit_cp,
+            "contact_compliance": base.contact_compliance,
+        },
+        "stage1_fitted_parameters": ["action_gain"],
+        "stage2_effective_fitted_parameters": [
+            "block_lin_friction",
+            "block_lin_damping",
+            "block_ang_friction",
+            "block_ang_damping",
+            "contact_mu",
+            "mass_ratio",
+        ],
+        "fitting_window_note": (
+            "RMSE values below are in-sample fitting-window diagnostics; see heldout_validation "
+            "for independent disjoint-seed validation within the calibration-only custom seeds."
+        ),
         "stage1_free_space_pusher_rmse_cm": round(stage1_rmse_m * 100.0, 4) if math.isfinite(stage1_rmse_m) else None,
         "stage2_contact_loss": round(stage2_loss_val, 8) if math.isfinite(stage2_loss_val) else None,
         "contact_12step_block_xy_rmse_cm": xy_rmse_cm,
@@ -930,8 +1183,10 @@ SYSID_STATE_SPEC_BY_CONDITION: dict[str, str] = {
 __all__ = [
     "CALIBRATION_CUSTOM_SEEDS",
     "CALIBRATION_EPISODES_PER_CONDITION",
+    "CALIBRATION_FINGERPRINT_SCHEMA",
     "CALIBRATION_HORIZON",
     "CALIBRATION_POLICY_SPECS",
+    "CALIBRATION_SOURCE_FILES",
     "CALIBRATION_TRANSITIONS_PER_CONDITION",
     "CalibrationTrajectory",
     "DEFAULT_CALIBRATED_PARAMS_PATH",
@@ -953,6 +1208,9 @@ __all__ = [
     "SYSID_STATE_SPEC_BY_CONDITION",
     "assert_calibration_seeds_disjoint",
     "collect_calibration_trajectories",
+    "compute_calibration_fingerprint",
+    "evaluate_heldout_calibration_validation",
     "fit_physics_params",
     "load_calibrated_params",
+    "validate_calibration_artifact",
 ]

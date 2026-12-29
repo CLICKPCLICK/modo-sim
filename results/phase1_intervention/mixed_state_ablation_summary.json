@@ -458,5 +458,8 @@
       "n_inversions_core": 0,
       "top_core_inversions": []
     }
-  ]
+  ],
+  "source_snapshot_sha256": "4d3215691e74ea36e0f1f1ad646486269887172e20ca7e3f7ff4294ccf211c30",
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
+  "non_finite_serialization": "Strict JSON (allow_nan=False); undefined correlations serialized as null."
 }

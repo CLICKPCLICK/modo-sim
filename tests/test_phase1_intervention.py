@@ -35,6 +35,7 @@ from modo_sim.bench.policies import make_policy, to_delta  # noqa: E402
 from modo_sim.bench.protocol import cached_ground_truth, run_ground_truth, run_imagined  # noqa: E402
 from modo_sim.bench.shift import SHIFTS  # noqa: E402
 from modo_sim.bench.splits import seed_overlaps  # noqa: E402
+from modo_sim.bench.verify import verify as verify_fidelity_result  # noqa: E402
 from modo_sim.bench.world_model_api import POSE_IDX, StateContext  # noqa: E402
 from modo_sim.physics.mujoco_backend import ACTION_SCALE, MujocoBackend  # noqa: E402
 
@@ -45,6 +46,7 @@ from benchmarks.phase1_action_gain import (  # noqa: E402
     ActionGainPhysicsOracle,
     ActionGainPhysicsOracle0p5,
     assert_gt_cache_condition_isolated,
+    dumps_strict_json,
     register_action_gain,
 )
 from benchmarks.phase1_exec_world_model import (  # noqa: E402
@@ -54,6 +56,8 @@ from benchmarks.phase1_exec_world_model import (  # noqa: E402
     PhysicsParams,
     assert_calibration_seeds_disjoint,
     collect_calibration_trajectories,
+    compute_calibration_fingerprint,
+    evaluate_heldout_calibration_validation,
     fit_physics_params,
 )
 
@@ -313,4 +317,255 @@ def test_action_swap_oracle_sanity_on_action_gain_0p5(tmp_path):
     assert oracle["mean_counterfactual_regret"] == pytest.approx(0.0, abs=1e-4)
     # FrozenWorld never moves the T-block, so counterfactual pose divergence is identically zero.
     assert frozen["mean_wm_pose_divergence_cm"] == pytest.approx(0.0, abs=1e-6)
+    assert res["shared_context"] == 2
+    assert res["per_model_context"] == {"oracle": 2, "frozen": 2}
+
+
+def test_calibration_fingerprint_rejects_stale_or_mismatched_cache(tmp_path):
+    """Review #1: run_calibration() validates calibration_fingerprint and refuses stale/mismatched caches."""
+    from benchmarks.phase1_intervention_ranking import run_calibration
+
+    fp_a, _ = compute_calibration_fingerprint()
+    fp_b, _ = compute_calibration_fingerprint(horizon=149)
+    assert fp_a != fp_b
+
+    cal_path = tmp_path / "calibrated_params.json"
+    # Missing fingerprint must fail loudly.
+    cal_path.write_text(json.dumps({"conditions": {"nominal": {"params": PhysicsParams().to_dict()}}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing 'calibration_fingerprint'"):
+        run_calibration(cal_path, conditions=("nominal",), force=False)
+
+    # Mismatched fingerprint must fail loudly.
+    cal_path.write_text(
+        json.dumps(
+            {
+                "calibration_fingerprint": "0" * 64,
+                "conditions": {"nominal": {"params": PhysicsParams().to_dict()}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Stale or mismatched calibration artifact"):
+        run_calibration(cal_path, conditions=("nominal",), force=False)
+
+    # Matching fingerprint with requested condition present reuses cleanly without re-running calibration.
+    valid_payload = {
+        "calibration_fingerprint": fp_a,
+        "conditions": {"nominal": {"params": PhysicsParams().to_dict(), "diagnostics": {"params_sha256": "abc"}}},
+    }
+    cal_path.write_text(dumps_strict_json(valid_payload), encoding="utf-8")
+    loaded = run_calibration(cal_path, conditions=("nominal",), force=False)
+    assert loaded["calibration_fingerprint"] == fp_a
+
+
+def test_condition_subset_execution_without_nominal(tmp_path, monkeypatch):
+    """Review #2: subset runs excluding 'nominal' never raise KeyError on cal_data['conditions']['nominal']."""
+    from benchmarks import phase1_intervention_ranking as pir
+
+    assert pir.resolve_calibration_conditions(("slippery",), ("exec_nominal", "exec_sysid")) == ["nominal", "slippery"]
+    assert pir.resolve_calibration_conditions(("slippery",), ("exec_nominal",)) == ["nominal"]
+    assert pir.resolve_calibration_conditions(("slippery",), ("exec_sysid",)) == ["slippery"]
+    assert pir.resolve_calibration_conditions(("slippery",), ("oracle", "frozen")) == []
+
+    # Fast end-to-end subset check with mocked run_benchmark (no nominal condition selected).
+    fp, fp_inputs = compute_calibration_fingerprint()
+    cal_path = tmp_path / "calibrated_params.json"
+    cal_payload = pir._calibration_header(fp, fp_inputs, {"dev": [], "test": []})
+    cal_payload["conditions"]["nominal"] = {
+        "params": PhysicsParams().to_dict(),
+        "diagnostics": {"params_sha256": PhysicsParams().sha256()},
+    }
+    cal_path.write_text(dumps_strict_json(cal_payload), encoding="utf-8")
+
+    fake_row = {
+        "policy": "random",
+        "gt_final_coverage": 0.1,
+        "wm_final_coverage": 0.1,
+        "gt_final_coverage_per_seed": [0.1],
+        "wm_final_coverage_per_seed": [0.1],
+    }
+
+    def _fake_run_benchmark(wm_spec, **kwargs):
+        return {
+            "summary": {
+                "world_model": str(wm_spec),
+                "env_id": kwargs["env_id"],
+                "protocol": "1.0",
+                "protocol_version": "1.0",
+                "n_policies": 1,
+                "seeds": 1,
+                "horizon": 10,
+                "spearman": float("nan"),
+                "pearson": float("nan"),
+                "mmrv": 0.0,
+                "mean_abs_gap": 0.0,
+                "kendall_tau_b": float("nan"),
+                "pairwise_agreement": float("nan"),
+                "pairwise_agreement_tol0.02": float("nan"),
+                "metrics_version": "v0.8.1: test",
+                "core": {
+                    "n_policies": 0,
+                    "excluded": ["random"],
+                    "spearman": float("nan"),
+                    "kendall_tau_b": float("nan"),
+                    "mmrv": float("nan"),
+                    "pairwise_agreement": float("nan"),
+                },
+            },
+            "policies": [dict(fake_row)],
+        }
+
+    fake_kit = tmp_path / "kit"
+    (fake_kit / "policies").mkdir(parents=True)
+    for s in (10000, 30000, 50000, 70000, 90000):
+        (fake_kit / "policies" / f"dp_pusht_state_step{s}.pt").write_bytes(b"stub")
+    (fake_kit / "config.json").write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(pir, "download_kit", lambda *a, **kw: fake_kit)
+    monkeypatch.setattr(pir, "run_benchmark", _fake_run_benchmark)
+
+    # 1. Subset excluding nominal with exec_nominal works and reuses valid nominal calibration.
+    out_a = tmp_path / "subset_exec"
+    out_a.mkdir()
+    (out_a / "calibrated_params.json").write_text(cal_path.read_text(encoding="utf-8"), encoding="utf-8")
+    res_a = pir.run_suite(
+        out_dir=out_a,
+        conditions=("slippery",),
+        models=("exec_nominal", "frozen"),
+        seeds=1,
+        horizon=10,
+        include_state_ablation=False,
+        bootstrap=0,
+    )
+    assert [r["condition"] for r in res_a["mixed"]["results"]] == ["slippery", "slippery"]
+
+    # 2. Subset excluding nominal with oracle+frozen works without any calibration file at all.
+    out_b = tmp_path / "subset_oracle_frozen"
+    res_b = pir.run_suite(
+        out_dir=out_b,
+        conditions=("sticky",),
+        models=("oracle", "frozen"),
+        seeds=1,
+        horizon=10,
+        include_state_ablation=False,
+        bootstrap=0,
+    )
+    assert [r["condition"] for r in res_b["mixed"]["results"]] == ["sticky", "sticky"]
+    # Verify strict JSON output contains no literal NaN.
+    frozen_txt = (out_b / "mixed" / "sticky__frozen.json").read_text(encoding="utf-8")
+    assert "NaN" not in frozen_txt
+
+
+def test_strict_json_compliance_and_committed_artifacts():
+    """Review #3: strict allow_nan=False JSON everywhere; all committed Phase 1 artifacts have zero NaN/Inf and verify OK."""
+    sample = dumps_strict_json({"nan": float("nan"), "inf": float("inf"), "ninf": -float("inf"), "ok": 1.25})
+    assert "NaN" not in sample and "Infinity" not in sample
+    assert json.loads(sample) == {"nan": None, "inf": None, "ninf": None, "ok": 1.25}
+
+    def _reject_constant(token: str) -> None:
+        raise ValueError(f"Non-standard JSON constant forbidden: {token}")
+
+    results_root = ROOT / "results" / "phase1_intervention"
+    if results_root.exists():
+        json_files = sorted(results_root.rglob("*.json"))
+        assert json_files, "Expected Phase 1 JSON artifacts under results/phase1_intervention/"
+        for jf in json_files:
+            data = json.loads(jf.read_text(encoding="utf-8"), parse_constant=_reject_constant)
+            if jf.parent.name in ("mixed", "mixed_state_ablation"):
+                errs = verify_fidelity_result(data)
+                assert errs == [], f"modo-eval verify failed for {jf}: {errs}"
+
+
+def test_action_swap_calibration_validation_and_context_metadata(tmp_path, monkeypatch):
+    """Review #4: action-swap refuses missing/stale calibration (no silent fallback) and records exact contexts."""
+    from benchmarks import phase1_action_swap as pas
+
+    # 1. Missing calibrated_params.json must raise FileNotFoundError (no silent fallback to DEFAULT_CALIBRATED_PARAMS_PATH).
+    empty_dir = tmp_path / "empty_out"
+    with pytest.raises(FileNotFoundError, match="Refusing to fall back silently"):
+        pas.run_action_swap_suite(
+            out_dir=empty_dir,
+            conditions=("nominal",),
+            models=("exec_nominal",),
+            policy_names=("random", "hold"),
+            seeds=1,
+            horizon=5,
+        )
+
+    # 2. Stale calibration fingerprint must raise ValueError.
+    stale_dir = tmp_path / "stale_out"
+    stale_dir.mkdir()
+    (stale_dir / "calibrated_params.json").write_text(
+        dumps_strict_json(
+            {
+                "calibration_fingerprint": "deadbeef" * 8,
+                "conditions": {"nominal": {"params": PhysicsParams().to_dict()}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Stale or mismatched calibration artifact"):
+        pas.run_action_swap_suite(
+            out_dir=stale_dir,
+            conditions=("nominal",),
+            models=("exec_nominal",),
+            policy_names=("random", "hold"),
+            seeds=1,
+            horizon=5,
+        )
+
+    # 3. shared_context and per_model_context accurately track heterogeneous model contexts (e.g. k=2 vs k=4).
+    class _DummyK4WorldModel:
+        name = "dummy_k4"
+        context = 4
+        privileged = False
+        batched = False
+
+        def reset(self, frames, actions, states=None):
+            assert frames.shape[0] == 4 and actions.shape[0] == 3
+            return np.tile(np.array([0.0, 0.0, 0.0, 0.0, 1.0, 0.0], dtype=np.float32), (4, 1))
+
+        def step(self, action):
+            return np.array([0.0, 0.0, 0.0, 0.0, 1.0, 0.0], dtype=np.float32)
+
+    orig_loader = pas._load_model_for_condition
+
+    def _patched_loader(model_key, condition, env_id, kit_dir, params_path):
+        if model_key == "dummy_k4":
+            return _DummyK4WorldModel()
+        return orig_loader(model_key, condition, env_id, kit_dir, params_path)
+
+    monkeypatch.setattr(pas, "_load_model_for_condition", _patched_loader)
+    out_ctx = tmp_path / "ctx_out"
+    res = pas.run_action_swap_suite(
+        out_dir=out_ctx,
+        conditions=("nominal",),
+        models=("oracle", "dummy_k4"),
+        policy_names=("random", "hold"),
+        seeds=1,
+        horizon=10,
+    )
+    assert res["shared_context"] == 4
+    assert res["per_model_context"] == {"oracle": 2, "dummy_k4": 4}
+    assert res["conditions"]["nominal"]["shared_context"] == 4
+    assert res["conditions"]["nominal"]["per_model_context"] == {"oracle": 2, "dummy_k4": 4}
+
+
+def test_heldout_calibration_validation_within_calibration_seeds():
+    """Review #5: 2-fold disjoint-seed validation strictly within calibration-only custom seeds."""
+    trajs = collect_calibration_trajectories(
+        env_id="ModoPushT-v0",
+        seeds=(100_000, 100_001, 100_002, 100_003),
+        policy_specs=(("chase", 0.0),),
+        horizon=40,
+        use_rgb_readout=False,
+        workers=1,
+    )
+    hv = evaluate_heldout_calibration_validation(trajs)
+    assert hv["fold_a_seeds"] == [100_000, 100_001]
+    assert hv["fold_b_seeds"] == [100_002, 100_003]
+    assert hv["summary"]["mean_heldout_12step_block_xy_rmse_cm"] is not None
+    assert "action_gain" in hv["parameter_stability"]
+    assert hv["parameter_stability"]["action_gain"]["relative_diff"] < 0.05
+
 

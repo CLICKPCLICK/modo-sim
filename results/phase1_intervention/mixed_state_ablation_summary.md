@@ -2,9 +2,10 @@
 
 - **Track:** `mixed-state` (10 policies, 8 core; 30 dev start states `200000-200029`, horizon `150`, Protocol `1.0`)
 - **Locked test split (`900000-999999`):** Completely untouched.
+- **Undefined JSON metrics (`null` / `n/a`):** Rank/linear correlations are serialized as strict JSON `null` (`allow_nan=False`) whenever predicted or true scores have zero variance (e.g., `FrozenWorld`).
 - **Calibration-only custom seeds (`100000-100009`):** Verified disjoint from dev and locked test via `seed_overlaps()`.
 - **`exec_nominal` budget:** Fitted ONCE on nominal ModoPushT-v0 using the 20 calibration-only custom episodes (seeds 100000-100009 x {chase_eps0, chase_eps0.3} x 150 steps = 3,000 transitions) and kept strictly fixed across all four evaluated conditions.
-- **`exec_sysid` budget (reported separately):** Reported separately from exec_nominal; re-fits only the scalar physical parameters per condition using that condition's 20 calibration-only custom episodes (3,000 transitions) strictly from (read_pose(obs_rgb), converted_delta_action).
+- **`exec_sysid` budget (reported separately):** Condition-specific known-condition adaptation reported separately from exec_nominal; re-fits only the scalar model parameters per condition using that condition's 20 calibration-only custom episodes (3,000 transitions) from (read_pose(obs_rgb), converted_delta_action).
 
 ## Matched Physics References per Condition
 

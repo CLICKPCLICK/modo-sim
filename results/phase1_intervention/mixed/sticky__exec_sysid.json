@@ -242,7 +242,7 @@
    "model_key": "exec_sysid",
    "model_role": "exec_sysid_adapted",
    "calibration": {
-    "type": "condition_specific_sysid",
+    "type": "condition_specific_known_condition_adaptation",
     "calibration_condition": "sticky",
     "calibration_seeds_label": "calibration-only custom seeds",
     "calibration_seeds": [
@@ -260,7 +260,8 @@
     "episodes": 20,
     "transitions": 3000,
     "params_sha256": "f1b5c6ff9df6855bd28bb742021587cc8bc612f5092002b2889d0c3c52c5230a",
-    "privileged": false
+    "privileged": false,
+    "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763"
    },
    "elapsed_seconds": 1252.9
   }

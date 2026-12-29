@@ -1,10 +1,9 @@
 {
-  "schema": "phase1_action_swap_v1",
+  "schema": "phase1_action_swap_v2",
   "split": "dev",
   "first_seed": 200000,
   "seeds": 30,
   "horizon": 150,
-  "context": 2,
   "yaw_scale_m_per_rad": 0.05,
   "near_tie_tol": 0.02,
   "policies": [
@@ -21,7 +20,6 @@
     "nominal": {
       "condition": "nominal",
       "env_id": "ModoPushT-v0",
-      "context_frames_shared": 4,
       "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
       "models": {
         "oracle": {
@@ -117,7 +115,8 @@
               "wm_div_cm": 0.61,
               "cov_delta_mae": 0.0
             }
-          }
+          },
+          "model_context": 2
         },
         "kit": {
           "world_model_name": "wm",
@@ -212,7 +211,8 @@
               "wm_div_cm": 3.41,
               "cov_delta_mae": 0.0617
             }
-          }
+          },
+          "model_context": 4
         },
         "exec_nominal": {
           "world_model_name": "exec_nominal",
@@ -307,7 +307,8 @@
               "wm_div_cm": 0.62,
               "cov_delta_mae": 0.0026
             }
-          }
+          },
+          "model_context": 2
         },
         "exec_sysid": {
           "world_model_name": "exec_sysid",
@@ -402,7 +403,8 @@
               "wm_div_cm": 0.62,
               "cov_delta_mae": 0.0026
             }
-          }
+          },
+          "model_context": 2
         },
         "frozen": {
           "world_model_name": "frozen_world",
@@ -497,14 +499,22 @@
               "wm_div_cm": 0.0,
               "cov_delta_mae": 0.0142
             }
-          }
+          },
+          "model_context": 2
         }
+      },
+      "shared_context": 4,
+      "per_model_context": {
+        "oracle": 2,
+        "kit": 4,
+        "exec_nominal": 2,
+        "exec_sysid": 2,
+        "frozen": 2
       }
     },
     "slippery": {
       "condition": "slippery",
       "env_id": "ModoPushTShiftSlippery-v0",
-      "context_frames_shared": 4,
       "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
       "models": {
         "oracle": {
@@ -600,7 +610,8 @@
               "wm_div_cm": 1.18,
               "cov_delta_mae": 0.0
             }
-          }
+          },
+          "model_context": 2
         },
         "kit": {
           "world_model_name": "wm",
@@ -695,7 +706,8 @@
               "wm_div_cm": 3.41,
               "cov_delta_mae": 0.0633
             }
-          }
+          },
+          "model_context": 4
         },
         "exec_nominal": {
           "world_model_name": "exec_nominal",
@@ -790,7 +802,8 @@
               "wm_div_cm": 0.62,
               "cov_delta_mae": 0.0038
             }
-          }
+          },
+          "model_context": 2
         },
         "exec_sysid": {
           "world_model_name": "exec_sysid",
@@ -885,7 +898,8 @@
               "wm_div_cm": 0.93,
               "cov_delta_mae": 0.0043
             }
-          }
+          },
+          "model_context": 2
         },
         "frozen": {
           "world_model_name": "frozen_world",
@@ -980,14 +994,22 @@
               "wm_div_cm": 0.0,
               "cov_delta_mae": 0.0192
             }
-          }
+          },
+          "model_context": 2
         }
+      },
+      "shared_context": 4,
+      "per_model_context": {
+        "oracle": 2,
+        "kit": 4,
+        "exec_nominal": 2,
+        "exec_sysid": 2,
+        "frozen": 2
       }
     },
     "sticky": {
       "condition": "sticky",
       "env_id": "ModoPushTShiftSticky-v0",
-      "context_frames_shared": 4,
       "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
       "models": {
         "oracle": {
@@ -1083,7 +1105,8 @@
               "wm_div_cm": 0.22,
               "cov_delta_mae": 0.0
             }
-          }
+          },
+          "model_context": 2
         },
         "kit": {
           "world_model_name": "wm",
@@ -1178,7 +1201,8 @@
               "wm_div_cm": 3.41,
               "cov_delta_mae": 0.0654
             }
-          }
+          },
+          "model_context": 4
         },
         "exec_nominal": {
           "world_model_name": "exec_nominal",
@@ -1273,7 +1297,8 @@
               "wm_div_cm": 0.62,
               "cov_delta_mae": 0.0131
             }
-          }
+          },
+          "model_context": 2
         },
         "exec_sysid": {
           "world_model_name": "exec_sysid",
@@ -1368,7 +1393,8 @@
               "wm_div_cm": 0.22,
               "cov_delta_mae": 0.0018
             }
-          }
+          },
+          "model_context": 2
         },
         "frozen": {
           "world_model_name": "frozen_world",
@@ -1463,14 +1489,22 @@
               "wm_div_cm": 0.0,
               "cov_delta_mae": 0.0037
             }
-          }
+          },
+          "model_context": 2
         }
+      },
+      "shared_context": 4,
+      "per_model_context": {
+        "oracle": 2,
+        "kit": 4,
+        "exec_nominal": 2,
+        "exec_sysid": 2,
+        "frozen": 2
       }
     },
     "action_gain_0p5": {
       "condition": "action_gain_0p5",
       "env_id": "ModoPushTActionGain0p5-v0",
-      "context_frames_shared": 4,
       "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
       "models": {
         "oracle": {
@@ -1566,7 +1600,8 @@
               "wm_div_cm": 0.07,
               "cov_delta_mae": 0.0
             }
-          }
+          },
+          "model_context": 2
         },
         "kit": {
           "world_model_name": "wm",
@@ -1661,7 +1696,8 @@
               "wm_div_cm": 3.32,
               "cov_delta_mae": 0.0517
             }
-          }
+          },
+          "model_context": 4
         },
         "exec_nominal": {
           "world_model_name": "exec_nominal",
@@ -1756,7 +1792,8 @@
               "wm_div_cm": 0.62,
               "cov_delta_mae": 0.0148
             }
-          }
+          },
+          "model_context": 2
         },
         "exec_sysid": {
           "world_model_name": "exec_sysid",
@@ -1851,7 +1888,8 @@
               "wm_div_cm": 0.07,
               "cov_delta_mae": 0.0003
             }
-          }
+          },
+          "model_context": 2
         },
         "frozen": {
           "world_model_name": "frozen_world",
@@ -1946,9 +1984,45 @@
               "wm_div_cm": 0.0,
               "cov_delta_mae": 0.0016
             }
-          }
+          },
+          "model_context": 2
         }
+      },
+      "shared_context": 4,
+      "per_model_context": {
+        "oracle": 2,
+        "kit": 4,
+        "exec_nominal": 2,
+        "exec_sysid": 2,
+        "frozen": 2
       }
     }
+  },
+  "evaluation_mode": "open_loop_recorded_sequence_replay_from_standard_starts",
+  "shared_context": 4,
+  "per_model_context": {
+    "oracle": 2,
+    "kit": 4,
+    "exec_nominal": 2,
+    "exec_sysid": 2,
+    "frozen": 2
+  },
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
+  "calibration_params_file": "calibrated_params.json",
+  "policy_categories": {
+    "diffusion_policy_checkpoints": [
+      "dp_pusht_state_step90000",
+      "dp_pusht_state_step10000"
+    ],
+    "scripted_expert_noise_variants": [
+      "expert_eps0",
+      "expert_eps0.5"
+    ],
+    "random_anchor": [
+      "random"
+    ],
+    "hold_anchor": [
+      "hold"
+    ]
   }
 }

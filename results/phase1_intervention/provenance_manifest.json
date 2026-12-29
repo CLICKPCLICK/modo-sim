@@ -1,23 +1,32 @@
 {
-  "schema": "phase1_provenance_v1",
-  "created_utc": "2026-12-29T07:12:58Z",
+  "schema": "phase1_provenance_v2",
+  "created_utc": "2026-12-29T09:32:11Z",
   "author": "Junhao Chen (@yisuanwang), SIGS, Tsinghua University, junhao-c24@mails.tsinghua.edu.cn",
   "discussion_ref": "https://github.com/CLICKPCLICK/modo-sim/discussions/564",
   "git_commit": "2b696973c9cfe19f2a20c347ac0992dbac3dbf1d",
+  "base_git_commit": "2b696973c9cfe19f2a20c347ac0992dbac3dbf1d",
+  "git_commit_note": "base_git_commit records the repository HEAD at result-generation time (upstream base before the PR commit itself, since a committed manifest cannot contain its own commit SHA). source_snapshot_sha256 and source_file_sha256 unambiguously identify the exact Phase 1 code.",
+  "source_snapshot_sha256": "4d3215691e74ea36e0f1f1ad646486269887172e20ca7e3f7ff4294ccf211c30",
+  "source_file_sha256": {
+    "benchmarks/phase1_action_gain.py": "bc0ab322f6dbb59baa3b2eed828ab9dc3953a9913b7cf5f93edc379584fb5367",
+    "benchmarks/phase1_exec_world_model.py": "ff2baf2ff83b33bd8615ccef022e230e1ea99f4a633c62ba3095116e777e5c27",
+    "benchmarks/phase1_intervention_ranking.py": "e852d12d894eb4ab7676fb5c45f94bec1de378e3fbb1e6010eb3bfcba875fa7a",
+    "benchmarks/phase1_action_swap.py": "194a796681c22e2e2fbe1d6019f99740f649f827f9e7ddb366e0997a5d52e794"
+  },
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
   "executable_model_provenance": {
-    "synthesis_method": "hand-engineered pure-NumPy 2-D rigid-body/contact physics + SciPy Nelder-Mead system identification (no LLM-generated runtime code)",
+    "synthesis_method": "hand-engineered pure-NumPy 2-D rigid-body/contact physics + two-stage SciPy parameter fitting (Stage 1: 1-D bounded action_gain with fixed nominal servo prior; Stage 2: multi-start Nelder-Mead over six effective tabletop/contact parameters; no LLM-generated runtime code)",
     "privileged": false,
+    "data_collection_disclosure": {
+      "trajectory_collection_policy": "State-informed scripted geometric exploration policies (chase_eps0, chase_eps0.3) read obs['state'] during MuJoCo rollouts solely to generate contact-rich calibration trajectories.",
+      "parameter_fitter_inputs": "Non-privileged (privileged=False): fit_physics_params() receives ONLY 6-D poses extracted from 128x128 RGB frames via modo_sim.bench.pose_reader.read_pose(obs['rgb']) and nominal converted delta actions (ACTION_SCALE=0.02). Zero MuJoCo state, XML, or condition-flag access.",
+      "ground_truth_state_scope": "Ground-truth MuJoCo state is used solely for simulator execution, exploration policy rollout collection, and benchmark coverage/verdict evaluation."
+    },
     "observation_interface_primary": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose",
     "observation_interface_ablation": "StateContext (mixed-state ablation only, reported separately)",
     "action_interface": "nominal converted delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)",
     "no_hidden_intervention_flags": true,
     "no_mujoco_xml_access": true
-  },
-  "source_file_sha256": {
-    "benchmarks/phase1_action_gain.py": "98f2d7d3583b77d2049bb877e30dd42d3542da5f256c3cd30a2c6126a8fe605d",
-    "benchmarks/phase1_exec_world_model.py": "dede0ae3936a8c57bc40e3044bd9b897fffd8494049637f33d66edd126007127",
-    "benchmarks/phase1_intervention_ranking.py": "661db8f91b14ea0f9be6f1192cdc1918858178999d99b14f37ef9da8777dc386",
-    "benchmarks/phase1_action_swap.py": "35e48cfb42c4e088389852e17a5e0fef358e2068b43676ec582286367690072d"
   },
   "calibration_provenance": {
     "label": "calibration-only custom seeds (explicitly distinct from Modo dev 200000-599999 and locked test 900000-999999)",
@@ -44,8 +53,9 @@
     "horizon": 150,
     "episodes_per_condition": 20,
     "transitions_per_condition": 3000,
-    "observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
-    "action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
+    "collection_policy_input": "obs['state'] (state-informed scripted exploration policy only)",
+    "parameter_fitter_observation_interface": "128x128 RGB frames -> modo_sim.bench.pose_reader.read_pose (zero MuJoCo state/XML access)",
+    "parameter_fitter_action_interface": "converted nominal delta actions via modo_sim.bench.policies.to_delta (ACTION_SCALE=0.02)"
   },
   "exec_nominal_params_sha256": "31c850168b85fdd558090dc7eba5a8b2b7efa88acb02e26f8cc27252ef5c4125",
   "exec_sysid_params_sha256": {
@@ -54,7 +64,50 @@
     "sticky": "f1b5c6ff9df6855bd28bb742021587cc8bc612f5092002b2889d0c3c52c5230a",
     "action_gain_0p5": "3db5b3dea6e4bde4d13a22172c8a837f1ce42b13c77ec165f8b734c97f65994d"
   },
+  "kit_snapshot_revision": "593a6f227238d1b248e24752bc8a7f7ed09f4f7a",
+  "kit_config_sha256": "96507d92badbaab2ccf8134a89dd555d354a59385a86af75d5f5f4b690da137a",
   "kit_world_model_sha256": "9f8141157a8226c63a7ba572304d4d527bb26037b96f7a5c827d871c62c54780",
+  "dp_policy_checkpoints_sha256": {
+    "policies/dp_pusht_state_step10000.pt": "52087f9e413494d3379a358b165de3f3c36ba53ceadbc0600d894b89a321d49c",
+    "policies/dp_pusht_state_step30000.pt": "a6f49556205ea7d5c18a987c6c8315fbcb883dabb57e7b116da32595beb0f408",
+    "policies/dp_pusht_state_step50000.pt": "ab732a506b904f517ed3c2b94f7e138965dd4c7b1b7eb47f90f362362931ef07",
+    "policies/dp_pusht_state_step70000.pt": "0b518c1a103060f24534b7f81704c710b995c549f540fd2fcedbc30039e3b7cb",
+    "policies/dp_pusht_state_step90000.pt": "18a941683e3267567c4946f5df5f75e19e46e32e5567dfdec71e09ecaef4cbdd"
+  },
+  "result_artifacts_sha256": {
+    "action_swap_summary.json": "4c4ceba17738e8e8cbc8a1ecdb127b93b4893fb45c7915443aca447d3014b93a",
+    "calibrated_params.json": "a4835c0e65e9ed2f0015b76bef66ffe313c6b7d2f5ef61b3a8c592602e782971",
+    "mixed/action_gain_0p5__exec_nominal.json": "070eed8e8684de87300aea173b2043066aa9988cdf43328d21796880395e4703",
+    "mixed/action_gain_0p5__exec_sysid.json": "b3d4cfe42fc4d8fe74173b070bad0b3fb3d3fdc5d0bca7cd92eaedf37ea6fef7",
+    "mixed/action_gain_0p5__frozen.json": "2940c4995beb51cc45883d3e61450fe533bcaeb28f017263af1fb3c617a16c97",
+    "mixed/action_gain_0p5__kit.json": "fb4103c6b58ded59bccefd4359ac574e73097f8347e90cf9d9be8dcbf1cb165c",
+    "mixed/action_gain_0p5__oracle.json": "754022a3fb71e9e27ae67061d7f5d2a123b42aaa11f0881ee28956e1e3daa047",
+    "mixed/nominal__exec_nominal.json": "6e1306b434f7cc6d73158196231674e813c9b6fc5995998cbab7c44317426581",
+    "mixed/nominal__exec_sysid.json": "ecc8980afe6f67479e008b8a93050749b29187ae09a82d07c9e543669b3548ee",
+    "mixed/nominal__frozen.json": "20fbb6b0aea4d0477cc2c76bd30874131dcbc6969068ff775fed332b17efe984",
+    "mixed/nominal__kit.json": "57790ff7f99998fa1e16d2919e9652f2dcb5cee05258f3b1cff8fa999d631ca7",
+    "mixed/nominal__oracle.json": "791cb5a8cddfac8277541a3491eb012c75e2e937a0c7f5699ec416f83abc615e",
+    "mixed/slippery__exec_nominal.json": "5131389d7f41cd4c867690d0a432dee9d5c2900c04a1c8d41a9562d5833d94fe",
+    "mixed/slippery__exec_sysid.json": "463e7e6a27538e0ced5265a5927526202b47b9b0ad04b9fdb17d01dbfed2af01",
+    "mixed/slippery__frozen.json": "3b2f5d59e669e5b9e5a451c23ac68298837935f789013719c1de7a55e691c07d",
+    "mixed/slippery__kit.json": "771d4111718551520557e4811155ea609f67ac1c1df3451fe86e38b695551049",
+    "mixed/slippery__oracle.json": "c924366b784b336cc14c551323af92c2f89894a4f481d3cc3f934ac8c72fc5ae",
+    "mixed/sticky__exec_nominal.json": "79065493d713b9768ce442d786d641e49c993b5ece4b53f529a32582dd8bdbcb",
+    "mixed/sticky__exec_sysid.json": "507995ed2fec48eaff7197811030471956b56e698d5f11abe576172852046a0b",
+    "mixed/sticky__frozen.json": "b1e116bd55f7dc8d884110d8166f6587cf0eaf2338c597754a00160b8c71b81d",
+    "mixed/sticky__kit.json": "2cf0fb21644ce6c7270dfa9070df4927eccecd403dd1d4e6924cfbb682f96b70",
+    "mixed/sticky__oracle.json": "3a50b4c4853046f2c0241220eff1ff23f3052c1a2b3db7d0fb112e3121f7efda",
+    "mixed_state_ablation/action_gain_0p5__exec_nominal_state.json": "6b7dbf782106dd61efcc934e8f75baea1aae10002fd0eb49208903f3400368ea",
+    "mixed_state_ablation/action_gain_0p5__exec_sysid_state.json": "28ad3a0c2e6f3c4f0bf2daf7f4a848d0efb43bd43d078d7913091abeeb791653",
+    "mixed_state_ablation/nominal__exec_nominal_state.json": "c416751b2ab86c1b355756a8cd83f01d4d7bc65e0228c0582caee759f3dda99f",
+    "mixed_state_ablation/nominal__exec_sysid_state.json": "a1ba58a974840590cc394fdd9092f525aae35789363d90e29391cacc01eee9dc",
+    "mixed_state_ablation/slippery__exec_nominal_state.json": "2ed6a37c7cf4053e43a350f1ab55a2bffebf52493543e54dd23c8fe3e9a1efe6",
+    "mixed_state_ablation/slippery__exec_sysid_state.json": "540355c64a673b9fb1a40083ef1d3f78623b68009ccea45727a416f56dd8ba9c",
+    "mixed_state_ablation/sticky__exec_nominal_state.json": "2b7458fedf2e14e039adfc8d65036cb5276fd6551bd5327eae230ce9dd8b4b28",
+    "mixed_state_ablation/sticky__exec_sysid_state.json": "3ce6316732490fe9c95ebfb201b76506407fd70b9f70da634910bffdb492571b",
+    "mixed_state_ablation_summary.json": "b31ce21cfdcebd7a0ad25d77c0a650d982711e0949492cee0a5fd6621e20632e",
+    "mixed_summary.json": "25cd2b3df391c8c1ab17fae6bc5019d48dbfdd3b820cc57bd13e5607eb482625"
+  },
   "locked_test_split_untouched": true,
   "versions": {
     "python": "3.12.16",

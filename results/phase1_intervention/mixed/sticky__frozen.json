@@ -6,11 +6,11 @@
   "n_policies": 10,
   "seeds": 30,
   "horizon": 150,
-  "spearman": NaN,
-  "pearson": NaN,
+  "spearman": null,
+  "pearson": null,
   "mean_abs_gap": 0.4564277180406212,
   "mmrv": 0.27571087216248513,
-  "kendall_tau_b": NaN,
+  "kendall_tau_b": null,
   "pairwise_agreement": 0.0,
   "pairwise_agreement_tol0.02": 0.0,
   "metrics_version": "v0.8.1: Spearman and Kendall tie-aware; MMRV tie rule as documented in mmrv()",
@@ -21,14 +21,14 @@
     "random",
     "hold"
    ],
-   "spearman": NaN,
-   "kendall_tau_b": NaN,
+   "spearman": null,
+   "kendall_tau_b": null,
    "mmrv": 0.16151433691756276,
    "pairwise_agreement": 0.0,
    "ci95": {
     "spearman": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "mmrv": [
      0.11598734318996409,
@@ -49,7 +49,7 @@
    "physics_episode_equivalent": {
     "pee": null,
     "pee_lower_bound": 15,
-    "wm_spearman_half": NaN,
+    "wm_spearman_half": null,
     "physics_spearman_half": 0.8012768127678882,
     "n_rep": 200,
     "pee_ci95": [
@@ -80,8 +80,8 @@
   "world_model_sha256": null,
   "ci95": {
    "spearman": [
-    NaN,
-    NaN
+    null,
+    null
    ],
    "mmrv": [
     0.23007228195937857,
