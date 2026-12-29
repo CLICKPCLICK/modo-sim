@@ -4024,6 +4024,14 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "push_t/cross_embodiment_kit_armpusht_30seeds_kaggle_run103d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/cross_embodiment_kit_pusht_30seeds_kaggle_run103d.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json",
    "why": "no first seed recorded: start states unknown"
   },

@@ -69,5 +69,5 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
 
-150 result files were skipped because they record no first seed; the JSON lists them, and MMRV, swaps of neighbouring models and per-model score ranges.
+152 result files were skipped because they record no first seed; the JSON lists them, and MMRV, swaps of neighbouring models and per-model score ranges.
 <!-- /pool-stability -->
