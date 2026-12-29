@@ -28,6 +28,7 @@ IMPORT_NAME = {
     "nbformat": "nbformat", "pytest": "pytest", "pandas": "pandas", "pyarrow": "pyarrow", "scipy": "scipy",
     "onnx": "onnx", "onnxruntime": "onnxruntime", "mujoco-mjx": "mujoco.mjx", "zarr": "zarr", "lmdb": "lmdb",
     "stable-baselines3": "stable_baselines3", "torch": "torch", "huggingface_hub": "huggingface_hub",
+    "opencv-python-headless": "cv2",
 }
 # modules a plain `pip install modo-sim` must import without any extra
 CORE_MODULES = (
@@ -37,7 +38,7 @@ CORE_MODULES = (
 )
 # packages that only an extra installs; none may be imported by CORE_MODULES
 HEAVY = ("torch", "huggingface_hub", "stable_baselines3", "onnx", "onnxruntime", "pandas", "pyarrow", "scipy",
-         "zarr", "lmdb", "jax", "mujoco.mjx", "nbformat", "pytest")
+         "zarr", "lmdb", "cv2", "jax", "mujoco.mjx", "nbformat", "pytest")
 
 
 def extras() -> dict[str, list[str]]:

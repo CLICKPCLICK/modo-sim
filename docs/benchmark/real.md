@@ -284,6 +284,24 @@ python benchmarks/start_distribution.py rank --starts benchmarks/splits/real_mat
 
 An environment starts from a given pose with `env.reset(seed=..., options={"start_pose": {"t_x": ..., "t_y": ..., "t_yaw": ..., "pusher_x": ..., "pusher_y": ...}})`, the block and the pusher at rest; without the option, reset is unchanged.
 
+## Camera realism for pixel world models
+
+Pixel world models are scored on clean renders; real cameras add exposure changes, motion blur, sensor noise and JPEG artefacts. `modo_sim.real.camera.CameraModel` applies them to a render, in that order, deterministically for a given seed:
+
+![A clean Modo render and the same render through a camera model](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/camera_before_after.png)
+
+*Left: a clean render of the benchmark's first start state. Right: the same frame through a camera model with illustrative parameters (gain 0.9, offset 12, 3-pixel blur at 30 degrees, noise 6 grey levels, JPEG quality 40), not one fitted to a real camera. Made with `python benchmarks/camera_model.py preview --example --out docs/assets/camera_before_after.png`.*
+
+```
+python benchmarks/camera_model.py fit --frames path/to/real_pusht_video.mp4 --out camera_pusht.json
+python benchmarks/camera_model.py preview --camera camera_pusht.json --out camera_before_after.png
+modo-eval --world-model wm.pt --camera camera_pusht.json --out result_camera.json
+```
+
+`fit` reads real frames (a folder of images or a video, centre-cropped and resized to the renders' 128 x 128) and clean renders of the benchmark's start states, and matches image statistics, since the two show different scenes: brightness and contrast give the exposure; blur length, noise and JPEG quality are searched together for the closest sharpness (at full and half resolution), noise estimate (Immerkaer's method, per colour channel) and 8 x 8 blockiness. The blur's direction is not fitted (horizontal by default). The file stores the model and the statistics of the real frames, the clean renders and the renders through the fitted camera.
+
+With `--camera` (also `python -m modo_sim.bench.fidelity --camera` and `run_benchmark(..., camera=...)`), the world model receives its context frames through the camera; each start state always gets the same augmentation, because it is seeded by the frames themselves. Physics, policies and the ground truth are unchanged. The result's `summary.world_model` ends in `+camera` and `summary.camera` records the parameters. World models that read true states (the oracles) are unaffected.
+
 ## Actuator model
 
 Real pushers do not reach commanded positions exactly: they carry out part of a command, late, smoothed, and with noise. `modo_sim.real.actuator` models this per axis, with `u_t` the commanded displacement and `y_t` the achieved one:

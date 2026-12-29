@@ -40,6 +40,7 @@ OPTIONAL = {
     "mujoco.mjx": ("mjx", "the [EXPERIMENTAL] MJX backend"),
     "zarr": ("trifinger", "reading the TriFinger RL Datasets (modo_sim.real.trifinger)"),
     "lmdb": ("trifinger", "reading the TriFinger RL Datasets (modo_sim.real.trifinger)"),
+    "cv2": ("camera", "the camera model (modo_sim.real.camera, benchmarks/camera_model.py)"),
 }
 
 
