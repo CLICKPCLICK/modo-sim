@@ -59,6 +59,7 @@ from benchmarks.phase1_exec_world_model import (  # noqa: E402
     compute_calibration_fingerprint,
     evaluate_heldout_calibration_validation,
     fit_physics_params,
+    validate_calibration_artifact,
 )
 
 
@@ -348,14 +349,92 @@ def test_calibration_fingerprint_rejects_stale_or_mismatched_cache(tmp_path):
     with pytest.raises(ValueError, match="Stale or mismatched calibration artifact"):
         run_calibration(cal_path, conditions=("nominal",), force=False)
 
-    # Matching fingerprint with requested condition present reuses cleanly without re-running calibration.
+    # Matching fingerprint with intact params_sha256 reuses cleanly without re-running calibration.
+    valid_params = PhysicsParams()
     valid_payload = {
         "calibration_fingerprint": fp_a,
-        "conditions": {"nominal": {"params": PhysicsParams().to_dict(), "diagnostics": {"params_sha256": "abc"}}},
+        "conditions": {
+            "nominal": {"params": valid_params.to_dict(), "diagnostics": {"params_sha256": valid_params.sha256()}}
+        },
     }
     cal_path.write_text(dumps_strict_json(valid_payload), encoding="utf-8")
     loaded = run_calibration(cal_path, conditions=("nominal",), force=False)
     assert loaded["calibration_fingerprint"] == fp_a
+
+
+def test_calibration_artifact_rejects_modified_params_or_tampered_sha256(tmp_path):
+    """validate_calibration_artifact() recomputes each condition's params_sha256 and rejects modified artifacts."""
+    from benchmarks.phase1_action_swap import resolve_and_validate_calibration_path
+    from benchmarks.phase1_intervention_ranking import run_calibration
+
+    fp, _ = compute_calibration_fingerprint()
+    nom_params = PhysicsParams(action_gain=1.0, block_lin_friction=5.5)
+    slip_params = PhysicsParams(action_gain=0.98, block_lin_friction=1.2)
+
+    def _valid_artifact() -> dict[str, object]:
+        return {
+            "calibration_fingerprint": fp,
+            "conditions": {
+                "nominal": {
+                    "params": nom_params.to_dict(),
+                    "diagnostics": {"params_sha256": nom_params.sha256()},
+                },
+                "slippery": {
+                    "params": slip_params.to_dict(),
+                    "diagnostics": {"params_sha256": slip_params.sha256()},
+                },
+            },
+        }
+
+    # Baseline intact artifact passes validation.
+    validate_calibration_artifact(_valid_artifact(), fp, required_conditions=("nominal", "slippery"))
+
+    # 1. Mutating a parameter without updating params_sha256 fails loudly (even for non-required conditions).
+    mutated = _valid_artifact()
+    mutated["conditions"]["slippery"]["params"]["block_lin_friction"] = 9.9  # type: ignore[index]
+    with pytest.raises(ValueError, match="mismatched params_sha256"):
+        validate_calibration_artifact(mutated, fp, required_conditions=("nominal",))
+
+    cal_path = tmp_path / "calibrated_params.json"
+    cal_path.write_text(dumps_strict_json(mutated), encoding="utf-8")
+    with pytest.raises(ValueError, match="mismatched params_sha256"):
+        run_calibration(cal_path, conditions=("nominal",), force=False)
+    with pytest.raises(ValueError, match="mismatched params_sha256"):
+        resolve_and_validate_calibration_path(tmp_path, cal_path, conditions=("nominal",), models=("exec_nominal",))
+
+    # 2. Tampering with stored params_sha256 while leaving params untouched fails loudly.
+    tampered_hash = _valid_artifact()
+    tampered_hash["conditions"]["nominal"]["diagnostics"]["params_sha256"] = "0" * 64  # type: ignore[index]
+    with pytest.raises(ValueError, match="mismatched params_sha256"):
+        validate_calibration_artifact(tampered_hash, fp, required_conditions=("nominal",))
+
+    # 3. Missing diagnostics.params_sha256 fails loudly.
+    missing_hash = _valid_artifact()
+    del missing_hash["conditions"]["nominal"]["diagnostics"]["params_sha256"]  # type: ignore[index]
+    with pytest.raises(ValueError, match="missing 'diagnostics.params_sha256'"):
+        validate_calibration_artifact(missing_hash, fp, required_conditions=("nominal",))
+
+    # 4. Malformed parameter keys or non-finite values fail with clean ValueError.
+    extra_key = _valid_artifact()
+    extra_key["conditions"]["nominal"]["params"]["unexpected"] = 1.0  # type: ignore[index]
+    with pytest.raises(ValueError, match="invalid 'params' keys"):
+        validate_calibration_artifact(extra_key, fp, required_conditions=("nominal",))
+
+    bad_val = _valid_artifact()
+    bad_val["conditions"]["nominal"]["params"]["action_gain"] = float("nan")  # type: ignore[index]
+    with pytest.raises(ValueError, match="must be a finite number"):
+        validate_calibration_artifact(bad_val, fp, required_conditions=("nominal",))
+
+    # 5. Committed calibrated_params.json passes per-condition params_sha256 validation cleanly.
+    committed_path = ROOT / "results" / "phase1_intervention" / "calibrated_params.json"
+    if committed_path.exists():
+        committed = json.loads(committed_path.read_text(encoding="utf-8"))
+        validate_calibration_artifact(
+            committed,
+            committed["calibration_fingerprint"],
+            required_conditions=tuple(committed["conditions"].keys()),
+            source_label=str(committed_path),
+        )
 
 
 def test_condition_subset_execution_without_nominal(tmp_path, monkeypatch):

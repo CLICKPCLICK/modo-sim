@@ -35,6 +35,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
+import multiprocessing
 import os
 from pathlib import Path
 from typing import Any, Sequence
@@ -139,7 +140,7 @@ class PhysicsParams:
         return cls(**{k: float(data[k]) for k in cls.__dataclass_fields__})
 
     def sha256(self) -> str:
-        payload = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":")).encode("utf-8")
+        payload = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
         return hashlib.sha256(payload).hexdigest()
 
 
@@ -192,7 +193,7 @@ def validate_calibration_artifact(
     required_conditions: Sequence[str] = (),
     source_label: str = "calibrated_params.json",
 ) -> None:
-    """Validate that a loaded calibration artifact matches ``expected_fingerprint`` and has required conditions."""
+    """Validate fingerprint, required conditions, and per-condition ``params_sha256`` integrity."""
     stored_fp = cal_data.get("calibration_fingerprint")
     if not isinstance(stored_fp, str) or not stored_fp:
         raise ValueError(
@@ -215,6 +216,45 @@ def validate_calibration_artifact(
             f"Calibration artifact {source_label} is missing required condition(s): {missing}. "
             f"Available: {sorted(conditions.keys())}."
         )
+    expected_fields = set(PhysicsParams.__dataclass_fields__)
+    for cond_name, entry in conditions.items():
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"Calibration artifact {source_label} condition {cond_name!r} must be a mapping."
+            )
+        raw_params = entry.get("params")
+        if not isinstance(raw_params, dict):
+            raise ValueError(
+                f"Calibration artifact {source_label} condition {cond_name!r} is missing a 'params' mapping."
+            )
+        raw_keys = set(raw_params.keys())
+        if raw_keys != expected_fields:
+            missing_keys = sorted(expected_fields - raw_keys)
+            extra_keys = sorted(raw_keys - expected_fields)
+            raise ValueError(
+                f"Calibration artifact {source_label} condition {cond_name!r} has invalid 'params' keys "
+                f"(missing={missing_keys}, unexpected={extra_keys})."
+            )
+        for field_name, val in raw_params.items():
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+                raise ValueError(
+                    f"Calibration artifact {source_label} condition {cond_name!r} parameter "
+                    f"{field_name!r} must be a finite number, got {val!r}."
+                )
+        diagnostics = entry.get("diagnostics")
+        stored_sha = diagnostics.get("params_sha256") if isinstance(diagnostics, dict) else None
+        if not isinstance(stored_sha, str) or not stored_sha:
+            raise ValueError(
+                f"Calibration artifact {source_label} condition {cond_name!r} is missing "
+                "'diagnostics.params_sha256'; refusing to reuse unverified parameters."
+            )
+        recomputed_sha = PhysicsParams.from_dict(raw_params).sha256()
+        if stored_sha != recomputed_sha:
+            raise ValueError(
+                f"Calibration artifact {source_label} condition {cond_name!r} has mismatched params_sha256: "
+                f"stored {stored_sha[:12]} != recomputed {recomputed_sha[:12]}. "
+                "Refusing to reuse modified or corrupted calibration parameters."
+            )
 
 
 def _wrap_pi_arr(angle: np.ndarray) -> np.ndarray:
@@ -681,7 +721,7 @@ def collect_calibration_trajectories(
     n_workers = workers if workers is not None else min(len(jobs), max(1, (os.cpu_count() or 1) // 2), 8)
     if n_workers <= 1 or len(jobs) <= 1:
         return [_collect_one_calibration_episode(job) for job in jobs]
-    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+    with ProcessPoolExecutor(max_workers=n_workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         return list(pool.map(_collect_one_calibration_episode, jobs))
 
 
