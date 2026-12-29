@@ -95,7 +95,7 @@ See [`mixed_state_ablation_summary.md`](mixed_state_ablation_summary.md) and [`m
 - `mixed_summary.{json,md}`, `mixed_state_ablation_summary.{json,md}`, `action_swap_summary.{json,md}`.
 
 ```bash
-# 1. Run unit tests (converted delta parity, GT-cache isolation, seed disjointness, API compliance)
+# 1. Run unit tests (converted delta parity, GT-cache isolation, seed non-overlap, API compliance)
 pytest tests/test_phase1_intervention.py -v
 
 # 2. Reproduce Phase 1 intervention ranking + separate mixed-state ablation
