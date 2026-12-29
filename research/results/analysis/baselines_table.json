@@ -699,6 +699,26 @@
    "signal": "world-model validation loss on each policy's data",
    "source": null,
    "reason": "needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file"
+  },
+  {
+   "signal": "direct success predictor, policy left out (30 episodes per policy)",
+   "source": "push_t/direct_success_predictor_lopo_mixed_30seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor, policy left out (10 episodes per policy)",
+   "source": "push_t/direct_success_predictor_lopo_mixed_10seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor (30 episodes per policy)",
+   "source": "push_t/direct_success_predictor_mixed_30seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor (10 episodes per policy)",
+   "source": "push_t/direct_success_predictor_mixed_10seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json)"
   }
  ]
 }

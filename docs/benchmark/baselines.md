@@ -38,6 +38,10 @@ Not in the table:
 
 - policy validation loss: denoising loss exists only for Diffusion Policy checkpoints (10 GPU-pool checkpoints); the scripted planner, random and hold have no such loss, so it cannot rank the mixed pool.
 - world-model validation loss on each policy's data: needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file.
+- direct success predictor, policy left out (30 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor, policy left out (10 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor (30 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor (10 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json).
 <!-- /baselines-table -->
 
 ## World-model action error
