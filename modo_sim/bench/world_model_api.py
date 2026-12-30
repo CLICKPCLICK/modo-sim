@@ -492,6 +492,23 @@ def import_model_module(name: str):
             sys.path.remove(cwd)
 
 
+def _load_model_class(spec: str):
+    mod, _, cls = spec.partition(":")
+    if not mod or mod.startswith(".") or not cls:
+        raise ValueError(f"Expected module:Class (e.g. my_package.my_module:MyModel), got {spec!r}")
+    try:
+        module = import_model_module(mod)
+    except ImportError as e:
+        raise ValueError(f"Cannot import module {mod!r} for {spec!r}: {e}. Use module:Class with an "
+                         "installed module or one in the working folder.") from e
+    try:
+        factory = getattr(module, cls)
+    except AttributeError as e:
+        raise ValueError(f"Module {mod!r} has no class {cls!r}. Use module:Class with a class defined "
+                         "or exported by the module.") from e
+    return factory()
+
+
 class StateContext(WorldModelAPI):
     """[EXPERIMENTAL] State-context track (issue #254): hands the true context states to a state-based model.
 
@@ -578,8 +595,7 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
             raise ValueError("the standard pose reader knows the Push-T scene only")
         if spec == "oracle-readout":
             return ReadoutOracle()
-        mod, cls = spec[len("frames:"):].split(":", 1)
-        return FrameModel(getattr(import_model_module(mod), cls)())
+        return FrameModel(_load_model_class(spec[len("frames:"):]))
     if spec == "frozen":
         return FrozenWorld()
     if spec.startswith("recorded:"):  # rollouts recorded elsewhere, checked by hash (#435)
@@ -588,17 +604,19 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         return RecordedWorldModel(spec[len("recorded:"):], env_id=env_id)
     from modo_sim.plugins import make_world_model, resolve_world_model
 
-    plugin = None if Path(spec).exists() else resolve_world_model(spec)   # entry points of other packages (#481)
-    if plugin is not None or (":" in spec and not Path(spec).exists()):
+    path = Path(spec)
+    exists = path.exists()
+    plugin = None if exists else resolve_world_model(spec)   # entry points of other packages (#481)
+    if plugin is not None or (":" in spec and not exists and not path.is_absolute()):
         if plugin is not None:
             model = make_world_model(plugin)
         else:
-            mod, cls = spec.split(":", 1)
-            model = getattr(import_model_module(mod), cls)()
+            model = _load_model_class(spec)
         # Duck-typed, so models need not subclass WorldModelAPI.
-        for attr in ("reset", "step", "context", "name"):
-            if not hasattr(model, attr):
-                raise TypeError(f"{spec} must implement {attr!r} (see benchmarks/world_model_api.py)")
+        missing = [attr for attr in ("reset", "step", "context", "name") if not hasattr(model, attr)]
+        if missing:
+            raise ValueError(f"World model {spec!r} is missing {', '.join(missing)}. Implement reset() and "
+                             "step() and set context and name (see WorldModelAPI).")
         if getattr(model, "privileged", False) and os.environ.get("MODO_ALLOW_PRIVILEGED") != "1":
             # Only the built-in references may read true simulator states. A submitted model that asks for them
             # would be scored on information the benchmark withholds, so refuse unless explicitly allowed for research.
@@ -607,4 +625,9 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
                                   "submitted to the leaderboard.")
         model.privileged = bool(getattr(model, "privileged", False))
         return model
+    if not exists:
+        raise FileNotFoundError(f"World model {spec!r} not found. Use a checkpoint file (e.g. path/to/wm.pt) "
+                                "or module:Class.")
+    if path.is_dir():
+        raise ValueError(f"World model {spec!r} is a directory. Use a checkpoint file (e.g. path/to/wm.pt).")
     return ModoWorldModelV0(spec, device)

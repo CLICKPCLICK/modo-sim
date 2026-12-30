@@ -27,6 +27,7 @@
 - **Leaderboard: real evidence column** (issue #413), generated from committed real result files only: the held-out real Push-T error with its interval, or a dash.
 - **Plugins** (issue #481): entry-point groups `modo_sim.world_models` and `modo_sim.envs`; `modo-eval list` shows installed plugins and `--world-model plugin:NAME` scores one. See [Plugins](plugins.md).
 - **Tutorial: score your own world model in 15 minutes on CPU** (issue #446), as a notebook and a page, run by the test suite.
+- `load_world_model` now explains missing or invalid checkpoint paths, failed imports, missing classes and incomplete world model interfaces (#174).
 - **`obs_mode="rgb_gs"`** [EXPERIMENTAL] (issue #163): Push-T frames rendered from a fitted 3D Gaussian Splatting scene (`gs_scene=` path). Public API: a new keyword `gs_scene` on `ModoPushTEnv` (default `None`, nothing changes); `docs/api-surface.json` updated.
 - **Release automation** (issue #450): `scripts/release.py` bumps the version everywhere, checks the changelog and citations, builds the sdist and wheel and smoke-tests the wheel; `--dry-run` and a CI job. It never uploads.
 - **conda-forge recipe draft** (issue #488): `recipe/` builds and tests in CI and is never uploaded. See [Installing with conda](conda.md).

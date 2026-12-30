@@ -111,7 +111,7 @@ class _NoStep:
 def test_load_world_model_rejects_bad_specs() -> None:
     from modo_sim.bench.world_model_api import load_world_model
 
-    with pytest.raises(TypeError, match="step"):
+    with pytest.raises(ValueError, match="step"):
         load_world_model("tests.test_cli:_NoStep")
     with pytest.raises(ValueError, match="Unknown task"):
         load_world_model("oracle", env_id="ModoPushQ-v0")
