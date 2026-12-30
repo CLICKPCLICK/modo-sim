@@ -168,11 +168,35 @@ def discovered_baselines(results: Path | None = None) -> list[dict]:
             continue
         if isinstance(d, dict) and d.get("kind") == "baseline_scores":
             b = {"signal": d["signal"], "source": rel, "higher_is_better": bool(d["higher_is_better"]),
-                 "description": d.get("description", ""), "replicates": d["replicates"]}
+                 "description": d.get("description", ""), "replicates": d["replicates"],
+                 "budget": (d.get("training") or {}).get("episodes_per_policy")}
             if "per_start_state" in d:   # optional (issue #493): episode-level predictions, scored as verdicts
                 b |= {k: d[k] for k in ("per_start_state", "pass_threshold", "start_states")}
             out.append(b)
     return out
+
+
+def split_budget_variants(found: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Keep one file per signal: the one fitted on the most physics episodes per policy.
+
+    Smaller-budget files of the same signal (for example run 102e's 10 and 30 start states per policy for the
+    direct success predictor) are budget ablations, not extra table rows; they are listed under ``not_in_table``.
+    Two files of one signal with the same (or no) budget are still an error.
+    """
+    by_signal: dict[str, list[dict]] = {}
+    for b in found:
+        by_signal.setdefault(b["signal"], []).append(b)
+    keep, skipped = [], []
+    for signal, group in by_signal.items():
+        budgets = [b.get("budget") for b in group]
+        if len(group) > 1 and (None in budgets or len(set(budgets)) != len(budgets)):
+            raise ValueError(f"two rows share a signal name: {[signal] * len(group)}")
+        group = sorted(group, key=lambda b: b.get("budget") or 0, reverse=True)
+        keep.append(group[0])
+        skipped += [{"signal": f"{signal} ({b['budget']} episodes per policy)", "source": b["source"],
+                     "reason": f"budget ablation: the table uses the {group[0]['budget']}-episode fit "
+                               f"({group[0]['source']})"} for b in group[1:]]
+    return keep, skipped
 
 
 # ----------------------------------------------------------------------------- scoring
@@ -301,7 +325,9 @@ def run(resamples: int | None = None, seed: int = SEED, results: Path | None = N
              "source": ", ".join(HEADLINE), "higher_is_better": True, "n_replicates": len(W),
              "description": "imagined final coverage, matched actions, Protocol 1.0", "preds": W,
              "passes": [w >= SUCCESS for w in W]}]
-    for b in builtin + discovered_baselines(results):
+    discovered, ablations = split_budget_variants(discovered_baselines(results))
+    missing = missing + ablations
+    for b in builtin + discovered:
         sign = 1.0 if b["higher_is_better"] else -1.0
         reps = b["replicates"]
         if not reps:

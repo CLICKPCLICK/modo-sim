@@ -1,0 +1,38 @@
+{
+ "kind": "baseline_scores",
+ "signal": "weighted per-decision importance sampling, gamma 0.98",
+ "description": "weighted per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+ "higher_is_better": true,
+ "replicates": [
+  {
+   "dp_pusht_state_step10000": 0.0,
+   "dp_pusht_state_step30000": 0.0,
+   "dp_pusht_state_step50000": 0.0,
+   "dp_pusht_state_step70000": 0.0,
+   "dp_pusht_state_step90000": 0.0,
+   "expert_eps0": 0.020553497370887013,
+   "expert_eps0.25": 0.12996598193922373,
+   "expert_eps0.5": 0.13859773047548476,
+   "random": 0.1397940173048533,
+   "hold": 0.0
+  }
+ ],
+ "report": "/kaggle/working/ope/ope_baselines_mixed_g098.json",
+ "setting": {
+  "random_episodes": 20,
+  "expert_episodes": 20,
+  "horizon": 150,
+  "first_seed": 200000,
+  "seeds": 30,
+  "gamma": 0.98,
+  "iters": 100,
+  "steps": 200,
+  "batch": 512,
+  "noise_samples": 8,
+  "fqe_seeds": 5,
+  "match_tol": 1e-05,
+  "cache": "/kaggle/working/ope/cache",
+  "out": "/kaggle/working/ope/ope_baselines_mixed_g098.json",
+  "scores_prefix": "/kaggle/working/ope/ope_mixed_g098_5seeds"
+ }
+}

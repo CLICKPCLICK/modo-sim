@@ -149,6 +149,10 @@
    "kind": "function",
    "signature": "(gt_paired, wm_paired, wm_all, lam=None, cross_fit=False, n_boot=0, seed=0)"
   },
+  "simpler_metrics": {
+   "kind": "function",
+   "signature": "(rows, env_id=None, exclude=())"
+  },
   "spearman": {
    "kind": "function",
    "signature": "(x, y)"
@@ -156,6 +160,10 @@
   "success_coverage": {
    "kind": "function",
    "signature": "(env_id)"
+  },
+  "success_rate_mae": {
+   "kind": "function",
+   "signature": "(true, pred)"
   }
  },
  "modo_sim.bench.world_model_api": {

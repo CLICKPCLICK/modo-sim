@@ -423,6 +423,690 @@
      "mmrv": 0.13585069444444448
     }
    }
+  },
+  {
+   "signal": "direct success predictor, policy left out",
+   "kind": "rollout-free",
+   "source": "push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "logistic regression on start state x policy descriptor, fitted on physics outcomes of 100 training seeds per policy from 120000; mean predicted success probability; benchmarks/direct_success_predictor.py; each policy predicted by a model fitted without it",
+   "all": {
+    "point": {
+     "spearman": 0.6484848484848483,
+     "kendall_tau_b": 0.5111111111111111,
+     "mmrv": 0.32117383512544806
+    },
+    "ci95": {
+     "spearman": [
+      0.5272727272727272,
+      0.6606060606060605
+     ],
+     "kendall_tau_b": [
+      0.3766666666666686,
+      0.5555555555555556
+     ],
+     "mmrv": [
+      0.29373555107526866,
+      0.3483828965053761
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.6484848484848483,
+     "kendall_tau_b": 0.5111111111111111,
+     "mmrv": 0.32117383512544806
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.4285714285714286,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.21154233870967748
+    },
+    "ci95": {
+     "spearman": [
+      0.19047619047619052,
+      0.4523809523809524
+     ],
+     "kendall_tau_b": [
+      0.1410714285714317,
+      0.42857142857142855
+     ],
+     "mmrv": [
+      0.17805401545698918,
+      0.24508533546146963
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.4285714285714286,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.21154233870967748
+    }
+   },
+   "verdicts": {
+    "point": {
+     "kappa": 0.027116539018836,
+     "agreement": 0.8825,
+     "false_pass_rate": 0.005649717514124294,
+     "false_fail_rate": 0.9782608695652174
+    },
+    "ci95": {
+     "kappa": [
+      -0.014232229424531478,
+      0.08320612577779495
+     ],
+     "agreement": [
+      0.85625,
+      0.9075
+     ],
+     "false_pass_rate": [
+      0.0013907722917632516,
+      0.011578264184549847
+     ],
+     "false_fail_rate": [
+      0.9444444444444444,
+      1.0
+     ]
+    },
+    "n_episodes": 800
+   }
+  },
+  {
+   "signal": "direct success predictor",
+   "kind": "rollout-free",
+   "source": "push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "logistic regression on start state x policy descriptor, fitted on physics outcomes of 100 training seeds per policy from 120000; mean predicted success probability; benchmarks/direct_success_predictor.py",
+   "all": {
+    "point": {
+     "spearman": 0.9515151515151514,
+     "kendall_tau_b": 0.8666666666666667,
+     "mmrv": 0.06402777777777785
+    },
+    "ci95": {
+     "spearman": [
+      0.8545454545454544,
+      0.9636363636363635
+     ],
+     "kendall_tau_b": [
+      0.6888888888888889,
+      0.9111111111111111
+     ],
+     "mmrv": [
+      0.04663060035842287,
+      0.09056065188172027
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.9515151515151514,
+     "kendall_tau_b": 0.8666666666666667,
+     "mmrv": 0.06402777777777785
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.9047619047619048,
+     "kendall_tau_b": 0.7857142857142857,
+     "mmrv": 0.08003472222222231
+    },
+    "ci95": {
+     "spearman": [
+      0.7142857142857144,
+      0.9285714285714287
+     ],
+     "kendall_tau_b": [
+      0.5,
+      0.8571428571428571
+     ],
+     "mmrv": [
+      0.058288250448028586,
+      0.11320081485215035
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.9047619047619048,
+     "kendall_tau_b": 0.7857142857142857,
+     "mmrv": 0.08003472222222231
+    }
+   },
+   "verdicts": {
+    "point": {
+     "kappa": 0.2930755472276632,
+     "agreement": 0.89625,
+     "false_pass_rate": 0.01694915254237288,
+     "false_fail_rate": 0.7717391304347826
+    },
+    "ci95": {
+     "kappa": [
+      0.189867621934557,
+      0.3902558177049854
+     ],
+     "agreement": [
+      0.8725,
+      0.91875
+     ],
+     "false_pass_rate": [
+      0.007352402104536831,
+      0.028211741390539266
+     ],
+     "false_fail_rate": [
+      0.6947295321637428,
+      0.8494623655913979
+     ]
+    },
+    "n_episodes": 800
+   }
+  },
+  {
+   "signal": "doubly robust, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_dr_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "doubly robust (FQE value model); logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": 0.32848484848484844,
+     "kendall_tau_b": 0.22666666666666666,
+     "mmrv": 0.3507970430107527
+    },
+    "ci95": {
+     "spearman": [
+      0.12727272727272726,
+      0.5878787878787877
+     ],
+     "kendall_tau_b": [
+      0.07555555555555556,
+      0.4311111111111111
+     ],
+     "mmrv": [
+      0.2402457885304659,
+      0.4610671034946237
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5151515151515151,
+     "kendall_tau_b": 0.37777777777777777,
+     "mmrv": 0.19225582437275984
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.11428571428571428,
+     "kendall_tau_b": 0.05714285714285713,
+     "mmrv": 0.16970934139784952
+    },
+    "ci95": {
+     "spearman": [
+      -0.1144047619047617,
+      0.49523809523809526
+     ],
+     "kendall_tau_b": [
+      -0.11428571428571428,
+      0.3714285714285714
+     ],
+     "mmrv": [
+      0.11833159722222215,
+      0.22643604390681007
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.11904761904761905,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.13585069444444448
+    }
+   }
+  },
+  {
+   "signal": "per-decision importance sampling, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_pdis_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.19118084775969726,
+      -0.047795211939924316
+     ],
+     "kendall_tau_b": [
+      -0.1632993161855452,
+      0.0
+     ],
+     "mmrv": [
+      0.660679939516129,
+      0.718722166218638
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    },
+    "ci95": {
+     "spearman": [
+      0.0545544725589981,
+      0.3000495990744895
+     ],
+     "kendall_tau_b": [
+      0.0,
+      0.2672612419124244
+     ],
+     "mmrv": [
+      0.21368356574820807,
+      0.29550711245519695
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    }
+   }
+  },
+  {
+   "signal": "weighted per-decision importance sampling, gamma 0.95",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g095_5seeds_wpdis_kaggle_run103a.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "weighted per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.34139437099945946,
+      -0.15704141065975133
+     ],
+     "kendall_tau_b": [
+      -0.2721655269759087,
+      -0.10886621079036346
+     ],
+     "mmrv": [
+      0.6603585909498207,
+      0.720158658154122
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    },
+    "ci95": {
+     "spearman": [
+      -0.2454951265154914,
+      0.08183170883849715
+     ],
+     "kendall_tau_b": [
+      -0.1781741612749496,
+      0.0890870806374748
+     ],
+     "mmrv": [
+      0.264004116263441,
+      0.35583550347222204
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    }
+   }
+  },
+  {
+   "signal": "doubly robust, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_dr_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 5,
+   "description": "doubly robust (FQE value model); logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": 0.4351515151515152,
+     "kendall_tau_b": 0.31555555555555553,
+     "mmrv": 0.29992562724014343
+    },
+    "ci95": {
+     "spearman": [
+      0.18060606060606058,
+      0.6557575757575757
+     ],
+     "kendall_tau_b": [
+      0.16444444444444445,
+      0.5022222222222222
+     ],
+     "mmrv": [
+      0.2151246863799282,
+      0.39899009856630824
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.5030303030303029,
+     "kendall_tau_b": 0.3333333333333333,
+     "mmrv": 0.1267674731182796
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.20000000000000004,
+     "kendall_tau_b": 0.14285714285714285,
+     "mmrv": 0.16578349014336924
+    },
+    "ci95": {
+     "spearman": [
+      -0.08583333333333315,
+      0.4761904761904763
+     ],
+     "kendall_tau_b": [
+      -0.02857142857142857,
+      0.37142857142857144
+     ],
+     "mmrv": [
+      0.12173654513888885,
+      0.2202312387992831
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.04761904761904763,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.15684643817204308
+    }
+   }
+  },
+  {
+   "signal": "per-decision importance sampling, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_pdis_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.19118084775969726,
+      -0.047795211939924316
+     ],
+     "kendall_tau_b": [
+      -0.1632993161855452,
+      0.0
+     ],
+     "mmrv": [
+      0.6607957549283152,
+      0.71990625
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.047795211939924316,
+     "kendall_tau_b": 0.0,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    },
+    "ci95": {
+     "spearman": [
+      0.0545544725589981,
+      0.3000495990744895
+     ],
+     "kendall_tau_b": [
+      0.0,
+      0.2672612419124244
+     ],
+     "mmrv": [
+      0.21453019993279565,
+      0.2951456093189962
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.3000495990744895,
+     "kendall_tau_b": 0.2672612419124244,
+     "mmrv": 0.2521897401433693
+    }
+   }
+  },
+  {
+   "signal": "weighted per-decision importance sampling, gamma 0.98",
+   "kind": "rollout-free",
+   "source": "push_t/ope_mixed_g098_5seeds_wpdis_kaggle_run103b.json",
+   "higher_is_better": true,
+   "n_replicates": 1,
+   "description": "weighted per-decision importance sampling; logged data 20 random + 20 expert episodes on training seeds; Diffusion Policy checkpoints get no importance weight; benchmarks/ope_baselines.py",
+   "all": {
+    "point": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    },
+    "ci95": {
+     "spearman": [
+      -0.34139437099945946,
+      -0.15704141065975133
+     ],
+     "kendall_tau_b": [
+      -0.2721655269759087,
+      -0.10886621079036346
+     ],
+     "mmrv": [
+      0.6627193100358423,
+      0.7194960237455197
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.15704141065975133,
+     "kendall_tau_b": -0.10886621079036346,
+     "mmrv": 0.6895116487455197
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    },
+    "ci95": {
+     "spearman": [
+      -0.2454951265154914,
+      0.08183170883849715
+     ],
+     "kendall_tau_b": [
+      -0.1781741612749496,
+      0.0890870806374748
+     ],
+     "mmrv": [
+      0.2641567960349463,
+      0.3577788978494621
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.08183170883849715,
+     "kendall_tau_b": 0.0890870806374748,
+     "mmrv": 0.3091453853046596
+    }
+   }
+  },
+  {
+   "signal": "world-model action error, 1 step (training seeds)",
+   "kind": "rollout-free",
+   "source": "push_t/wm_action_error_k1_big_mix20_s012_kaggle_run102b.json",
+   "higher_is_better": false,
+   "n_replicates": 3,
+   "description": "mean block error (cm) of the model's 1-step prediction from windows of each policy's own physics episodes (10 training seeds from 100000, horizon 150); benchmarks/wm_action_error.py",
+   "all": {
+    "point": {
+     "spearman": -0.1757575757575757,
+     "kendall_tau_b": -0.08148148148148149,
+     "mmrv": 0.6919459378733572
+    },
+    "ci95": {
+     "spearman": [
+      -0.309090909090909,
+      -0.006060606060606061
+     ],
+     "kendall_tau_b": [
+      -0.1851851851851852,
+      0.08148148148148147
+     ],
+     "mmrv": [
+      0.6618183990442054,
+      0.7212347110215052
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": -0.12727272727272726,
+     "kendall_tau_b": -0.06666666666666667,
+     "mmrv": 0.6898543906810036
+    }
+   },
+   "core": {
+    "point": {
+     "spearman": 0.4206349206349207,
+     "kendall_tau_b": 0.3333333333333333,
+     "mmrv": 0.10556955645161302
+    },
+    "ci95": {
+     "spearman": [
+      0.3253968253968254,
+      0.6587301587301588
+     ],
+     "kendall_tau_b": [
+      0.21428571428571427,
+      0.5476190476190476
+     ],
+     "mmrv": [
+      0.0670968441980289,
+      0.15277868783602183
+     ]
+    },
+    "n_dropped": {
+     "spearman": 0,
+     "kendall_tau_b": 0,
+     "mmrv": 0
+    },
+    "metric_of_replicate_mean": {
+     "spearman": 0.4761904761904762,
+     "kendall_tau_b": 0.35714285714285715,
+     "mmrv": 0.08594030017921157
+    }
+   }
   }
  ],
  "not_in_table": [
@@ -435,6 +1119,26 @@
    "signal": "world-model validation loss on each policy's data",
    "source": null,
    "reason": "needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file"
+  },
+  {
+   "signal": "direct success predictor, policy left out (30 episodes per policy)",
+   "source": "push_t/direct_success_predictor_lopo_mixed_30seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor, policy left out (10 episodes per policy)",
+   "source": "push_t/direct_success_predictor_lopo_mixed_10seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor (30 episodes per policy)",
+   "source": "push_t/direct_success_predictor_mixed_30seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json)"
+  },
+  {
+   "signal": "direct success predictor (10 episodes per policy)",
+   "source": "push_t/direct_success_predictor_mixed_10seeds_kaggle_run102e.json",
+   "reason": "budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json)"
   }
  ]
 }

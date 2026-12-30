@@ -335,6 +335,23 @@ def _version_text() -> str:
     return f"modo-sim {__version__} (MuJoCo {mujoco_version}, Python {platform.python_version()})"
 
 
+def ood_lines(ood: dict) -> list[str]:
+    """The out-of-distribution scores (issue #472) as printed lines: one per policy, then the correlations."""
+    err = ood.get("verdict_error") or {}
+    lines = ["", "Out-of-distribution score (k-NN distance of the policy's physics states to the training data; "
+                 "1 = typical):"]
+    for name, sc in sorted(ood["scores"].items(), key=lambda kv: -kv[1]):
+        e = f"   verdict error {err[name]:.2f}" if name in err else ""
+        lines.append(f"  {name:28s} {sc:6.2f}{e}")
+
+    def f(x):
+        return "n/a" if x is None else f"{x:+.2f}"
+
+    lines.append(f"Spearman of the score with verdict error {f(ood.get('spearman_with_verdict_error'))}, "
+                 f"with |coverage gap| {f(ood.get('spearman_with_abs_gap'))}")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     """Command line entry point; returns the exit code."""
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -402,6 +419,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="Also test which policies the model significantly over- or under-rates (summary['bias']).")
     p.add_argument("--velocity", choices=["diff", "learned", "sg", "kalman", "controller"], default="diff",
                    help="Velocities for policies inside the world model (see the benchmark docs).")
+    p.add_argument("--camera", type=Path, default=None,
+                   help="Camera model JSON (modo_sim.real.camera): the world model sees its context frames with "
+                        "this camera's exposure, blur, noise and JPEG artefacts instead of clean renders.")
     p.add_argument("--protocol", choices=["1.0", "v0.2", "matched", "1.1"], default="1.0",
                    help="1.0 (default, Fidelity Protocol 1.0: each policy kept in step with its physics episode when "
                         "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
@@ -411,6 +431,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
                    help="Cache of physics rollouts, reused across world models.")
+    p.add_argument("--ood-data", type=Path, default=None,
+                   help="Training data of the world model (chunk_*/episode_*.npz): score how far each policy's "
+                        "physics states are from it (1 = as close as the data is to itself) and print the score next "
+                        "to the results (summary.ood). Off by default.")
     p.add_argument("--verdict", choices=["final", "ever"], default="final",
                    help="final (default): an episode passes if its final coverage reaches 0.95. ever: also report "
                         "verdicts that pass an episode if coverage reached 0.95 at any step (summary.verdicts_ever).")
@@ -540,6 +564,9 @@ def main(argv: list[str] | None = None) -> int:
                         workers=args.workers, batch=True,
                         velocity=args.velocity, gt_cache=args.gt_cache, protocol=args.protocol,
                         env_id=run_env_id)
+    if args.camera is not None:   # issue #465
+        cam = json.loads(Path(args.camera).read_text())
+        bench_kwargs["camera"] = cam.get("model", cam)
     if args.estimate or args.time_limit is not None:   # issue #479
         from modo_sim.bench.estimate import format_estimate
 
@@ -547,6 +574,8 @@ def main(argv: list[str] | None = None) -> int:
         print(format_estimate(est, args.time_limit), file=sys.stdout if args.estimate else diagnostics, flush=True)
         if args.estimate:
             return 3 if est.over(args.time_limit) else 0
+    if args.ood_data is not None:   # issue #472; not passed otherwise, so results without it are unchanged
+        bench_kwargs["ood_data"] = args.ood_data
     result = run_benchmark(wm_spec, **bench_kwargs, verbose=verbose)
     result["summary"]["track"] = args.track
     if args.shift:
@@ -572,6 +601,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nDone in {time.time() - t0:.0f} s. Result: {args.out}\n")
     print("\n".join(verdict(result)))
+    if result["summary"].get("ood"):
+        print("\n".join(ood_lines(result["summary"]["ood"])))
     if reasons:
         print("Not a canonical result (not comparable with the leaderboard): " + "; ".join(reasons) + ".")
     if args.bias:   # opt-in per-policy bias test (issue #247)

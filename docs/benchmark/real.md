@@ -123,6 +123,8 @@ Episodes are split into training and validation by episode (seeded, 20% validati
 
 The real cube pose comes from cameras at 10 Hz with a delay, so it changes only every few control steps in real data; the 1-step error mostly measures that, and the 10 and 50-step errors are the informative ones.
 
+`eval.json` also has the cube's orientation error in degrees (the angle between the predicted and logged orientation) at the same horizons.
+
 ### TriFinger: first runs on Kaggle (runs 99a, 99b)
 
 Run 99a checked that the datasets load on a Kaggle CPU machine and what they hold
@@ -159,6 +161,25 @@ The model does not yet beat a still cube: its median error is slightly higher at
 while its mean is slightly lower at both. Part of the reason is in the data: the cube pose comes from cameras at about
 10 Hz, so between camera updates the recorded pose does not move and "still" is hard to beat at short horizons. One
 training seed; 11,520 to 12,288 evaluation windows per horizon.
+
+#### Sim-trained vs real-trained [EXPERIMENTAL]
+
+`benchmarks/trifinger_sim_vs_real.py` measures the sim-to-real gap of this world model directly. It trains one model on the simulated push episodes and one on the real ones, with the same settings and the same number of transitions, and tests both on the same held-out real episodes:
+
+```
+python benchmarks/trifinger_sim_vs_real.py train --source sim --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_sim
+python benchmarks/trifinger_sim_vs_real.py train --source real --sim-records records/trifinger_push_sim_expert \
+    --real-records records/trifinger_push_real_expert --out runs/tf_real
+python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/tf_real/result.json
+```
+
+- **Held-out episodes.** 20% of the real episodes (`--heldout-fraction`), chosen by a seeded draw over episode ids, are held out for both runs. The real-trained model never sees them.
+- **Same budget.** Both sources are cut to the same number of transitions: by default the smaller of what the simulated records and the real training episodes hold, or `--transitions`. Whole episodes are taken in a seeded order and the last one is shortened to fit.
+- **Scores.** Each run writes `OUT/result.json`, with `summary` and per-episode `episodes` as in a Fidelity result. It holds the cube position (cm) and orientation (degrees) error after 1, 10 and 50 open-loop steps, and outcome agreement: whether a whole-episode rollout with the logged torques ends within 2 cm of the goal, as the logged episode did.
+- **Comparison.** `compare` prints both runs side by side with the gap (real-trained minus sim-trained) and refuses results with different held-out episodes or budgets.
+
+An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
 ## The real Push-T track
 
@@ -201,6 +222,27 @@ python examples/start_from_photo.py --self-test 20      # error of the chain on 
 
 - **Parallax.** The rectification is exact for points on the table, but a real T's top is 4 cm above it and a tilted camera sees it shifted. A photo taken from close to straight above keeps this small.
 - **Size and colour.** A T of another size than Modo's is read as Modo's T, and colours close to the table's cannot be separated by `recolour`.
+
+### Scores with the fixed split (run 102c)
+
+Run 102c scored four world models on run 62's track file with the fixed held-out split, episode-bootstrap intervals
+and quality checks in report mode (`research/results/real/real_pusht_track_heldout_*_kaggle_run102c.json`). Median
+error of the T position on held-out windows, cm (95% interval):
+
+| Predictor | 1 s | 3 s |
+| --- | --- | --- |
+| T that does not move | 4.24 [3.60, 4.78] | 4.65 [3.80, 5.57] |
+| kit World Model v0 | 2.95 [2.50, 3.26] | 4.40 [4.06, 4.72] |
+| headline 20%-expert model, seed 0 | 3.09 [2.62, 3.59] | 3.54 [2.95, 4.12] |
+| headline 20%-expert model, seed 1 | 3.03 [2.60, 3.69] | 3.53 [2.88, 4.01] |
+| headline 20%-expert model, seed 2 | 3.19 [2.67, 3.58] | 3.40 [2.73, 4.21] |
+| Modo physics, default parameters | 1.11 [0.94, 1.32] | 1.29 [1.13, 1.56] |
+| Modo physics, fitted parameters | 0.50 [0.43, 0.57] | 0.50 [0.46, 0.59] |
+
+Every world model beats a still T, the headline models also at 3 s, but none comes near Modo's physics, which is
+2 to 3 times more accurate at 1 s even with default parameters. The quality checks flag 12 of the 136 episodes (9 with
+more than 20% of frames without a confident pose, 3 with missing values); report mode keeps their windows. 379
+windows at 1 s over 40 held-out episodes.
 
 ## Quality checks
 
@@ -262,6 +304,24 @@ python benchmarks/start_distribution.py rank --starts benchmarks/splits/real_mat
 - **Ranking.** Each policy runs from every uniform start (the benchmark's seeds from 200000) and every real-matched start, with Modo's physics (position actions, 150 steps). `OUT_DIR/start_distribution.json` has each policy's mean final coverage on both sets, the Spearman and Kendall tau-b between the two rankings and the policies that change rank. Every finished episode is appended to `OUT_DIR/episodes.jsonl`, and a rerun skips those already there.
 
 An environment starts from a given pose with `env.reset(seed=..., options={"start_pose": {"t_x": ..., "t_y": ..., "t_yaw": ..., "pusher_x": ..., "pusher_y": ...}})`, the block and the pusher at rest; without the option, reset is unchanged.
+
+## Camera realism for pixel world models
+
+Pixel world models are scored on clean renders; real cameras add exposure changes, motion blur, sensor noise and JPEG artefacts. `modo_sim.real.camera.CameraModel` applies them to a render, in that order, deterministically for a given seed:
+
+![A clean Modo render and the same render through a camera model](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/camera_before_after.png)
+
+*Left: a clean render of the benchmark's first start state. Right: the same frame through a camera model with illustrative parameters (gain 0.9, offset 12, 3-pixel blur at 30 degrees, noise 6 grey levels, JPEG quality 40), not one fitted to a real camera. Made with `python benchmarks/camera_model.py preview --example --out docs/assets/camera_before_after.png`.*
+
+```
+python benchmarks/camera_model.py fit --frames path/to/real_pusht_video.mp4 --out camera_pusht.json
+python benchmarks/camera_model.py preview --camera camera_pusht.json --out camera_before_after.png
+modo-eval --world-model wm.pt --camera camera_pusht.json --out result_camera.json
+```
+
+`fit` reads real frames (a folder of images or a video, centre-cropped and resized to the renders' 128 x 128) and clean renders of the benchmark's start states, and matches image statistics, since the two show different scenes: brightness and contrast give the exposure; blur length, noise and JPEG quality are searched together for the closest sharpness (at full and half resolution), noise estimate (Immerkaer's method, per colour channel) and 8 x 8 blockiness. The blur's direction is not fitted (horizontal by default). The file stores the model and the statistics of the real frames, the clean renders and the renders through the fitted camera.
+
+With `--camera` (also `python -m modo_sim.bench.fidelity --camera` and `run_benchmark(..., camera=...)`), the world model receives its context frames through the camera; each start state always gets the same augmentation, because it is seeded by the frames themselves. Physics, policies and the ground truth are unchanged. The result's `summary.world_model` ends in `+camera` and `summary.camera` records the parameters. World models that read true states (the oracles) are unaffected.
 
 ## Actuator model
 

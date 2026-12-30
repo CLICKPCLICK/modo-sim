@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modo-sim"
-version = "0.9.0"
+version = "0.10.0"
 description = "Open-source MuJoCo simulator and benchmark that tests whether learned robot world models rank policies like physics."
 readme = "README.md"
 license = "Apache-2.0"
@@ -53,6 +53,8 @@ dev = [
     # tests/test_export_onnx.py checks the ONNX export against PyTorch (#264)
     "onnx>=1.16",
     "onnxruntime>=1.18",
+    # tests/test_real_camera.py: the camera model (#465)
+    "opencv-python-headless",
 ]
 # The benchmark's physics ground truth is defined for this MuJoCo build; outcomes differ between builds
 # (see tests/test_golden_physics.py). MuJoCo 4.2.0 needs Python 3.11 or newer.
@@ -72,6 +74,10 @@ onnx = [
 trifinger = [
     "zarr<3",
     "lmdb",
+]
+# modo_sim.real.camera and benchmarks/camera_model.py: blur, JPEG and image statistics (#465)
+camera = [
+    "opencv-python-headless",
 ]
 train = [
     "stable-baselines3>=2.3.0",

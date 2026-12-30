@@ -225,8 +225,8 @@ def speed(batch: int = 1024, steps: int = 100) -> dict:
     mjx_rate = batch * steps / (time.perf_counter() - t)
     b = MujocoBackend()
     t = time.perf_counter()
-    for a in acts[:, 0]:
-        b.step(a)
+    for a0 in acts[:, 0]:
+        b.step(a0)
     cpu_rate = steps / (time.perf_counter() - t)
     return {"device": str(jax.devices()[0]), "batch": batch, "steps": steps,
             "mjx_episode_steps_per_s": mjx_rate, "cpu_one_process_steps_per_s": cpu_rate,

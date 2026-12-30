@@ -116,9 +116,9 @@ def check_episode(ep: RealEpisode, pose: str | None = None, timestamps: str = "t
             uneven = np.nonzero(finite & (d > 0) & (d <= limits.gap_factor * dt_nom)
                                 & (np.abs(d - dt_nom) > limits.jitter * dt_nom))[0]
             if len(uneven):
-                k = int(uneven[0])
-                add(Issue("uneven_timestamps", k + 1, f"{len(uneven)} step(s) differ from {dt_nom:.4f} s by more "
-                                                      f"than {limits.jitter:.0%}, first {d[k]:.4f} s at step {k + 1}"))
+                k0 = int(uneven[0])
+                add(Issue("uneven_timestamps", k0 + 1, f"{len(uneven)} step(s) differ from {dt_nom:.4f} s by more "
+                                                       f"than {limits.jitter:.0%}, first {d[k0]:.4f} s at step {k0 + 1}"))
     elif "frame_index" in ep.observations:
         f = np.asarray(ep.observations["frame_index"]).ravel().astype(np.int64)
         d = np.diff(f)

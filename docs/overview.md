@@ -1,6 +1,6 @@
 # What is in Modo
 
-## Status (v0.9.0)
+## Status (v0.10.0)
 
 | What | Result |
 | --- | --- |

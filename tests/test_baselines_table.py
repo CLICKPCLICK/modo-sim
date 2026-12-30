@@ -213,3 +213,20 @@ def test_kappa_of_a_constant_verdict_is_zero_and_undefined_when_both_are_constan
     assert out["point"]["kappa"] == 0.0 and out["point"]["agreement"] == 0.5
     none = np.zeros((1, 4), bool)
     assert bt.score_verdicts(none, [none.copy()], n_boot=5, seed=0)["point"]["kappa"] is None
+
+
+def test_budget_variants_keep_largest_and_reject_true_duplicates():
+    import pytest
+
+    from benchmarks.baselines_table import split_budget_variants
+
+    def b(budget, src):
+        return {"signal": "s", "source": src, "budget": budget}
+
+    keep, skipped = split_budget_variants([b(10, "a"), b(100, "b"), b(30, "c")])
+    assert [k["source"] for k in keep] == ["b"]
+    assert [s["source"] for s in skipped] == ["c", "a"]
+    with pytest.raises(ValueError):
+        split_budget_variants([b(10, "a"), b(10, "b")])
+    with pytest.raises(ValueError):
+        split_budget_variants([b(None, "a"), b(10, "b")])

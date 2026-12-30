@@ -155,11 +155,12 @@ def noise_deltas(states: np.ndarray, kind: str, k: int, rng: np.random.Generator
 
 
 class QNet(nn.Module):
-    def __init__(self, mean: np.ndarray, std: np.ndarray, width: int = 256) -> None:
+    def __init__(self, mean: np.ndarray, std: np.ndarray, width: int = 256, action_dim: int = 2) -> None:
         super().__init__()
         self.register_buffer("mean", torch.as_tensor(mean))
         self.register_buffer("std", torch.as_tensor(std))
-        self.net = nn.Sequential(nn.Linear(13, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(),
+        # Push-T: 11-D state and 2-D action; other data (benchmarks/trifinger_ope.py) set their own sizes
+        self.net = nn.Sequential(nn.Linear(len(mean) + action_dim, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(),
                                  nn.Linear(width, 1))
 
     def forward(self, s: torch.Tensor, a: torch.Tensor) -> torch.Tensor:
@@ -173,7 +174,7 @@ def policy_value(q: QNet, s: torch.Tensor, acts: dict) -> torch.Tensor:
         v = v + (1 - acts["eps"]) * q(s, acts["det"])
     if acts["eps"] > 0.0:
         n, k, _ = acts["noise"].shape
-        qn = q(s[:, None].expand(n, k, s.shape[-1]).reshape(n * k, -1), acts["noise"].reshape(n * k, 2))
+        qn = q(s[:, None].expand(n, k, s.shape[-1]).reshape(n * k, -1), acts["noise"].reshape(n * k, -1))
         v = v + acts["eps"] * qn.reshape(n, k).mean(1)
     return v
 
@@ -185,7 +186,7 @@ def fqe(data: dict, nxt: dict, start: tuple[torch.Tensor, dict], gamma: float, i
     Q is fitted to the (1 - gamma)-scaled return, so its values stay in [0, 1] like coverage. With
     ``return_q`` the fitted network is returned too, as ``(value, q)`` (used by ``benchmarks/ope_baselines.py``)."""
     torch.manual_seed(seed)
-    q = QNet(data["mean"], data["std"])
+    q = QNet(data["mean"], data["std"], action_dim=int(data["a"].shape[-1]))
     opt = torch.optim.Adam(q.parameters(), lr=3e-4)
     S, A, R, S2 = data["s"], data["a"], data["r"], data["s2"]
     n = len(S)

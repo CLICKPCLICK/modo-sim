@@ -22,17 +22,32 @@ Physics truth: `ModoPushT-v0`, Protocol 1.0, 80 test start states from seed 9000
 | FQE, gamma 0.98 | no | 5 | 0.45 [0.25, 0.63] | 0.18 [-0.10, 0.46] | 0.13 [-0.04, 0.36] | 0.17 [0.13, 0.22] | `push_t/fqe_baseline_mixed_g098_5seeds_kaggle_run89a.json` |
 | world-model replay error, 10 steps | no | 3 | -0.45 [-0.58, -0.37] | 0.06 [-0.18, 0.24] | 0.07 [-0.12, 0.26] | 0.30 [0.26, 0.35] | `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json`, `push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json`, `push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json` |
 | policy action error | no | 1 | 0.48 [0.43, 0.68] | 0.17 [0.07, 0.50] | 0.29 [0.07, 0.43] | 0.14 [0.11, 0.16] | `push_t/offline_mixed_ranking_heldout700000.json` |
+| direct success predictor, policy left out | no | 1 | 0.65 [0.53, 0.66] | 0.43 [0.19, 0.45] | 0.36 [0.14, 0.43] | 0.21 [0.18, 0.25] | `push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json` |
+| direct success predictor | no | 1 | 0.95 [0.85, 0.96] | 0.90 [0.71, 0.93] | 0.79 [0.50, 0.86] | 0.08 [0.06, 0.11] | `push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json` |
+| doubly robust, gamma 0.95 | no | 5 | 0.33 [0.13, 0.59] | 0.11 [-0.11, 0.50] | 0.06 [-0.11, 0.37] | 0.17 [0.12, 0.23] | `push_t/ope_mixed_g095_5seeds_dr_kaggle_run103a.json` |
+| per-decision importance sampling, gamma 0.95 | no | 1 | -0.05 [-0.19, -0.05] | 0.30 [0.05, 0.30] | 0.27 [0.00, 0.27] | 0.25 [0.21, 0.30] | `push_t/ope_mixed_g095_5seeds_pdis_kaggle_run103a.json` |
+| weighted per-decision importance sampling, gamma 0.95 | no | 1 | -0.16 [-0.34, -0.16] | 0.08 [-0.25, 0.08] | 0.09 [-0.18, 0.09] | 0.31 [0.26, 0.36] | `push_t/ope_mixed_g095_5seeds_wpdis_kaggle_run103a.json` |
+| doubly robust, gamma 0.98 | no | 5 | 0.44 [0.18, 0.66] | 0.20 [-0.09, 0.48] | 0.14 [-0.03, 0.37] | 0.17 [0.12, 0.22] | `push_t/ope_mixed_g098_5seeds_dr_kaggle_run103b.json` |
+| per-decision importance sampling, gamma 0.98 | no | 1 | -0.05 [-0.19, -0.05] | 0.30 [0.05, 0.30] | 0.27 [0.00, 0.27] | 0.25 [0.21, 0.30] | `push_t/ope_mixed_g098_5seeds_pdis_kaggle_run103b.json` |
+| weighted per-decision importance sampling, gamma 0.98 | no | 1 | -0.16 [-0.34, -0.16] | 0.08 [-0.25, 0.08] | 0.09 [-0.18, 0.09] | 0.31 [0.26, 0.36] | `push_t/ope_mixed_g098_5seeds_wpdis_kaggle_run103b.json` |
+| world-model action error, 1 step (training seeds) | no | 3 | -0.18 [-0.31, -0.01] | 0.42 [0.33, 0.66] | 0.33 [0.21, 0.55] | 0.11 [0.07, 0.15] | `push_t/wm_action_error_k1_big_mix20_s012_kaggle_run102b.json` |
 
 Episode verdicts: an episode passes at final coverage 0.95 (world model: imagined coverage; a classifier: predicted probability at least its threshold), over every policy and start state of the pool. Kappa: Cohen's kappa against physics; it is 0 when a signal gives the same verdict on every episode.
 
 | Signal | Kappa | Agreement | False-pass rate | False-fail rate |
 | --- | --- | --- | --- | --- |
 | world model (headline, large, 20% expert data) | 0.23 [0.15, 0.32] | 0.83 [0.80, 0.86] | 0.10 [0.08, 0.13] | 0.65 [0.56, 0.73] |
+| direct success predictor, policy left out | 0.03 [-0.01, 0.08] | 0.88 [0.86, 0.91] | 0.01 [0.00, 0.01] | 0.98 [0.94, 1.00] |
+| direct success predictor | 0.29 [0.19, 0.39] | 0.90 [0.87, 0.92] | 0.02 [0.01, 0.03] | 0.77 [0.69, 0.85] |
 
 Not in the table:
 
 - policy validation loss: denoising loss exists only for Diffusion Policy checkpoints (10 GPU-pool checkpoints); the scripted planner, random and hold have no such loss, so it cannot rank the mixed pool.
 - world-model validation loss on each policy's data: needs new world-model evaluations on each policy's transitions; it can be added as a baseline_scores file.
+- direct success predictor, policy left out (30 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor, policy left out (10 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_lopo_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor (30 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json).
+- direct success predictor (10 episodes per policy): budget ablation: the table uses the 100-episode fit (push_t/direct_success_predictor_mixed_100seeds_kaggle_run101c.json).
 <!-- /baselines-table -->
 
 ## World-model action error
