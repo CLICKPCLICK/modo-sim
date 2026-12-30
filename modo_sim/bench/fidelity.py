@@ -620,6 +620,10 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     specs += [tuple(x) for x in extra_specs]
     if references:
         specs += [("random",), ("hold",)]
+    if str(world_model).startswith("recorded:"):  # issue #435: a recording only scores the run it was made for
+        from modo_sim.bench.recorded import RecordedWorldModel
+
+        RecordedWorldModel(str(world_model)[len("recorded:"):], protocol=protocol, env_id=env_id, horizon=horizon)
     cfg = {"world_model": world_model, "seeds": seeds, "first_seed": first_seed,
            "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,

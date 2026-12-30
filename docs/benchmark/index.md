@@ -181,6 +181,7 @@ python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp
 - [Ensembles across architectures](ensembles.md): do averaged or voted predictions of several world models beat the best one?
 - [Per-goal fidelity](per-goal.md): on the goal track, which goals the model gets wrong.
 - [Policy-family held-out evaluation](family-crossrank.md): do rankings carry over to behaviour cloning and PPO families?
+- [Recorded rollouts](recorded-rollouts.md): score a model that needs a GPU from rollouts recorded elsewhere, checked by hash.
 
 
 ## Long runs: stop and resume
