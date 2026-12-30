@@ -46,3 +46,16 @@ which ships with the package; do not edit the block below by hand.
 **Limits.** The levels come from one oracle run on one track, so they describe how hard it is to tell these ten
 policies apart, not how hard a start state is for every pool. A model's score on a level uses about a third of the
 start states, so its intervals are wider than on the full track.
+
+## First result: the kit's reference model (runs 108b to 108d)
+
+| Level | Start states | Spearman | Mean abs. gap | Kappa |
+| --- | --- | --- | --- | --- |
+| easy | 27 | 0.782 | 0.073 | −0.02 |
+| medium | 27 | 0.806 | 0.074 | 0.09 |
+| hard | 26 | 0.891 | 0.071 | 0.02 |
+
+For this weak model the levels do not order its ranking error: its Spearman is highest on the hard third, and its
+kappa stays near 0 at every level. The levels are defined by how the physics oracle's ranking behaves, so a model
+whose errors come from elsewhere (here, its bias against passes) need not get worse on them. One model, one run
+each; stronger models are still to be scored per level.
