@@ -29,6 +29,7 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 def deprecation_message(old: str, *, since: str, new: str | None = None, removal: str | None = None) -> str:
+    """The standard text of a deprecation warning: what is deprecated, since when, what to use, and when it goes."""
     msg = f"{old} is deprecated since modo-sim {since}"
     if new:
         msg += f"; use {new} instead"

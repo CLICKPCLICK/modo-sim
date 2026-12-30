@@ -210,6 +210,7 @@ class PickPlaceExpert:
         self.reset()
 
     def reset(self) -> None:
+        """Start a new episode: go back to the first phase (reach above the cube)."""
         self.phase, self.wait = 0, 0
 
     def _move(self, hand, goal, grip):
