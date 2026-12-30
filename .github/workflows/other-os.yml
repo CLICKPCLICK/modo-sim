@@ -23,7 +23,7 @@ jobs:
         os: [windows-latest, macos-latest]
         python-version: ["3.10", "3.12"]
         include:
-          # Two planner-success tests fail on macOS with Python 3.10 (issue #584); allowed to fail until fixed.
+          # Two planner-success tests fail on macOS with Python 3.10 (issue #587); allowed to fail until fixed.
           - os: macos-latest
             python-version: "3.10"
             known-failure: true

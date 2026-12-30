@@ -86,8 +86,8 @@ make a missing renderer a failure instead.
 On the Windows CI runner (30 December 2026) 308 of about 2,030 tests were skipped this way; 1,654 passed. A few
 more are skipped for other reasons listed with them: tests that spawn worker processes, optional packages that
 are not installed, and the golden-physics tests, which compare against numbers recorded on Linux. Running the rendering tests on Windows CI with a software OpenGL driver is tracked in
-[issue #580](https://github.com/CLICKPCLICK/modo-sim/issues/580). On macOS with Python 3.10 two
-scripted-planner success tests fail ([issue #584](https://github.com/CLICKPCLICK/modo-sim/issues/584)); that entry of
+[issue #586](https://github.com/CLICKPCLICK/modo-sim/issues/586). On macOS with Python 3.10 two
+scripted-planner success tests fail ([issue #587](https://github.com/CLICKPCLICK/modo-sim/issues/587)); that entry of
 the scheduled workflow is allowed to fail until they are fixed.
 
 ## Are Windows results comparable with Linux ones?
