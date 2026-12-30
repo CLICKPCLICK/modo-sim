@@ -410,6 +410,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="modo-eval", description=__doc__.splitlines()[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=epilog)
     p.add_argument("--version", action="version", version=_version_text())
+    p.add_argument("--config", type=Path, default=None, metavar="FILE",
+                   help="Read options from a YAML or JSON file; flags on the command line override it "
+                        "(docs/config.md).")
     p.add_argument("--world-model", required=True,
                    help="package.module:Class, path/to/wm.pt, hf://owner/repo/path/wm.pt[@revision] (from the Hugging "
                         "Face Hub), 'kit' (reference model), 'oracle' or 'frozen'")
@@ -469,6 +472,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--time-limit", type=float, default=None, metavar="MINUTES",
                    help="Warn when the estimated run time is over this many minutes. Without --estimate the pilot "
                         "runs first and the benchmark continues after the warning.")
+    if any(a == "--config" or a.startswith("--config=") for a in argv):   # issue #448
+        from modo_sim.run_config import expand_config
+
+        from_shell = sys.argv[1:] == argv
+        argv = expand_config(argv, p)
+        if from_shell:   # summary.command then records the resolved options, so reproduce reruns them
+            sys.argv = [sys.argv[0], *argv]
     args = p.parse_args(argv)
     if args.summary_only and args.dry_run:
         p.error("--summary-only requires a benchmark result; omit --dry-run")
