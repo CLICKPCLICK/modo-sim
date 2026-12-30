@@ -178,6 +178,7 @@ python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp
 
 - [Counterfactual action ranking](counterfactual.md): does the model order alternative action sequences from one state like physics?
 - [Physical plausibility](plausibility.md): how often imagined rollouts put the block inside the pusher, jump, or move the block without contact.
+- [Per-goal fidelity](per-goal.md): on the goal track, which goals the model gets wrong.
 
 
 ## Long runs: stop and resume
