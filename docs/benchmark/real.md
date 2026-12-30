@@ -181,6 +181,23 @@ python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/
 
 An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
+### Pick-and-place: a real counterpart from DROID (#419)
+
+Modo's pick-and-place task had no real data. Candidates with per-episode outcomes that were weighed (licences as
+stated by each source; check them before use):
+
+| Dataset | Robot | Outcome labels | Licence | Why (not) chosen |
+| --- | --- | --- | --- | --- |
+| DROID (Khazatsky et al., RSS 2024) | Franka Panda, parallel gripper | `success/` and `failure/` folders in the raw release | CC BY 4.0 | **Chosen:** one robot, many pick-and-place episodes, failures kept |
+| Google grasping (Levine et al., IJRR 2018) | 7 to 14 KUKA arms | grasp success per attempt | see the release | Grasps only, no placing; TFRecord images |
+| RoboArena (DROID platform) | Franka Panda | success per policy evaluation | see the release | Policy evaluations, a later step once the loader exists |
+| Language-Table, BridgeData V2 | xArm, WidowX | none per episode | CC BY 4.0 | No outcome labels |
+
+`modo_sim.real.droid.load_droid` reads a local DROID copy in the LeRobot layout, keeps the pick-and-place episodes
+by their task text and sets each outcome from the folder it came from (`outcome="success"` or `"failure"`), or
+from a success column (`outcome="column"`). It never guesses an outcome: some conversions dropped the failure
+flag, so with neither it refuses. Cite: Khazatsky, Pertsch et al., DROID, RSS 2024 (arXiv 2403.12945).
+
 ## Scoring a world model against real outcomes: `modo-eval real`
 
 One command rolls a world model open loop from every real start with the logged actions and compares its
