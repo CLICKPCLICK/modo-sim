@@ -1,0 +1,1302 @@
+{
+  "track": "mixed",
+  "split": "dev",
+  "first_seed": 200000,
+  "seeds": 30,
+  "horizon": 150,
+  "protocol": "1.0",
+  "locked_test_split_untouched": true,
+  "conditions": {
+    "nominal": {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "action_gain": 1.0,
+      "intervention_type": "none",
+      "physics_reference_name": "oracle_physics",
+      "physics_reference_spec": "oracle",
+      "physics_reference_description": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "description": "Nominal ModoPushT-v0 physics (default push_t.xml, ACTION_SCALE=0.02 m)."
+    },
+    "slippery": {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "action_gain": 1.0,
+      "intervention_type": "combined_frictionloss_and_damping",
+      "physics_reference_name": "oracle_physics",
+      "physics_reference_spec": "oracle",
+      "physics_reference_description": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "description": "Combined friction-loss and damping intervention via SHIFTS['slippery']: t_x, t_y, t_yaw frictionloss and damping scaled by 0.3x (not friction alone)."
+    },
+    "sticky": {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "action_gain": 1.0,
+      "intervention_type": "combined_frictionloss_and_damping",
+      "physics_reference_name": "oracle_physics",
+      "physics_reference_spec": "oracle",
+      "physics_reference_description": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "description": "Combined friction-loss and damping intervention via SHIFTS['sticky']: t_x, t_y, t_yaw frictionloss and damping scaled by 3.0x (not friction alone)."
+    },
+    "action_gain_0p5": {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "action_gain": 0.5,
+      "intervention_type": "control_mapping_action_gain",
+      "physics_reference_name": "oracle_physics_action_gain_0p5",
+      "physics_reference_spec": "benchmarks.phase1_action_gain:ActionGainPhysicsOracle0p5",
+      "physics_reference_description": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "description": "Control-mapping action-gain intervention: executed pusher step gain scaled by 0.5x (action_scale=0.01 m vs nominal 0.02 m) while policies and WorldModelAPI share the exact same nominal converted delta actions."
+    }
+  },
+  "physics_ground_truth_by_condition": {
+    "nominal": {
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "policy_gt_final_coverage": {
+        "dp_pusht_state_step10000": 0.6697,
+        "dp_pusht_state_step30000": 0.79,
+        "dp_pusht_state_step50000": 0.8923,
+        "dp_pusht_state_step70000": 0.8829,
+        "dp_pusht_state_step90000": 0.8949,
+        "expert_eps0": 0.9436,
+        "expert_eps0.25": 0.8406,
+        "expert_eps0.5": 0.5473,
+        "random": 0.1236,
+        "hold": 0.1274
+      },
+      "mean_coverage_delta_vs_nominal": 0.0
+    },
+    "slippery": {
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "policy_gt_final_coverage": {
+        "dp_pusht_state_step10000": 0.3496,
+        "dp_pusht_state_step30000": 0.3335,
+        "dp_pusht_state_step50000": 0.3117,
+        "dp_pusht_state_step70000": 0.393,
+        "dp_pusht_state_step90000": 0.3873,
+        "expert_eps0": 0.8723,
+        "expert_eps0.25": 0.6848,
+        "expert_eps0.5": 0.5092,
+        "random": 0.1188,
+        "hold": 0.1274
+      },
+      "mean_coverage_delta_vs_nominal": -0.2625
+    },
+    "sticky": {
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "policy_gt_final_coverage": {
+        "dp_pusht_state_step10000": 0.6501,
+        "dp_pusht_state_step30000": 0.7189,
+        "dp_pusht_state_step50000": 0.7277,
+        "dp_pusht_state_step70000": 0.7682,
+        "dp_pusht_state_step90000": 0.7692,
+        "expert_eps0": 0.8593,
+        "expert_eps0.25": 0.7657,
+        "expert_eps0.5": 0.3229,
+        "random": 0.1262,
+        "hold": 0.1274
+      },
+      "mean_coverage_delta_vs_nominal": -0.0877
+    },
+    "action_gain_0p5": {
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "policy_gt_final_coverage": {
+        "dp_pusht_state_step10000": 0.3964,
+        "dp_pusht_state_step30000": 0.5235,
+        "dp_pusht_state_step50000": 0.541,
+        "dp_pusht_state_step70000": 0.5079,
+        "dp_pusht_state_step90000": 0.5985,
+        "expert_eps0": 0.0746,
+        "expert_eps0.25": 0.3434,
+        "expert_eps0.5": 0.2435,
+        "random": 0.1254,
+        "hold": 0.1274
+      },
+      "mean_coverage_delta_vs_nominal": -0.3231
+    }
+  },
+  "results": [
+    {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "model_key": "oracle",
+      "world_model_name": "oracle_physics",
+      "spearman_all": 0.9393939393939393,
+      "spearman_all_ci95": [
+        0.8424242424242423,
+        0.9878787878787878
+      ],
+      "mmrv_all": 0.012747909199522178,
+      "mean_abs_gap_all": 0.016511350059737185,
+      "spearman_core": 0.880952380952381,
+      "spearman_core_ci95": [
+        0.6904761904761906,
+        0.9761904761904763
+      ],
+      "kendall_core": 0.7857142857142857,
+      "mmrv_core": 0.015934886499402723,
+      "pairwise_agreement_tol0p02": 0.975609756097561,
+      "verdict_kappa": 0.418792379722312,
+      "verdict_kappa_ci95": [
+        0.2833922370456044,
+        0.5769102851786452
+      ],
+      "verdict_agreement": 0.88,
+      "false_pass_rate": 0.05363984674329502,
+      "false_fail_rate": 0.5641025641025641,
+      "pass_rate_bias": -0.026666666666666672,
+      "verdict_mcc": 0.42232976106052345,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 1,
+      "n_inversions_core": 1,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "expert_eps0.25",
+          "gt_gap": 0.0517,
+          "wm_gap": -0.0253
+        }
+      ]
+    },
+    {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "model_key": "kit",
+      "world_model_name": "wm",
+      "spearman_all": 0.8666666666666665,
+      "spearman_all_ci95": [
+        0.6969696969696969,
+        0.9393939393939393
+      ],
+      "mmrv_all": 0.03302867383512544,
+      "mean_abs_gap_all": 0.06305854241338114,
+      "spearman_core": 0.7619047619047621,
+      "spearman_core_ci95": [
+        0.4285714285714286,
+        0.9047619047619048
+      ],
+      "kendall_core": 0.5714285714285714,
+      "mmrv_core": 0.04034498207885304,
+      "pairwise_agreement_tol0p02": 0.9024390243902439,
+      "verdict_kappa": 0.004074241738343447,
+      "verdict_kappa_ci95": [
+        -0.05691056910569159,
+        0.106920053243907
+      ],
+      "verdict_agreement": 0.8533333333333334,
+      "false_pass_rate": 0.022988505747126436,
+      "false_fail_rate": 0.9743589743589743,
+      "pass_rate_bias": -0.10666666666666667,
+      "verdict_mcc": 0.00590919574986137,
+      "deployment_regret": 0.06075268817204316,
+      "n_inversions_all": 4,
+      "n_inversions_core": 4,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step70000",
+          "gt_gap": 0.0608,
+          "wm_gap": -0.0492
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0513,
+          "wm_gap": -0.0053
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0506,
+          "wm_gap": -0.0349
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step90000",
+          "gt_gap": 0.0487,
+          "wm_gap": -0.0384
+        }
+      ]
+    },
+    {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "model_key": "exec_nominal",
+      "world_model_name": "exec_nominal",
+      "spearman_all": 0.9151515151515152,
+      "spearman_all_ci95": [
+        0.8181818181818182,
+        0.9878787878787878
+      ],
+      "mmrv_all": 0.02792712066905618,
+      "mean_abs_gap_all": 0.03019713261648751,
+      "spearman_core": 0.8333333333333335,
+      "spearman_core_ci95": [
+        0.6428571428571429,
+        0.9761904761904763
+      ],
+      "kendall_core": 0.7142857142857143,
+      "mmrv_core": 0.03490890083632023,
+      "pairwise_agreement_tol0p02": 0.9512195121951219,
+      "verdict_kappa": 0.0892193308550181,
+      "verdict_kappa_ci95": [
+        -0.04929762873037954,
+        0.24582689422145101
+      ],
+      "verdict_agreement": 0.8366666666666667,
+      "false_pass_rate": 0.05747126436781609,
+      "false_fail_rate": 0.8717948717948718,
+      "pass_rate_bias": -0.06333333333333334,
+      "verdict_mcc": 0.09536432205987797,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 2,
+      "n_inversions_core": 2,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.1023,
+          "wm_gap": -0.003
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0506,
+          "wm_gap": -0.0175
+        }
+      ]
+    },
+    {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "model_key": "exec_sysid",
+      "world_model_name": "exec_sysid",
+      "spearman_all": 0.9151515151515152,
+      "spearman_all_ci95": [
+        0.8181818181818182,
+        0.9878787878787878
+      ],
+      "mmrv_all": 0.02792712066905618,
+      "mean_abs_gap_all": 0.03019713261648751,
+      "spearman_core": 0.8333333333333335,
+      "spearman_core_ci95": [
+        0.6428571428571429,
+        0.9761904761904763
+      ],
+      "kendall_core": 0.7142857142857143,
+      "mmrv_core": 0.03490890083632023,
+      "pairwise_agreement_tol0p02": 0.9512195121951219,
+      "verdict_kappa": 0.0892193308550181,
+      "verdict_kappa_ci95": [
+        -0.04929762873037954,
+        0.24582689422145101
+      ],
+      "verdict_agreement": 0.8366666666666667,
+      "false_pass_rate": 0.05747126436781609,
+      "false_fail_rate": 0.8717948717948718,
+      "pass_rate_bias": -0.06333333333333334,
+      "verdict_mcc": 0.09536432205987797,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 2,
+      "n_inversions_core": 2,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.1023,
+          "wm_gap": -0.003
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0506,
+          "wm_gap": -0.0175
+        }
+      ]
+    },
+    {
+      "condition": "nominal",
+      "env_id": "ModoPushT-v0",
+      "physics_reference": "PhysicsOracle on nominal ModoPushT-v0 (default push_t.xml, ACTION_SCALE=0.02 m)",
+      "model_key": "frozen",
+      "world_model_name": "frozen_world",
+      "spearman_all": null,
+      "spearman_all_ci95": [
+        null,
+        null
+      ],
+      "mmrv_all": 0.27239545997610526,
+      "mean_abs_gap_all": 0.5446057347670251,
+      "spearman_core": null,
+      "spearman_core_ci95": [
+        null,
+        null
+      ],
+      "kendall_core": null,
+      "mmrv_core": 0.1359617682198328,
+      "pairwise_agreement_tol0p02": 0.0,
+      "verdict_kappa": 0.0,
+      "verdict_kappa_ci95": [
+        -1.5419764230890932e-17,
+        7.569702440626065e-16
+      ],
+      "verdict_agreement": 0.87,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.13,
+      "verdict_mcc": null,
+      "deployment_regret": 0.8200119474313023,
+      "n_inversions_all": 41,
+      "n_inversions_core": 25,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.3963,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.3476,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.345,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.3355,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.2932,
+          "wm_gap": 0.0
+        }
+      ]
+    },
+    {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "model_key": "oracle",
+      "world_model_name": "oracle_physics",
+      "spearman_all": 0.8909090909090909,
+      "spearman_all_ci95": [
+        0.7696969696969697,
+        0.9878787878787878
+      ],
+      "mmrv_all": 0.021600955794504172,
+      "mean_abs_gap_all": 0.033076463560334474,
+      "spearman_core": 0.7857142857142858,
+      "spearman_core_ci95": [
+        0.5476190476190477,
+        0.9761904761904763
+      ],
+      "kendall_core": 0.6428571428571429,
+      "mmrv_core": 0.027001194743130216,
+      "pairwise_agreement_tol0p02": 0.9047619047619048,
+      "verdict_kappa": 0.6255760368663595,
+      "verdict_kappa_ci95": [
+        0.4005994005994008,
+        0.7876688982081069
+      ],
+      "verdict_agreement": 0.9566666666666667,
+      "false_pass_rate": 0.021352313167259787,
+      "false_fail_rate": 0.3684210526315789,
+      "pass_rate_bias": -0.003333333333333341,
+      "verdict_mcc": 0.6258356705164833,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 4,
+      "n_inversions_core": 4,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0594,
+          "wm_gap": -0.0278
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0538,
+          "wm_gap": -0.0039
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.0433,
+          "wm_gap": -0.0302
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.0377,
+          "wm_gap": -0.0063
+        }
+      ]
+    },
+    {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "model_key": "kit",
+      "world_model_name": "wm",
+      "spearman_all": 0.2121212121212121,
+      "spearman_all_ci95": [
+        0.09090909090909088,
+        0.32121212121212117
+      ],
+      "mmrv_all": 0.3734647550776583,
+      "mean_abs_gap_all": 0.25857228195937876,
+      "spearman_core": -0.523809523809524,
+      "spearman_core_ci95": [
+        -0.7619047619047621,
+        -0.30952380952380953
+      ],
+      "kendall_core": -0.2857142857142857,
+      "mmrv_core": 0.46468040621266427,
+      "pairwise_agreement_tol0p02": 0.5952380952380952,
+      "verdict_kappa": -0.03135313531353061,
+      "verdict_kappa_ci95": [
+        -0.04920405209840747,
+        -0.011801541060576305
+      ],
+      "verdict_agreement": 0.9166666666666666,
+      "false_pass_rate": 0.021352313167259787,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.043333333333333335,
+      "verdict_mcc": -0.037147158641853716,
+      "deployment_regret": 0.4793309438470728,
+      "n_inversions_all": 17,
+      "n_inversions_core": 17,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.5606,
+          "wm_gap": -0.1913
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.5388,
+          "wm_gap": -0.1719
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.5226,
+          "wm_gap": -0.0668
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step90000",
+          "gt_gap": 0.4849,
+          "wm_gap": -0.2243
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step70000",
+          "gt_gap": 0.4793,
+          "wm_gap": -0.2351
+        }
+      ]
+    },
+    {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "model_key": "exec_nominal",
+      "world_model_name": "exec_nominal",
+      "spearman_all": 0.29696969696969694,
+      "spearman_all_ci95": [
+        0.10303030303030303,
+        0.35757575757575755
+      ],
+      "mmrv_all": 0.3529988052568697,
+      "mean_abs_gap_all": 0.2739068100358423,
+      "spearman_core": -0.38095238095238104,
+      "spearman_core_ci95": [
+        -0.7380952380952381,
+        -0.261904761904762
+      ],
+      "kendall_core": -0.14285714285714285,
+      "mmrv_core": 0.44124850657108716,
+      "pairwise_agreement_tol0p02": 0.6428571428571429,
+      "verdict_kappa": 0.011640676477048643,
+      "verdict_kappa_ci95": [
+        -0.06557377049180334,
+        0.14966608215498206
+      ],
+      "verdict_agreement": 0.9,
+      "false_pass_rate": 0.042704626334519574,
+      "false_fail_rate": 0.9473684210526315,
+      "pass_rate_bias": -0.020000000000000004,
+      "verdict_mcc": 0.011874990877068978,
+      "deployment_regret": 0.4793309438470728,
+      "n_inversions_all": 15,
+      "n_inversions_core": 15,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.5606,
+          "wm_gap": -0.1558
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.5388,
+          "wm_gap": -0.1588
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step90000",
+          "gt_gap": 0.4849,
+          "wm_gap": -0.1928
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step70000",
+          "gt_gap": 0.4793,
+          "wm_gap": -0.2254
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.3731,
+          "wm_gap": -0.2446
+        }
+      ]
+    },
+    {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "model_key": "exec_sysid",
+      "world_model_name": "exec_sysid",
+      "spearman_all": 0.8787878787878788,
+      "spearman_all_ci95": [
+        0.7575757575757575,
+        0.9757575757575757
+      ],
+      "mmrv_all": 0.046594982078853084,
+      "mean_abs_gap_all": 0.07538829151732374,
+      "spearman_core": 0.7619047619047621,
+      "spearman_core_ci95": [
+        0.523809523809524,
+        0.9523809523809524
+      ],
+      "kendall_core": 0.6428571428571429,
+      "mmrv_core": 0.05824372759856635,
+      "pairwise_agreement_tol0p02": 0.9047619047619048,
+      "verdict_kappa": 0.09426366990942397,
+      "verdict_kappa_ci95": [
+        0.0,
+        0.25882352941176606
+      ],
+      "verdict_agreement": 0.94,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.9473684210526315,
+      "pass_rate_bias": -0.060000000000000005,
+      "verdict_mcc": 0.22240306357977022,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 4,
+      "n_inversions_core": 4,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0.5",
+          "worse_in_physics": "dp_pusht_state_step90000",
+          "gt_gap": 0.1219,
+          "wm_gap": -0.0155
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0812,
+          "wm_gap": -0.0408
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step10000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0379,
+          "wm_gap": -0.0792
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step30000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0218,
+          "wm_gap": -0.09
+        }
+      ]
+    },
+    {
+      "condition": "slippery",
+      "env_id": "ModoPushTShiftSlippery-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSlippery-v0 (combined t_x, t_y, t_yaw frictionloss and damping x0.3)",
+      "model_key": "frozen",
+      "world_model_name": "frozen_world",
+      "spearman_all": null,
+      "spearman_all_ci95": [
+        null,
+        null
+      ],
+      "mmrv_all": 0.4635244922341696,
+      "mean_abs_gap_all": 0.28311827956989244,
+      "spearman_core": null,
+      "spearman_core_ci95": [
+        null,
+        null
+      ],
+      "kendall_core": null,
+      "mmrv_core": 0.3920997610513739,
+      "pairwise_agreement_tol0p02": 0.0,
+      "verdict_kappa": 0.0,
+      "verdict_kappa_ci95": [
+        0.0,
+        1.5860328923216507e-15
+      ],
+      "verdict_agreement": 0.9366666666666666,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.06333333333333334,
+      "verdict_mcc": null,
+      "deployment_regret": 0.7535244922341696,
+      "n_inversions_all": 42,
+      "n_inversions_core": 26,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.5606,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.5388,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.5226,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step90000",
+          "gt_gap": 0.4849,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step70000",
+          "gt_gap": 0.4793,
+          "wm_gap": 0.0
+        }
+      ]
+    },
+    {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "model_key": "oracle",
+      "world_model_name": "oracle_physics",
+      "spearman_all": 0.9999999999999999,
+      "spearman_all_ci95": [
+        0.8545454545454544,
+        0.9999999999999999
+      ],
+      "mmrv_all": 0.0,
+      "mean_abs_gap_all": 0.012998805256869767,
+      "spearman_core": 1.0,
+      "spearman_core_ci95": [
+        0.7142857142857144,
+        1.0
+      ],
+      "kendall_core": 1.0,
+      "mmrv_core": 0.0,
+      "pairwise_agreement_tol0p02": 1.0,
+      "verdict_kappa": 0.6527777777777783,
+      "verdict_kappa_ci95": [
+        0.42726231386025243,
+        0.8369565217391304
+      ],
+      "verdict_agreement": 0.9733333333333334,
+      "false_pass_rate": 0.013888888888888888,
+      "false_fail_rate": 0.3333333333333333,
+      "pass_rate_bias": 0.0,
+      "verdict_mcc": 0.6527777777777778,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 0,
+      "n_inversions_core": 0,
+      "top_core_inversions": []
+    },
+    {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "model_key": "kit",
+      "world_model_name": "wm",
+      "spearman_all": 0.5636363636363636,
+      "spearman_all_ci95": [
+        0.38181818181818183,
+        0.6363636363636362
+      ],
+      "mmrv_all": 0.18529271206690567,
+      "mean_abs_gap_all": 0.11970728793309442,
+      "spearman_core": 0.1666666666666667,
+      "spearman_core_ci95": [
+        -0.19047619047619052,
+        0.2996594965794519
+      ],
+      "kendall_core": 0.21428571428571427,
+      "mmrv_core": 0.23131720430107533,
+      "pairwise_agreement_tol0p02": 0.75,
+      "verdict_kappa": -0.030368763557483996,
+      "verdict_kappa_ci95": [
+        -0.04478912059909511,
+        -0.011560693641617157
+      ],
+      "verdict_agreement": 0.9366666666666666,
+      "false_pass_rate": 0.024305555555555556,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.016666666666666666,
+      "verdict_mcc": -0.031550742848449144,
+      "deployment_regret": 0.09103942652329755,
+      "n_inversions_all": 10,
+      "n_inversions_core": 10,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.5363,
+          "wm_gap": -0.2379
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.2092,
+          "wm_gap": -0.3875
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.1403,
+          "wm_gap": -0.492
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.1316,
+          "wm_gap": -0.5114
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.1157,
+          "wm_gap": -0.0768
+        }
+      ]
+    },
+    {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "model_key": "exec_nominal",
+      "world_model_name": "exec_nominal",
+      "spearman_all": 0.6,
+      "spearman_all_ci95": [
+        0.41818181818181815,
+        0.6484848484848483
+      ],
+      "mmrv_all": 0.1828434886499403,
+      "mean_abs_gap_all": 0.1288769414575866,
+      "spearman_core": 0.2142857142857143,
+      "spearman_core_ci95": [
+        -0.14285714285714288,
+        0.30952380952380953
+      ],
+      "kendall_core": 0.21428571428571427,
+      "mmrv_core": 0.22855436081242536,
+      "pairwise_agreement_tol0p02": 0.775,
+      "verdict_kappa": -0.04166666666666643,
+      "verdict_kappa_ci95": [
+        -0.05985037406483645,
+        -0.02345259915959083
+      ],
+      "verdict_agreement": 0.92,
+      "false_pass_rate": 0.041666666666666664,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": 0.0,
+      "verdict_mcc": -0.041666666666666664,
+      "deployment_regret": 0.09103942652329755,
+      "n_inversions_all": 9,
+      "n_inversions_core": 9,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.5363,
+          "wm_gap": -0.266
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step10000",
+          "gt_gap": 0.2092,
+          "wm_gap": -0.3364
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.1403,
+          "wm_gap": -0.4955
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.1316,
+          "wm_gap": -0.4925
+        },
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "expert_eps0.25",
+          "gt_gap": 0.0935,
+          "wm_gap": -0.3625
+        }
+      ]
+    },
+    {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "model_key": "exec_sysid",
+      "world_model_name": "exec_sysid",
+      "spearman_all": 0.8909090909090909,
+      "spearman_all_ci95": [
+        0.6727272727272726,
+        0.9757575757575757
+      ],
+      "mmrv_all": 0.021714456391875758,
+      "mean_abs_gap_all": 0.036678614097968965,
+      "spearman_core": 0.7857142857142858,
+      "spearman_core_ci95": [
+        0.3571428571428572,
+        0.9523809523809524
+      ],
+      "kendall_core": 0.6428571428571429,
+      "mmrv_core": 0.027143070489844698,
+      "pairwise_agreement_tol0p02": 0.9,
+      "verdict_kappa": 0.20091324200913308,
+      "verdict_kappa_ci95": [
+        -0.025641025641027118,
+        0.45958925413712176
+      ],
+      "verdict_agreement": 0.9533333333333334,
+      "false_pass_rate": 0.013888888888888888,
+      "false_fail_rate": 0.8333333333333334,
+      "pass_rate_bias": -0.02,
+      "verdict_mcc": 0.21384434262392824,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 4,
+      "n_inversions_core": 4,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step30000",
+          "gt_gap": 0.0468,
+          "wm_gap": -0.0142
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0415,
+          "wm_gap": -0.0217
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0406,
+          "wm_gap": -0.0001
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0381,
+          "wm_gap": -0.075
+        }
+      ]
+    },
+    {
+      "condition": "sticky",
+      "env_id": "ModoPushTShiftSticky-v0",
+      "physics_reference": "PhysicsOracle on ModoPushTShiftSticky-v0 (combined t_x, t_y, t_yaw frictionloss and damping x3.0)",
+      "model_key": "frozen",
+      "world_model_name": "frozen_world",
+      "spearman_all": null,
+      "spearman_all_ci95": [
+        null,
+        null
+      ],
+      "mmrv_all": 0.27571087216248513,
+      "mean_abs_gap_all": 0.4564277180406212,
+      "spearman_core": null,
+      "spearman_core_ci95": [
+        null,
+        null
+      ],
+      "kendall_core": null,
+      "mmrv_core": 0.16151433691756276,
+      "pairwise_agreement_tol0p02": 0.0,
+      "verdict_kappa": 0.0,
+      "verdict_kappa_ci95": [
+        0.0,
+        0.0
+      ],
+      "verdict_agreement": 0.96,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.04,
+      "verdict_mcc": null,
+      "deployment_regret": 0.7330943847072879,
+      "n_inversions_all": 40,
+      "n_inversions_core": 24,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "expert_eps0",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.5363,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.4462,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.4453,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.4428,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.4047,
+          "wm_gap": 0.0
+        }
+      ]
+    },
+    {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "model_key": "oracle",
+      "world_model_name": "oracle_physics_action_gain_0p5",
+      "spearman_all": 0.9636363636363635,
+      "spearman_all_ci95": [
+        0.9030303030303028,
+        0.9999999999999999
+      ],
+      "mmrv_all": 0.025232974910394244,
+      "mean_abs_gap_all": 0.01843488649940263,
+      "spearman_core": 0.9285714285714287,
+      "spearman_core_ci95": [
+        0.8095238095238096,
+        1.0
+      ],
+      "kendall_core": 0.7857142857142857,
+      "mmrv_core": 0.03154121863799281,
+      "pairwise_agreement_tol0p02": 0.9523809523809523,
+      "verdict_kappa": -0.004464285714292684,
+      "verdict_kappa_ci95": [
+        -0.010101010101008969,
+        0.0
+      ],
+      "verdict_agreement": 0.99,
+      "false_pass_rate": 0.006688963210702341,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": 0.0033333333333333335,
+      "verdict_mcc": -0.004737740523795412,
+      "deployment_regret": 0.05752688172042997,
+      "n_inversions_all": 2,
+      "n_inversions_core": 2,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "dp_pusht_state_step50000",
+          "gt_gap": 0.0575,
+          "wm_gap": -0.0089
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step10000",
+          "worse_in_physics": "expert_eps0.25",
+          "gt_gap": 0.053,
+          "wm_gap": -0.0406
+        }
+      ]
+    },
+    {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "model_key": "kit",
+      "world_model_name": "wm",
+      "spearman_all": 0.34545454545454546,
+      "spearman_all_ci95": [
+        0.2121212121212121,
+        0.6969696969696969
+      ],
+      "mmrv_all": 0.2850597371565113,
+      "mean_abs_gap_all": 0.2595519713261649,
+      "spearman_core": 0.09523809523809526,
+      "spearman_core_ci95": [
+        -0.11904761904761905,
+        0.6428571428571429
+      ],
+      "kendall_core": 0.07142857142857142,
+      "mmrv_core": 0.343376642771804,
+      "pairwise_agreement_tol0p02": 0.6666666666666666,
+      "verdict_kappa": -0.005747126436780977,
+      "verdict_kappa_ci95": [
+        -0.014198782961458864,
+        0.0
+      ],
+      "verdict_agreement": 0.9766666666666667,
+      "false_pass_rate": 0.020066889632107024,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": 0.016666666666666666,
+      "verdict_mcc": -0.008261641885232004,
+      "deployment_regret": 0.05752688172042997,
+      "n_inversions_all": 14,
+      "n_inversions_core": 12,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.5239,
+          "wm_gap": -0.0246
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step30000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4489,
+          "wm_gap": -0.0451
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4333,
+          "wm_gap": -0.0122
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step10000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.3218,
+          "wm_gap": -0.1386
+        },
+        {
+          "better_in_physics": "expert_eps0.25",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.2688,
+          "wm_gap": -0.0055
+        }
+      ]
+    },
+    {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "model_key": "exec_nominal",
+      "world_model_name": "exec_nominal",
+      "spearman_all": 0.3696969696969697,
+      "spearman_all_ci95": [
+        0.23636363636363633,
+        0.5757575757575757
+      ],
+      "mmrv_all": 0.32594384707287927,
+      "mean_abs_gap_all": 0.3148148148148148,
+      "spearman_core": 0.1666666666666667,
+      "spearman_core_ci95": [
+        -0.09523809523809526,
+        0.4761904761904762
+      ],
+      "kendall_core": 0.21428571428571427,
+      "mmrv_core": 0.394481780167264,
+      "pairwise_agreement_tol0p02": 0.7142857142857143,
+      "verdict_kappa": -0.006486244687989296,
+      "verdict_kappa_ci95": [
+        -0.018675721561969266,
+        0.0
+      ],
+      "verdict_agreement": 0.9,
+      "false_pass_rate": 0.09698996655518395,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": 0.09333333333333334,
+      "verdict_mcc": -0.018918154126504633,
+      "deployment_regret": 0.5238948626045399,
+      "n_inversions_all": 12,
+      "n_inversions_core": 10,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.5239,
+          "wm_gap": -0.0152
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4664,
+          "wm_gap": -0.0633
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step30000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4489,
+          "wm_gap": -0.1024
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4333,
+          "wm_gap": -0.0321
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step10000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.3218,
+          "wm_gap": -0.2057
+        }
+      ]
+    },
+    {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "model_key": "exec_sysid",
+      "world_model_name": "exec_sysid",
+      "spearman_all": 0.9878787878787878,
+      "spearman_all_ci95": [
+        0.8787878787878788,
+        0.9999999999999999
+      ],
+      "mmrv_all": 0.0031302270011947632,
+      "mean_abs_gap_all": 0.017837514934289117,
+      "spearman_core": 0.9761904761904763,
+      "spearman_core_ci95": [
+        0.7851190476190483,
+        1.0
+      ],
+      "kendall_core": 0.9285714285714286,
+      "mmrv_core": 0.003912783751493454,
+      "pairwise_agreement_tol0p02": 1.0,
+      "verdict_kappa": -0.0033444816053563677,
+      "verdict_kappa_ci95": [
+        -0.008064516129031337,
+        0.0
+      ],
+      "verdict_agreement": 0.9933333333333333,
+      "false_pass_rate": 0.0033444816053511705,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": 0.0,
+      "verdict_mcc": -0.0033444816053511705,
+      "deployment_regret": 0.0,
+      "n_inversions_all": 0,
+      "n_inversions_core": 0,
+      "top_core_inversions": []
+    },
+    {
+      "condition": "action_gain_0p5",
+      "env_id": "ModoPushTActionGain0p5-v0",
+      "physics_reference": "Matched ActionGainPhysicsOracle on ModoPushTActionGain0p5-v0 (action_scale=ACTION_SCALE*0.5=0.01 m; receives nominal converted delta commands)",
+      "model_key": "frozen",
+      "world_model_name": "frozen_world",
+      "spearman_all": null,
+      "spearman_all_ci95": [
+        null,
+        null
+      ],
+      "mmrv_all": 0.2503405017921146,
+      "mean_abs_gap_all": 0.23173835125448022,
+      "spearman_core": null,
+      "spearman_core_ci95": [
+        null,
+        null
+      ],
+      "kendall_core": null,
+      "mmrv_core": 0.19489994026284338,
+      "pairwise_agreement_tol0p02": 0.0,
+      "verdict_kappa": 0.0,
+      "verdict_kappa_ci95": [
+        0.0,
+        0.0
+      ],
+      "verdict_agreement": 0.9966666666666667,
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 1.0,
+      "pass_rate_bias": -0.0033333333333333335,
+      "verdict_mcc": null,
+      "deployment_regret": 0.5238948626045399,
+      "n_inversions_all": 42,
+      "n_inversions_core": 26,
+      "top_core_inversions": [
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.5239,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step50000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4664,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step30000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4489,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step70000",
+          "worse_in_physics": "expert_eps0",
+          "gt_gap": 0.4333,
+          "wm_gap": 0.0
+        },
+        {
+          "better_in_physics": "dp_pusht_state_step90000",
+          "worse_in_physics": "expert_eps0.5",
+          "gt_gap": 0.355,
+          "wm_gap": 0.0
+        }
+      ]
+    }
+  ],
+  "source_snapshot_sha256": "4d3215691e74ea36e0f1f1ad646486269887172e20ca7e3f7ff4294ccf211c30",
+  "calibration_fingerprint": "ba160af562dd58484a99259692417047426768e7863b58bd3d9b409730677763",
+  "non_finite_serialization": "Strict JSON (allow_nan=False); undefined correlations serialized as null."
+}
