@@ -538,7 +538,8 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
     ``env_id`` only matters for the physics oracle, which simulates that task's scene. ``hf://owner/repo/path/wm.pt``
     (optionally ``@revision``) downloads a checkpoint from the Hugging Face Hub and loads it like a local file.
     ``state:package.module:ClassName`` loads a state-based model for the [EXPERIMENTAL] state-context track
-    (``StateContext``).
+    (``StateContext``). ``plugin:NAME`` (or a bare ``NAME``) loads a model that another installed package registers
+    under the ``modo_sim.world_models`` entry point (``modo_sim.plugins``).
     """
     if spec.startswith("state:"):
         return StateContext(load_world_model(spec[len("state:"):], device=device, env_id=env_id))
@@ -580,9 +581,15 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         return FrameModel(getattr(import_model_module(mod), cls)())
     if spec == "frozen":
         return FrozenWorld()
-    if ":" in spec and not Path(spec).exists():
-        mod, cls = spec.split(":", 1)
-        model = getattr(import_model_module(mod), cls)()
+    from modo_sim.plugins import make_world_model, resolve_world_model
+
+    plugin = None if Path(spec).exists() else resolve_world_model(spec)   # entry points of other packages (#481)
+    if plugin is not None or (":" in spec and not Path(spec).exists()):
+        if plugin is not None:
+            model = make_world_model(plugin)
+        else:
+            mod, cls = spec.split(":", 1)
+            model = getattr(import_model_module(mod), cls)()
         # Duck-typed, so models need not subclass WorldModelAPI.
         for attr in ("reset", "step", "context", "name"):
             if not hasattr(model, attr):
