@@ -1,0 +1,72 @@
+{
+  "protocol_sha256": "5fa8348b15cd665265df2cc8aed8e8bd91357dcca19e6abeee2b9dbdd9e9119b",
+  "policies": [
+    "dp_pusht_state_step10000",
+    "dp_pusht_state_step30000",
+    "dp_pusht_state_step50000",
+    "dp_pusht_state_step70000",
+    "dp_pusht_state_step90000",
+    "expert_eps0",
+    "expert_eps0.25",
+    "expert_eps0.5",
+    "random",
+    "hold"
+  ],
+  "start_poses": 20,
+  "episodes": 200,
+  "match": true,
+  "tolerance": 1e-06,
+  "max_abs_coverage_difference": 0.0,
+  "per_policy": {
+    "dp_pusht_state_step10000": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.6560035842293906,
+      "benchmark_mean_coverage": 0.6560035842293906
+    },
+    "dp_pusht_state_step30000": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.7580645161290323,
+      "benchmark_mean_coverage": 0.7580645161290323
+    },
+    "dp_pusht_state_step50000": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.8914874551971327,
+      "benchmark_mean_coverage": 0.8914874551971327
+    },
+    "dp_pusht_state_step70000": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.8896953405017921,
+      "benchmark_mean_coverage": 0.8896953405017921
+    },
+    "dp_pusht_state_step90000": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.9030465949820788,
+      "benchmark_mean_coverage": 0.9030465949820788
+    },
+    "expert_eps0": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.953494623655914,
+      "benchmark_mean_coverage": 0.953494623655914
+    },
+    "expert_eps0.25": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.8612903225806452,
+      "benchmark_mean_coverage": 0.8612903225806452
+    },
+    "expert_eps0.5": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.5402329749103942,
+      "benchmark_mean_coverage": 0.5402329749103942
+    },
+    "random": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.12311827956989248,
+      "benchmark_mean_coverage": 0.12311827956989248
+    },
+    "hold": {
+      "max_abs_coverage_difference": 0.0,
+      "dry_run_mean_coverage": 0.1239247311827957,
+      "benchmark_mean_coverage": 0.1239247311827957
+    }
+  }
+}
