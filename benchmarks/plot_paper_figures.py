@@ -77,7 +77,7 @@ def fig_family_scatter(res: Path, out: Path) -> None:
     ]
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.3), constrained_layout=True)
     for ax, (title, wm_f, or_f) in zip(axes, panels):
-        wm, orc = load(res / wm_f), load(res / or_f)
+        wm, orc = load(find_result(res, wm_f)), load(find_result(res, or_f))
         ax.plot([0, 1], [0, 1], color=QUIET, linewidth=1, linestyle=(0, (4, 3)), zorder=1)
         seen = set()
         for r in wm["policies"]:
@@ -111,7 +111,7 @@ def fig_fidelity_summary(res: Path, out: Path) -> None:
     rows = []  # (label, wm_spearman list, wm_mmrv list, oracle spearman, oracle mmrv)
 
     def s(f):
-        return load(res / f)["summary"]
+        return load(find_result(res, f))["summary"]
 
     gpu = [load(find_result(res, "kaggle_run2_gpu.json"))["world_models"]["wm_gpu"]["summary"],
            s("fidelity_v01_wm_gpu_s1.json"), s("fidelity_v01_wm_gpu_s2.json")]
