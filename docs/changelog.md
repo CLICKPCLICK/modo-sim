@@ -1,5 +1,16 @@
 # Changelog
 
+**Unreleased**
+
+- **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
+- **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.
+- **Leaderboard: real evidence column** (issue #413), generated from committed real result files only: the held-out real Push-T error with its interval, or a dash.
+- **Plugins** (issue #481): entry-point groups `modo_sim.world_models` and `modo_sim.envs`; `modo-eval list` shows installed plugins and `--world-model plugin:NAME` scores one. See [Plugins](plugins.md).
+- **Tutorial: score your own world model in 15 minutes on CPU** (issue #446), as a notebook and a page, run by the test suite.
+- **`obs_mode="rgb_gs"`** [EXPERIMENTAL] (issue #163): Push-T frames rendered from a fitted 3D Gaussian Splatting scene (`gs_scene=` path). Public API: a new keyword `gs_scene` on `ModoPushTEnv` (default `None`, nothing changes); `docs/api-surface.json` updated.
+- **Release automation** (issue #450): `scripts/release.py` bumps the version everywhere, checks the changelog and citations, builds the sdist and wheel and smoke-tests the wheel; `--dry-run` and a CI job. It never uploads.
+- **conda-forge recipe draft** (issue #488): `recipe/` builds and tests in CI and is never uploaded. See [Installing with conda](conda.md).
+
 **0.10.0 (29 December 2026)**
 
 A real-data track (one episode format, TriFinger and LeRobot loaders, a real Push-T protocol), new rollout-free ranking baselines and model families, robustness studies (control rate, actuation delay, actuator model, camera, occlusion, physics intervals), analyses of the benchmark itself, and a stable public API.
