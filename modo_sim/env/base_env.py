@@ -30,6 +30,9 @@ class ModoPushTEnv(ModoEnv):
           ``Dict({"rgb": Box(0, 255, (128, 128, 3), uint8), "state": Box(-inf, inf, (11,), float32)})``
       - ``obs_mode="state"`` (headless state-only benchmarking):
           ``Dict({"state": Box(-inf, inf, (11,), float32)})``
+      - ``obs_mode="rgb_gs"`` [EXPERIMENTAL], with ``gs_scene="scene.ply"``: as ``rgb_state``, but ``rgb`` is
+          rendered from that fitted 3D Gaussian Splatting scene (``modo_sim.render.gs_renderer``, needs PyTorch).
+          Default rendering is unchanged.
 
     Action space:
       - ``Box(-1.0, 1.0, (2,), float32)``.
@@ -53,7 +56,7 @@ class ModoPushTEnv(ModoEnv):
         self,
         render_mode: str | None = None,
         render_backend: Literal["mujoco", "3dgs"] = "mujoco",
-        obs_mode: Literal["rgb_state", "state"] = "rgb_state",
+        obs_mode: Literal["rgb_state", "state", "rgb_gs"] = "rgb_state",
         width: int = 128,
         height: int = 128,
         camera_name: str = "top_cam",
@@ -75,6 +78,7 @@ class ModoPushTEnv(ModoEnv):
         action_delay: int = 0,
         action_drop: float = 0.0,
         actuator: dict | None = None,
+        gs_scene: str | Path | None = None,
     ) -> None:
         super().__init__()
         # issue #464: an actuator model (modo_sim.real.actuator.ActuatorModel.to_dict(), at the control rate) between
@@ -118,8 +122,23 @@ class ModoPushTEnv(ModoEnv):
             raise ValueError(
                 f"Unsupported render_mode={render_mode!r}. Supported modes: {self.metadata['render_modes']}."
             )
-        if obs_mode not in ("rgb_state", "state"):
-            raise ValueError(f"Unsupported obs_mode={obs_mode!r}. Expected 'rgb_state' or 'state'.")
+        if obs_mode not in ("rgb_state", "state", "rgb_gs"):
+            raise ValueError(f"Unsupported obs_mode={obs_mode!r}. Expected 'rgb_state', 'state' or 'rgb_gs'.")
+        if obs_mode == "rgb_gs":   # [EXPERIMENTAL] frames from a fitted 3DGS scene (issue #163)
+            if gs_scene is None:
+                raise ValueError("obs_mode='rgb_gs' needs gs_scene: the path of a fitted 3DGS scene (.ply), e.g. from "
+                                 "scripts/make_gs_scene.py or scripts/fit_gs_scene.py")
+            if not Path(gs_scene).is_file():
+                raise FileNotFoundError(f"gs_scene {gs_scene!s} does not exist")
+            if renderer is not None or render_backend != "mujoco":
+                raise ValueError("obs_mode='rgb_gs' chooses its own renderer; leave renderer and render_backend unset")
+            try:
+                import torch  # noqa: F401
+            except ImportError as e:
+                raise ImportError("obs_mode='rgb_gs' renders with PyTorch: pip install \"modo-sim[train]\" "
+                                  "(or pip install torch)") from e
+            render_backend = "3dgs"
+            renderer_kwargs = {**(renderer_kwargs or {}), "scene_path": str(gs_scene)}
 
         self.render_mode = render_mode
         self.render_backend = render_backend
@@ -187,7 +206,7 @@ class ModoPushTEnv(ModoEnv):
         # [pusher_x, pusher_y, pusher_vx, pusher_vy, t_x, t_y, cos(t_yaw), sin(t_yaw), t_vx, t_vy, t_wz]
         # Generous finite physical bounds keep check_env(env.unwrapped) completely warning-free.
         state_space = spaces.Box(low=-100.0, high=100.0, shape=(11,), dtype=np.float32)
-        if self.obs_mode == "rgb_state":
+        if self.obs_mode in ("rgb_state", "rgb_gs"):
             self.observation_space = spaces.Dict(
                 {
                     "rgb": spaces.Box(
