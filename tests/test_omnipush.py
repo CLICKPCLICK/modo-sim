@@ -48,12 +48,12 @@ def test_loader(data):
 
 
 def test_transfer_recovers_the_true_friction(data):
-    import omnipush_transfer as ot
+    import omnipush_transfer as transfer
 
     eps = load_folder(data / "pushes", family_map(data / "families.json"))
-    errs = ot.replay_errors(eps, {o: SQUARE for o in ("a1", "a2", "b1")}, 0.3, frictions=(0.1, 0.2, 0.4))
-    res = ot.leave_one_family_out(eps, errs)
+    errs = transfer.replay_errors(eps, {o: SQUARE for o in ("a1", "a2", "b1")}, 0.3, frictions=(0.1, 0.2, 0.4))
+    res = transfer.leave_one_family_out(eps, errs)
     for row in res["families"].values():
         assert row["friction_own_best"] == 0.2 and row["error_cm_own_best"] < 0.05
     with pytest.raises(ValueError, match="footprint"):
-        ot.replay_errors(eps, {}, 0.3)
+        transfer.replay_errors(eps, {}, 0.3)
