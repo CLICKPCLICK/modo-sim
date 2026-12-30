@@ -54,7 +54,7 @@ class Scene:
 
         self.env = gym.make(env_id, obs_mode="state")
         self.env.reset(seed=0)
-        self.backend = self.env.unwrapped.backend
+        self.backend: Any = self.env.unwrapped.backend  # type: ignore[attr-defined]
         m = self.backend.model
         self._dofs: dict[str, list[int]] = {}
         for key, joints in BLOCK_JOINTS.items():
