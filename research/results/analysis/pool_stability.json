@@ -4168,6 +4168,118 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "phase1_intervention/mixed/action_gain_0p5__exec_nominal.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/action_gain_0p5__exec_sysid.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/action_gain_0p5__frozen.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/action_gain_0p5__kit.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/action_gain_0p5__oracle.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/nominal__exec_nominal.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/nominal__exec_sysid.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/nominal__frozen.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/nominal__kit.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/nominal__oracle.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/slippery__exec_nominal.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/slippery__exec_sysid.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/slippery__frozen.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/slippery__kit.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/slippery__oracle.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/sticky__exec_nominal.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/sticky__exec_sysid.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/sticky__frozen.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/sticky__kit.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed/sticky__oracle.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/action_gain_0p5__exec_nominal_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/action_gain_0p5__exec_sysid_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/nominal__exec_nominal_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/nominal__exec_sysid_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/slippery__exec_nominal_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/slippery__exec_sysid_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/sticky__exec_nominal_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "phase1_intervention/mixed_state_ablation/sticky__exec_sysid_state.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "posts/fidelity_posts_oracle_80seeds_kaggle_run48.json",
    "why": "no first seed recorded: start states unknown"
   },
