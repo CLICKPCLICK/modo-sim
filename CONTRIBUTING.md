@@ -82,7 +82,7 @@ CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull re
   docs must come from such a file. If a result came from a notebook run, add the notebook to `research/notebooks/runs/`
   and a line to `research/notebooks/README.md`.
 - **Long runs resume.** A script that can run for more than a few minutes saves each finished unit and continues
-  after a stop, using `modo_sim.bench.resume`; see [Long runs: stop and resume](docs/long-runs.md).
+  after a stop, using `modo_sim.bench.resume`; see [Long runs: stop and resume](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/long-runs.md).
 - **Licence header.** New source files start with the same two lines as the existing ones, ending in
   `# SPDX-License-Identifier: Apache-2.0`.
 - **Licence of contributions.** By contributing you agree that your contribution is released under the
@@ -148,13 +148,13 @@ Modo is at 0.x, but people already publish numbers from it, so these parts chang
 - **Stable:** the world-model interface (`modo_sim.bench.world_model_api`), the `modo-eval` command and the
   `fidelity.py` options. A breaking change is announced in the changelog one minor release ahead; the old
   form keeps working with a `DeprecationWarning` for at least one minor release before it is removed.
-- **Public API:** the `__all__` of the modules listed in [docs/api.md](docs/api.md), recorded in
+- **Public API:** the `__all__` of the modules listed in [docs/api.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/api.md), recorded in
   `docs/api-surface.json`. Additions need a changelog line; a change or removal is deprecated first with
   `modo_sim.deprecation`, as described there.
 - **May change:** everything else (training scripts, plots, internal helpers).
 
 From 0.8.0 the result files that `fidelity.py` and `modo-eval` write record the Modo version they ran with.
-Each release is archived on Zenodo with its own DOI. Who reviews which area, and how a release is made: [GOVERNANCE.md](GOVERNANCE.md).
+Each release is archived on Zenodo with its own DOI. Who reviews which area, and how a release is made: [GOVERNANCE.md](https://github.com/CLICKPCLICK/modo-sim/blob/main/GOVERNANCE.md).
 
 ## Getting help
 

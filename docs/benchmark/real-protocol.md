@@ -1,6 +1,6 @@
 # Real Push-T Protocol 1.0: running Modo's policies on your robot
 
-This page is for a lab with a Push-T rig: a pusher (a rod moved by a robot arm or a gantry) and a T-shaped block on a table, with a camera that tracks the block. If you run ten fixed policies from twenty fixed start poses and send back one line per episode, your results can be compared with what world models and Modo's simulator predict for the same policies and the same starts. Everything you need is in [`protocol/real_pusht/protocol.json`](../../protocol/real_pusht/protocol.json); this page explains it.
+This page is for a lab with a Push-T rig: a pusher (a rod moved by a robot arm or a gantry) and a T-shaped block on a table, with a camera that tracks the block. If you run ten fixed policies from twenty fixed start poses and send back one line per episode, your results can be compared with what world models and Modo's simulator predict for the same policies and the same starts. Everything you need is in [`protocol/real_pusht/protocol.json`](https://github.com/CLICKPCLICK/modo-sim/blob/main/protocol/real_pusht/protocol.json); this page explains it.
 
 ## 1. Set up the scene
 
@@ -23,7 +23,7 @@ At the last step, read the block's pose. The outcome is the **final coverage**: 
 
 ## 4. Write the episode log
 
-One record per episode, as a CSV file with a header row or as JSON (`[...]` or `{"episodes": [...]}`). [`protocol/real_pusht/episodes_template.csv`](../../protocol/real_pusht/episodes_template.csv) has the columns.
+One record per episode, as a CSV file with a header row or as JSON (`[...]` or `{"episodes": [...]}`). [`protocol/real_pusht/episodes_template.csv`](https://github.com/CLICKPCLICK/modo-sim/blob/main/protocol/real_pusht/episodes_template.csv) has the columns.
 
 | Field | What to write |
 | --- | --- |

@@ -2232,6 +2232,230 @@
   {
    "env_id": "ModoPushT-v0",
    "policies": [
+    "dp_pusht_state_step10000",
+    "dp_pusht_state_step30000",
+    "dp_pusht_state_step50000",
+    "dp_pusht_state_step70000",
+    "dp_pusht_state_step90000",
+    "expert_eps0",
+    "expert_eps0.25",
+    "expert_eps0.5",
+    "hold",
+    "random"
+   ],
+   "first_seed": 200000,
+   "start_states": 30,
+   "horizon": 150,
+   "protocol": "1.0",
+   "models": [
+    "push_t/fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b.json"
+   ],
+   "metrics": {
+    "spearman": [
+     {
+      "left_out": 1,
+      "sets": 10,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.9152,
+        "min": 0.8833,
+        "max": 0.9833
+       }
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 45,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.9152,
+        "min": 0.8333,
+        "max": 1.0
+       }
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 120,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.9152,
+        "min": 0.75,
+        "max": 1.0
+       }
+      }
+     }
+    ],
+    "mmrv": [
+     {
+      "left_out": 1,
+      "sets": 10,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.0221,
+        "min": 0.0008,
+        "max": 0.0245
+       }
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 45,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.0221,
+        "min": 0.0,
+        "max": 0.0276
+       }
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 120,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": {
+        "full": 0.0221,
+        "min": 0.0,
+        "max": 0.0315
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "env_id": "ModoPushT-v0",
+   "policies": [
+    "dp_pusht_state_step10000",
+    "dp_pusht_state_step30000",
+    "dp_pusht_state_step50000",
+    "dp_pusht_state_step70000",
+    "dp_pusht_state_step90000",
+    "expert_eps0",
+    "expert_eps0.25",
+    "expert_eps0.5",
+    "hold",
+    "random"
+   ],
+   "first_seed": 200000,
+   "start_states": 20,
+   "horizon": 150,
+   "protocol": "1.0",
+   "models": [
+    "real/protocol_dry_run_full_benchmark_kaggle_run105d.json"
+   ],
+   "metrics": {
+    "spearman": [
+     {
+      "left_out": 1,
+      "sets": 10,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.903,
+        "min": 0.8667,
+        "max": 0.9833
+       }
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 45,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.903,
+        "min": 0.8095,
+        "max": 1.0
+       }
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 120,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.903,
+        "min": 0.7143,
+        "max": 1.0
+       }
+      }
+     }
+    ],
+    "mmrv": [
+     {
+      "left_out": 1,
+      "sets": 10,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.0324,
+        "min": 0.003,
+        "max": 0.036
+       }
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 45,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.0324,
+        "min": 0.0,
+        "max": 0.0405
+       }
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 120,
+      "order_unchanged": 1.0,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": null,
+      "models": {
+       "protocol_dry_run_full_benchmark_kaggle_run105d": {
+        "full": 0.0324,
+        "min": 0.0,
+        "max": 0.0462
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "env_id": "ModoPushT-v0",
+   "policies": [
     "chase",
     "hold",
     "planner_eps0",
@@ -4024,6 +4248,14 @@
    "why": "no first seed recorded: start states unknown"
   },
   {
+   "file": "push_t/action_chunking_exec1_kit_mixed_30seeds_kaggle_run104b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "push_t/action_chunking_execdefault_kit_mixed_30seeds_kaggle_run104b.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
    "file": "push_t/cross_embodiment_kit_armpusht_30seeds_kaggle_run103d.json",
    "why": "no first seed recorded: start states unknown"
   },
@@ -4541,6 +4773,10 @@
   },
   {
    "file": "push_t/modo_eval_state_diffusion_quick_kaggle_run104c.json",
+   "why": "no first seed recorded: start states unknown"
+  },
+  {
+   "file": "real/protocol_dry_run_full_scored_kaggle_run105d.json",
    "why": "no first seed recorded: start states unknown"
   }
  ]
