@@ -127,3 +127,7 @@ envs.close()
 
 - **Windows:** see [Windows](windows.md) for install steps and common problems. In a normal desktop session MuJoCo uses the native OpenGL context automatically. For headless or CI runs, set `MUJOCO_GL=osmesa` (with OSMesa available) or use `obs_mode="state"`.
 - **Linux headless / SSH / Docker:** `export MUJOCO_GL=egl` (GPU) or `export MUJOCO_GL=osmesa` (CPU) before starting Python.
+
+## Long command lines
+
+Keep the options of a run in a YAML or JSON file and pass it with `modo-eval --config run.yaml`; see [Config files](config.md).
