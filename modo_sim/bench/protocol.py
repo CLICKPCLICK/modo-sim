@@ -304,6 +304,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     S, Fr, A, Dl = ([g[i] for g in gts] for i in range(4))
     for f in Fr:
         _check_frames(f, S0 + K)
+    a_ctx: np.ndarray
     if matched:
         a_ctx = np.stack([np.asarray(d[S0:S0 + K - 1], np.float32).reshape(K - 1, 2) for d in Dl])
     else:

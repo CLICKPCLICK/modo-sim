@@ -71,7 +71,7 @@ class WorldModelConfig:
 
     @property
     def pose_idx(self) -> list[int]:
-        return TASKS[self.task]["pose_idx"]
+        return cast(list[int], TASKS[self.task]["pose_idx"])
 
     @property
     def pose_scale(self) -> np.ndarray:
