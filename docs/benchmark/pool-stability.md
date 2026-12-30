@@ -26,6 +26,9 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 21 | 1 | 40% | 100% | 0.81 |
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 21 | 2 | 13% | 100% | 0.66 |
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 21 | 3 | 3% | 100% | 0.55 |
+| ModoPushT-v0, 10 policies, 30 start states from 200000 | 4 | 1 | 50% | 100% | 0.92 |
+| ModoPushT-v0, 10 policies, 30 start states from 200000 | 4 | 2 | 22% | 100% | 0.84 |
+| ModoPushT-v0, 10 policies, 30 start states from 200000 | 4 | 3 | 8% | 100% | 0.74 |
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 1 | 71% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 2 | 48% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 3 | 29% | 100% | 1.00 |
@@ -69,5 +72,5 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushU-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
 
-158 result files were skipped because they record no first seed; the JSON lists them, and MMRV, swaps of neighbouring models and per-model score ranges.
+163 result files were skipped because they record no first seed; the JSON lists them, and MMRV, swaps of neighbouring models and per-model score ranges.
 <!-- /pool-stability -->

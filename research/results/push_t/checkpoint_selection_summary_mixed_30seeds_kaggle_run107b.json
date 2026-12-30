@@ -1,0 +1,183 @@
+{
+ "checkpoints": [
+  "ensemble_step1000",
+  "ensemble_step2000",
+  "ensemble_step3000",
+  "ensemble_step4000",
+  "ensemble"
+ ],
+ "policies": [
+  "dp_pusht_state_step10000",
+  "dp_pusht_state_step30000",
+  "dp_pusht_state_step50000",
+  "dp_pusht_state_step70000",
+  "dp_pusht_state_step90000",
+  "expert_eps0",
+  "expert_eps0.25",
+  "expert_eps0.5",
+  "random",
+  "hold"
+ ],
+ "start_states": 30,
+ "threshold": 0.95,
+ "bootstrap": {
+  "resamples": 1000,
+  "seed": 0,
+  "level": 0.95,
+  "over": "start states"
+ },
+ "per_checkpoint": {
+  "ensemble_step1000": {
+   "spearman": 0.3576,
+   "kappa": 0.0,
+   "ci95": {
+    "spearman": [
+     0.2,
+     0.7091
+    ],
+    "kappa": [
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "ensemble_step2000": {
+   "spearman": 0.4545,
+   "kappa": 0.0,
+   "ci95": {
+    "spearman": [
+     0.2364,
+     0.7091
+    ],
+    "kappa": [
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "ensemble_step3000": {
+   "spearman": 0.4545,
+   "kappa": 0.0,
+   "ci95": {
+    "spearman": [
+     0.3939,
+     0.697
+    ],
+    "kappa": [
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "ensemble_step4000": {
+   "spearman": 0.4424,
+   "kappa": 0.0,
+   "ci95": {
+    "spearman": [
+     0.3939,
+     0.7091
+    ],
+    "kappa": [
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "ensemble": {
+   "spearman": 0.4667,
+   "kappa": 0.0,
+   "ci95": {
+    "spearman": [
+     0.3452,
+     0.6
+    ],
+    "kappa": [
+     -0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "spread": {
+  "spearman": {
+   "min": 0.3576,
+   "max": 0.4667,
+   "range": 0.1091,
+   "median_ci_width": 0.3152,
+   "range_exceeds_ci": false
+  },
+  "kappa": {
+   "min": 0.0,
+   "max": 0.0,
+   "range": 0.0,
+   "median_ci_width": 0.0,
+   "range_exceeds_ci": false
+  }
+ },
+ "between_checkpoints": {
+  "lowest_ranking_agreement": {
+   "a": "ensemble_step1000",
+   "b": "ensemble",
+   "spearman": 0.0909
+  },
+  "pairs": [
+   {
+    "a": "ensemble_step1000",
+    "b": "ensemble_step2000",
+    "spearman": 0.7697
+   },
+   {
+    "a": "ensemble_step1000",
+    "b": "ensemble_step3000",
+    "spearman": 0.2242
+   },
+   {
+    "a": "ensemble_step1000",
+    "b": "ensemble_step4000",
+    "spearman": 0.1879
+   },
+   {
+    "a": "ensemble_step1000",
+    "b": "ensemble",
+    "spearman": 0.0909
+   },
+   {
+    "a": "ensemble_step2000",
+    "b": "ensemble_step3000",
+    "spearman": 0.297
+   },
+   {
+    "a": "ensemble_step2000",
+    "b": "ensemble_step4000",
+    "spearman": 0.3212
+   },
+   {
+    "a": "ensemble_step2000",
+    "b": "ensemble",
+    "spearman": 0.2364
+   },
+   {
+    "a": "ensemble_step3000",
+    "b": "ensemble_step4000",
+    "spearman": 0.9879
+   },
+   {
+    "a": "ensemble_step3000",
+    "b": "ensemble",
+    "spearman": 0.9152
+   },
+   {
+    "a": "ensemble_step4000",
+    "b": "ensemble",
+    "spearman": 0.9273
+   }
+  ]
+ },
+ "files": {
+  "ensemble_step1000": "/kaggle/working/ckpt_sel/ensemble_step1000.json",
+  "ensemble_step2000": "/kaggle/working/ckpt_sel/ensemble_step2000.json",
+  "ensemble_step3000": "/kaggle/working/ckpt_sel/ensemble_step3000.json",
+  "ensemble_step4000": "/kaggle/working/ckpt_sel/ensemble_step4000.json",
+  "ensemble": "/kaggle/working/ckpt_sel/ensemble.json"
+ }
+}
