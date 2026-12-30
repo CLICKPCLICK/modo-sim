@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from modo_sim.bench.metrics import SUCCESS_COVERAGE
+from modo_sim.bench.metrics import SUCCESS_COVERAGE, percentile_ci
 from modo_sim.bench.verdicts import verdict_agreement
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,9 @@ def kappa_ci(G: np.ndarray, W: np.ndarray, tau: float, n_boot: int = 2000, seed:
         k = verdicts(G[:, idx], W[:, idx], tau)["kappa"]
         if k is not None:
             ks.append(k)
-    return [float(np.percentile(ks, 2.5)), float(np.percentile(ks, 97.5))]
+    ci = percentile_ci(ks)
+    assert ci is not None
+    return ci
 
 
 def calibrate(dev: str, test: str) -> dict:

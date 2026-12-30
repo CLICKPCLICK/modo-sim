@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modo_sim.bench.metrics import _average_ranks, spearman  # noqa: E402
+from modo_sim.bench.metrics import _average_ranks, percentile_ci, spearman  # noqa: E402
 
 CONFIG = ROOT / "benchmarks" / "task_aggregation.json"
 TABLES = ROOT / "benchmarks" / "leaderboard_tables.json"
@@ -129,8 +129,8 @@ def run(resamples: int = 2000, seed: int = 0, config: Path = CONFIG, tables: Pat
     N, R = np.array(Ns), np.array(Rs)
 
     def q(x, j):
-        v = x[:, j][np.isfinite(x[:, j])]
-        return [round(float(np.percentile(v, 2.5)), 4), round(float(np.percentile(v, 97.5)), 4)] if len(v) else None
+        ci = percentile_ci(x[:, j])
+        return None if ci is None else [round(ci[0], 4), round(ci[1], 4)]
 
     rows = []
     for j, m in enumerate(methods):

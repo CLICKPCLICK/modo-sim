@@ -129,6 +129,10 @@
    "kind": "function",
    "signature": "(pee)"
   },
+  "percentile_ci": {
+   "kind": "function",
+   "signature": "(values, level=0.95)"
+  },
   "physics_episode_equivalent": {
    "kind": "function",
    "signature": "(gt, wm, exclude_rows=None, n_rep=300, seed=0, metric=None, n_boot=0, boot_rep=50)"

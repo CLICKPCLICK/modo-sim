@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from modo_sim.bench.fidelity import SUCCESS_COVERAGE, mmrv
+from modo_sim.bench.metrics import percentile_ci
 from modo_sim.bench.verdicts import deployment_regret, verdict_agreement
 
 
@@ -56,7 +57,7 @@ def diagnose(rows: list[dict], n_boot: int = 2000, seed: int = 0) -> dict | None
         k = verdict_agreement(gp[:, idx].ravel(), wp[:, idx].ravel())["kappa"]
         if k is not None:
             ks.append(k)
-    out["kappa_ci95"] = [float(np.percentile(ks, 2.5)), float(np.percentile(ks, 97.5))] if ks else None
+    out["kappa_ci95"] = percentile_ci(ks) if ks else None
     out["kappa_n_dropped"] = n_boot - len(ks)
     gm, wm = G.mean(1), W.mean(1)
     m = mmrv(gm, wm)

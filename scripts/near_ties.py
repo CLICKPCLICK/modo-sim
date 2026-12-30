@@ -16,8 +16,8 @@ import argparse
 import json
 from pathlib import Path
 
-from scipy.stats import spearmanr
 
+from modo_sim.bench.metrics import spearman
 from modo_sim.results import load_result
 
 
@@ -57,8 +57,7 @@ def main() -> None:
         pol = {p.name: p for p in load_result(find_result(args.results, fname)).policies}
 
         def rho(names: list[str]) -> float:
-            return float(spearmanr([pol[n].gt_final_coverage for n in names],
-                                   [pol[n].wm_final_coverage for n in names]).correlation)
+            return spearman([pol[n].gt_final_coverage for n in names], [pol[n].wm_final_coverage for n in names])
 
         names = list(pol)
         separated = [n for n in names if step(n) is None or step(n) in SEPARATED_STEPS]

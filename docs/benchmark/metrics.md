@@ -161,3 +161,18 @@ Spearman is easy to get high on a pool of clearly separated policies and hard on
 - `spearman` and `spearman_relative_to_noisy_oracle`: the model's core Spearman, and that value divided by `noisy_oracle_spearman` (`null` when the reference is not positive or the model gives every policy the same score). This is a difficulty-adjusted ranking score that can be compared across pools.
 
 The key is absent when the result has no per-start-state scores or fewer than three core policies. All other summary keys are unchanged.
+
+## One implementation per metric
+
+Every rank correlation, ranking metric, AUROC and bootstrap interval that the benchmark and its analysis scripts
+report comes from `modo_sim.bench.metrics` (issue #434): `spearman`, `pearson`, `kendall_tau_b`, `mmrv`,
+`pairwise_agreement`, `auroc` and `percentile_ci` (the percentile interval of bootstrap values). Scripts do not
+keep their own copies. `tests/test_metrics_single_source.py` checks this:
+
+- no script outside the library defines Spearman, Kendall tau-b or MMRV or calls SciPy's `spearmanr`. The
+  one-off calibration scripts under `scripts/real2sim/` are kept as run records and are not changed;
+- the library Spearman equals SciPy's, and the verdict AUROC equals the implementation it replaced, ties included;
+- every public metric in `modo_sim.bench.metrics` is called by at least one test.
+
+Moving the scripts to the library changed no committed result: the scripts with a `--check` mode
+(failure clustering, validation loss, task aggregation) reproduce their files exactly.
