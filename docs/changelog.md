@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **[EXPERIMENTAL] Small latent JEPA-style world model** (issue #475): `modo_sim.neural.latent_jepa` (CNN encoder on 64x64 renders, EMA target encoder, latent predictor rolled out over several steps, variance guard, stop-gradient linear pose probe) and `training/train_latent_jepa.py` (CPU, resumable). See [latent JEPA](benchmark/latent-jepa.md).
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
 - **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
