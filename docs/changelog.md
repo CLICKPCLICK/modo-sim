@@ -4,6 +4,7 @@
 
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
+- **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
 - Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
 - **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
 - **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.

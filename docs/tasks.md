@@ -1,5 +1,7 @@
 # Tasks
 
+To add a task of your own, follow [Tutorial: build your own task](tutorials/new-task.md).
+
 ## Task definition: ModoPushT-v0
 
 | Item | Value |
