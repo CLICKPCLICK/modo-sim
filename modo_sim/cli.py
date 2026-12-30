@@ -367,6 +367,11 @@ def main(argv: list[str] | None = None) -> int:
         from modo_sim.bench.reproduce import main as reproduce_main
 
         return reproduce_main(argv[1:])
+    if argv[:1] == ["real"] or "--real" in argv:   # issue #399: score against logged real outcomes
+        from modo_sim.bench.real_eval import main as real_main
+
+        rest = argv[1:] if argv[:1] == ["real"] else ["--source" if x == "--real" else x for x in argv]
+        return real_main(rest)
     if argv[:1] == ["list"]:
         print(list_text())
         return 0
@@ -396,6 +401,8 @@ def main(argv: list[str] | None = None) -> int:
               + "and exit 1 on any mismatch."
               + "\nmodo-eval reproduce RESULT.json [--seeds N]: rerun a result file's recorded command and compare "
               + "it start state by start state."
+              + "\nmodo-eval real --world-model M --source DIR [--out F] (or --real DIR): score M against logged real "
+              + "outcomes, open loop from each real start (sources: modo-eval real --help)."
               + "\nmodo-eval doctor [--json] [--no-render]: check the installation (MuJoCo, rendering, extras, "
               + "caches, internet-free mode) and print a fix for each problem."
               + "\nmodo-eval prefetch [--track T ...] [--world-model kit hf://...]: download what offline runs "
