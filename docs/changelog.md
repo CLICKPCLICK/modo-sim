@@ -3,6 +3,7 @@
 **Unreleased**
 
 - **Learned success detector vs the coverage rule** (issue #438): `benchmarks/success_detector.py` trains a pose classifier on rule-labelled final poses, measures its disagreement with the rule by coverage band, and estimates its effect on kappa for committed results (oracle 0.41 to 0.36; world models within 0.01). See [Learned success detector](benchmark/success-detector.md).
+- **Pool design guide** (issue #442): `modo_sim.bench.pool_diversity` reports a pool's skill spread, near-ties, families and behaviour distance between policies, with warnings; [Pool design](benchmark/pool-design.md) applies it to the committed pools.
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
 - **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
