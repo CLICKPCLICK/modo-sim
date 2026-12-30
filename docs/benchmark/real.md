@@ -10,6 +10,24 @@ write_episodes("records/columbia_pusht", episodes)  # index.json + episodes/*.np
 episodes = read_episodes("records/columbia_pusht")  # checks SHA-256 and array shapes
 ```
 
+## Every real source at a glance
+
+What each real source can and cannot show. *Closed-loop* means policies acted on the real system and their real
+outcomes are scored; *open-loop* means a model is rolled out on recorded actions and compared with what really
+happened; *dynamics only* means the real data checks Modo's physics, not a policy ranking. Licences are as stated by
+each source (see `DATA_PROVENANCE.md`); no downloaded dataset is committed.
+
+| Source | Evidence type | Licence | Command | Limits |
+| --- | --- | --- | --- | --- |
+| Real Push-T of Diffusion Policy (Columbia, `lerobot/columbia_cairlab_pusht_real`) | Dynamics only (fitted physics, 1 s ahead); open-loop world-model error | CC BY 4.0 (the stricter of the two copies) | `scripts/real2sim/dynamics/run_all.sh`, then `benchmarks/real_pusht_track.py` | One policy's demonstrations: no ranking; T pose tracked from one camera; pusher hidden by the arm in some frames |
+| Second real Push-T (`swarajgosavi/kikobot_pusht_real_v2`, SO-100 arm) | Dynamics only, open-loop replay | Apache-2.0 | `scripts/real2sim/load_kikobot_pusht.py`, then `scripts/real2sim/replay_episodes.py` | Arm joints only: tool position by forward kinematics; no T pose labels |
+| Home recordings (hand-pushed T, phone) | Dynamics only (pusher path replayed in MuJoCo) | Author's own recordings | `scripts/real2sim/home/` (README there) | Hand, not a robot; one camera; box size measured by hand |
+| TriFinger cube push datasets (MPI-IS) | Open-loop world-model error; outcome agreement; offline ranking of checkpoints | CC BY 4.0 | `modo_sim.real.trifinger`, `benchmarks/trifinger_sim_vs_real.py`, `benchmarks/trifinger_ope.py` | Another robot and task; real success rates of the checkpoints not yet available |
+| Released TriFinger push checkpoints | The policy pool for the ranking studies above | CC BY 4.0 | `modo_sim.real.trifinger_policy` | Simulator rollouts only so far; no real per-checkpoint rates |
+| Policy-ranking studies with real ground truth (`modo_sim.bench.real_results`, `modo-eval real`) | Closed-loop: real outcome per policy and start pose | Set by the lab that runs it | `modo-eval real` | No study logged yet |
+| A lab's Push-T rig following the [Real Push-T Protocol](real-protocol.md) | Closed-loop ranking of Modo's policy pack | Set by the lab | the protocol's commands | Planned: needs a lab with a rig |
+| Any LeRobot dataset | Whatever it holds, through one column map | As stated by its card | `modo_sim.real.lerobot.load_lerobot` | Outcomes only when the dataset has a success column or a reward rule |
+
 ## `RealEpisode`
 
 | Field | Type | Meaning |
