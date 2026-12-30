@@ -378,7 +378,7 @@ pytest
 
 ## Cite
 
-If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.9.0 itself: [10.5281/zenodo.25632061](https://doi.org/10.5281/zenodo.25632061)); GitHub's "Cite this repository" button uses [`CITATION.cff`](https://github.com/CLICKPCLICK/modo-sim/blob/main/CITATION.cff).
+If you use Modo in research, please cite it. The DOI [10.5281/zenodo.24980992](https://doi.org/10.5281/zenodo.24980992) always points to the latest version (v0.10.0 itself: [10.5281/zenodo.25759595](https://doi.org/10.5281/zenodo.25759595)); GitHub's "Cite this repository" button uses [`CITATION.cff`](https://github.com/CLICKPCLICK/modo-sim/blob/main/CITATION.cff).
 
 ```bibtex
 @software{yadav2026modo,
