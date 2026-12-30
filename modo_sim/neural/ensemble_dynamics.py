@@ -83,8 +83,12 @@ def load_transitions(data: str | Path, max_episodes: int | None = None):
 
 
 def train(data, out, members: int = 5, steps: int = 5000, batch: int = 256, lr: float = 1e-3,
-          max_episodes: int | None = None, seed: int = 0, log=print) -> dict:
-    """Bootstrap-train the ensemble with the Gaussian NLL and save it; returns the training losses."""
+          max_episodes: int | None = None, seed: int = 0, log=print, save_every: int = 0) -> dict:
+    """Bootstrap-train the ensemble with the Gaussian NLL and save it; returns the training losses.
+
+    With ``save_every`` > 0 a checkpoint is also kept every ``save_every`` steps as ``<out stem>_step<N>.pt`` next
+    to ``out`` (for checkpoint-selection studies, issue #456); the final checkpoint is always ``out``.
+    """
     torch, _ = _torch()
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -96,7 +100,14 @@ def train(data, out, members: int = 5, steps: int = 5000, batch: int = 256, lr: 
     boot = [rng.integers(0, len(X), len(X)) for _ in range(members)]     # one bootstrap sample per member
     model = build_ensemble(members)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-5)
-    losses = []
+    losses: list[float] = []
+    out = Path(out)
+
+    def _save(path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        save_checkpoint({"state_dict": model.state_dict(), "members": members, "x_mu": x_mu, "x_sd": x_sd,
+                         "y_mu": y_mu, "y_sd": y_sd, "losses": list(losses)}, path)
+
     for i in range(steps):
         idx = torch.as_tensor(np.stack([b[rng.integers(0, len(b), batch)] for b in boot]))     # (E, B)
         mean, logvar = model(Xn[idx])
@@ -105,13 +116,12 @@ def train(data, out, members: int = 5, steps: int = 5000, batch: int = 256, lr: 
         opt.zero_grad()
         loss.backward()
         opt.step()
-        losses.append(float(nll))
+        losses.append(float(nll.detach()))
         if (i + 1) % max(1, steps // 5) == 0:
             log(f"step {i + 1}/{steps} nll {np.mean(losses[-50:]):.4f}")
-    out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    save_checkpoint({"state_dict": model.state_dict(), "members": members, "x_mu": x_mu, "x_sd": x_sd, "y_mu": y_mu,
-                "y_sd": y_sd, "losses": losses}, out)
+        if save_every > 0 and (i + 1) % save_every == 0 and i + 1 < steps:
+            _save(out.with_name(f"{out.stem}_step{i + 1}{out.suffix}"))
+    _save(out)
     return {"losses": losses}
 
 

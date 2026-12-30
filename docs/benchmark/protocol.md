@@ -15,6 +15,7 @@ Protocol 1.0 is the default of `modo-eval`, `benchmarks/fidelity.py` and `run_be
 | Score | Final coverage: the share of the target T covered by the block at the last step, from the block pose |
 | Episode pass | Final coverage at least 0.95, the environment's success rule |
 | Anchors | `random` and `hold` run in every track; "core" metrics leave them out |
+| World-model checkpoint | The last checkpoint its training run saves (no selection on Fidelity scores or on validation loss) |
 
 ## One episode, step by step
 
@@ -28,6 +29,10 @@ For each policy and each start state:
 6. **Replay.** Separately, the policy's executed physics actions are replayed open loop in the model, giving the replay error after 10, 50 and 100 steps.
 
 The world model never sees the true state after the hand-over and never sees physics frames beyond the first `K`.
+
+## Which checkpoint is scored
+
+A world model is scored with the last checkpoint its training run saves, the one a user would download. Picking another checkpoint by its Fidelity score would tune the model on the benchmark, and picking it by validation loss is not reliable either: across the twelve dose-study models a lower held-out prediction error did not reliably mean a better evaluator (issue #457). How much the choice matters is measured by `benchmarks/checkpoint_selection.py` (issue #456): it scores several checkpoints of one model on the same track (`--run`, resumable) and reports, per checkpoint, Spearman and kappa with start-state intervals, the range of each across checkpoints and whether that range is wider than the typical interval, and the lowest ranking agreement between two checkpoints. `training/train_ensemble_dynamics.py --save-every N` keeps the intermediate checkpoints of the small CPU state model for this study.
 
 ## What a result file holds
 
