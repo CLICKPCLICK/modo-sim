@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Sample-efficiency sweep** (issue #432): `benchmarks/sample_efficiency.py` fits the CPU state models at several data sizes and training seeds, scores each with Protocol 1.0, resumes after a stop, and plots Spearman and kappa with 95% intervals. See [Sample efficiency](benchmark/sample-efficiency.md).
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
 - **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
