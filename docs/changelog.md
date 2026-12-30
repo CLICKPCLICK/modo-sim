@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Omnipush calibration transfer** (issue #410): `modo_sim.real.omnipush` loads Omnipush (code only, not redistributed); `benchmarks/omnipush_transfer.py` fits friction on all object families but one by MuJoCo replays and reports the held-out error and the transfer gap. `push_noise_floor.PushSim` takes convex object footprints. See [Real episodes](benchmark/real.md).
 - **Real noise floor from repeated pushes** (issue #408): `modo_sim.real.mit_push` loads the MIT MCube push dataset (not redistributed) and measures the spread of repeated pushes; `benchmarks/push_noise_floor.py` compares it with MuJoCo replays of the same tip paths, with and without noise. See [Real episodes](benchmark/real.md).
 - **Learned success detector vs the coverage rule** (issue #438): `benchmarks/success_detector.py` trains a pose classifier on rule-labelled final poses, measures its disagreement with the rule by coverage band, and estimates its effect on kappa for committed results (oracle 0.41 to 0.36; world models within 0.01). See [Learned success detector](benchmark/success-detector.md).
 - **Pool design guide** (issue #442): `modo_sim.bench.pool_diversity` reports a pool's skill spread, near-ties, families and behaviour distance between policies, with warnings; [Pool design](benchmark/pool-design.md) applies it to the committed pools.
