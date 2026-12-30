@@ -146,7 +146,7 @@ def estimate_benchmark(specs: Sequence[tuple], cfg: dict, workers: int = 1,
     """
     if evaluate is None:
         from modo_sim.bench.fidelity import evaluate_policy as evaluate
-    base = {k: v for k, v in cfg.items() if k not in ("checkpoint", "deadline", "profile", "_profile")}
+    base = {k: v for k, v in cfg.items() if k not in ("checkpoint", "deadline", "profile", "_profile", "seed_list")}
     base.update(seeds=1, gt_cache=None)
     t0 = clock()
     timings = []

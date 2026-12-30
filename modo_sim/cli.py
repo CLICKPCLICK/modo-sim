@@ -441,6 +441,9 @@ def main(argv: list[str] | None = None) -> int:
                         "imagination begins, core metrics reported), v0.2 (the same rollouts), matched (legacy "
                         "v0.1, used by the older leaderboard tables), or 1.1 (DRAFT, docs/benchmark/protocol-1.1.md: "
                         "the 1.0 rollouts with the controller velocity channel; not for leaderboard entries).")
+    p.add_argument("--difficulty", choices=["easy", "medium", "hard"], default=None,
+                   help="Push-T mixed track only: score on the easy, medium or hard third of its start states "
+                        "(docs/benchmark/difficulty.md). Not a leaderboard track.")
     p.add_argument("--out", type=Path, default=Path("modo_eval_result.json"))
     p.add_argument("--kit-dir", type=Path, default=None, help="Where to keep the downloaded kit (default: HF cache).")
     p.add_argument("--gt-cache", type=Path, default=Path(".modo_gt_cache"),
@@ -517,6 +520,10 @@ def main(argv: list[str] | None = None) -> int:
     tracks = tracks_for(args.env_id)
     if args.track not in tracks:
         p.error(f"--track {args.track} is not available for {args.env_id}; choose from {', '.join(tracks)}")
+    if args.difficulty and (args.env_id != PUSHT or args.track != "mixed"):
+        p.error("--difficulty is defined for the Push-T mixed track only (--track mixed)")
+    if args.difficulty and args.seeds:
+        p.error("--difficulty chooses the start states; leave out --seeds")
     if args.env_id != PUSHT and args.world_model == "kit":
         p.error("the kit's reference world model is trained on Push-T only; pass a model for this task")
     track = tracks[args.track]
@@ -597,13 +604,22 @@ def main(argv: list[str] | None = None) -> int:
             return 3 if est.over(args.time_limit) else 0
     if args.ood_data is not None:   # issue #472; not passed otherwise, so results without it are unchanged
         bench_kwargs["ood_data"] = args.ood_data
+    if args.difficulty:   # issue #437; the level's start states replace the track's first N
+        from modo_sim.bench.difficulty import difficulty_seeds
+
+        bench_kwargs["seed_list"] = difficulty_seeds(args.difficulty)
+        bench_kwargs.pop("seeds", None)
     result = run_benchmark(wm_spec, **bench_kwargs, verbose=verbose)
     result["summary"]["track"] = args.track
+    if args.difficulty:
+        result["summary"]["difficulty"] = args.difficulty
     if args.shift:
         result["summary"]["shift"] = args.shift
     from modo_sim.bench.constants import canonical_reasons
 
     reasons = canonical_reasons(mujoco.__version__, args.protocol, args.shift, args.velocity)
+    if args.difficulty:
+        reasons.append(f"difficulty subset ({args.difficulty})")
     result["summary"]["canonical"] = not reasons     # issue #379: comparable with the leaderboard
     if reasons:
         result["summary"]["canonical_reasons"] = reasons
@@ -636,6 +652,9 @@ def main(argv: list[str] | None = None) -> int:
               f"against {_k(vf.get('kappa'))} for the final-coverage verdict.")
     if args.protocol == "1.1":
         print("\nProtocol 1.1 is a DRAFT (docs/benchmark/protocol-1.1.md); its results are not leaderboard entries.")
+    elif args.difficulty:
+        print(f"\nThe {args.difficulty} difficulty subset is not a leaderboard track; compare it with the same subset "
+              "for other models (docs/benchmark/difficulty.md).")
     elif args.shift:
         print(f"\nShifted physics ({args.shift}) is not a leaderboard track; compare it with the same track without --shift.")
     elif args.env_id != PUSHT:
@@ -733,7 +752,15 @@ def _dry_run(args, track: dict) -> int:
     names = track_policies(track)
     seeds = args.seeds or track["seeds"]
     horizon = track.get("horizon", 150)
-    print(f"Dry run: {len(names)} policies x {seeds} start states ({DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}), "
+    if getattr(args, "difficulty", None):   # issue #437
+        from modo_sim.bench.difficulty import difficulty_seeds
+
+        chosen = difficulty_seeds(args.difficulty)
+        seeds = len(chosen)
+        where = f"the {args.difficulty} difficulty subset, {chosen[0]} to {chosen[-1]}"
+    else:
+        where = f"{DEV_FIRST_SEED} to {DEV_FIRST_SEED + seeds - 1}"
+    print(f"Dry run: {len(names)} policies x {seeds} start states ({where}), "
           f"{horizon} steps, protocol {args.protocol}")
     if track.get("experimental"):
         print("  [EXPERIMENTAL] not a leaderboard track")

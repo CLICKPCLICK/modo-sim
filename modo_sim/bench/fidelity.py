@@ -313,7 +313,8 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
         replay_err.append(err)
         return int(nf)
 
-    seeds = list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"]))
+    seeds = (list(cfg["seed_list"]) if cfg.get("seed_list")    # issue #437: an explicit set of start states
+             else list(range(cfg["first_seed"], cfg["first_seed"] + cfg["seeds"])))
 
     def with_view(row):
         if arm_view is not None:   # the occlusion of every start state, also those restored from a checkpoint
@@ -565,7 +566,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
                   start: int = 0, policy_xml: str | None = None, split: str | None = None,
                   verbose: bool = True, checkpoint: Checkpoint | None = None, profile: bool = False,
                   estimate: bool = False, camera: dict | None = None, view: str = "pusher",
-                  ood_data: str | Path | None = None, repeats: int = 0) -> dict:
+                  ood_data: str | Path | None = None, repeats: int = 0,
+                  seed_list: Sequence[int] | None = None) -> dict:
     """Run the Fidelity Benchmark and return ``{"summary": ..., "policies": [...]}`` (what ``--out`` writes).
 
     ``world_model`` is a ``wm.pt`` path, ``"oracle"``, ``"oracle-true-velocity"``, ``"frozen"`` or
@@ -597,6 +599,12 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         raise ValueError(f"protocol must be one of {sorted(PROTOCOLS)}, got {protocol!r}")
     from modo_sim.bench.splits import check_seed_range
 
+    if seed_list is not None:   # issue #437: explicit start states (a difficulty level); they replace first_seed/seeds
+        seed_list = sorted(int(x) for x in seed_list)
+        if not seed_list or len(set(seed_list)) != len(seed_list):
+            raise ValueError("seed_list must hold distinct start states")
+        first_seed, seeds = seed_list[0], len(seed_list)
+        check_seed_range(seed_list[0], seed_list[-1] - seed_list[0] + 1, split)
     split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     matched, in_step = PROTOCOLS[protocol]
     if protocol in PROTOCOL_VELOCITY:  # issue #250: the draft Protocol 1.1 fixes the velocity channel
@@ -616,6 +624,8 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
            "horizon": horizon, "matched": matched, "in_step": in_step, "gt_cache": str(gt_cache) if gt_cache else None,
            "single_thread": workers > 1, "env_id": env_id, "batch": batch,
            "velocity": velocity, "start": int(start), "policy_xml": policy_xml}
+    if seed_list is not None:
+        cfg["seed_list"] = list(seed_list)
     if view != "pusher":
         cfg["view"] = view
     if profile:
@@ -672,6 +682,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         **({"camera": dict(camera)} if camera else {}),   # absent otherwise: other results unchanged
         "protocol": protocol, "n_policies": len(rows), "seeds": seeds, "horizon": horizon,
         **({"start": int(start)} if start else {}),
+        **({"first_seed": seed_list[0], "seed_list": list(seed_list)} if seed_list is not None else {}),
         **({"policy_xml": str(policy_xml)} if policy_xml else {}),
         **({"velocity_source": "model"} if model_velocity else {}),   # absent otherwise: other results unchanged
         "spearman": spearman(gt, im), "pearson": pearson(gt, im),
@@ -742,12 +753,12 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         if not matched:
             raise ValueError("repeats needs a matched protocol (1.0 or 0.1)")
         thr = success_coverage(env_id)
-        seed_list = list(range(first_seed, first_seed + seeds))
+        rep_seeds = list(seed_list) if seed_list is not None else list(range(first_seed, first_seed + seeds))
         all_p, all_w = [], []
         for i, (spec, row) in enumerate(zip(specs, rows)):
             pol = make_policy(spec, policy_xml or scene_path(env_id))
             row["gt_success_prob_per_seed"] = success_probabilities(
-                pol, seed_list, row["gt_final_coverage_per_seed"], horizon, int(repeats), thr, env_id,
+                pol, rep_seeds, row["gt_final_coverage_per_seed"], horizon, int(repeats), thr, env_id,
                 store=checkpoint, key=f"{i}")
             all_p += row["gt_success_prob_per_seed"]
             all_w += row["wm_final_coverage_per_seed"]
