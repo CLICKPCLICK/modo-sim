@@ -204,6 +204,26 @@ delta actions (`--action-units modo`) or pusher displacements in metres (`--acti
 `tests/test_real_eval.py` checks the command on episodes recorded in MuJoCo, where the physics oracle must
 reproduce every outcome.
 
+## Friction calibration from real pushes: `modo-calibrate`
+
+`modo-calibrate` answers "why trust the simulator?" with a number (issue #409): it replays real pushes in
+MuJoCo from their real starts with their logged pusher motion, fits the block's friction so the simulated final
+poses match the real ones, and reports the error on held-out pushes next to the spread of repeated real pushes.
+
+```bash
+modo-calibrate --source path/to/records --out calibration.json
+modo-calibrate --source path/to/records --params sliding torsional contact --env-id ModoPushL-v0
+```
+
+Parameters are fitted as factors on the scene's own values: `sliding` (frictionloss of the block's x and y
+joints), `torsional` (of its yaw joint) and optionally `contact` (pusher-block friction coefficient). Any planar
+pushing task works, so rectangular and polygonal blocks alike. The report has the fitted factors and absolute
+values, the training and held-out final-pose errors (median position in cm and yaw in degrees) with default and
+fitted friction, and `real_repeat_spread`: the median distance of repeated pushes (same `start_state_id` and
+`policy_id`) from their mean, the floor no simulator can beat. Episodes need `start_state`, actions and
+`final_pose` in Modo's table frame. `tests/test_calibrate.py` makes pushes in MuJoCo with known friction and
+checks that the fit recovers it.
+
 ## The real Push-T track
 
 `benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).

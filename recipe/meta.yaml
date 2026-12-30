@@ -17,6 +17,7 @@ build:
   script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
   entry_points:
     - modo-eval = modo_sim.cli:main
+    - modo-calibrate = modo_sim.real.calibrate:main
 
 requirements:
   host:
@@ -41,6 +42,7 @@ test:
   commands:
     - modo-eval --version
     - modo-eval list
+    - modo-calibrate --help
     - python -c "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); env.reset(seed=0); env.step(env.action_space.sample()); env.close()"
 
 about:

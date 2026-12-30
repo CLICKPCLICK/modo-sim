@@ -34,6 +34,7 @@ dependencies = [
 
 [project.scripts]
 modo-eval = "modo_sim.cli:main"
+modo-calibrate = "modo_sim.real.calibrate:main"
 
 [project.urls]
 Homepage = "https://github.com/CLICKPCLICK/modo-sim"
