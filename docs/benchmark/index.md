@@ -182,6 +182,7 @@ python benchmarks/fidelity.py --world-model runs/world_model/wm.pt --policies dp
 - [Per-goal fidelity](per-goal.md): on the goal track, which goals the model gets wrong.
 - [Policy-family held-out evaluation](family-crossrank.md): do rankings carry over to behaviour cloning and PPO families?
 - [Recorded rollouts](recorded-rollouts.md): score a model that needs a GPU from rollouts recorded elsewhere, checked by hash.
+- [Sample efficiency](sample-efficiency.md): ranking and verdict fidelity against training data size for small CPU models.
 
 
 ## Long runs: stop and resume
