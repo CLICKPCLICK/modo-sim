@@ -181,6 +181,14 @@ python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/
 
 An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
+### Hand-pushed T with AprilTags (#425)
+
+A phone, a printer and a measured T-shaped block are enough to record real pushes: `modo_sim.real.tag_track`
+reads four table AprilTags (for the image-to-table homography), one on the block and one on the pusher, and
+`scripts/real2sim/home/track_tags.py` writes the layout that `scripts/real2sim/home/replay.py` replays in MuJoCo
+to give the block's final-pose error. The recording guide for contributors is in `scripts/real2sim/home/README.md`.
+No tagged recording is committed yet.
+
 ## Scoring a world model against real outcomes: `modo-eval real`
 
 One command rolls a world model open loop from every real start with the logged actions and compares its
