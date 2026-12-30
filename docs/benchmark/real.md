@@ -181,6 +181,27 @@ python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/
 
 An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
+### TriFinger push: closed-loop ranking in the model, the simulator and on the robot (#403)
+
+`benchmarks/trifinger_ranking.py` asks the core Modo question on real data: does a world model trained on real
+TriFinger transitions rank the released push checkpoints as the simulator does, and as the robot did? Every
+checkpoint runs closed loop from the same start states and goals in the PyBullet push environment of
+`trifinger_rl_datasets` and in the learned model (started from the simulator's first observation of the same
+episode). An episode succeeds when the cube ends within 2 cm of the goal.
+
+```bash
+pip install trifinger_rl_datasets
+python benchmarks/trifinger_ranking.py --checkpoints checkpoints/push --model runs/tf_real/model.pt \
+    --start-states 30 --out-dir runs/trifinger_ranking --real real_rates.json
+```
+
+It writes `model_vs_sim.json`, and with `--real` also `sim_vs_real.json` and `model_vs_real.json`: per-policy
+success rates, Spearman, Kendall tau-b and MMRV, with 95% start-state bootstrap intervals where both sides have
+per-start-state outcomes. Real success rates are read only from a JSON file, `{"policies": {"<checkpoint>":
+{"success_rate": 0.62, "episodes": 50, "source": "..."}}}`, never typed into code; no such file exists yet.
+`--resume` continues from `episodes.jsonl`. No result of this script is committed yet; the full run is done
+separately.
+
 ## Scoring a world model against real outcomes: `modo-eval real`
 
 One command rolls a world model open loop from every real start with the logged actions and compares its

@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **TriFinger closed-loop ranking** (issue #403): `benchmarks/trifinger_ranking.py` runs every released push checkpoint closed loop in the PyBullet simulator and in the learned TriFinger model from the same start states, and compares both (and real success rates from a JSON file) with Spearman, Kendall tau-b and MMRV with bootstrap intervals; resumable. See [Real episodes](benchmark/real.md).
 - **Learned success detector vs the coverage rule** (issue #438): `benchmarks/success_detector.py` trains a pose classifier on rule-labelled final poses, measures its disagreement with the rule by coverage band, and estimates its effect on kappa for committed results (oracle 0.41 to 0.36; world models within 0.01). See [Learned success detector](benchmark/success-detector.md).
 - **Pool design guide** (issue #442): `modo_sim.bench.pool_diversity` reports a pool's skill spread, near-ties, families and behaviour distance between policies, with warnings; [Pool design](benchmark/pool-design.md) applies it to the committed pools.
 - **Difficulty dial** (issue #437): `modo-eval --track mixed --difficulty easy|medium|hard` scores the Push-T mixed track on a third of its dev start states, chosen from committed oracle results by policy spread, near-ties and order agreement; the level and its start states are recorded in the result. `run_benchmark` accepts `seed_list`. See [Difficulty levels](benchmark/difficulty.md).
