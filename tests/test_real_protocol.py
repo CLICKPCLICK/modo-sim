@@ -199,8 +199,25 @@ def test_check_cli_baseline_is_advisory(proto, tmp_path, capsys):
         p = tmp_path / name
         p.write_text(json.dumps(recs))
         paths.append(p)
-    # the unchanged log is checked, the flipped one is the baseline: a finding must not change the exit code
+    # the baseline has a success that breaks the 0.95 rule, so it fails the protocol check: no comparison, and the
+    # checked log's exit code is unchanged
     code = rp.main(["check", "--protocol", str(PROTOCOL_FILE), "--episodes", str(paths[0]), "--baseline", str(paths[1])])
     out = capsys.readouterr().out
     assert code == 0
-    assert expected in out and "1 finding(s)" in out
+    assert "baseline:" in out and "comparison skipped" in out and expected not in out
+
+
+def test_check_cli_baseline_compares_two_valid_logs(proto, tmp_path, capsys):
+    base = _log(proto)
+    cur = [dict(r) for r in base]
+    # a second valid log: one episode ends at the goal (a success that follows the 0.95 rule)
+    cur[0] = {**cur[0], "final_t_x": 0.0, "final_t_y": 0.0, "final_t_yaw": 0.0, "final_coverage": 1.0, "success": True}
+    paths = []
+    for name, recs in (("base.json", base), ("cur.json", cur)):
+        p = tmp_path / name
+        p.write_text(json.dumps(recs))
+        paths.append(p)
+    code = rp.main(["check", "--protocol", str(PROTOCOL_FILE), "--episodes", str(paths[1]), "--baseline", str(paths[0])])
+    out = capsys.readouterr().out
+    assert code == 0 and "0 problem(s)" in out
+    assert ("failure to success" in out) == (not base[0]["success"]) and "comparison skipped" not in out

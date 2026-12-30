@@ -414,12 +414,20 @@ def main(argv: list[str] | None = None) -> int:
             print(m)
         print(f"{len(eps)} records, {len(problems)} problem(s)")
         if a.baseline is not None:
-            cmp = compare_logs(read_episodes(a.baseline), eps)
-            findings = format_comparison(cmp)
+            base = read_episodes(a.baseline)
             print(f"\ncomparison with {a.baseline} (advisory; matched by policy and start_pose_id)")
-            for m in findings:
-                print(m)
-            print(f"{cmp['matched']} matched pairs, {len(findings)} finding(s)")
+            base_problems = validate_episodes(proto, base)
+            if base_problems or problems:
+                # a pose missing from both logs would still match pair by pair, so both must pass the protocol first
+                for m in base_problems:
+                    print(f"baseline: {m}")
+                print("comparison skipped: both logs must pass the protocol check first")
+            else:
+                cmp = compare_logs(base, eps)
+                findings = format_comparison(cmp)
+                for m in findings:
+                    print(m)
+                print(f"{cmp['matched']} matched pairs, {len(findings)} finding(s)")
         return 1 if problems else 0
     wm_doc = json.loads(a.world_model_result.read_text()) if a.world_model_result else None
     try:
