@@ -10,6 +10,7 @@ import textwrap
 import pytest
 
 from modo_sim import cli
+from modo_sim.bench import hub, world_model_api
 from modo_sim.bench.world_model_api import load_world_model
 
 MODEL = textwrap.dedent('''
@@ -48,9 +49,66 @@ def test_loads_from_the_working_folder_without_keeping_it_on_the_path(model_fold
     assert wm.name == "still" and sys.path == before
 
 
+def test_frames_wraps_a_predictor_from_the_working_folder(model_folder):
+    wm = load_world_model("frames:mypkg.still_world:StillWorld")
+    assert isinstance(wm, world_model_api.FrameModel)
+    assert wm.name == "frames:still" and wm.context == 1
+
+
+def test_local_and_hub_checkpoints_reach_the_same_loader(tmp_path, monkeypatch):
+    path = tmp_path / "wm.pt"
+    path.touch()
+    monkeypatch.setattr(hub, "download", lambda spec: path)
+    monkeypatch.setattr(world_model_api, "ModoWorldModelV0", lambda spec, device: (spec, device))
+    for spec in (str(path), "hf://owner/repo/wm.pt"):
+        assert load_world_model(spec, device="cpu") == (str(path), "cpu")
+
+
+def test_missing_checkpoint_names_the_expected_file(tmp_path):
+    path = tmp_path / "missing.pt"
+    with pytest.raises(FileNotFoundError, match=r"missing\.pt.*checkpoint file"):
+        load_world_model(str(path))
+
+
+def test_checkpoint_directory_requires_a_file(tmp_path):
+    path = tmp_path / "checkpoints.pt"
+    path.mkdir()
+    with pytest.raises(ValueError, match=r"checkpoints\.pt.*directory.*checkpoint file"):
+        load_world_model(str(path))
+
+
+@pytest.mark.parametrize("spec", [".model:Example", "mypkg:", "frames:predictor"])
+def test_malformed_import_shows_the_expected_form(spec):
+    with pytest.raises(ValueError, match="module:Class"):
+        load_world_model(spec)
+
+
 def test_missing_module_still_fails_clearly(model_folder):
-    with pytest.raises(ModuleNotFoundError, match="nosuchpkg"):
+    before = list(sys.path)
+    with pytest.raises(ValueError, match=r"import.*nosuchpkg\.model.*module:Class") as error:
         load_world_model("nosuchpkg.model:Thing")
+    assert isinstance(error.value.__cause__, ModuleNotFoundError)
+    assert sys.path == before
+
+
+@pytest.mark.parametrize("prefix", ["", "frames:"])
+def test_missing_class_names_module_and_class(model_folder, prefix):
+    with pytest.raises(ValueError, match=r"mypkg\.still_world.*Missing.*module:Class"):
+        load_world_model(f"{prefix}mypkg.still_world:Missing")
+
+
+def test_missing_model_methods_list_the_required_interface(model_folder):
+    (model_folder / "mypkg" / "incomplete.py").write_text("class Incomplete:\n    pass\n")
+    with pytest.raises(ValueError, match=r"Incomplete.*reset\(\).*step\(\).*context.*name"):
+        load_world_model("mypkg.incomplete:Incomplete")
+
+
+def test_model_constructor_errors_are_not_reported_as_missing_classes(model_folder):
+    (model_folder / "mypkg" / "broken.py").write_text(
+        "class Broken:\n    def __init__(self):\n        raise AttributeError('missing setting')\n"
+    )
+    with pytest.raises(AttributeError, match="missing setting"):
+        load_world_model("mypkg.broken:Broken")
 
 
 TINY = {"steps": (), "expert_eps": (), "seeds": 1, "horizon": 10, "about": "random + hold, 10 steps (test)"}
