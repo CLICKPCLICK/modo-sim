@@ -37,7 +37,7 @@ import json
 from pathlib import Path
 import sys
 import time
-from typing import TYPE_CHECKING, Sequence
+from typing import Any, Sequence, TYPE_CHECKING, cast
 
 import gymnasium as gym  # noqa: F401  (kept importable from here)
 import mujoco
@@ -137,7 +137,7 @@ def bootstrap_ci(rows: list[dict], n_boot: int = 1000, seed: int = 0, level: flo
     W = np.array([r["wm_final_coverage_per_seed"] for r in rows])
     rng = np.random.default_rng(seed)
     n = G.shape[1]
-    stats = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
+    stats: dict[str, list[float]] = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
     for _ in range(n_boot):
         idx = rng.integers(0, n, n)
         g, w = G[:, idx].mean(1), W[:, idx].mean(1)
@@ -216,12 +216,12 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     if cfg.get("camera"):   # issue #465: the world model sees its context frames through a camera model
         from modo_sim.real.camera import CameraModel, CameraWorldModel
 
-        wm = CameraWorldModel(wm, CameraModel.from_dict(cfg["camera"]))
+        wm = cast(WorldModelAPI, CameraWorldModel(wm, CameraModel.from_dict(cfg["camera"])))
     # A planning policy (the scripted expert) plans on its own scene; by default the task's.
     pxml = cfg.get("policy_xml") or xml
     pol = make_policy(spec, pxml)
     if cfg.get("policy_xml") and spec[0] in ("expert", "cem"):  # a different planner scene is a different policy
-        pol._fingerprint = f"{pol.name}|planner:{_file_sha256(pxml)[:12]}"
+        setattr(pol, "_fingerprint", f"{pol.name}|planner:{_file_sha256(pxml)[:12]}")  # noqa: B010
     start = int(cfg.get("start", 0))
     backend = MujocoBackend(xml_path=xml)
     matched, horizon, in_step = cfg["matched"], cfg["horizon"], cfg.get("in_step", False)
@@ -231,7 +231,7 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
     step_err: list[float] = []
     gt_steps: list[float] = []
     wm_steps: list[float] = []
-    vel_est = None
+    vel_est: Any = None
     if cfg.get("velocity", "diff") == "learned":
         from modo_sim.neural.velocity import LinearVelocityEstimator
 
@@ -338,14 +338,14 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             coverage_key = f"{prefix}:batch-closed-loop"
             coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
             if coverage is None:
-                nf_c = []
+                nf_c: Any = []
                 _, ci = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, matched=matched, vel_est=vel_est,
                                            in_step=in_step, start=start, targets=targets, nonfinite=nf_c)
                 if checkpoint:
                     checkpoint.put_arrays(coverage_key, np.asarray(nf_c), *ci)
             else:
                 nf_c, *ci = coverage
-            nf_r = []
+            nf_r: list[Any] = []
             poses_r, _ = run_imagined_batch(pols, wm, gts, seeds, horizon, backend, replay=True, matched=matched,
                                             start=start, targets=targets, nonfinite=nf_r)
             saved = tuple(np.asarray(x) for x in zip(*(metrics(g, c_im, pr, a or b)
@@ -368,18 +368,18 @@ def _evaluate_policy(spec: tuple, cfg: dict) -> dict:
             target = episode_target(env_id, seed)
             coverage_key = f"{prefix}:closed-loop:{seed}"
             coverage = checkpoint.get_arrays(coverage_key) if checkpoint else None
-            nf = []
+            nf: list[Any] = []
             if coverage is None:
-                _, ci = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, gt_deltas=dl,
+                _, ci_s = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, gt_deltas=dl,
                                      vel_est=vel_est, in_step=in_step, start=start, target=target, nonfinite=nf)
                 closed_nf = bool(nf)
                 if checkpoint:
-                    checkpoint.put_arrays(coverage_key, ci, np.asarray(closed_nf))
+                    checkpoint.put_arrays(coverage_key, ci_s, np.asarray(closed_nf))
             else:
-                ci, closed_nf = coverage
-            poses_r, _ = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, replay=True,
+                ci_s, closed_nf = coverage
+            poses_s, _ = run_imagined(pol, wm, states, frames, actions, seed, horizon, backend, replay=True,
                                       gt_deltas=dl, start=start, target=target, nonfinite=nf)
-            saved = tuple(np.asarray(x) for x in metrics(g, ci, poses_r, closed_nf or bool(nf)))
+            saved = tuple(np.asarray(x) for x in metrics(g, ci_s, poses_s, closed_nf or bool(nf)))
             if checkpoint:
                 checkpoint.put_arrays(key, *saved)
         n_nonfinite += add(saved)
@@ -730,7 +730,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
         summary["ci95"] = ci
     ci_core = bootstrap_ci(rows, bootstrap, exclude=TRIVIAL_POLICIES) if bootstrap > 0 else None
     if ci_core is not None:
-        summary["core"]["ci95"] = ci_core
+        cast(dict, summary["core"])["ci95"] = ci_core
     from modo_sim.bench.verdicts import verdicts_from_rows
 
     from modo_sim.bench.metrics import success_coverage
@@ -762,7 +762,7 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
             summary["success_coverage"] = success_coverage(env_id)
     pee = physics_episode_equivalent_of_rows(rows)
     if pee is not None:
-        summary["core"]["physics_episode_equivalent"] = pee
+        cast(dict, summary["core"])["physics_episode_equivalent"] = pee
     from modo_sim.bench.metrics import pool_difficulty_of_rows
 
     difficulty = pool_difficulty_of_rows(rows)   # a new key; the existing summary keys are unchanged

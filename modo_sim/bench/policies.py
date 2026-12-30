@@ -458,7 +458,7 @@ def make_policy(spec: tuple, xml_path: str | Path | None = None) -> Policy:
     if kind == "lerobot":   # ("lerobot", repo_id or folder[, convention]); see modo_sim.bench.lerobot_policy
         from modo_sim.bench.lerobot_policy import LeRobotPolicy
 
-        return LeRobotPolicy(spec[1], *spec[2:3], xml_path=xml_path)
+        return LeRobotPolicy(spec[1], *spec[2:3], xml_path=xml_path)  # type: ignore[misc]  # spec[2:3] holds at most the convention
     if kind == "dp":
         return DiffusionPolicyWrapper(Path(spec[1]))
     if kind == "bc":

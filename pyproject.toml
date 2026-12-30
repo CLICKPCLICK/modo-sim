@@ -117,22 +117,11 @@ select = ["E4", "E7", "E9", "F", "SIM115"]  # SIM115: open files with a context 
 "tests/test_protocol_v02.py" = ["SIM115"]
 
 [tool.mypy]
-# Public benchmark API (issue #134): outside adapters are written against these modules.
-files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo_sim/bench/verdicts.py", "modo_sim/deprecation.py",
-         "modo_sim/bench/splits.py", "modo_sim/cli.py", "modo_sim/bench/reproduce.py", "modo_sim/results.py",
-         # shared stop-and-resume helper (issue #480)
-         "modo_sim/bench/resume.py", "modo_sim/seeding.py", "modo_sim/bench/estimate.py",
-         # environments and physics backend (issue #353)
-         "modo_sim/env", "modo_sim/physics",
-         # real-episode records (issue #395)
-         "modo_sim/real",
-         # offline mode (issue #494)
-         "modo_sim/offline.py",
-         # modo-eval doctor (issue #478)
-         "modo_sim/doctor.py",
-         # entry-point plugins (issue #481)
-         "modo_sim/plugins.py",
-         # modo-eval real (issue #399)
-         "modo_sim/bench/real_eval.py"]
+# Blocking type check. The whole benchmark package (public API from issue #134, the rest from issue #453),
+# the learned models and policies (#453), environments and physics (#353), real-episode records (#395),
+# the stop-and-resume helper (#480), offline mode (#494), modo-eval doctor (#478) and plugins (#481).
+files = ["modo_sim/bench", "modo_sim/neural", "modo_sim/policies", "modo_sim/env", "modo_sim/physics",
+         "modo_sim/real", "modo_sim/cli.py", "modo_sim/results.py", "modo_sim/deprecation.py",
+         "modo_sim/seeding.py", "modo_sim/offline.py", "modo_sim/doctor.py", "modo_sim/plugins.py"]
 ignore_missing_imports = true
 follow_imports = "silent"

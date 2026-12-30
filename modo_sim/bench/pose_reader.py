@@ -178,13 +178,14 @@ def read_t(frame: np.ndarray, prev: tuple[float, float, float] | None = None) ->
 
     cx, cy = _to_table(cc, cr, T_Z[1])
     if prev is None or not np.all(np.isfinite(prev)):
-        best = None
+        best: tuple[float, np.ndarray] | None = None
         for yaw in np.radians(np.arange(0, 360, 10)):
             ox, oy = 0.0068 * -math.sin(yaw), 0.0068 * math.cos(yaw)  # the T's area centroid lies 6.8 mm along +y of its frame
             p = np.array([cx - ox, cy - oy, yaw])
             c = cost(p)
             if best is None or c < best[0]:
                 best = (c, p)
+        assert best is not None
         c, p = best
         step = np.array([0.004, 0.004, math.radians(5)])
     else:

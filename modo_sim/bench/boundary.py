@@ -51,6 +51,6 @@ def pooled_boundary(scans: dict, delta: float = 0.3) -> dict:
             dw.append(w[j] - w[i])
     if not dg:
         return {"n_pairs": 0, "order_accuracy": None, "gap_error": None, "understated": None}
-    dg, dw = np.array(dg), np.array(dw)
-    return {"n_pairs": int(dg.size), "order_accuracy": float(np.mean(dg * dw > 0)),
-            "gap_error": float(np.mean(np.abs(dg - dw))), "understated": float(np.mean(np.abs(dw) < np.abs(dg)))}
+    dga, dwa = np.array(dg), np.array(dw)
+    return {"n_pairs": int(dga.size), "order_accuracy": float(np.mean(dga * dwa > 0)),
+            "gap_error": float(np.mean(np.abs(dga - dwa))), "understated": float(np.mean(np.abs(dwa) < np.abs(dga)))}

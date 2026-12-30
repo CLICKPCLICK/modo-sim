@@ -38,7 +38,7 @@ def _torch():
 def build_ensemble(members: int = 5, hidden: int = 200):
     torch, nn = _torch()
 
-    class Ensemble(nn.Module):
+    class Ensemble(nn.Module):  # type: ignore[name-defined]  # torch is imported lazily
         """``members`` MLPs evaluated in parallel: (E, B, 13) -> mean, log variance (E, B, 11)."""
 
         def __init__(self):

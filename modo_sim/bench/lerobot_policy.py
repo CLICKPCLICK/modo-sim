@@ -103,6 +103,7 @@ class LeRobotPolicy(Policy):
         import mujoco
 
         b = self._backend
+        assert b is not None
         q = b._qpos_idx
         b.data.qpos[q["pusher_x"]], b.data.qpos[q["pusher_y"]] = float(state[0]), float(state[1])
         b.data.qpos[q["t_x"]], b.data.qpos[q["t_y"]] = float(state[4]), float(state[5])

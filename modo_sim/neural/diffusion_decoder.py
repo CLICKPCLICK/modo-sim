@@ -20,6 +20,8 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass
 
+from typing import cast
+
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -64,6 +66,7 @@ class _Res(nn.Module):
 
 
 class DiffusionDecoder(nn.Module):
+    abar: torch.Tensor
     """Predicts the noise in a noisy 64x64 frame, conditioned on a world-model latent."""
 
     def __init__(self, cfg: DiffusionDecoderConfig | None = None) -> None:
@@ -85,8 +88,8 @@ class DiffusionDecoder(nn.Module):
                                            nn.Upsample(scale_factor=2, mode="nearest") if i > 0 else nn.Identity()]))
             c = wi
         self.out = nn.Sequential(nn.GroupNorm(8, c), nn.SiLU(), nn.Conv2d(c, 3, 3, padding=1))
-        nn.init.zeros_(self.out[-1].weight)
-        nn.init.zeros_(self.out[-1].bias)
+        nn.init.zeros_(cast(nn.Conv2d, self.out[-1]).weight)
+        nn.init.zeros_(cast(torch.Tensor, cast(nn.Conv2d, self.out[-1]).bias))
         self.register_buffer("abar", _cosine_alphas(cfg.train_steps))
 
     def forward(self, x_t, t, z):
