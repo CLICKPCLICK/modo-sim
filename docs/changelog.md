@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Policy-family held-out evaluation** (issue #377): `benchmarks/family_holdout.py` reports, for each world model and held-out family (Diffusion Policy, scripted planner, BC, PPO), within-family Spearman, cross-family pair agreement, Spearman without and with the family, and family kappa, with bootstrap intervals and training-seed ranges. Held-out families are ordered correctly against the others in 90–100% of pairs on the committed dev results. See [Family hold-out](benchmark/family-holdout.md).
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
 - **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
