@@ -79,7 +79,7 @@ def pytest_runtest_makereport(item, call):
     ok, reason = rendering_available()
     if not ok and _is_render_error(call.excinfo):
         report.outcome = "skipped"
-        report.longrepr = (str(item.fspath), item.location[1] or 0, f"Skipped: no offscreen OpenGL renderer ({reason})")
+        report.longrepr = (str(item.fspath), item.location[1] or 0, f"Skipped: no offscreen OpenGL renderer, backend {rendering_backend()} ({reason})")
 
 
 _SLOW_LIST = os.path.join(os.path.dirname(__file__), "slow_tests.txt")
@@ -101,4 +101,3 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if item.nodeid.replace("\\", "/") in slow:
             item.add_marker(pytest.mark.slow)
-        report.longrepr = (str(item.fspath), item.location[1] or 0, f"Skipped: no offscreen OpenGL renderer, backend {rendering_backend()} ({reason})")
