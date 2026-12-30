@@ -2,7 +2,7 @@
 
 **Unreleased**
 
-- **Laptop mode analysis** (issue #483): `benchmarks/laptop_mode.py` measures how well a subset of policies (chosen from the physics oracle) and start states reproduces the full track's ranking of world models. On the 21-model Push-T track it does not (best cross-model Spearman 0.69 up to 10 policies x 30 start states), because the models are very close. See [Laptop mode](benchmark/laptop-mode.md).
+- **Laptop mode analysis** (issue #483): `benchmarks/laptop_mode.py` measures how well a subset of policies (chosen from the physics oracle) and start states reproduces the full track. On the 21-model Push-T track a quick run cannot order near-tied models (best cross-model Spearman 0.69), but with all 10 policies and 10 to 30 start states it orders 92% to 100% of clearly different model pairs correctly by mean absolute gap. See [Laptop mode](benchmark/laptop-mode.md).
 - Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
 - **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
 - **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.

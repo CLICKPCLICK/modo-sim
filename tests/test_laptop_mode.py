@@ -40,3 +40,11 @@ def test_agreement_of_identical_and_reversed_scores():
 
 def test_committed_outputs_are_current():
     assert lm.main(["--check"]) == 0
+
+
+def test_clear_pairs_kept():
+    full = np.array([0.9, 0.8, 0.79, 0.5])
+    quick = np.array([0.85, 0.7, 0.75, 0.6])   # the two close models swap; the clear pairs keep their order
+    n, kept = lm.clear_pairs_kept(full, quick, 0.05)
+    assert n == 5 and kept == 1.0
+    assert lm.clear_pairs_kept(full, quick, 1.0) == (0, None)
