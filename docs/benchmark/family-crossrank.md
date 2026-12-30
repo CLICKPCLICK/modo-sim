@@ -1,7 +1,7 @@
-# Policy-family held-out evaluation
+# Policy-family held-out evaluation across BC and PPO pools
 
 The headline pool has learned policies from one family (Diffusion Policy checkpoints) plus the scripted planner.
-Issue #377 asks whether rankings carry over to independently trained learned families. `benchmarks/family_holdout.py`
+Issue #377 asks whether rankings carry over to independently trained learned families. `benchmarks/family_crossrank.py`
 answers this from committed dev-split results that already score behaviour cloning (BC) and PPO policies.
 
 ## Design (fixed before the numbers)
@@ -19,7 +19,7 @@ answers this from committed dev-split results that already score behaviour cloni
 
 ## Results
 
-<!-- family-holdout -->
+<!-- family-crossrank -->
 **PPO pool (run 96a)**
 
 | World model | Held-out family | Policies | Within-family Spearman | Cross-family pair agreement | Spearman without / with | Family kappa |
@@ -41,7 +41,7 @@ answers this from committed dev-split results that already score behaviour cloni
 | kit model | scripted planner | 2 | – | 1.00 [0.83, 1.00] | 0.94 / 0.98 | 0.09 [-0.00, 0.27] |
 | large model, seeds 0-2 | behaviour cloning | 6 | 0.94 | 0.92 [0.92, 0.92] | – / 0.94 | 0.00 [0.00, 0.00] |
 | large model, seeds 0-2 | scripted planner | 2 | – | 0.92 [0.92, 0.92] | 0.94 / 0.94 | 0.40 [0.36, 0.44] |
-<!-- /family-holdout -->
+<!-- /family-crossrank -->
 
 Read with care:
 
@@ -53,4 +53,4 @@ Read with care:
 - These pools are small (2 to 6 policies per family) and dev-split only. A LeRobot family is not included: no
   committed result scores one yet. Until it is, keep the current scope wording.
 
-To rebuild: `python benchmarks/family_holdout.py` (`--check` to verify).
+To rebuild: `python benchmarks/family_crossrank.py` (`--check` to verify).
