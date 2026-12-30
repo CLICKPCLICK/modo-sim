@@ -47,25 +47,12 @@ def verdict_agreement(gt_pass, wm_pass) -> dict:
 
 
 def _auroc(scores, labels) -> float | None:
-    """Probability that a random physics pass scores above a random physics fail (ties count half)."""
-    s = np.asarray(scores, dtype=float).ravel()
-    y = np.asarray(labels, dtype=bool).ravel()
-    pos, neg = s[y], s[~y]
-    if pos.size == 0 or neg.size == 0:
-        return None
-    order = np.argsort(np.concatenate([pos, neg]), kind="mergesort")
-    allv = np.concatenate([pos, neg])[order]
-    ranks = np.empty(allv.size)
-    i = 0
-    while i < allv.size:  # average ranks over ties
-        j = i
-        while j + 1 < allv.size and allv[j + 1] == allv[i]:
-            j += 1
-        ranks[i:j + 1] = (i + j) / 2 + 1
-        i = j + 1
-    r = np.empty(allv.size)
-    r[order] = ranks
-    return float((r[:pos.size].sum() - pos.size * (pos.size + 1) / 2) / (pos.size * neg.size))
+    """Probability that a random physics pass scores above a random physics fail (ties count half); None when a
+    class is empty. Computed by :func:`modo_sim.bench.metrics.auroc` (one implementation; issue #434)."""
+    from modo_sim.bench.metrics import auroc
+
+    v = auroc(np.asarray(scores, dtype=float).ravel(), np.asarray(labels, dtype=bool).ravel())
+    return None if np.isnan(v) else v
 
 
 def extra_verdict_metrics(v: dict) -> dict:

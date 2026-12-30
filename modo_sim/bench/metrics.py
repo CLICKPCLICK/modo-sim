@@ -26,7 +26,7 @@ TASK_SUCCESS_COVERAGE: dict[str, float] = {
 
 # the stable public API (docs/api.md); a change here needs a changelog entry
 __all__ = ["NEAR_TIE", "SUCCESS_COVERAGE", "TASK_SUCCESS_COVERAGE", "TRIVIAL_POLICIES", "auroc", "bias_lines",
-           "core_metrics", "holm", "kendall_tau_b", "mmrv", "p_better", "pairwise_agreement", "pearson", "pee_text",
+           "core_metrics", "holm", "kendall_tau_b", "mmrv", "p_better", "pairwise_agreement", "pearson", "pee_text", "percentile_ci",
            "physics_episode_equivalent", "policy_bias", "pool_difficulty", "pool_difficulty_of_rows", "ppi_mean",
            "simpler_metrics", "spearman", "success_coverage", "success_rate_mae"]
 
@@ -175,6 +175,17 @@ def mmrv(true, pred) -> float:
         v = [abs(true[i] - true[j]) for j in range(n) if (pred[i] < pred[j]) != (true[i] < true[j])]
         worst.append(max(v) if v else 0.0)
     return float(np.mean(worst))
+
+
+def percentile_ci(values, level: float = 0.95) -> list[float] | None:
+    """Percentile interval of bootstrap ``values``: ``[lo, hi]`` covering ``level``, NaNs ignored; None if no
+    finite value. The interval every benchmark script reports (issue #434)."""
+    v = np.asarray(values, dtype=float).ravel()
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return None
+    a = 100 * (1 - level) / 2
+    return [float(np.percentile(v, a)), float(np.percentile(v, 100 - a))]
 
 
 def success_rate_mae(true, pred) -> float:

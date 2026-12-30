@@ -30,12 +30,17 @@ import argparse
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from modo_sim.bench.metrics import spearman  # noqa: E402
+
 RESULTS = ROOT / "research" / "results"
 OUT = RESULTS / "analysis" / "failure_clustering.json"
 DOC = ROOT / "docs" / "benchmark" / "failure-clustering.md"
@@ -153,8 +158,8 @@ def analyse(files: Sequence[Path], features: Mapping[int, Mapping[str, float]], 
                          "true_pass_rate": float(gt_pass[:, m].mean()),
                          "fooled_all_pairs": int(fooled_all[:, m].sum()),
                          "feature_means": {f: float(F[m, i].mean()) for i, f in enumerate(FEATURES)}})
-    corr = {f: float(spearmanr(F[:, i], err).statistic) for i, f in enumerate(FEATURES)}
-    pass_corr = float(spearmanr(gt_pass.mean(0), err).statistic)
+    corr = {f: spearman(F[:, i], err) for i, f in enumerate(FEATURES)}
+    pass_corr = spearman(gt_pass.mean(0), err)
     hardest = sorted(states, key=lambda r: (-float(r["error_rate"]), int(r["seed"])))[:6]
     return {"models": [f.name for f in files], "policies": policies, "start_states": n_states,
             "episodes_per_model": int(wrong.shape[1] * n_states), "mean_error_rate": float(err.mean()),

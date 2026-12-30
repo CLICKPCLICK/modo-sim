@@ -29,12 +29,17 @@ import argparse
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from modo_sim.bench.metrics import spearman  # noqa: E402
+
 RESULTS = ROOT / "research" / "results"
 OUT = RESULTS / "analysis" / "val_loss_vs_fidelity.json"
 DOC = ROOT / "docs" / "benchmark" / "val-loss.md"
@@ -88,7 +93,7 @@ def collect(results: Path = RESULTS) -> list[dict]:
 def signed_spearman(val_err: Sequence[float] | np.ndarray, metric: Sequence[float] | np.ndarray,
                     higher_is_better: bool) -> float:
     """Spearman across models, signed so that +1 means 'lower validation error, better evaluator'."""
-    rho = float(spearmanr(val_err, metric).statistic)
+    rho = spearman(val_err, metric)
     return -rho if higher_is_better else rho
 
 

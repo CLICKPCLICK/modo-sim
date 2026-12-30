@@ -965,6 +965,11 @@ The point alone suggests more precision than the start states give (intervals ar
 start states), so the 95% interval and the share of resamples where the world model is reached at all are
 appended whenever the result holds them.
 
+### `percentile_ci(values, level=0.95)`
+
+Percentile interval of bootstrap ``values``: ``[lo, hi]`` covering ``level``, NaNs ignored; None if no
+finite value. The interval every benchmark script reports (issue #434).
+
 ### `physics_episode_equivalent(gt, wm, exclude_rows=None, n_rep=300, seed=0, metric=None, n_boot=0, boot_rep=50)`
 
 How many physics episodes per policy the world model's ranking is worth.
