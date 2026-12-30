@@ -5,6 +5,9 @@ how it may change, and how a change is announced.
 
 ## What is public
 
+Every public name, with its signature and docstring, is listed in the generated
+[API reference](reference/api.md) (`python scripts/make_api_reference.py` rebuilds it).
+
 The public API is the `__all__` of these modules. Everything else (other modules, names starting with `_`,
 training and analysis scripts) may change between releases without notice.
 
