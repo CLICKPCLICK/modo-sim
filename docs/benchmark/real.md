@@ -181,6 +181,25 @@ python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/
 
 An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
+### Language-Table real pushes: open-loop error of a state model (#411)
+
+Language-Table (Lynch et al., 2022; Open X-Embodiment lists it under CC BY 4.0, check the dataset card) has over
+400,000 real episodes of an xArm pushing blocks with a planar end effector and a 2-D delta action close to
+Push-T's. **What is used and why:** the real episodes have no block poses, only images, so only the end
+effector's position (`observation/effector_translation`) and the `action` are read. That still tests how the
+commanded deltas become motion on real hardware (lag, limits), the part of the dynamics Modo controls through its
+actuator. `modo_sim.real.language_table` reads episodes exported to `.npz` (`export_rlds_shard`, which needs
+TensorFlow Datasets and is the only step that does), and `benchmarks/language_table_open_loop.py` trains a ridge
+model of the end effector on one shard and reports the open-loop error after 1, 5, 10 and 25 steps on a disjoint
+shard, against "does not move" and "moves exactly as commanded":
+
+```bash
+python -c "from modo_sim.real.language_table import export_rlds_shard as e; e('lt/train', 'train[:500]'); e('lt/test', 'train[500:700]')"
+python benchmarks/language_table_open_loop.py --train lt/train --test lt/test --out lt_open_loop.json
+```
+
+No result is committed yet; the full run is done separately.
+
 ## Scoring a world model against real outcomes: `modo-eval real`
 
 One command rolls a world model open loop from every real start with the logged actions and compares its
