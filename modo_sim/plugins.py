@@ -68,7 +68,7 @@ def register_envs() -> list[str]:
     """Register every ``modo_sim.envs`` entry point with Gymnasium; returns the ids newly registered."""
     from gymnasium.envs.registration import register, registry
 
-    added = []
+    added: list[str] = []
     try:
         plugins = env_plugins()
     except Exception:   # a broken metadata entry must not stop ``import modo_sim``
