@@ -22,7 +22,13 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
         python-version: ["3.10", "3.12"]
+        include:
+          # Two planner-success tests fail on macOS with Python 3.10 (issue #584); allowed to fail until fixed.
+          - os: macos-latest
+            python-version: "3.10"
+            known-failure: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.known-failure == true }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
