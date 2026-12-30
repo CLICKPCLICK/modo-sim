@@ -1,0 +1,419 @@
+{
+ "description": "Held-out prediction error vs evaluator quality across the dose-study world models (issue #457); benchmarks/val_loss_vs_fidelity.py, committed result files only",
+ "validation_error": "open-loop T-block position error (cm) on held-out random-interaction episodes",
+ "fidelity_setting": {
+  "protocol": "matched",
+  "start_states": 30,
+  "policies": 10,
+  "horizon": 150
+ },
+ "sign": "rho > 0 means lower validation error goes with a better evaluator",
+ "bootstrap": {
+  "resamples": 2000,
+  "seed": 0,
+  "level": 0.95,
+  "over": "world models"
+ },
+ "models": [
+  {
+   "model": "mix10_s0",
+   "expert_share": 0.1,
+   "val_err_cm": {
+    "1": 0.141,
+    "5": 0.2273,
+    "10": 0.3857,
+    "25": 0.8086,
+    "50": 1.7918
+   },
+   "spearman": 0.9152,
+   "mmrv": 0.0356,
+   "mean_abs_gap": 0.0413,
+   "sources": [
+    "push_t/world_model_expert_dose_gpu_training.json",
+    "push_t/fidelity_dose_wm_mix10_s0.json"
+   ]
+  },
+  {
+   "model": "mix20_s2",
+   "expert_share": 0.2,
+   "val_err_cm": {
+    "1": 0.1293,
+    "5": 0.2167,
+    "10": 0.3644,
+    "25": 0.7794,
+    "50": 1.8207
+   },
+   "spearman": 0.9152,
+   "mmrv": 0.0444,
+   "mean_abs_gap": 0.0376,
+   "sources": [
+    "push_t/world_model_expert_dose_gpu_training.json",
+    "push_t/fidelity_dose_wm_mix20_s2.json"
+   ]
+  },
+  {
+   "model": "mix30_s1",
+   "expert_share": 0.3,
+   "val_err_cm": {
+    "1": 0.1314,
+    "5": 0.24,
+    "10": 0.3463,
+    "25": 0.7593,
+    "50": 1.4752
+   },
+   "spearman": 0.9394,
+   "mmrv": 0.0149,
+   "mean_abs_gap": 0.0307,
+   "sources": [
+    "push_t/kaggle_run24_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix30_s1.json"
+   ]
+  },
+  {
+   "model": "mix30_s2",
+   "expert_share": 0.3,
+   "val_err_cm": {
+    "1": 0.1328,
+    "5": 0.224,
+    "10": 0.3453,
+    "25": 0.7984,
+    "50": 1.7593
+   },
+   "spearman": 0.9879,
+   "mmrv": 0.01,
+   "mean_abs_gap": 0.0216,
+   "sources": [
+    "push_t/kaggle_run24_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix30_s2.json"
+   ]
+  },
+  {
+   "model": "mix40_s0",
+   "expert_share": 0.4,
+   "val_err_cm": {
+    "1": 0.1312,
+    "5": 0.2596,
+    "10": 0.4195,
+    "25": 0.9944,
+    "50": 2.1135
+   },
+   "spearman": 0.9758,
+   "mmrv": 0.0115,
+   "mean_abs_gap": 0.0332,
+   "sources": [
+    "push_t/world_model_expert_dose_gpu_training.json",
+    "push_t/fidelity_dose_wm_mix40_s0.json"
+   ]
+  },
+  {
+   "model": "mix40_s1",
+   "expert_share": 0.4,
+   "val_err_cm": {
+    "1": 0.1329,
+    "5": 0.2758,
+    "10": 0.4589,
+    "25": 1.053,
+    "50": 2.1883
+   },
+   "spearman": 0.9758,
+   "mmrv": 0.0107,
+   "mean_abs_gap": 0.0408,
+   "sources": [
+    "push_t/world_model_expert_dose_gpu_training.json",
+    "push_t/fidelity_dose_wm_mix40_s1.json"
+   ]
+  },
+  {
+   "model": "mix60_s0",
+   "expert_share": 0.6,
+   "val_err_cm": {
+    "1": 0.1477,
+    "5": 0.2842,
+    "10": 0.4691,
+    "25": 1.0407,
+    "50": 2.3748
+   },
+   "spearman": 0.9394,
+   "mmrv": 0.0267,
+   "mean_abs_gap": 0.0249,
+   "sources": [
+    "push_t/kaggle_run20_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix60_s0.json"
+   ]
+  },
+  {
+   "model": "mix60_s1",
+   "expert_share": 0.6,
+   "val_err_cm": {
+    "1": 0.1522,
+    "5": 0.2721,
+    "10": 0.4445,
+    "25": 1.0376,
+    "50": 2.1711
+   },
+   "spearman": 0.903,
+   "mmrv": 0.0301,
+   "mean_abs_gap": 0.0365,
+   "sources": [
+    "push_t/kaggle_run20_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix60_s1.json"
+   ]
+  },
+  {
+   "model": "mix60_s2",
+   "expert_share": 0.6,
+   "val_err_cm": {
+    "1": 0.1498,
+    "5": 0.2664,
+    "10": 0.444,
+    "25": 1.0583,
+    "50": 2.1559
+   },
+   "spearman": 0.9394,
+   "mmrv": 0.0149,
+   "mean_abs_gap": 0.0283,
+   "sources": [
+    "push_t/kaggle_run24_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix60_s2.json"
+   ]
+  },
+  {
+   "model": "mix80_s0",
+   "expert_share": 0.8,
+   "val_err_cm": {
+    "1": 0.1541,
+    "5": 0.3448,
+    "10": 0.617,
+    "25": 1.3218,
+    "50": 2.3786
+   },
+   "spearman": 0.9515,
+   "mmrv": 0.0251,
+   "mean_abs_gap": 0.0328,
+   "sources": [
+    "push_t/kaggle_run20_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix80_s0.json"
+   ]
+  },
+  {
+   "model": "mix80_s1",
+   "expert_share": 0.8,
+   "val_err_cm": {
+    "1": 0.1542,
+    "5": 0.3436,
+    "10": 0.615,
+    "25": 1.3095,
+    "50": 2.4279
+   },
+   "spearman": 0.8182,
+   "mmrv": 0.0484,
+   "mean_abs_gap": 0.0309,
+   "sources": [
+    "push_t/kaggle_run20_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix80_s1.json"
+   ]
+  },
+  {
+   "model": "mix80_s2",
+   "expert_share": 0.8,
+   "val_err_cm": {
+    "1": 0.1545,
+    "5": 0.3405,
+    "10": 0.6056,
+    "25": 1.3438,
+    "50": 2.3583
+   },
+   "spearman": 0.903,
+   "mmrv": 0.0301,
+   "mean_abs_gap": 0.0384,
+   "sources": [
+    "push_t/kaggle_run24_wm_eval.json",
+    "push_t/fidelity_dose_wm_mix80_s2.json"
+   ]
+  }
+ ],
+ "correlation": {
+  "1": {
+   "spearman": {
+    "rho": 0.5275,
+    "ci95": [
+     -0.1346,
+     0.877
+    ],
+    "resamples_used": 2000
+   },
+   "mmrv": {
+    "rho": 0.3719,
+    "ci95": [
+     -0.346,
+     0.8354
+    ],
+    "resamples_used": 2000
+   },
+   "mean_abs_gap": {
+    "rho": 0.028,
+    "ci95": [
+     -0.5214,
+     0.5515
+    ],
+    "resamples_used": 2000
+   }
+  },
+  "5": {
+   "spearman": {
+    "rho": 0.2407,
+    "ci95": [
+     -0.4558,
+     0.8148
+    ],
+    "resamples_used": 2000
+   },
+   "mmrv": {
+    "rho": 0.1649,
+    "ci95": [
+     -0.5986,
+     0.792
+    ],
+    "resamples_used": 2000
+   },
+   "mean_abs_gap": {
+    "rho": -0.014,
+    "ci95": [
+     -0.6157,
+     0.6087
+    ],
+    "resamples_used": 2000
+   }
+  },
+  "10": {
+   "spearman": {
+    "rho": 0.3292,
+    "ci95": [
+     -0.3447,
+     0.8771
+    ],
+    "resamples_used": 2000
+   },
+   "mmrv": {
+    "rho": 0.3193,
+    "ci95": [
+     -0.4244,
+     0.8195
+    ],
+    "resamples_used": 2000
+   },
+   "mean_abs_gap": {
+    "rho": 0.1329,
+    "ci95": [
+     -0.5572,
+     0.7144
+    ],
+    "resamples_used": 2000
+   }
+  },
+  "25": {
+   "spearman": {
+    "rho": 0.2443,
+    "ci95": [
+     -0.411,
+     0.7213
+    ],
+    "resamples_used": 2000
+   },
+   "mmrv": {
+    "rho": 0.1544,
+    "ci95": [
+     -0.5125,
+     0.6559
+    ],
+    "resamples_used": 2000
+   },
+   "mean_abs_gap": {
+    "rho": 0.0979,
+    "ci95": [
+     -0.5126,
+     0.6364
+    ],
+    "resamples_used": 2000
+   }
+  },
+  "50": {
+   "spearman": {
+    "rho": 0.3186,
+    "ci95": [
+     -0.3334,
+     0.8249
+    ],
+    "resamples_used": 2000
+   },
+   "mmrv": {
+    "rho": 0.3333,
+    "ci95": [
+     -0.3709,
+     0.7979
+    ],
+    "resamples_used": 2000
+   },
+   "mean_abs_gap": {
+    "rho": 0.028,
+    "ci95": [
+     -0.668,
+     0.6129
+    ],
+    "resamples_used": 2000
+   }
+  }
+ },
+ "within_share_h10": [
+  {
+   "expert_share": 0.3,
+   "models": [
+    "mix30_s1",
+    "mix30_s2"
+   ],
+   "picked_by_val_err": "mix30_s2",
+   "picked_spearman": 0.9879,
+   "best_spearman": 0.9879,
+   "picked_is_best": true,
+   "best_is_tied": false
+  },
+  {
+   "expert_share": 0.4,
+   "models": [
+    "mix40_s0",
+    "mix40_s1"
+   ],
+   "picked_by_val_err": "mix40_s0",
+   "picked_spearman": 0.9758,
+   "best_spearman": 0.9758,
+   "picked_is_best": true,
+   "best_is_tied": true
+  },
+  {
+   "expert_share": 0.6,
+   "models": [
+    "mix60_s0",
+    "mix60_s1",
+    "mix60_s2"
+   ],
+   "picked_by_val_err": "mix60_s2",
+   "picked_spearman": 0.9394,
+   "best_spearman": 0.9394,
+   "picked_is_best": true,
+   "best_is_tied": true
+  },
+  {
+   "expert_share": 0.8,
+   "models": [
+    "mix80_s0",
+    "mix80_s1",
+    "mix80_s2"
+   ],
+   "picked_by_val_err": "mix80_s2",
+   "picked_spearman": 0.903,
+   "best_spearman": 0.9515,
+   "picked_is_best": false,
+   "best_is_tied": false
+  }
+ ]
+}

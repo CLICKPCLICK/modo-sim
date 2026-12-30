@@ -201,6 +201,14 @@
    "status": "exploratory"
   },
   {
+   "path": "analysis/val_loss_vs_fidelity.json",
+   "track": "analysis",
+   "run": null,
+   "run_from": null,
+   "protocol": null,
+   "status": "current"
+  },
+  {
    "path": "analysis/velocity_channel_comparison.json",
    "track": "analysis",
    "run": null,
