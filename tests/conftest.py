@@ -36,6 +36,13 @@ _RENDER_ERRORS = (
 )
 
 
+def rendering_backend() -> str:
+    """The OpenGL backend MuJoCo will try: ``MUJOCO_GL`` if set, else the platform's desktop context."""
+    if os.environ.get("MUJOCO_GL"):
+        return os.environ["MUJOCO_GL"]
+    return {"darwin": "cgl"}.get(sys.platform, "glfw")
+
+
 @functools.lru_cache(maxsize=1)
 def rendering_available() -> tuple[bool, str]:
     """Return (True, "") if a MuJoCo offscreen renderer can be created here, else (False, reason)."""
@@ -49,6 +56,13 @@ def rendering_available() -> tuple[bool, str]:
         return True, ""
     except Exception as err:  # noqa: BLE001  (any failure means no renderer)
         return False, f"{type(err).__name__}: {str(err).splitlines()[0][:160]}"
+
+
+def pytest_report_header(config) -> str:
+    """One line at the top of every run: which renderer was tried and whether rendering tests will run (issue #452)."""
+    ok, reason = rendering_available()
+    state = "available" if ok else f"not available ({reason}); rendering tests are reported as skipped"
+    return f"modo-sim rendering: {sys.platform}, MUJOCO_GL backend {rendering_backend()}: {state}"
 
 
 def _is_render_error(excinfo: pytest.ExceptionInfo) -> bool:
@@ -87,3 +101,4 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if item.nodeid.replace("\\", "/") in slow:
             item.add_marker(pytest.mark.slow)
+        report.longrepr = (str(item.fspath), item.location[1] or 0, f"Skipped: no offscreen OpenGL renderer, backend {rendering_backend()} ({reason})")

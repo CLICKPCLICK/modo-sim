@@ -1,0 +1,58 @@
+name: Windows and macOS (scheduled)
+
+# The full test suite on Windows and macOS with the oldest and newest supported Python (issue #452). The test
+# workflow already runs Python 3.12 on both for every pull request; this adds Python 3.10 and a weekly run on
+# main, so a change in the runners or in dependencies shows up even when nothing in Modo changed.
+# Rendering tests run where the runner can open an OpenGL context and are reported as skipped, with the backend
+# and the reason, where it cannot (tests/conftest.py). The job summary lists the skips by reason.
+on:
+  schedule:
+    - cron: "17 3 * * 1"    # Mondays 03:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/other-os.yml", "tests/conftest.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python-version: ["3.10", "3.12"]
+        include:
+          # Two planner-success tests fail on macOS with Python 3.10 (issue #587); allowed to fail until fixed.
+          - os: macos-latest
+            python-version: "3.10"
+            known-failure: true
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.known-failure == true }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,train]"
+      - name: Run tests (skips listed with their reason)
+        shell: bash
+        run: python -m pytest -q -rs -p no:cacheprovider 2>&1 | tee pytest.log; exit ${PIPESTATUS[0]}
+      - name: Summary of skipped tests
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### ${{ matrix.os }}, Python ${{ matrix.python-version }}"
+            grep -m1 "modo-sim rendering:" pytest.log || true
+            echo
+            echo '```'
+            grep "^SKIPPED" pytest.log | sed -E 's/^SKIPPED \[[0-9]+\] [^:]+:[0-9]+: //' | sort | uniq -c | sort -rn || true
+            tail -n 1 pytest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
