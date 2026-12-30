@@ -28,7 +28,12 @@ def test_two_sizes_and_resume(tmp_path):
     assert se.main(args) == 0
     res = json.loads((out / "sample_efficiency.json").read_text())
     assert [r["train_episodes"] for r in res["by_size"]] == [2, 5]
-    assert (out / "sample_efficiency.png").exists()
+    try:
+        import matplotlib  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        assert (out / "sample_efficiency.png").exists()
     stamp = {p: p.stat().st_mtime_ns for p in out.glob("*/fidelity.json")}
     assert len(stamp) == 2
     assert se.main(args) == 0            # resume: nothing is re-run

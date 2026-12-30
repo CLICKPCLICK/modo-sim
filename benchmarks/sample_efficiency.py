@@ -208,7 +208,10 @@ def main(argv: list[str] | None = None) -> int:
         print("not scored yet:", ", ".join(res["pending"]))
     (a.out / "sample_efficiency.json").write_text(json.dumps(res, indent=1, allow_nan=True) + "\n")
     if res["points"]:
-        plot(res, a.out / "sample_efficiency.png")
+        try:
+            plot(res, a.out / "sample_efficiency.png")
+        except ImportError:   # matplotlib is optional: the JSON holds every number
+            print("matplotlib is not installed; wrote sample_efficiency.json without the plot")
     return 0
 
 
