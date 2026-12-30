@@ -21,6 +21,8 @@ Together with the scripted expert at graded noise and the random and hold refere
 
 from __future__ import annotations
 
+from typing import Any
+
 import argparse
 import hashlib
 import json
@@ -30,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 ENV_ID = "ModoPushU-v0"
-DEFAULTS = {"episodes": 40, "first_seed": 0, "max_steps": 300, "epochs": (5, 20, 60, 200), "seed": 0,
+DEFAULTS: dict[str, Any] = {"episodes": 40, "first_seed": 0, "max_steps": 300, "epochs": (5, 20, 60, 200), "seed": 0,
             "batch": 256, "lr": 1e-3}
 
 
@@ -60,7 +62,7 @@ def collect_demos(episodes: int, first_seed: int = 0, max_steps: int = 300,
 
     max_tries = max_tries or 3 * episodes
     pol = ExpertPolicy(0.0, scene_path(ENV_ID))
-    env = gym.make(ENV_ID, obs_mode="state", action_mode="delta").unwrapped
+    env: Any = gym.make(ENV_ID, obs_mode="state", action_mode="delta").unwrapped
     demos: list[dict] = []
     try:
         for seed in range(first_seed, first_seed + max_tries):

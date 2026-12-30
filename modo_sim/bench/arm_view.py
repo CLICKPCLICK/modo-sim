@@ -122,7 +122,9 @@ def occlusion_levels(rows: Sequence[dict[str, Any]], edges: Sequence[float] = LE
     between the world model's and physics' final coverage, and the share whose success (final coverage at least
     ``success``) the world model gets right.
     """
-    occ, gap, agree = [], [], []
+    occ: list[Any] = []
+    gap: list[Any] = []
+    agree: list[Any] = []
     for r in rows:
         if "occlusion_per_seed" not in r:
             raise ValueError(f"row of {r.get('policy')!r} has no occlusion_per_seed: run with view='arm'")

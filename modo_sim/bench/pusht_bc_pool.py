@@ -21,6 +21,8 @@ resumes from what is on disk.
 
 from __future__ import annotations
 
+from typing import Any
+
 import argparse
 import hashlib
 import json
@@ -30,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 ENV_ID = "ModoPushT-v0"
-DEFAULTS = {"sizes": (10, 40, 160), "noises": (0.0, 0.3), "first_seed": 0, "max_steps": 300, "epochs": 100,
+DEFAULTS: dict[str, Any] = {"sizes": (10, 40, 160), "noises": (0.0, 0.3), "first_seed": 0, "max_steps": 300, "epochs": 100,
             "seed": 0, "batch": 256, "lr": 1e-3}
 
 

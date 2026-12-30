@@ -25,7 +25,7 @@ import argparse
 import json
 from pathlib import Path
 import time
-from typing import Callable
+from typing import Any, Callable
 
 import numpy as np
 import torch
@@ -214,7 +214,7 @@ def provenance(world_model: str) -> dict:
 def bootstrap(G: np.ndarray, W: np.ndarray, n_boot: int = 1000, seed: int = 0) -> dict:
     """95% intervals over start states, resampled jointly for all policies (paired design)."""
     rng = np.random.default_rng(seed)
-    out = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
+    out: dict[str, list[float]] = {"spearman": [], "mmrv": [], "mean_abs_gap": []}
     for _ in range(n_boot):
         idx = rng.integers(0, G.shape[1], G.shape[1])
         g, w = G[:, idx].mean(1), W[:, idx].mean(1)
@@ -239,7 +239,7 @@ def imagined_only(rows: list[dict]) -> dict:
         w = [v for v, k in zip(r[f"wm_{key}_per_seed"], keep) if k]
         return (float(np.mean(g)) if g else float("nan"), float(np.mean(w)) if w else float("nan"), len(g))
 
-    out = {"in_context_fraction": {r["policy"]: float(np.mean(r.get("success_in_context_per_seed", [0])))
+    out: dict[str, Any] = {"in_context_fraction": {r["policy"]: float(np.mean(r.get("success_in_context_per_seed", [0])))
                                    for r in rows}}
     for key in ("success", "progress"):
         pairs = [per_policy(r, key) for r in rows]
@@ -267,6 +267,7 @@ def run(world_model: str, seeds: int = 30, horizon: int = 100, first_seed: int =
 
     split_used = check_seed_range(first_seed, seeds, split)   # refuses unlogged locked test start states
     api = world_model == "oracle" or (":" in world_model and not Path(world_model).exists())
+    wm: Any
     if api:
         wm = load_pick_place_model(world_model)
         context = wm.context

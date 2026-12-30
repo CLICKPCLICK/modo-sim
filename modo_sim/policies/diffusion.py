@@ -22,6 +22,9 @@ WORKSPACE = MujocoBackend().workspace_limit  # position action 1.0 == this many 
 class Normalizer(nn.Module):
     """Min-max normalisation to [-1, 1] (as in the Diffusion Policy code)."""
 
+    lo: torch.Tensor
+    scale: torch.Tensor
+
     def __init__(self, data: torch.Tensor) -> None:
         super().__init__()
         flat = data.reshape(-1, data.shape[-1])

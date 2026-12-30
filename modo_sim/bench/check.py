@@ -72,7 +72,7 @@ def batch_parity(wm, episodes: list) -> tuple[bool | None, str]:
     batched = np.stack(steps, 1)
     err = np.abs(batched - np.stack(single))
     if not np.all(np.isfinite(err)) or err.max() > PARITY_ATOL:
-        b, t = np.unravel_index(np.nanargmax(np.where(np.isfinite(err), err, np.inf).max(axis=2)), err.shape[:2])
+        b, t = (int(v) for v in np.unravel_index(np.nanargmax(np.where(np.isfinite(err), err, np.inf).max(axis=2)), err.shape[:2]))
         return False, (f"episode {b} differs at step {t} (max {float(np.nan_to_num(err[b, t], nan=np.inf).max()):.2g}"
                        " > " f"{PARITY_ATOL:g}); state shared between episodes or between batch slots?")
     return True, f"{len(episodes)} episodes x {len(steps) - 1} steps agree within {PARITY_ATOL:g}"
@@ -166,7 +166,7 @@ def check(spec: str, env_id: str = "ModoPushT-v0", episodes: int = 3, steps: int
     rng = np.random.default_rng(0)
     for ep in range(episodes):
         seed = 300_000 + ep
-        states, frames, _, deltas, _ = run_ground_truth(RandomPolicy(), seed, K + steps, K, True, env_id=env_id)
+        states, frames, _, deltas, _ = run_ground_truth(RandomPolicy(), seed, int(K + steps), int(K), True, env_id=env_id)
         if frames.shape[1:] != (128, 128, 3) or frames.dtype != np.uint8:
             fail(f"unexpected benchmark frames {frames.shape} {frames.dtype}")
         a_ctx = np.asarray(deltas[:K - 1], np.float32).reshape(K - 1, 2)

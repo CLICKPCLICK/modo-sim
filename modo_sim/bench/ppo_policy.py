@@ -26,6 +26,8 @@ one.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import argparse
 import functools
 from pathlib import Path
@@ -89,7 +91,7 @@ def _shaped_push_class():
             self._phi = 0.0
 
         def _potential(self, obs, info) -> float:
-            backend = self.env.unwrapped.backend
+            backend = cast(Any, self.env.unwrapped).backend
             target_xy, _ = backend.get_target_pose()
             return shaping_potential(obs["state"], float(info.get("coverage", 0.0)), target_xy,
                                      _shapes(str(getattr(backend, "xml_path", "")) or None))

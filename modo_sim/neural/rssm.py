@@ -64,7 +64,7 @@ def build_rssm(cfg: RSSMConfig):
         raise ValueError("the RSSM's encoder and decoder are built for 64x64 frames")
     emb = 8 * d * 16
 
-    class RSSM(nn.Module):
+    class RSSM(nn.Module):  # type: ignore[name-defined]  # torch is imported lazily
         def __init__(self):
             super().__init__()
             self.cfg = cfg
@@ -115,7 +115,10 @@ def build_rssm(cfg: RSSMConfig):
                 m1, s1 = self._gauss(self.post_net(torch.cat([h, e[:, t]], -1)))
                 z = m1 + s1 * torch.randn_like(s1) if sample else m1
                 feats.append(torch.cat([h, z], -1))
-                pm.append(m0), ps.append(s0), qm.append(m1), qs.append(s1)
+                pm.append(m0)
+                ps.append(s0)
+                qm.append(m1)
+                qs.append(s1)
             st = lambda xs: torch.stack(xs, 1)  # noqa: E731
             return st(feats), (st(pm), st(ps)), (st(qm), st(qs))
 

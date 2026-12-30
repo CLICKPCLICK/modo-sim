@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 import gymnasium as gym
 import mujoco
@@ -42,7 +42,7 @@ def episode_target(env_id: str, seed: int) -> tuple[float, float, float] | None:
     """The target pose ``(x, y, yaw)`` the environment draws for ``seed``, or None for a fixed-target task."""
     if env_id not in GOAL_ENVS:
         return None
-    env = gym.make(env_id, obs_mode="state").unwrapped
+    env: Any = gym.make(env_id, obs_mode="state").unwrapped
     env.reset(seed=seed)
     xy, yaw = env.backend.get_target_pose()
     env.close()
@@ -106,7 +106,7 @@ def run_ground_truth(policy: Policy, seed: int, horizon: int, context: int, matc
     backend = backend or MujocoBackend()
     mode = "delta" if matched else "position"
     # Unwrapped: keep stepping after success so every policy is scored at the same horizon.
-    env = gym.make(env_id, obs_mode="rgb_state", action_mode=mode).unwrapped
+    env: Any = gym.make(env_id, obs_mode="rgb_state", action_mode=mode).unwrapped
     obs, info = env.reset(seed=seed)
     reset_policy(policy, seed, episode_target(env_id, seed))
     states, frames, pos_actions, deltas, covs = [obs["state"]], [obs["rgb"]], [], [], [info["coverage"]]
@@ -186,6 +186,7 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
         import os
         import tempfile
 
+        assert cache_dir is not None   # path is only set when there is a cache folder
         cache_dir.mkdir(parents=True, exist_ok=True)
         # Write to a temporary file and rename it, so a process reading the cache in parallel (workers, or
         # several runs sharing --gt-cache) never sees a half-written file.
@@ -303,6 +304,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     S, Fr, A, Dl = ([g[i] for g in gts] for i in range(4))
     for f in Fr:
         _check_frames(f, S0 + K)
+    a_ctx: np.ndarray
     if matched:
         a_ctx = np.stack([np.asarray(d[S0:S0 + K - 1], np.float32).reshape(K - 1, 2) for d in Dl])
     else:
@@ -315,7 +317,7 @@ def run_imagined_batch(policies: list, wm: WorldModelAPI, gts: list, seeds: list
     poses = [_finite_fill(p) if d else p for p, d in zip(poses, dead)]
     hist = [list(S[b][:S0 + K]) for b in range(B)]
     exe = [list(a_ctx[b]) for b in range(B)]
-    covs = [[] for _ in range(B)]
+    covs: list[list[Any]] = [[] for _ in range(B)]
     for b, (pol, seed) in enumerate(zip(policies, seeds)):
         reset_policy(pol, seed, targets[b])
         if (in_step or S0 > 0) and not replay:

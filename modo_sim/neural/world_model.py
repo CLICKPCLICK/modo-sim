@@ -25,6 +25,7 @@ planned next step.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from typing import cast
 
 import numpy as np
 import torch
@@ -70,7 +71,7 @@ class WorldModelConfig:
 
     @property
     def pose_idx(self) -> list[int]:
-        return TASKS[self.task]["pose_idx"]
+        return cast(list[int], TASKS[self.task]["pose_idx"])
 
     @property
     def pose_scale(self) -> np.ndarray:
@@ -188,8 +189,8 @@ class Dynamics(nn.Module):
         self.act = nn.Sequential(nn.Linear(cfg.action_dim * cfg.context, cond), nn.SiLU(), nn.Linear(cond, cond))
         self.blocks = nn.ModuleList([FiLMRes(c, cond) for _ in range(cfg.dyn_blocks)])
         self.out = nn.Sequential(nn.GroupNorm(8, c), nn.SiLU(), nn.Conv2d(c, cfg.latent_channels, 3, padding=1))
-        nn.init.zeros_(self.out[-1].weight)
-        nn.init.zeros_(self.out[-1].bias)
+        nn.init.zeros_(cast(nn.Conv2d, self.out[-1]).weight)
+        nn.init.zeros_(cast(torch.Tensor, cast(nn.Conv2d, self.out[-1]).bias))
 
     def forward(self, z_ctx, a_ctx):
         # z_ctx: (B, K, C, H, W), a_ctx: (B, K, A) — the action taken after each context frame
@@ -250,6 +251,8 @@ def make_dynamics(cfg: WorldModelConfig) -> nn.Module:
 
 
 class ModoWorldModel(nn.Module):
+    pose_scale: torch.Tensor
+    vel_scale: torch.Tensor
     def __init__(self, cfg: WorldModelConfig | None = None) -> None:
         super().__init__()
         self.cfg = cfg or WorldModelConfig()

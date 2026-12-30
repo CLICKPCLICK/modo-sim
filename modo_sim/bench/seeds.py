@@ -59,7 +59,7 @@ def seed_bootstrap(results: list[dict], gt_key: str = "gt_final_coverage_per_see
     seed_sd = {k: (float(np.nanstd([p[k] for p in point_each], ddof=1)) if n_models > 1 else None) for k in STATS}
 
     rng = np.random.default_rng(seed)
-    draws = {k: [] for k in STATS}
+    draws: dict[str, list[float]] = {k: [] for k in STATS}
     dropped = {k: 0 for k in STATS}
     for _ in range(n_boot):
         models = rng.integers(0, n_models, n_models)

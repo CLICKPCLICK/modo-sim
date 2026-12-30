@@ -9,6 +9,8 @@ from torch import nn
 
 
 class MLPPolicy(nn.Module):
+    obs_mean: torch.Tensor
+    obs_std: torch.Tensor
     def __init__(self, obs_dim: int, out_dim: int, hidden: int = 512, layers: int = 3) -> None:
         super().__init__()
         blocks, d = [], obs_dim

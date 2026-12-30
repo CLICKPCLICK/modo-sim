@@ -58,7 +58,7 @@ class Profile:
         if not self._recording(name):
             yield
             return
-        frame = [name, time.perf_counter(), 0.0]
+        frame: list[Any] = [name, time.perf_counter(), 0.0]
         self._stack.append(frame)
         try:
             yield
