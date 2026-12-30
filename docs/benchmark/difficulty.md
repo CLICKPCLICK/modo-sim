@@ -59,3 +59,18 @@ For this weak model the levels do not order its ranking error: its Spearman is h
 kappa stays near 0 at every level. The levels are defined by how the physics oracle's ranking behaves, so a model
 whose errors come from elsewhere (here, its bias against passes) need not get worse on them. One model, one run
 each; stronger models are still to be scored per level.
+
+## The headline model on the three levels (runs 110a to 110c)
+
+The large World Model v0 with 20% expert data (training seed 0, the model of run 79d) on the same thirds:
+
+| Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
+| --- | --- | --- | --- | --- | --- |
+| easy | 27 | 0.988 | 0.028 | 0.37 | 0.625 |
+| medium | 27 | 0.915 | 0.038 | 0.24 | 0.636 |
+| hard | 26 | 0.867 | 0.033 | 0.15 | 0.800 |
+
+Unlike the kit model, the headline model gets worse from easy to hard: its ranking falls from 0.99 to 0.87 and its
+kappa from 0.37 to 0.15, with more false fails on the hard third. The levels are defined from the physics oracle's
+behaviour, so they measure difficulty a good model feels; a weak model's error (its bias against passes) swamps
+it. One training seed: runs 111a and 111b repeat the easy and hard levels with seed 1.
