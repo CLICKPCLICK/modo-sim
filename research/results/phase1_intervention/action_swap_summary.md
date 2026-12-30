@@ -1,10 +1,12 @@
 # Phase 1 Cross-Policy Action-Swap Counterfactual Evaluation
 
+- **Platform & run status:** **macOS arm64 development run** (`macOS-26.5.1-arm64`, Python `3.12.16`, MuJoCo `4.2.0`). Due to closed-loop/numerical differences across platforms, these numbers are platform-specific; a **Linux (Kaggle CPU)** run added to `research/results/` after merge will serve as the canonical result set.
 - **Start states:** 30 standard dev starting states (`200000-200029`), horizon `150`.
 - **Shared handover context:** `shared_context = 4` frames (per-model context: `oracle=2`, `kit=4`, `exec_nominal=2`, `exec_sysid=2`, `frozen=2`; each model receives its trailing `wm.context` frames/actions so all models hand over at the exact same step).
 - **Protocol scope:** Open-loop replay of recorded delta-action sequences from standard starting states (live mid-episode contact hand-over is explicitly deferred to a follow-up extension).
 - **Swapped policies (6 policy instances across 4 policy categories — 2 Diffusion Policy checkpoints, 2 scripted-expert noise variants, random, hold):** `dp_pusht_state_step90000`, `dp_pusht_state_step10000`, `expert_eps0`, `expert_eps0.5`, `random`, `hold`.
 - **Locked test split (`900000-999999`):** Completely untouched.
+- **Claim scope & interpretation:** Under `nominal`, `exec_sysid` and `exec_nominal` are identical by construction, and comparing `exec_nominal` vs. `kit` reflects an executable physics model vs. neural world model comparison. Under `slippery`, condition-specific calibration does **not** improve action-swap sensitivity or branch ordering (`exec_sysid` branch Spearman `0.294` vs. `0.418` for `exec_nominal`, pair sign accuracy `0.610` vs. `0.653` on macOS; `0.31` vs. `0.41` and `0.61` vs. `0.66` on Linux CPU). Across intervened conditions, `exec_sysid` vs. `kit` compares an adapted model (20 calibration episodes per condition) against a non-adapted (`kit` zero-shot) model; a `kit` model fine-tuned on the same 20 episodes per condition is deferred to a follow-up issue.
 
 | Condition | Model | Physics Ref | Sensitivity (WM/GT) | Pose Div MAE (cm) | ΔCov MAE | Pair Sign Acc | Branch Spearman | Top-1 Hit | CF Regret |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|

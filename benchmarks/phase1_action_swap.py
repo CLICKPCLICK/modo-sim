@@ -21,8 +21,8 @@ explicitly deferred to a follow-up extension). For each physical condition (``no
    over swapped branches, top-1 hit rate, and counterfactual regret.
 
 Usage:
-    python benchmarks/phase1_action_swap.py --out-dir results/phase1_intervention \
-        --calibrated-params results/phase1_intervention/calibrated_params.json
+    python benchmarks/phase1_action_swap.py --out-dir research/results/phase1_intervention \
+        --calibrated-params research/results/phase1_intervention/calibrated_params.json
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import platform
 import sys
 import time
 from typing import Any, Iterator, Sequence
@@ -445,11 +446,13 @@ def _fmt(val: float | None, digits: int = 3) -> str:
     return f"{val:.{digits}f}"
 
 
-def format_action_swap_markdown(result: dict[str, Any]) -> str:
+def format_action_swap_markdown(result: dict[str, Any], platform_label: str | None = None) -> str:
     ctx_str = ", ".join(f"`{m}={c}`" for m, c in result["per_model_context"].items())
+    plat = platform_label or platform.platform()
     lines = [
         "# Phase 1 Cross-Policy Action-Swap Counterfactual Evaluation",
         "",
+        f"- **Platform:** `{plat}`",
         f"- **Start states:** {result['seeds']} standard dev starting states (`{result['first_seed']}-{result['first_seed'] + result['seeds'] - 1}`), horizon `{result['horizon']}`.",
         f"- **Shared handover context:** `shared_context = {result['shared_context']}` frames (per-model context: {ctx_str}; each model receives its trailing `wm.context` frames/actions so all models hand over at the exact same step).",
         "- **Protocol scope:** Open-loop replay of recorded delta-action sequences from standard starting states (live mid-episode contact hand-over is explicitly deferred to a follow-up extension).",
@@ -547,7 +550,7 @@ def run_action_swap_suite(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out-dir", type=Path, default=Path("results/phase1_intervention"))
+    ap.add_argument("--out-dir", type=Path, default=Path("research/results/phase1_intervention"))
     ap.add_argument("--conditions", nargs="+", choices=list(PHASE1_CONDITIONS), default=list(PHASE1_CONDITIONS))
     ap.add_argument("--models", nargs="+", choices=list(DEFAULT_MODELS), default=list(DEFAULT_MODELS))
     ap.add_argument("--policies", nargs="+", default=list(ACTION_SWAP_POLICIES))

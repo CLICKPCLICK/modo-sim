@@ -26,7 +26,7 @@ RGB-derived poses (``read_pose(obs["rgb"])``) and converted delta actions (``pri
 The locked test split (``900000-999999``) is never accessed.
 
 Usage:
-    python benchmarks/phase1_intervention_ranking.py --out-dir results/phase1_intervention
+    python benchmarks/phase1_intervention_ranking.py --out-dir research/results/phase1_intervention
 """
 
 from __future__ import annotations
@@ -186,6 +186,13 @@ def _compact_metrics(result: dict[str, Any], condition: str, model_key: str) -> 
     core_rows = [r for r in rows if r["policy"] not in set(TRIVIAL_POLICIES)]
     inversions_all = _rank_inversion_pairs(rows)
     inversions_core = _rank_inversion_pairs(core_rows)
+    both_pass = v.get("both_pass")
+    false_fail = v.get("false_fail")
+    gt_passes = (
+        int(both_pass) + int(false_fail)
+        if isinstance(both_pass, int) and isinstance(false_fail, int)
+        else None
+    )
     return {
         "condition": condition,
         "env_id": CONDITION_SPECS[condition]["env_id"],
@@ -203,6 +210,9 @@ def _compact_metrics(result: dict[str, Any], condition: str, model_key: str) -> 
         "pairwise_agreement_tol0p02": s.get("pairwise_agreement_tol0.02"),
         "verdict_kappa": v.get("kappa"),
         "verdict_kappa_ci95": (v.get("ci95") or {}).get("kappa"),
+        "verdict_gt_passes": gt_passes,
+        "verdict_n_episodes": v.get("n_episodes"),
+        "verdict_gt_pass_rate": v.get("gt_pass_rate"),
         "verdict_agreement": v.get("agreement"),
         "false_pass_rate": v.get("false_pass_rate"),
         "false_fail_rate": v.get("false_fail_rate"),
@@ -363,7 +373,25 @@ def _resolve_model_spec(
 def _fmt(val: float | None, digits: int = 3) -> str:
     if val is None or (isinstance(val, float) and np.isnan(val)):
         return "n/a"
-    return f"{val:.{digits}f}"
+    v = 0.0 if abs(float(val)) < 0.5 * (10.0 ** (-digits)) else float(val)
+    return f"{v:.{digits}f}"
+
+
+def _fmt_kappa_with_ci(row: dict[str, Any]) -> tuple[str, str, str]:
+    """Format ``(verdict_kappa_ci, false_pass, false_fail)``, suppressing uninformative kappa."""
+    gt_passes = row.get("verdict_gt_passes")
+    n_ep = row.get("verdict_n_episodes")
+    if (isinstance(gt_passes, int) and gt_passes <= 1) or (
+        gt_passes is None and row.get("condition") == "action_gain_0p5"
+    ):
+        if isinstance(gt_passes, int) and isinstance(n_ep, int):
+            return f"n/a ({gt_passes}/{n_ep} pass)", "—", "—"
+        return "n/a (ranking only)", "—", "—"
+    kappa_str = _fmt(row.get("verdict_kappa"))
+    ci = row.get("verdict_kappa_ci95")
+    if isinstance(ci, (list, tuple)) and len(ci) == 2 and ci[0] is not None and ci[1] is not None:
+        kappa_str = f"{kappa_str} [{_fmt(ci[0])}, {_fmt(ci[1])}]"
+    return kappa_str, _fmt(row.get("false_pass_rate")), _fmt(row.get("false_fail_rate"))
 
 
 def format_markdown_summary(
@@ -372,10 +400,13 @@ def format_markdown_summary(
     track_label: str,
     calibration_info: dict[str, Any] | None,
     conditions: Sequence[str] = PHASE1_CONDITIONS,
+    platform_label: str | None = None,
 ) -> str:
+    plat = platform_label or f"{platform.platform()} (MuJoCo {mujoco.__version__})"
     lines = [
         f"# {title}",
         "",
+        f"- **Platform:** `{plat}`",
         f"- **Track:** `{track_label}` (10 policies, 8 core; 30 dev start states `200000-200029`, horizon `150`, Protocol `1.0`)",
         "- **Locked test split (`900000-999999`):** Completely untouched.",
         "- **Undefined JSON metrics (`null` / `n/a`):** Rank/linear correlations are serialized as strict JSON `null` (`allow_nan=False`) whenever predicted or true scores have zero variance (e.g., `FrozenWorld`).",
@@ -402,16 +433,21 @@ def format_markdown_summary(
         "",
         f"## Ranking & Verdict Summary (`{track_label}`)",
         "",
-        "| Condition | Model | Physics Ref | Core Spearman | All Spearman | Core MMRV | Mean |Gap| | Verdict Kappa | False Pass | False Fail | Core Inversions |",
+        "> **Verdict reporting note:** When physics passes at most 1 of 300 episodes (e.g., `action_gain_0p5`), "
+        "Cohen's kappa carries no information; ranking fidelity only is reported for that condition (`n/a` in verdict columns). "
+        "For all other conditions, 95% start-state cluster bootstrap confidence intervals are shown next to kappa.",
+        "",
+        "| Condition | Model | Physics Ref | Core Spearman | All Spearman | Core MMRV | Mean \\|Gap\\| | Verdict Kappa (95% CI) | False Pass | False Fail | Core Inversions |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in summary_rows:
         ref_short = CONDITION_SPECS[r["condition"]]["physics_reference_name"]
+        kappa_col, fp_col, ff_col = _fmt_kappa_with_ci(r)
         lines.append(
             f"| `{r['condition']}` | `{r['model_key']}` | `{ref_short}` "
             f"| {_fmt(r['spearman_core'])} | {_fmt(r['spearman_all'])} "
             f"| {_fmt(r['mmrv_core'])} | {_fmt(r['mean_abs_gap_all'])} "
-            f"| {_fmt(r['verdict_kappa'])} | {_fmt(r['false_pass_rate'])} | {_fmt(r['false_fail_rate'])} "
+            f"| {kappa_col} | {fp_col} | {ff_col} "
             f"| {r['n_inversions_core']} |"
         )
     lines.append("")
@@ -819,7 +855,7 @@ def run_suite(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out-dir", type=Path, default=Path("results/phase1_intervention"))
+    ap.add_argument("--out-dir", type=Path, default=Path("research/results/phase1_intervention"))
     ap.add_argument("--conditions", nargs="+", choices=list(PHASE1_CONDITIONS), default=list(PHASE1_CONDITIONS))
     ap.add_argument("--models", nargs="+", choices=list(DEFAULT_MODELS), default=list(DEFAULT_MODELS))
     ap.add_argument("--seeds", type=int, default=30)

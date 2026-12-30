@@ -93,7 +93,7 @@ _LOCAL_CORNERS_Y = np.array(
 )
 
 DEFAULT_CALIBRATED_PARAMS_PATH = (
-    Path(__file__).resolve().parents[1] / "results" / "phase1_intervention" / "calibrated_params.json"
+    Path(__file__).resolve().parents[1] / "research" / "results" / "phase1_intervention" / "calibrated_params.json"
 )
 CALIBRATION_FINGERPRINT_SCHEMA = "phase1_calibration_fingerprint_v1"
 CALIBRATION_SOURCE_FILES: tuple[str, ...] = (

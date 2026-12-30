@@ -51,6 +51,7 @@ from benchmarks.phase1_action_gain import (  # noqa: E402
 )
 from benchmarks.phase1_exec_world_model import (  # noqa: E402
     CALIBRATION_CUSTOM_SEEDS,
+    DEFAULT_CALIBRATED_PARAMS_PATH,
     ExecNominalWorldModel,
     ExecutablePushTWorldModel,
     PhysicsParams,
@@ -425,8 +426,9 @@ def test_calibration_artifact_rejects_modified_params_or_tampered_sha256(tmp_pat
     with pytest.raises(ValueError, match="must be a finite number"):
         validate_calibration_artifact(bad_val, fp, required_conditions=("nominal",))
 
-    # 5. Committed calibrated_params.json passes per-condition params_sha256 validation cleanly.
-    committed_path = ROOT / "results" / "phase1_intervention" / "calibrated_params.json"
+    # 5. Committed calibrated_params.json lives in research/results/phase1_intervention/ and passes validation.
+    committed_path = ROOT / "research" / "results" / "phase1_intervention" / "calibrated_params.json"
+    assert DEFAULT_CALIBRATED_PARAMS_PATH == committed_path
     if committed_path.exists():
         committed = json.loads(committed_path.read_text(encoding="utf-8"))
         validate_calibration_artifact(
@@ -544,15 +546,65 @@ def test_strict_json_compliance_and_committed_artifacts():
     def _reject_constant(token: str) -> None:
         raise ValueError(f"Non-standard JSON constant forbidden: {token}")
 
-    results_root = ROOT / "results" / "phase1_intervention"
+    results_root = ROOT / "research" / "results" / "phase1_intervention"
     if results_root.exists():
         json_files = sorted(results_root.rglob("*.json"))
-        assert json_files, "Expected Phase 1 JSON artifacts under results/phase1_intervention/"
+        assert json_files, "Expected Phase 1 JSON artifacts under research/results/phase1_intervention/"
         for jf in json_files:
             data = json.loads(jf.read_text(encoding="utf-8"), parse_constant=_reject_constant)
             if jf.parent.name in ("mixed", "mixed_state_ablation"):
                 errs = verify_fidelity_result(data)
                 assert errs == [], f"modo-eval verify failed for {jf}: {errs}"
+
+
+def test_markdown_summary_shows_kappa_ci95_and_ranking_only_for_action_gain_0p5():
+    """Review points 3-4: show 95% CIs next to kappa and report ranking fidelity only when physics passes <=1/300."""
+    from benchmarks.phase1_intervention_ranking import format_markdown_summary
+
+    rows = [
+        {
+            "condition": "nominal",
+            "model_key": "oracle",
+            "spearman_core": 0.881,
+            "spearman_all": 0.939,
+            "mmrv_core": 0.016,
+            "mean_abs_gap_all": 0.017,
+            "verdict_kappa": 0.419,
+            "verdict_kappa_ci95": [0.283, 0.577],
+            "verdict_gt_passes": 39,
+            "verdict_n_episodes": 300,
+            "false_pass_rate": 0.054,
+            "false_fail_rate": 0.564,
+            "n_inversions_core": 1,
+        },
+        {
+            "condition": "action_gain_0p5",
+            "model_key": "oracle",
+            "spearman_core": 0.929,
+            "spearman_all": 0.964,
+            "mmrv_core": 0.032,
+            "mean_abs_gap_all": 0.018,
+            "verdict_kappa": -0.004,
+            "verdict_kappa_ci95": [-0.010, 0.0],
+            "verdict_gt_passes": 1,
+            "verdict_n_episodes": 300,
+            "false_pass_rate": 0.007,
+            "false_fail_rate": 1.0,
+            "n_inversions_core": 2,
+        },
+    ]
+    md = format_markdown_summary(
+        rows,
+        title="Test Summary",
+        track_label="mixed",
+        calibration_info=None,
+        conditions=("nominal", "action_gain_0p5"),
+        platform_label="test-platform",
+    )
+    assert "**Platform:** `test-platform`" in md
+    assert "0.419 [0.283, 0.577]" in md
+    assert "n/a (1/300 pass) | — | —" in md
+    assert "-0.004" not in md
 
 
 def test_action_swap_calibration_validation_and_context_metadata(tmp_path, monkeypatch):
