@@ -181,6 +181,49 @@ python benchmarks/trifinger_sim_vs_real.py compare runs/tf_sim/result.json runs/
 
 An interrupted training continues from `OUT/resume.pt`. A full run takes as long as the training command above with the same `--steps`, once per source, and is done separately. No results are published yet.
 
+## Scoring a world model against real outcomes: `modo-eval real`
+
+One command rolls a world model open loop from every real start with the logged actions and compares its
+imagined outcome with the real one (issue #399):
+
+```bash
+modo-eval real --world-model kit --source path/to/records --out real_result.json   # or: modo-eval --real path/to/records --world-model kit
+modo-eval verify real_result.json
+```
+
+The real start (`start_state.t_pose`, `start_state.pusher_xy`) is placed in Modo's Push-T scene, the first
+`context - 1` logged actions give the context frames, and the model imagines the rest; its final pose gives the
+imagined coverage. The real outcome is the episode's `score`, or the coverage of its `final_pose`. The output
+is a real-ground-truth result file (`modo_sim.bench.real_results`), so `modo-eval verify` and the analysis
+scripts read it; `summary.per_episode` lists each episode's real and imagined outcome and whether their
+verdicts agree, and `summary.episode_agreement` their share. Every policy must cover the same start poses.
+
+Sources: a records folder (`write_episodes`). Poses must be in Modo's table frame and actions either Modo's
+delta actions (`--action-units modo`) or pusher displacements in metres (`--action-units metres`, split into
+`--steps-per-action` Modo steps). Sources in another frame are converted by their loader first.
+`tests/test_real_eval.py` checks the command on episodes recorded in MuJoCo, where the physics oracle must
+reproduce every outcome.
+
+## Friction calibration from real pushes: `modo-calibrate`
+
+`modo-calibrate` answers "why trust the simulator?" with a number (issue #409): it replays real pushes in
+MuJoCo from their real starts with their logged pusher motion, fits the block's friction so the simulated final
+poses match the real ones, and reports the error on held-out pushes next to the spread of repeated real pushes.
+
+```bash
+modo-calibrate --source path/to/records --out calibration.json
+modo-calibrate --source path/to/records --params sliding torsional contact --env-id ModoPushL-v0
+```
+
+Parameters are fitted as factors on the scene's own values: `sliding` (frictionloss of the block's x and y
+joints), `torsional` (of its yaw joint) and optionally `contact` (pusher-block friction coefficient). Any planar
+pushing task works, so rectangular and polygonal blocks alike. The report has the fitted factors and absolute
+values, the training and held-out final-pose errors (median position in cm and yaw in degrees) with default and
+fitted friction, and `real_repeat_spread`: the median distance of repeated pushes (same `start_state_id` and
+`policy_id`) from their mean, the floor no simulator can beat. Episodes need `start_state`, actions and
+`final_pose` in Modo's table frame. `tests/test_calibrate.py` makes pushes in MuJoCo with known friction and
+checks that the fit recovers it.
+
 ## The real Push-T track
 
 `benchmarks/real_pusht_track.py` scores a world model on real pushes: the real Push-T dataset of Diffusion Policy (`lerobot/columbia_cairlab_pusht_real`, 136 episodes at 10 Hz), with the T tracked from the camera. For every held-out window in which the T moves, the world model sees Modo renders of the real state at the window's start, receives the real pusher motion as actions, and its T pose after 1 s and 3 s is compared with the tracked real T. The same windows are scored for three references stored in the track file: a T that never moves (`still`), Modo's default physics (`default`) and Modo's physics fitted to the training episodes (`fitted`).

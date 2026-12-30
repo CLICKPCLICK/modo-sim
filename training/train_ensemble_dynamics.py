@@ -21,8 +21,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--max-episodes", type=int, default=None)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--save-every", type=int, default=0,
+                   help="also keep a checkpoint every N steps as <out stem>_step<N>.pt (checkpoint selection, #456)")
     a = p.parse_args(argv)
-    train(a.data, a.out, a.members, a.steps, a.batch, max_episodes=a.max_episodes, seed=a.seed)
+    train(a.data, a.out, a.members, a.steps, a.batch, max_episodes=a.max_episodes, seed=a.seed,
+          save_every=a.save_every)
     print(f"saved {a.out}")
     return 0
 

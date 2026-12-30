@@ -1,0 +1,30 @@
+name: Release dry run
+
+# scripts/release.py in dry-run mode (issue #450): bump, changelog check, citation check, sdist and wheel build,
+# and an install smoke test, all in a temporary copy. Nothing is uploaded, tagged or pushed.
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/release.py", "pyproject.toml", "CITATION.cff", "recipe/**", "docs/changelog.md",
+            ".github/workflows/release-dry-run.yml"]
+  pull_request:
+    paths: ["scripts/release.py", "pyproject.toml", "CITATION.cff", "recipe/**", "docs/changelog.md",
+            ".github/workflows/release-dry-run.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip build pytest
+      - name: Release dry run (build and smoke test included)
+        env:
+          MODO_RELEASE_SMOKE: "1"
+        run: python -m pytest -q tests/test_release.py

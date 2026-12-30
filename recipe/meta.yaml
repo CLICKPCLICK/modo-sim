@@ -1,0 +1,60 @@
+# conda-forge recipe draft for modo-sim (issue #488). Not submitted to conda-forge: built locally and in CI only.
+# The version here must match pyproject.toml (tests/test_conda_recipe.py; scripts/release.py bumps both).
+{% set name = "modo-sim" %}
+{% set version = "0.10.0" %}
+
+package:
+  name: {{ name|lower }}
+  version: {{ version }}
+
+source:
+  # Local builds use the checkout. For a conda-forge submission this becomes the PyPI sdist url and its sha256.
+  path: ..
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+  entry_points:
+    - modo-eval = modo_sim.cli:main
+    - modo-calibrate = modo_sim.real.calibrate:main
+
+requirements:
+  host:
+    - python {{ python_min }}
+    - pip
+    - setuptools >=77.0
+    - wheel
+  run:
+    - python >={{ python_min }}
+    - gymnasium >=0.29.0
+    - mujoco >=3.1.0
+    - numpy >=1.24.0
+    - pillow >=10.0.0
+
+test:
+  requires:
+    - python {{ python_min }}
+  imports:
+    - modo_sim
+    - modo_sim.env
+    - modo_sim.bench.metrics
+  commands:
+    - modo-eval --version
+    - modo-eval list
+    - modo-calibrate --help
+    - python -c "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); env.reset(seed=0); env.step(env.action_space.sample()); env.close()"
+
+about:
+  home: https://github.com/CLICKPCLICK/modo-sim
+  summary: Open-source MuJoCo simulator and benchmark that tests whether learned robot world models rank policies like physics.
+  license: Apache-2.0
+  license_file:
+    - LICENSE
+    - NOTICE
+  doc_url: https://clickpclick.github.io/modo-website/
+  dev_url: https://github.com/CLICKPCLICK/modo-sim
+
+extra:
+  recipe-maintainers:
+    - CLICKPCLICK

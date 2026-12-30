@@ -302,6 +302,7 @@ Two references frame every result. The **physics oracle** runs exact physics thr
 
 | You are | Start here |
 | --- | --- |
+| **Bringing your own world model** | The [15-minute CPU tutorial](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/tutorials/score-your-world-model.md) ([notebook](https://github.com/CLICKPCLICK/modo-sim/blob/main/notebooks/modo_tutorial_score_your_world_model.ipynb)): wrap, check, score, save and verify a result file |
 | **A student** learning robot learning or world models | [Quickstart](#quickstart-5-minutes) ([हिंदी में](https://github.com/CLICKPCLICK/modo-sim/blob/main/docs/hi/quickstart.md)), then the [Colab notebook](https://colab.research.google.com/github/CLICKPCLICK/modo-sim/blob/main/research/notebooks/colab_quickstart.ipynb) and the [exercises](#exercises-for-students) |
 | **A researcher** with a world model | [Score your own world model](#score-your-own-world-model): two methods to write, one command to run |
 | **A researcher** training policies | Gymnasium tasks, scripted experts, datasets on Hugging Face, [LeRobot](https://clickpclick.github.io/modo-website/datasets/) support |

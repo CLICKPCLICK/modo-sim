@@ -139,6 +139,11 @@ def __getattr__(name: str):
         return getattr(importlib.import_module("modo_sim.env.rpc_server"), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
+# Tasks of other installed packages (entry point modo_sim.envs, issue #481); built-in ids are never replaced.
+from modo_sim.plugins import register_envs as _register_plugin_envs  # noqa: E402
+
+_register_plugin_envs()
+
 
 def scene_path(env_id: str):
     """MJCF scene of a registered Modo task (``None`` means the default Push-T scene)."""

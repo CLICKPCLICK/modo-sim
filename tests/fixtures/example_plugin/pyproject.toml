@@ -1,0 +1,16 @@
+# Example of an outside package that adds a world model and a task to Modo through entry points (issue #481).
+# Not installed by default: tests/test_plugins.py installs it for the test, and docs/plugins.md shows it.
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modo-example-plugin"
+version = "0.1.0"
+dependencies = ["modo-sim"]
+
+[project.entry-points."modo_sim.world_models"]
+example-still = "modo_example_plugin:StillWorld"
+
+[project.entry-points."modo_sim.envs"]
+"ExamplePluginPushT-v0" = "modo_example_plugin:ExamplePushT"

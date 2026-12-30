@@ -53,6 +53,8 @@ python -m modo_sim.real.protocol score --protocol protocol/real_pusht/protocol.j
     --lab "your lab" --out real_outcomes.json
 ```
 
+To compare a rerun with an earlier log of the same protocol (or a real log with the MuJoCo dry run), add `--baseline earlier_log.csv` to `check`. Episodes are matched by policy and `start_pose_id`, never by row order, and the report lists pairs missing or unexpected relative to the baseline, repeated pairs, and every pair whose success changed, with the coverage change next to it. Both logs must pass the protocol check first; otherwise the comparison is skipped, because a pose missing from both logs would still match pair by pair. This section is advisory: it does not change the check's exit code.
+
 With `--world-model-result` (a Modo Fidelity result of a world model on start states from 200000, horizon 150, or a `{"world_model": ..., "scores": {policy: [20 coverages]}}` file) the result also compares the real outcomes with the world model's predictions: ranking agreement and per-episode verdicts, in the layout of every other Modo result. Send the log, the videos (or where to get them) and a short description of your rig by opening an issue on the Modo repository.
 
 ## Try the protocol without a robot
