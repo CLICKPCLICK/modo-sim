@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 import pytest
@@ -11,6 +12,7 @@ from modo_sim.bench.ensemble import EnsembleWorldModel, combine_results
 from modo_sim.bench.world_model_api import WorldModelAPI
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "benchmarks"))
 
 
 class Const(WorldModelAPI):
@@ -70,7 +72,7 @@ def test_combine_refuses_other_episodes():
 
 
 def test_committed_report_up_to_date():
-    import benchmarks.cross_family_ensemble as m
+    import cross_family_ensemble as m
     assert m.main(["--check"]) == 0
     res = json.loads((ROOT / "research/results/analysis/cross_family_ensemble.json").read_text())
     assert set(res["ensembles"]) == set(m.ENSEMBLES)
