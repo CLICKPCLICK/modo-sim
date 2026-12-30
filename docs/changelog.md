@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Difficulty dial** (issue #437): `modo-eval --track mixed --difficulty easy|medium|hard` scores the Push-T mixed track on a third of its dev start states, chosen from committed oracle results by policy spread, near-ties and order agreement; the level and its start states are recorded in the result. `run_benchmark` accepts `seed_list`. See [Difficulty levels](benchmark/difficulty.md).
 - **API reference** (issue #445): `docs/reference/api.md` is generated from docstrings by `scripts/make_api_reference.py`; a test fails when it is stale or a public name has no docstring.
 - **`modo-eval --config run.yaml`** (issue #448): options from a YAML or JSON file, overridden by flags on the command line; the resolved options are recorded in `summary.command`. See [Config files](config.md).
 - **Task template and tutorial** (issue #447): `examples/task_template/` (scene, environment class, success rule, scripted expert) and [Tutorial: build your own task](tutorials/new-task.md); a test registers, resets, steps and runs a short oracle fidelity job on it.
