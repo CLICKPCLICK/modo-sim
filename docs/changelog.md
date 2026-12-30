@@ -1,5 +1,9 @@
 # Changelog
 
+**Unreleased**
+
+- Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
+
 **0.10.0 (29 December 2026)**
 
 A real-data track (one episode format, TriFinger and LeRobot loaders, a real Push-T protocol), new rollout-free ranking baselines and model families, robustness studies (control rate, actuation delay, actuator model, camera, occlusion, physics intervals), analyses of the benchmark itself, and a stable public API.

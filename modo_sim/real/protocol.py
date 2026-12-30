@@ -18,6 +18,8 @@ or JSON). This module checks that log against the protocol and turns it into a r
 
     python -m modo_sim.real.protocol make  --out protocol/real_pusht/protocol.json
     python -m modo_sim.real.protocol check --protocol protocol/real_pusht/protocol.json --episodes lab.csv
+    python -m modo_sim.real.protocol check --protocol protocol/real_pusht/protocol.json --episodes rerun.csv \\
+        --baseline lab.csv        # per-pair changes vs an earlier log (advisory)
     python -m modo_sim.real.protocol score --protocol protocol/real_pusht/protocol.json --episodes lab.csv \\
         --world-model-result fidelity_result.json --out real_result.json
 """
@@ -326,6 +328,59 @@ def score(protocol: Mapping[str, Any], episodes: Sequence[Mapping[str, Any]],
     return rr.build({p: (scores[p], wsc[p]) for p in scores}, prov, ids, world_model=wm, env_id=ENV_ID, **meta)
 
 
+# ------------------------------------------------------------------------------------------------ two logs
+def _pair_key(rec: Mapping[str, Any]) -> tuple[str, str]:
+    return str(rec.get("policy")), str(rec.get("start_pose_id"))
+
+
+def compare_logs(baseline: Sequence[Mapping[str, Any]], episodes: Sequence[Mapping[str, Any]]) -> dict:
+    """Per-pair comparison of an episode log with a baseline log (issue #566). Advisory only.
+
+    Episodes are matched by ``(policy, start_pose_id)``, never by row order or trial number. Returns
+    ``missing`` (pairs in the baseline but not in the log), ``unexpected`` (in the log but not the baseline),
+    ``duplicates`` (pairs that appear more than once in either log, with the log named) and ``flips`` (matched
+    pairs whose success changed, with both coverages and the change). Pairs that repeat are left out of the flips,
+    because which of their records to match is ambiguous.
+    """
+    def index(recs: Sequence[Mapping[str, Any]], name: str) -> tuple[dict, list[dict]]:
+        seen: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
+        for r in recs:
+            seen.setdefault(_pair_key(r), []).append(r)
+        dups = [{"log": name, "policy": k[0], "start_pose_id": k[1], "count": len(v)}
+                for k, v in sorted(seen.items()) if len(v) > 1]
+        return seen, dups
+
+    base, dup_b = index(baseline, "baseline")
+    cur, dup_c = index(episodes, "episodes")
+    missing = [{"policy": k[0], "start_pose_id": k[1]} for k in sorted(set(base) - set(cur))]
+    unexpected = [{"policy": k[0], "start_pose_id": k[1]} for k in sorted(set(cur) - set(base))]
+    flips = []
+    for k in sorted(set(base) & set(cur)):
+        if len(base[k]) != 1 or len(cur[k]) != 1:
+            continue
+        b, c = base[k][0], cur[k][0]
+        if bool(b.get("success")) == bool(c.get("success")):
+            continue
+        cb, cc = b.get("final_coverage"), c.get("final_coverage")
+        delta = round(float(cc) - float(cb), 4) if isinstance(cb, (int, float)) and isinstance(cc, (int, float)) else None
+        flips.append({"policy": k[0], "start_pose_id": k[1],
+                      "change": "success_to_failure" if b.get("success") else "failure_to_success",
+                      "baseline_coverage": cb, "coverage": cc, "coverage_change": delta})
+    return {"missing": missing, "unexpected": unexpected, "duplicates": dup_b + dup_c, "flips": flips,
+            "matched": len(set(base) & set(cur))}
+
+
+def format_comparison(cmp: Mapping[str, Any]) -> list[str]:
+    """The comparison as report lines, one per finding."""
+    lines = [f"missing vs baseline: {m['policy']} {m['start_pose_id']}" for m in cmp["missing"]]
+    lines += [f"unexpected vs baseline: {m['policy']} {m['start_pose_id']}" for m in cmp["unexpected"]]
+    lines += [f"duplicate in {d['log']}: {d['policy']} {d['start_pose_id']} x{d['count']}" for d in cmp["duplicates"]]
+    for f in cmp["flips"]:
+        ch = "" if f["coverage_change"] is None else f" (coverage {f['baseline_coverage']} -> {f['coverage']}, {f['coverage_change']:+})"
+        lines.append(f"{f['change'].replace('_', ' ')}: {f['policy']} {f['start_pose_id']}{ch}")
+    return lines
+
+
 # ------------------------------------------------------------------------------------------------ command line
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m modo_sim.real.protocol", description=__doc__.splitlines()[0])
@@ -336,6 +391,9 @@ def main(argv: list[str] | None = None) -> int:
         q = sub.add_parser(name, help="check a lab's episode log" if name == "check" else "score a lab's episode log")
         q.add_argument("--protocol", type=Path, required=True)
         q.add_argument("--episodes", type=Path, required=True, help="CSV or JSON episode log")
+        if name == "check":
+            q.add_argument("--baseline", type=Path, default=None,
+                           help="an earlier log of the same protocol: report per-pair changes (advisory, exit code unchanged)")
         if name == "score":
             q.add_argument("--world-model-result", type=Path, default=None,
                            help="Fidelity result or {world_model, scores} file on the protocol's start states")
@@ -355,6 +413,13 @@ def main(argv: list[str] | None = None) -> int:
         for m in problems:
             print(m)
         print(f"{len(eps)} records, {len(problems)} problem(s)")
+        if a.baseline is not None:
+            cmp = compare_logs(read_episodes(a.baseline), eps)
+            findings = format_comparison(cmp)
+            print(f"\ncomparison with {a.baseline} (advisory; matched by policy and start_pose_id)")
+            for m in findings:
+                print(m)
+            print(f"{cmp['matched']} matched pairs, {len(findings)} finding(s)")
         return 1 if problems else 0
     wm_doc = json.loads(a.world_model_result.read_text()) if a.world_model_result else None
     try:

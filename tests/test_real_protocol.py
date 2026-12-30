@@ -151,3 +151,56 @@ def test_protocol_file_kind_is_checked(tmp_path):
     p.write_text(json.dumps({"protocol": "other"}))
     with pytest.raises(ValueError, match="not a modo-real-pusht"):
         rp.load_protocol(p)
+
+
+# ------------------------------------------------------------------ issue #566: compare a log with a baseline log
+def test_compare_identical_logs_has_no_findings(proto):
+    log = _log(proto)
+    cmp = rp.compare_logs(log, [dict(r) for r in log])
+    assert rp.format_comparison(cmp) == []
+    assert cmp["matched"] == len(proto["policies"]) * len(proto["start_poses"])
+
+
+def test_compare_reports_exactly_the_planted_changes(proto):
+    base = _log(proto)
+    cur = [dict(r) for r in base]
+    removed = [cur.pop(3), cur.pop(40)]                 # two episodes gone
+    cur.append(dict(cur[10]))                           # one episode repeated
+    flip = 20                                           # one episode's outcome flipped
+    was = bool(cur[flip]["success"])
+    cur[flip] = {**cur[flip], "success": not was, "final_coverage": 0.5}
+    cmp = rp.compare_logs(base, cur)
+    assert [(m["policy"], m["start_pose_id"]) for m in cmp["missing"]] == sorted(
+        (r["policy"], r["start_pose_id"]) for r in removed)
+    assert cmp["unexpected"] == []
+    assert [(d["log"], d["policy"], d["start_pose_id"], d["count"]) for d in cmp["duplicates"]] == [
+        ("episodes", cur[10]["policy"], cur[10]["start_pose_id"], 2)]
+    assert len(cmp["flips"]) == 1
+    f = cmp["flips"][0]
+    assert (f["policy"], f["start_pose_id"], f["change"]) == (cur[flip]["policy"], cur[flip]["start_pose_id"],
+                                                     "success_to_failure" if was else "failure_to_success")
+    assert f["coverage"] == 0.5 and f["coverage_change"] == round(0.5 - f["baseline_coverage"], 4)
+    assert len(rp.format_comparison(cmp)) == 4
+
+
+def test_compare_matches_by_pose_not_row_order(proto):
+    base = _log(proto)
+    cur = list(reversed([dict(r) for r in base]))
+    assert rp.format_comparison(rp.compare_logs(base, cur)) == []
+
+
+def test_check_cli_baseline_is_advisory(proto, tmp_path, capsys):
+    base = _log(proto)
+    cur = [dict(r) for r in base]
+    cur[0] = {**cur[0], "success": not cur[0]["success"]}
+    expected = "success to failure" if not base[0]["success"] else "failure to success"
+    paths = []
+    for name, recs in (("base.json", base), ("cur.json", cur)):
+        p = tmp_path / name
+        p.write_text(json.dumps(recs))
+        paths.append(p)
+    # the unchanged log is checked, the flipped one is the baseline: a finding must not change the exit code
+    code = rp.main(["check", "--protocol", str(PROTOCOL_FILE), "--episodes", str(paths[0]), "--baseline", str(paths[1])])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert expected in out and "1 finding(s)" in out
