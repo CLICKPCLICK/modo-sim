@@ -69,17 +69,44 @@ def build_ensemble(members: int = 5, hidden: int = 200):
     return Ensemble()
 
 
+def _npz_shape(path: Path, name: str) -> tuple[int, ...]:
+    """Shape of one array in an ``.npz`` file, read from its header without loading the data."""
+    import zipfile
+
+    with zipfile.ZipFile(path) as zf, zf.open(f"{name}.npy") as fh:
+        major, _ = np.lib.format.read_magic(fh)
+        read = np.lib.format.read_array_header_1_0 if major == 1 else np.lib.format.read_array_header_2_0
+        shape, _, _ = read(fh)
+    return tuple(shape)
+
+
 def load_transitions(data: str | Path, max_episodes: int | None = None):
-    """(state, action) inputs (N, 13) and next-state changes (N, 11) from Modo episodes."""
-    X, Y = [], []
-    for p in sorted(Path(data).glob("chunk_*/episode_*.npz"))[:max_episodes]:
+    """(state, action) inputs (N, 13) and next-state changes (N, 11) from Modo episodes.
+
+    The episodes are read twice: once for their lengths, then into arrays allocated once at full size, so peak
+    memory is about the size of the result instead of twice it (issue #496). The result is the same as stacking the
+    episodes one after another.
+    """
+    files = sorted(Path(data).glob("chunk_*/episode_*.npz"))[:max_episodes]
+    if not files:
+        raise FileNotFoundError(f"no Modo episodes (chunk_*/episode_*.npz) under {data}")
+    sizes = []
+    for p in files:
+        (n_s, d_s), (_, d_a) = _npz_shape(p, "state"), _npz_shape(p, "action")
+        sizes.append((n_s - 1, d_s, d_a))
+    total = sum(n for n, _, _ in sizes)
+    d_s, d_a = sizes[0][1], sizes[0][2]
+    X = np.empty((total, d_s + d_a), np.float32)
+    Y = np.empty((total, d_s), np.float32)
+    i = 0
+    for p, (n, _, _) in zip(files, sizes):
         with np.load(p) as z:
             S, A = z["state"].astype(np.float32), z["action"].astype(np.float32)
-        X.append(np.concatenate([S[:-1], A], 1))
-        Y.append(S[1:] - S[:-1])
-    if not X:
-        raise FileNotFoundError(f"no Modo episodes (chunk_*/episode_*.npz) under {data}")
-    return np.concatenate(X), np.concatenate(Y)
+        X[i:i + n, :d_s] = S[:-1]
+        X[i:i + n, d_s:] = A
+        Y[i:i + n] = S[1:] - S[:-1]
+        i += n
+    return X, Y
 
 
 def train(data, out, members: int = 5, steps: int = 5000, batch: int = 256, lr: float = 1e-3,

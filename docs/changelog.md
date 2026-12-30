@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Low-memory runs** (issue #496): `scripts/measure_memory.py` measures the peak memory of the main commands (the quick track peaks below 600 MB); `load_transitions` fills preallocated arrays instead of joining a list, halving its extra memory with identical output. See [Running on a laptop with 8 GB](low-memory.md).
 - Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
 - **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
 - **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.
