@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Windows and macOS** (issue #452): the test output starts with the rendering backend tried and whether it works; skips name the backend. A weekly workflow runs the suite on Windows and macOS with Python 3.10 and 3.12 and summarises the skips by reason. [Windows](windows.md) updated.
 - Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
 - **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
 - **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.

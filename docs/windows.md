@@ -1,8 +1,8 @@
 # Windows
 
-Modo is tested in CI on Linux (Python 3.10 to 3.12) and has been run on Kaggle and Colab. Its dependencies
-(MuJoCo, Gymnasium, NumPy, Pillow, and PyTorch for the training examples) all publish Windows wheels, so it
-should install with `pip` alone. This page collects the commands and the usual problems. If something here
+Modo's test suite runs in CI on Windows and macOS as well as Linux: Python 3.12 on every pull request, and
+Python 3.10 and 3.12 every week (the `Windows and macOS (scheduled)` workflow). Its dependencies (MuJoCo, Gymnasium,
+NumPy, Pillow, and PyTorch for the training examples) all publish Windows wheels, so it installs with `pip` alone. This page collects the commands and the usual problems. If something here
 does not work on your machine, please say so in [Discussions](https://github.com/CLICKPCLICK/modo-sim/discussions)
 or an [issue](https://github.com/CLICKPCLICK/modo-sim/issues/19), with the error text.
 
@@ -67,6 +67,26 @@ pip install "modo-sim[train]"
 | Commands from the README use `\` line breaks or `export` | Those are Linux shell syntax. In PowerShell write the command on one line (or end lines with a backtick `` ` ``) and set variables with `$env:NAME = "value"`. |
 | `hf download ...` is not found | It comes with `huggingface_hub` (installed by `modo-sim[train]`); activate the environment again or open a new terminal after installing, and check with `pip show huggingface_hub`. |
 | Long path errors while cloning or installing | Enable long paths once: run PowerShell as administrator and `New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force`, or clone into a short folder such as `C:\src`. |
+
+## Tests and rendering on Windows and macOS
+
+GitHub's Windows and macOS runners have no OpenGL driver, so tests that render images cannot open a renderer
+there. `tests/conftest.py` tries to open a MuJoCo renderer once per run and prints the result at the top of the
+test output, for example:
+
+```text
+modo-sim rendering: win32, MUJOCO_GL backend glfw: not available (FatalError: gladLoadGL error); rendering tests are reported as skipped
+```
+
+Where rendering is not available, a test that fails only because it cannot render is reported as skipped, with
+the backend and the reason; every other failure is reported as usual. On a desktop Windows or macOS machine with a
+graphics driver, the rendering tests run. `pytest -rs` lists the skipped tests; set `MODO_REQUIRE_RENDER=1` to
+make a missing renderer a failure instead.
+
+On the Windows CI runner (30 December 2026) 308 of about 2,030 tests were skipped this way; 1,654 passed. A few
+more are skipped for other reasons listed with them: tests that spawn worker processes, optional packages that
+are not installed, and the golden-physics tests, which compare against numbers recorded on Linux. Running the rendering tests on Windows CI with a software OpenGL driver is tracked in
+[issue #580](https://github.com/CLICKPCLICK/modo-sim/issues/580).
 
 ## Are Windows results comparable with Linux ones?
 
