@@ -137,7 +137,8 @@ jobs:
       - name: Run tests with coverage
         env:
           MODO_REQUIRE_GOLDEN: ${{ matrix.python-version == '3.12' && '1' || '0' }}
-        run: python -m pytest --cov=modo_sim --cov-report=xml
+        # All tests, slow ones included, in parallel on the runner's cores (pytest-xdist; issue #454).
+        run: python -m pytest -n auto --cov=modo_sim --cov-report=xml
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.12'
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7
@@ -165,7 +166,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,train]"
       - name: Run tests (skipped tests are listed with their reason)
-        run: python -m pytest -q -rs
+        run: python -m pytest -q -rs -n auto
 
   container:
     # Builds the development image from the Dockerfile and runs the tests inside it.

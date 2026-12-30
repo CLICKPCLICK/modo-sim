@@ -54,9 +54,16 @@ docker run --rm modo-sim-dev modo-eval --world-model oracle --seeds 3   # a shor
 4. Check your work:
 
    ```bash
-   ruff check .      # style and common mistakes, the same check CI runs
-   pytest -q         # the test suite
+   ruff check .                      # style and common mistakes, the same check CI runs
+   pytest -q -n auto -m "not slow"   # the quick local run: every test except the slow ones, in parallel
+   pytest -q -n auto                 # the whole suite, as CI runs it
    ```
+
+   The slow tests are the ones that took at least 5 s in CI. They are listed in `tests/slow_tests.txt`, which
+   `scripts/slow_tests.py` rebuilds from a CI log or a JUnit report. They hold most of the suite's time, so the
+   quick run takes a fraction of the full one. CI always runs everything, so coverage does not change. Run
+   the whole suite before asking for review if you changed the benchmark, the physics or result files.
+   `-n auto` needs `pytest-xdist`, which the `dev` extra installs; leave it out to run in one process.
 
    To run the quick checks on every commit instead, install the hooks once:
 

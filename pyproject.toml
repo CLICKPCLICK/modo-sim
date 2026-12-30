@@ -47,6 +47,8 @@ Leaderboard = "https://clickpclick.github.io/modo-website/benchmark/leaderboard/
 dev = [
     "nbformat>=5.5",
     "pytest>=8.0.0",
+    # parallel test runs: pytest -n auto (issue #454)
+    "pytest-xdist>=3.5",
     # tests/test_real_replay.py reads LeRobot parquet files
     "pandas",
     "pyarrow",
@@ -99,6 +101,7 @@ include = ["modo_sim*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
+markers = ["slow: took at least 5 s in CI (tests/slow_tests.txt); skip with -m \"not slow\""]
 
 [tool.ruff]
 target-version = "py310"

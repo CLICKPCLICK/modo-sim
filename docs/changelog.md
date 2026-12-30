@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Faster tests** (issue #454): the 110 tests that took at least 5 s in CI are marked `slow` (`tests/slow_tests.txt`, rebuilt by `scripts/slow_tests.py`); `pytest -m "not slow"` is the quick local run. CI runs every test in parallel (`pytest -n auto`, `pytest-xdist` in the `dev` extra).
 - Real Push-T protocol: `check --baseline` compares a log with an earlier log pair by pair (missing, unexpected and repeated episodes, success flips with the coverage change), advisory only (#566).
 - **`modo-eval real`** (issue #399): scores a world model against logged real outcomes with one command (also `modo-eval --real SOURCE`). The model is rolled open loop from each real start with the logged actions; the output keeps the Fidelity result layout with real ground truth, passes `modo-eval verify`, and has a per-episode table of real outcome, imagined outcome and verdict agreement. See [Real data](benchmark/real.md).
 - **`modo-calibrate`** (issue #409): fits the block's sliding and torsional friction (optionally the pusher contact friction) to real pushes for any planar pushing task and reports the held-out final-pose error next to the spread of repeated real pushes.
