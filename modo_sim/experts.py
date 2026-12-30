@@ -158,11 +158,14 @@ class PushTExpert:
     ) -> bool:
         lim = self.b.workspace_limit - 0.01
         waypoint = np.clip(waypoint, -lim, lim)
+        wx, wy = float(waypoint[0]), float(waypoint[1])
+        scale, qpos, px, py = self.b.action_scale, d.qpos, self._px, self._py
         for _ in range(max_steps):
-            delta = waypoint - self._pusher(d)
+            delta = np.array([wx - qpos[px], wy - qpos[py]])
             if np.linalg.norm(delta) < tol:
                 return True
-            a = np.clip(delta / self.b.action_scale, -1.0, 1.0)
+            # Elementwise clip on Python floats: the same values as np.clip, at a fraction of its cost (issue #444).
+            a = np.array([min(max(delta[0] / scale, -1.0), 1.0), min(max(delta[1] / scale, -1.0), 1.0)])
             acts.append(a)
             self.b.step(a, n_substeps=self.n_substeps, data=d)
         return False

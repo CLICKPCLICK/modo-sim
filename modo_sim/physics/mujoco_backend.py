@@ -85,6 +85,7 @@ class MujocoBackend:
             ]
             for jname in ("t_x", "t_y", "t_yaw", "pusher_x", "pusher_y")
         }
+        self._qpx, self._qpy = int(self._qpos_idx["pusher_x"]), int(self._qpos_idx["pusher_y"])
         self._dof_idx = {
             jname: self.model.jnt_dofadr[
                 mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, jname)
@@ -280,17 +281,21 @@ class MujocoBackend:
         copy so imagined rollouts use exactly the same action semantics.
         """
         d = self.data if data is None else data
-        act = np.clip(np.asarray(action, dtype=np.float64).reshape(2), -1.0, 1.0)
+        a = np.asarray(action, dtype=np.float64).reshape(2)
+        # Scalar min/max on Python floats: the same IEEE results as np.clip, without its per-call overhead
+        # (this runs once per control step of every planner rollout; issue #444).
+        a0 = min(max(float(a[0]), -1.0), 1.0)
+        a1 = min(max(float(a[1]), -1.0), 1.0)
         if mode == "position":
-            d.ctrl[0] = float(act[0] * self.workspace_limit)
-            d.ctrl[1] = float(act[1] * self.workspace_limit)
+            d.ctrl[0] = a0 * self.workspace_limit
+            d.ctrl[1] = a1 * self.workspace_limit
             return
         if mode != "delta":
             raise ValueError(f"Unknown action mode {mode!r}; expected 'delta' or 'position'.")
-        curr_px = float(d.qpos[self._qpos_idx["pusher_x"]])
-        curr_py = float(d.qpos[self._qpos_idx["pusher_y"]])
-        d.ctrl[0] = float(np.clip(curr_px + act[0] * self.action_scale, -self.workspace_limit, self.workspace_limit))
-        d.ctrl[1] = float(np.clip(curr_py + act[1] * self.action_scale, -self.workspace_limit, self.workspace_limit))
+        lim = self.workspace_limit
+        qpos = d.qpos
+        d.ctrl[0] = min(max(float(qpos[self._qpx]) + a0 * self.action_scale, -lim), lim)
+        d.ctrl[1] = min(max(float(qpos[self._qpy]) + a1 * self.action_scale, -lim), lim)
 
     def step(
         self,
