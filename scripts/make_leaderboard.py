@@ -16,6 +16,13 @@ subset up to N episodes; a dash means the file has no per-start-state scores. ``
 table's physics-oracle row (the first row whose label mentions the oracle, or the row ``oracle_row`` names) as
 the reference on the same pool.
 
+The ``real`` column is each row's real-data evidence, read only from committed real result files that the row
+lists under ``"real"`` (issue #413): for a held-out real Push-T track file (``modo_sim.real.pusht_track``) the
+1 s median T position error of the named entry (``world_model``, or a physics reference such as
+``ref_default``) with its episode-bootstrap 95% interval; for a real-ground-truth ranking file
+(``modo_sim.bench.real_results``) its Spearman with the number of real start poses. Rows without real evidence
+show a dash. Nothing in this column is typed by hand.
+
 In the markdown file a generated table sits between ``<!-- leaderboard:NAME -->`` and ``<!-- /leaderboard -->``.
 
     python scripts/make_leaderboard.py           # rewrite the tables in place
@@ -144,6 +151,37 @@ def fmt_pee(values: list[dict | None]) -> str:
     return " / ".join(fmt_one_pee(v) for v in values)
 
 
+def real_cell(specs: list) -> str:
+    """The ``real`` column of one row, from its committed real result files (a dash when it has none)."""
+    if not specs:
+        return DASH
+    from modo_sim.bench.real_results import is_real
+    from modo_sim.real.pusht_track import validate as validate_track
+
+    parts, kinds = [], set()
+    for spec in specs:
+        spec = {"file": spec} if isinstance(spec, str) else spec
+        doc = json.loads((RESULTS / spec["file"]).read_text(encoding="utf-8"))
+        if is_real(doc):
+            s = doc["summary"]
+            kinds.add("real ranking, Spearman")
+            parts.append(f"{s['spearman']:.2f} ({s['seeds']} real start poses)")
+            continue
+        problems = validate_track(doc)
+        if problems:
+            raise ValueError(f"{spec['file']}: not a real result file: {problems[0]}")
+        s = doc["summary"]
+        h = s["horizons"][spec.get("horizon", "1s")]
+        e = h[spec.get("entry", "world_model")]
+        lo, hi = e["ci95"]["pos_cm_median"]
+        kinds.add(f"held-out real Push-T ({s['heldout_episodes']} episodes), {spec.get('horizon', '1s')} median T "
+                  "error, cm [95% CI]")
+        parts.append(f"{e['pos_cm_median']:.2f} [{lo:.2f}, {hi:.2f}]")
+    if len(kinds) != 1:
+        raise ValueError(f"a row's real files must be of one kind, got {sorted(kinds)}")
+    return f"{kinds.pop()}: " + " / ".join(parts)
+
+
 def oracle_row(cfg: dict) -> dict | None:
     """The table's physics-oracle row: ``cfg["oracle_row"]`` (an index) or the first label naming the oracle."""
     if "oracle_row" in cfg:
@@ -176,6 +214,8 @@ def render_table(cfg: dict) -> str:
                 cells.append(fmt_pee([file_pee(f) for f in row["files"]]))
             elif c["metric"] == "oracle_pee":
                 cells.append(oracle_pee)
+            elif c["metric"] == "real":
+                cells.append(real_cell(row.get("real", [])))
             elif c["metric"] == "replay":
                 cells.append(" / ".join(fmt([m[k] for m in per_file], 1, None) if len(per_file) == 1
                                         else f"{np.mean([m[k] for m in per_file]):.1f}"

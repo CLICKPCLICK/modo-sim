@@ -153,6 +153,7 @@ WORLD_MODEL_FORMS = (
     ("kit", "the reference world model from the Fidelity Kit (Push-T)"),
     ("oracle", "the physics oracle (upper reference)"),
     ("frozen", "a world that never moves (lower reference)"),
+    ("plugin:NAME", "a model another installed package registers (entry point modo_sim.world_models)"),
 )
 
 
@@ -197,6 +198,9 @@ def list_text() -> str:
                          f"{t.get('horizon', 150)} steps")
     lines.append("World model forms (--world-model):")
     lines += [f"  {form:22s} {about}" for form, about in WORLD_MODEL_FORMS]
+    from modo_sim.plugins import list_lines
+
+    lines += list_lines()
     return "\n".join(lines)
 
 

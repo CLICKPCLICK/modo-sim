@@ -128,6 +128,8 @@ files = ["modo_sim/bench/world_model_api.py", "modo_sim/bench/metrics.py", "modo
          # offline mode (issue #494)
          "modo_sim/offline.py",
          # modo-eval doctor (issue #478)
-         "modo_sim/doctor.py"]
+         "modo_sim/doctor.py",
+         # entry-point plugins (issue #481)
+         "modo_sim/plugins.py"]
 ignore_missing_imports = true
 follow_imports = "silent"

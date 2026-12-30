@@ -46,6 +46,10 @@
         {
           "title": "Submitted",
           "text": "submitted"
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -121,6 +125,10 @@
         {
           "title": "DP replay error 50 / 100 steps (cm) ↓",
           "metric": "replay"
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -192,6 +200,10 @@
         {
           "title": "DP replay error 50 / 100 steps (cm) ↓",
           "metric": "replay"
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -262,6 +274,10 @@
           "title": "Clean planner, imagined (true 0.944)",
           "metric": "clean",
           "digits": 3
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -277,6 +293,11 @@
             "push_t/fidelity_capacity_wm_big_mix20_s0.json",
             "push_t/fidelity_capacity_wm_big_mix20_s1.json",
             "push_t/fidelity_capacity_wm_big_mix20_s2.json"
+          ],
+          "real": [
+            "real/real_pusht_track_heldout_big_mix20_s0_kaggle_run102c.json",
+            "real/real_pusht_track_heldout_big_mix20_s1_kaggle_run102c.json",
+            "real/real_pusht_track_heldout_big_mix20_s2_kaggle_run102c.json"
           ]
         },
         {
@@ -418,6 +439,10 @@
           "title": "Clean planner, imagined (true 0.952)",
           "metric": "clean",
           "digits": 3
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -483,6 +508,10 @@
           "title": "Clean planner, imagined (true 0.628)",
           "metric": "clean",
           "digits": 3
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -568,6 +597,10 @@
           "metric": "clean",
           "digits": 3,
           "title": "Clean planner, imagined (true 0.925)"
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
@@ -581,6 +614,12 @@
           "label": "Physics oracle, finite-difference velocities (fair ceiling for pose-predicting models)",
           "files": [
             "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json"
+          ],
+          "real": [
+            {
+              "file": "real/real_pusht_track_heldout_kit_kaggle_run102c.json",
+              "entry": "ref_default"
+            }
           ]
         },
         {
@@ -589,6 +628,11 @@
             "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json",
             "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json",
             "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json"
+          ],
+          "real": [
+            "real/real_pusht_track_heldout_big_mix20_s0_kaggle_run102c.json",
+            "real/real_pusht_track_heldout_big_mix20_s1_kaggle_run102c.json",
+            "real/real_pusht_track_heldout_big_mix20_s2_kaggle_run102c.json"
           ]
         },
         {
@@ -602,6 +646,9 @@
           "label": "World Model v0 from the Fidelity Kit (`world_model/wm.pt`, small dynamics, random data)",
           "files": [
             "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json"
+          ],
+          "real": [
+            "real/real_pusht_track_heldout_kit_kaggle_run102c.json"
           ]
         }
       ]
@@ -649,6 +696,10 @@
           "metric": "clean",
           "digits": 3,
           "title": "Clean planner, imagined (true 0.925)"
+        },
+        {
+          "title": "Real evidence",
+          "metric": "real"
         }
       ],
       "rows": [
