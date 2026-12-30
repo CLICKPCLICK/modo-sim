@@ -1,0 +1,66 @@
+{
+ "source": "lerobot/columbia_cairlab_pusht_real",
+ "licence": "CC BY 4.0",
+ "images": [
+  {
+   "file": "frame_00961.png",
+   "frame": 961,
+   "episode": 3,
+   "t_modo": [
+    0.0569,
+    -0.034,
+    2.2577
+   ],
+   "pusher_modo": [
+    0.1582,
+    0.0527
+   ],
+   "alt": "Left: frame 961 of episode 3 of the real Push-T dataset (Columbia, Diffusion Policy), a red T-shaped block on a table with a robot pusher. Right: Modo's overhead render of the same state, the T at x +0.057 m, y -0.034 m, yaw +129 degrees and the pusher at x +0.158 m, y +0.053 m; the green T is Modo's goal. The real camera looks at the table from the front at an angle, Modo's from straight above, so the two views are rotated and foreshortened differently."
+  },
+  {
+   "file": "frame_06134.png",
+   "frame": 6134,
+   "episode": 30,
+   "t_modo": [
+    -0.0193,
+    -0.1396,
+    2.0799
+   ],
+   "pusher_modo": [
+    0.0043,
+    -0.0769
+   ],
+   "alt": "Left: frame 6134 of episode 30 of the real Push-T dataset (Columbia, Diffusion Policy), a red T-shaped block on a table with a robot pusher. Right: Modo's overhead render of the same state, the T at x -0.019 m, y -0.140 m, yaw +119 degrees and the pusher at x +0.004 m, y -0.077 m; the green T is Modo's goal. The real camera looks at the table from the front at an angle, Modo's from straight above, so the two views are rotated and foreshortened differently."
+  },
+  {
+   "file": "frame_12519.png",
+   "frame": 12519,
+   "episode": 60,
+   "t_modo": [
+    0.0256,
+    -0.1405,
+    2.3
+   ],
+   "pusher_modo": [
+    0.0756,
+    -0.2392
+   ],
+   "alt": "Left: frame 12519 of episode 60 of the real Push-T dataset (Columbia, Diffusion Policy), a red T-shaped block on a table with a robot pusher. Right: Modo's overhead render of the same state, the T at x +0.026 m, y -0.141 m, yaw +132 degrees and the pusher at x +0.076 m, y -0.239 m; the green T is Modo's goal. The real camera looks at the table from the front at an angle, Modo's from straight above, so the two views are rotated and foreshortened differently."
+  },
+  {
+   "file": "frame_19884.png",
+   "frame": 19884,
+   "episode": 95,
+   "t_modo": [
+    -0.0162,
+    -0.0992,
+    2.024
+   ],
+   "pusher_modo": [
+    -0.0233,
+    -0.0632
+   ],
+   "alt": "Left: frame 19884 of episode 95 of the real Push-T dataset (Columbia, Diffusion Policy), a red T-shaped block on a table with a robot pusher. Right: Modo's overhead render of the same state, the T at x -0.016 m, y -0.099 m, yaw +116 degrees and the pusher at x -0.023 m, y -0.063 m; the green T is Modo's goal. The real camera looks at the table from the front at an angle, Modo's from straight above, so the two views are rotated and foreshortened differently."
+  }
+ ]
+}
