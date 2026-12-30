@@ -539,7 +539,8 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
     (optionally ``@revision``) downloads a checkpoint from the Hugging Face Hub and loads it like a local file.
     ``state:package.module:ClassName`` loads a state-based model for the [EXPERIMENTAL] state-context track
     (``StateContext``). ``plugin:NAME`` (or a bare ``NAME``) loads a model that another installed package registers
-    under the ``modo_sim.world_models`` entry point (``modo_sim.plugins``).
+    under the ``modo_sim.world_models`` entry point (``modo_sim.plugins``). ``recorded:FOLDER`` replays rollouts
+    recorded elsewhere with ``modo_sim.bench.recorded.Recorder``, refusing any that do not match the run.
     """
     if spec.startswith("state:"):
         return StateContext(load_world_model(spec[len("state:"):], device=device, env_id=env_id))
@@ -581,6 +582,10 @@ def load_world_model(spec: str, device: str = "cpu", env_id: str = "ModoPushT-v0
         return FrameModel(getattr(import_model_module(mod), cls)())
     if spec == "frozen":
         return FrozenWorld()
+    if spec.startswith("recorded:"):  # rollouts recorded elsewhere, checked by hash (#435)
+        from modo_sim.bench.recorded import RecordedWorldModel
+
+        return RecordedWorldModel(spec[len("recorded:"):], env_id=env_id)
     from modo_sim.plugins import make_world_model, resolve_world_model
 
     plugin = None if Path(spec).exists() else resolve_world_model(spec)   # entry points of other packages (#481)

@@ -872,7 +872,8 @@ standard pose reader; Push-T only).
 (optionally ``@revision``) downloads a checkpoint from the Hugging Face Hub and loads it like a local file.
 ``state:package.module:ClassName`` loads a state-based model for the [EXPERIMENTAL] state-context track
 (``StateContext``). ``plugin:NAME`` (or a bare ``NAME``) loads a model that another installed package registers
-under the ``modo_sim.world_models`` entry point (``modo_sim.plugins``).
+under the ``modo_sim.world_models`` entry point (``modo_sim.plugins``). ``recorded:FOLDER`` replays rollouts
+recorded elsewhere with ``modo_sim.bench.recorded.Recorder``, refusing any that do not match the run.
 
 ## `modo_sim.bench.metrics`
 
