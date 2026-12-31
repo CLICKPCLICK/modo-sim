@@ -166,7 +166,7 @@ _RENDER_CODE = """
 import gymnasium as gym, modo_sim, os
 env = gym.make("ModoPushT-v0", obs_mode="rgb_state")
 obs, _ = env.reset(seed=0)
-print(os.environ.get("MUJOCO_GL", ""), obs["rgb"].shape, int(obs["rgb"].max()))
+print(os.environ.get("MUJOCO_GL", ""), obs["rgb"].shape, int(obs["rgb"].max()), sep="|")
 env.close()
 """
 
@@ -194,9 +194,11 @@ def check_render() -> Check:
         lines = (r.stderr or r.stdout or "").strip().splitlines()
         last = lines[-1] if lines else f"exit code {r.returncode}"
         return Check("rendering", WARN, f"{label}: rgb_state rendering failed ({last})", _render_fix())
-    out = r.stdout.strip().splitlines()[-1].split(" ", 1) if r.stdout.strip() else ["", "?"]
+    # "MUJOCO_GL|shape|max pixel": a "|" separator, because MUJOCO_GL is empty when unset (issue #180: the
+    # Windows run printed "backend (128," when the line was split on spaces)
+    out = r.stdout.strip().splitlines()[-1].split("|") if r.stdout.strip() else ["", "?", "?"]
     backend = out[0] or "default"
-    if out[1].endswith(" 0"):   # an all-black frame: the context opened but drew nothing
+    if out[-1].strip() == "0":   # an all-black frame: the context opened but drew nothing
         return Check("rendering", WARN, f"backend {backend}: rgb_state frames are all black", _render_fix())
     return Check("rendering", OK, f"backend {backend}: 128x128 rgb_state frame rendered")
 

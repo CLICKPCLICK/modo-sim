@@ -24,7 +24,7 @@ def _row(rows, name):
 def no_render_process(monkeypatch):
     """Rendering runs in a subprocess; replace it with a fake that reports a good frame."""
     def fake(code, timeout):
-        return subprocess.CompletedProcess([], 0, stdout="egl (128, 128, 3) 255\n", stderr="")
+        return subprocess.CompletedProcess([], 0, stdout="egl|(128, 128, 3)|255\n", stderr="")
     monkeypatch.setattr(doctor, "_run_python", fake)
 
 
@@ -80,7 +80,7 @@ def test_render_timeout_and_black_frame(monkeypatch):
     assert doctor.check_render().status == WARN
 
     def black(code, t):
-        return subprocess.CompletedProcess([], 0, stdout="osmesa (128, 128, 3) 0\n", stderr="")
+        return subprocess.CompletedProcess([], 0, stdout="osmesa|(128, 128, 3)|0\n", stderr="")
     monkeypatch.setattr(doctor, "_run_python", black)
     row = doctor.check_render()
     assert row.status == WARN and "black" in row.detail
@@ -164,3 +164,22 @@ def test_cli_exit_codes_and_json(monkeypatch, capsys, no_render_process):
     assert cli_main(["doctor", "--no-render"]) == 1
     out = capsys.readouterr().out
     assert "FAIL" in out and "fix: fix it" in out and "rendering" not in out
+
+
+def test_render_check_names_the_backend_when_mujoco_gl_is_unset(monkeypatch):
+    """Issue #180: with MUJOCO_GL unset the check printed "backend (128," instead of "backend default"."""
+    import subprocess
+
+    from modo_sim import doctor
+
+    def fake(code, timeout):
+        return subprocess.CompletedProcess([], 0, stdout="|(128, 128, 3)|255\n", stderr="")
+
+    monkeypatch.setattr(doctor, "_run_python", fake)
+    c = doctor.check_render()
+    assert c.status == doctor.OK and c.detail == "backend default: 128x128 rgb_state frame rendered"
+
+    monkeypatch.setattr(doctor, "_run_python", lambda code, timeout: subprocess.CompletedProcess(
+        [], 0, stdout="egl|(128, 128, 3)|0\n", stderr=""))
+    c = doctor.check_render()
+    assert c.status == doctor.WARN and "backend egl" in c.detail and "all black" in c.detail
