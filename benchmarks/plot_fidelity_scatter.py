@@ -25,9 +25,16 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
 
-BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#9c9c9c"
-INK, QUIET, GRID = "#191919", "#666666", "#e6e6e6"
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
+
+BLUE, ORANGE, AQUA, GREY = palette.BLUE, palette.ORANGE, palette.GREEN, palette.GREY
+INK, QUIET, GRID = palette.INK, palette.QUIET, palette.GRID
 FAMILIES = {
     "Diffusion Policy": (BLUE, "o"),
     "Scripted planner": (ORANGE, "^"),

@@ -28,12 +28,19 @@ if str(ROOT) not in sys.path:
 
 from modo_sim.bench.metrics import SUCCESS_COVERAGE, spearman  # noqa: E402
 from modo_sim.bench.verdicts import verdict_agreement  # noqa: E402
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
 
 THEMES = {
-    "light": {"bg": "#edf1f5", "ink": "#1d2433", "quiet": "#5b6475", "grid": "#d6dbe2", "true": "#2b6a57",
-              "wm": "#8f7cf6", "fail": "#d4d9de"},
-    "dark": {"bg": "#161b22", "ink": "#e6edf3", "quiet": "#9aa4b2", "grid": "#30363d", "true": "#3fb68b",
-             "wm": "#a395ff", "fail": "#3a424c"},
+    "light": {"bg": "#edf1f5", "ink": "#1d2433", "quiet": "#5b6475", "grid": "#d6dbe2", "true": palette.GREEN,
+              "wm": palette.ORANGE, "fail": "#d4d9de"},
+    "dark": {"bg": "#161b22", "ink": "#e6edf3", "quiet": "#9aa4b2", "grid": "#30363d", "true": palette.GREEN,
+             "wm": palette.ORANGE, "fail": "#3a424c"},
 }
 TRIVIAL = ("random", "hold")
 VERDICT_POLICY = "expert_eps0"

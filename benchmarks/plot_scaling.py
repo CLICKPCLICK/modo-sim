@@ -23,6 +23,13 @@ if str(ROOT) not in sys.path:
 
 from modo_sim.bench.metrics import SUCCESS_COVERAGE, core_metrics, spearman  # noqa: E402
 from modo_sim.bench.verdicts import verdicts_from_rows  # noqa: E402
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
 
 SAME = ("protocol_version", "seeds", "first_seed", "horizon", "env_id")   # must match across scored points
 

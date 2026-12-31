@@ -26,6 +26,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
 
 
 def find_result(root, name: str) -> Path:
@@ -35,8 +42,8 @@ def find_result(root, name: str) -> Path:
         raise FileNotFoundError(f"{name} not found under {root}")
     return hits[0]
 
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"  # categorical slots 1-3 (validated)
-GREY, INK, QUIET, GRID = "#9c9c9c", "#191919", "#666666", "#e6e6e6"
+BLUE, ORANGE, AQUA = palette.BLUE, palette.ORANGE, palette.GREEN  # Okabe-Ito categorical slots
+GREY, INK, QUIET, GRID = palette.GREY, palette.INK, palette.QUIET, palette.GRID
 
 
 def family(name: str) -> str:
