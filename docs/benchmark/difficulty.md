@@ -73,4 +73,13 @@ The large World Model v0 with 20% expert data (training seed 0, the model of run
 Unlike the kit model, the headline model gets worse from easy to hard: its ranking falls from 0.99 to 0.87 and its
 kappa from 0.37 to 0.15, with more false fails on the hard third. The levels are defined from the physics oracle's
 behaviour, so they measure difficulty a good model feels; a weak model's error (its bias against passes) swamps
-it. One training seed: runs 111a and 111b repeat the easy and hard levels with seed 1.
+it.
+
+Training seed 1 (the model of run 79e; runs 111a and 111b) shows the same trend on the two ends:
+
+| Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
+| --- | --- | --- | --- | --- | --- |
+| easy | 27 | 0.952 | 0.039 | 0.34 | 0.600 |
+| hard | 26 | 0.903 | 0.024 | 0.10 | 0.800 |
+
+Runs 112a and 112b add seed 2.

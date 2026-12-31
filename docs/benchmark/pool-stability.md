@@ -18,8 +18,8 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 <!-- pool-stability -->
 | Track | Models | Left out | Order unchanged | Best model kept | Mean Kendall tau-b |
 | --- | --- | --- | --- | --- | --- |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | 1.00 |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 2 | 2 | 93% | 100% | 1.00 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 3 | 1 | 67% | 100% | 0.94 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 3 | 2 | 33% | 100% | 0.88 |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
@@ -32,6 +32,9 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 1 | 71% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 2 | 48% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 30 start states from 200000 | 3 | 3 | 29% | 100% | 1.00 |
+| ModoPushT-v0, 10 policies, 26 start states from 200000 | 3 | 1 | 50% | 90% | 0.68 |
+| ModoPushT-v0, 10 policies, 26 start states from 200000 | 3 | 2 | 24% | 80% | 0.45 |
+| ModoPushT-v0, 10 policies, 26 start states from 200000 | 3 | 3 | 12% | 74% | 0.31 |
 | ModoPushT-v0, 6 policies, 30 start states from 200000 | 2 | 1 | 67% | 100% | 1.00 |
 | ModoPushT-v0, 6 policies, 30 start states from 200000 | 2 | 2 | 40% | 100% | 1.00 |
 | ModoPushT-v0, 17 policies, 50 start states from 200000 | 2 | 1 | 100% | 100% | 1.00 |
@@ -43,18 +46,15 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushT-v0, 12 policies, 50 start states from 200000 | 2 | 1 | 75% | 83% | 0.64 |
 | ModoPushT-v0, 12 policies, 50 start states from 200000 | 2 | 2 | 62% | 68% | 0.32 |
 | ModoPushT-v0, 12 policies, 50 start states from 200000 | 2 | 3 | 57% | 60% | 0.18 |
-| ModoPushT-v0, 10 policies, 26 start states from 200000 | 2 | 1 | 70% | 80% | 0.56 |
-| ModoPushT-v0, 10 policies, 26 start states from 200000 | 2 | 2 | 53% | 73% | 0.33 |
-| ModoPushT-v0, 10 policies, 26 start states from 200000 | 2 | 3 | 42% | 73% | 0.23 |
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 1 | 71% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 2 | 48% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 3 | 29% | 100% | 1.00 |
 | ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 1 | 100% | 100% | 1.00 |
 | ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 2 | 96% | 100% | 1.00 |
 | ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 3 | 84% | 99% | 0.98 |
-| ModoPushT-v0, 10 policies, 27 start states from 200003 | 2 | 1 | 100% | 100% | 1.00 |
-| ModoPushT-v0, 10 policies, 27 start states from 200003 | 2 | 2 | 100% | 100% | 1.00 |
-| ModoPushT-v0, 10 policies, 27 start states from 200003 | 2 | 3 | 97% | 100% | 1.00 |
+| ModoPushT-v0, 10 policies, 27 start states from 200003 | 3 | 1 | 90% | 100% | 0.93 |
+| ModoPushT-v0, 10 policies, 27 start states from 200003 | 3 | 2 | 76% | 100% | 0.89 |
+| ModoPushT-v0, 10 policies, 27 start states from 200003 | 3 | 3 | 56% | 100% | 0.84 |
 | ModoPushT-v0, 7 policies, 50 start states from 500000 | 2 | 1 | 71% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 50 start states from 500000 | 2 | 2 | 48% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 50 start states from 500000 | 2 | 3 | 29% | 100% | 1.00 |
