@@ -106,6 +106,25 @@ def smoke(wheel: Path, version: str, work: Path) -> None:
     r = run([str(py), "-m", "modo_sim.cli", "list"], work)
     if r.returncode:
         raise RuntimeError("modo-eval list failed:\n" + r.stderr[-2000:])
+    # From outside the checkout: build a supported task, run a short oracle evaluation, and verify the
+    # result file, so a wheel that lacks a scene, a kit file or the verifier fails here and not for a user.
+    r = run([str(py), "-c", "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); "
+             "env.reset(seed=0); env.step(env.action_space.sample()); env.close(); print('env ok')"], work)
+    if r.returncode or "env ok" not in r.stdout:
+        raise RuntimeError("building ModoPushT-v0 from the wheel failed:\n" + r.stderr[-2000:])
+    # modo-eval itself needs the training extras (PyTorch); the CPU build keeps the download small.
+    r = run([str(py), "-m", "pip", "install", "-q", f"{wheel}[train]", "--extra-index-url",
+             "https://download.pytorch.org/whl/cpu"], work)
+    if r.returncode:
+        raise RuntimeError("installing the wheel's training extras failed:\n" + r.stderr[-2000:])
+    out = work / "smoke_oracle.json"
+    r = run([str(py), "-m", "modo_sim.cli", "--world-model", "oracle", "--track", "quick", "--seeds", "2",
+             "--quiet", "--out", str(out)], work)
+    if r.returncode or not out.exists():
+        raise RuntimeError("the oracle smoke evaluation failed:\n" + (r.stdout + r.stderr)[-2000:])
+    r = run([str(py), "-m", "modo_sim.cli", "verify", str(out)], work)
+    if r.returncode:
+        raise RuntimeError("modo-eval verify rejected the smoke result:\n" + (r.stdout + r.stderr)[-2000:])
 
 
 def prepare(new: str, dry_run: bool, do_build: bool = True, do_smoke: bool = True, root: Path = ROOT,
