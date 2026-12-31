@@ -66,7 +66,7 @@ Modo is a free, open-source MuJoCo simulator for robot learning. It ships six pu
 
     Small, well-described issues for first-time contributors; everything runs on a laptop CPU.
 
-    [Contribute](community.md) · [Good first issues](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue)
+    [FAQ](faq.md) · [Contribute](community.md) · [Good first issues](https://github.com/CLICKPCLICK/modo-sim/labels/good%20first%20issue)
 
 </div>
 

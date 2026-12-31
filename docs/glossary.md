@@ -1,6 +1,6 @@
 # Glossary
 
-Short explanations of the words used in these docs, for readers who are new to robot learning or to world models.
+Short explanations of the words used in these docs, for readers who are new to robot learning or to world models. Common questions are answered on the [FAQ](faq.md).
 
 **Policy.** The controller of the robot: a function that takes what the robot observes and returns the next action. In Modo a policy can be a Diffusion Policy checkpoint, a behaviour-cloning network, the scripted planner, or the `random` and `hold` references. See [Baselines](baselines.md).
 
