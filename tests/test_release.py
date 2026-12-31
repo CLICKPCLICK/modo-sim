@@ -37,7 +37,7 @@ def test_every_bump_pattern_matches_the_current_tree(tmp_path):
     assert '__version__ = "99.0.0"' in (tree / "modo_sim" / "__init__.py").read_text(encoding="utf-8")
     cff = (tree / "CITATION.cff").read_text(encoding="utf-8")
     assert "version: 99.0.0" in cff and "date-released: 2027-01-01" in cff
-    assert '{% set version = "99.0.0" %}' in (tree / "recipe" / "meta.yaml").read_text(encoding="utf-8")
+    assert '  version: "99.0.0"' in (tree / "recipe" / "recipe.yaml").read_text(encoding="utf-8")
 
 
 def test_dry_run_leaves_the_checkout_unchanged(tmp_path):

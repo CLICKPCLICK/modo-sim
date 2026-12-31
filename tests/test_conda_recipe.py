@@ -1,6 +1,6 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""The conda recipe draft (issue #488) stays in step with pyproject.toml."""
+"""The conda recipe (issue #488) stays in step with pyproject.toml, and the staged-recipes copy is right."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ except ModuleNotFoundError:  # Python 3.10
     import tomli as tomllib  # type: ignore[no-redef]
 
 ROOT = Path(__file__).resolve().parents[1]
-RECIPE = ROOT / "recipe" / "meta.yaml"
+RECIPE = ROOT / "recipe" / "recipe.yaml"
 WORKFLOW = ROOT / ".github" / "workflows" / "conda-recipe.yml"
 
 
@@ -32,7 +32,7 @@ def _run_requirements(text: str) -> dict[str, str]:
 
 
 def test_recipe_version_matches_pyproject():
-    m = re.search(r'{% set version = "([^"]+)" %}', RECIPE.read_text(encoding="utf-8"))
+    m = re.search(r'^  version: "([^"]+)"$', RECIPE.read_text(encoding="utf-8"), re.M)
     assert m and m.group(1) == _pyproject()["project"]["version"]
 
 
@@ -52,8 +52,50 @@ def test_recipe_entry_point_matches_pyproject():
         assert f"- {name} = {target}" in text
 
 
+def test_recipe_is_v1_format():
+    text = RECIPE.read_text(encoding="utf-8")
+    assert "schema_version: 1" in text and "{%" not in text and "pip_check: true" in text
+    assert not (ROOT / "recipe" / "meta.yaml").exists()
+
+
 def test_workflow_never_uploads():
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert "--no-anaconda-upload" in text
-    for word in ("anaconda upload", "ANACONDA_API_TOKEN", "secrets."):
+    for word in ("anaconda upload", "ANACONDA_API_TOKEN", "secrets.", "rattler-build upload", "upload "):
         assert word not in text
+    for os_name in ("ubuntu-latest", "windows-latest", "macos-latest"):
+        assert os_name in text
+
+
+def _staged_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("conda_forge_recipe", ROOT / "scripts" / "conda_forge_recipe.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_staged_recipe_swaps_only_the_source():
+    mod = _staged_module()
+    text = RECIPE.read_text(encoding="utf-8")
+    out = mod.staged_recipe(text, "a" * 64)
+    assert "path: .." not in out
+    assert "url: https://pypi.org/packages/source/m/modo-sim/modo_sim-${{ version }}.tar.gz" in out
+    assert "sha256: " + "a" * 64 in out
+    body = lambda t: [ln for ln in t.splitlines() if not ln.startswith("#") and "path: .." not in ln and "url:" not in ln and "sha256:" not in ln]  # noqa: E731
+    assert body(out) == body(text)
+
+
+def test_staged_recipe_keeps_only_published_entry_points():
+    mod = _staged_module()
+    out = mod.keep_scripts(RECIPE.read_text(encoding="utf-8"), {"modo-eval"})
+    assert "modo-eval = modo_sim.cli:main" in out and "modo-eval list" in out
+    assert "modo-calibrate" not in out
+
+
+def test_staged_recipe_rejects_a_bad_hash():
+    import pytest
+
+    with pytest.raises(SystemExit):
+        _staged_module().staged_recipe(RECIPE.read_text(encoding="utf-8"), "not-a-hash")

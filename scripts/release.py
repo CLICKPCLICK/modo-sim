@@ -8,7 +8,7 @@
 Steps, in the order of the release checklist in ``GOVERNANCE.md``:
 
 1. **Bump** the version everywhere it is written: ``pyproject.toml``, ``modo_sim/__init__.py``,
-   ``CITATION.cff`` (``version`` and ``date-released``), ``recipe/meta.yaml``, and the citations in
+   ``CITATION.cff`` (``version`` and ``date-released``), ``recipe/recipe.yaml``, and the citations in
    ``README.md``, ``docs/cite.md`` and the status line of ``docs/overview.md``. Version DOIs are not invented:
    the new version's Zenodo DOI is added by hand after the release exists.
 2. **Changelog**: ``docs/changelog.md`` must already have an entry ``**X.Y.Z (date)**``.
@@ -45,7 +45,7 @@ BUMPS: list[tuple[str, str, str]] = [
     ("modo_sim/__init__.py", r'^__version__ = "{old}"$', '__version__ = "{new}"'),
     ("CITATION.cff", r"^version: {old}$", "version: {new}"),
     ("CITATION.cff", r"^date-released: \d{{4}}-\d{{2}}-\d{{2}}$", "date-released: {date}"),
-    ("recipe/meta.yaml", r'{{% set version = "{old}" %}}', '{{% set version = "{new}" %}}'),
+    ("recipe/recipe.yaml", r'^  version: "{old}"$', '  version: "{new}"'),
     ("README.md", r"version = \{{{old}\}}", "version = {{{new}}}"),
     ("docs/cite.md", r"version = \{{{old}\}}", "version = {{{new}}}"),
     ("docs/cite.md", r"\(Version {old}\)", "(Version {new})"),

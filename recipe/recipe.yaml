@@ -1,0 +1,72 @@
+# conda-forge recipe for modo-sim (v1 format, built with rattler-build; issue #488).
+# This copy builds the checkout (source: path) in CI on Linux, Windows and macOS and never uploads.
+# scripts/conda_forge_recipe.py writes the staged-recipes copy, which takes the PyPI sdist and its sha256.
+# The version must match pyproject.toml (tests/test_conda_recipe.py; scripts/release.py bumps both).
+schema_version: 1
+
+context:
+  name: modo-sim
+  version: "0.10.0"
+  python_min: "3.10"
+
+package:
+  name: ${{ name }}
+  version: ${{ version }}
+
+source:
+  path: ..
+
+build:
+  number: 0
+  noarch: python
+  script: ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+  python:
+    entry_points:
+      - modo-eval = modo_sim.cli:main
+      - modo-calibrate = modo_sim.real.calibrate:main
+
+requirements:
+  host:
+    - python ${{ python_min }}.*
+    - pip
+    - setuptools >=77.0
+    - wheel
+  run:
+    - python >=${{ python_min }}
+    - gymnasium >=0.29.0
+    - mujoco >=3.1.0
+    - numpy >=1.24.0
+    - pillow >=10.0.0
+
+tests:
+  - python:
+      imports:
+        - modo_sim
+        - modo_sim.env
+        - modo_sim.bench.metrics
+      pip_check: true
+      python_version:
+        - ${{ python_min }}.*
+        - "*"
+  - requirements:
+      run:
+        - python ${{ python_min }}.*
+    script:
+      - modo-eval --version
+      - modo-eval list
+      - modo-calibrate --help
+      - python -c "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); env.reset(seed=0); env.step(env.action_space.sample()); env.close()"
+
+about:
+  homepage: https://github.com/CLICKPCLICK/modo-sim
+  repository: https://github.com/CLICKPCLICK/modo-sim
+  documentation: https://clickpclick.github.io/modo-website/
+  summary: Open-source MuJoCo simulator and benchmark that tests whether learned robot world models rank policies like physics.
+  license: Apache-2.0
+  license_file:
+    - LICENSE
+    - NOTICE
+
+extra:
+  recipe-maintainers:
+    - CLICKPCLICK
