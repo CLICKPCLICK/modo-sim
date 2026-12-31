@@ -21,8 +21,9 @@ import modo_sim  # noqa: F401  # registers the Modo tasks
 
 
 def task_ids() -> list[str]:
-    """Every registered Modo task id, in registration order."""
-    return [k for k in gym.registry if k.startswith("Modo")]
+    """Every registered Modo task id, in registration order, without the shifted-physics variants that
+    ``modo_sim.bench.shift`` registers on the fly (``ModoPushTShift<Name>-v0``)."""
+    return [k for k in gym.registry if k.startswith("Modo") and not k.startswith("ModoPushTShift")]
 
 
 def render_task(env_id: str, seed: int = 0) -> np.ndarray:

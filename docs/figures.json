@@ -12,6 +12,8 @@
       "command": ["benchmarks/plot_fidelity_scatter.py", "research/results/push_t/fidelity_datamix_wm_random_s0.json", "research/results/push_t/fidelity_dose_wm_mix40_s0.json", "research/results/push_t/fidelity_capacity_wm_big_mix20_s1.json", "research/results/push_l/fidelity_pushl_gpu_wm_random_s0.json", "research/results/push_l/fidelity_pushl_gpu_wm_mix20_s0.json", "research/results/posts/fidelity_posts_kaggle_run28.json", "--run", "wm_posts_mix20_s0", "--titles", "Push-T, random data", "Push-T, 40% expert data", "Push-T, large model, 20% expert", "Push-L, random data", "Push-L, 20% expert data", "Push-T with posts, 20% expert", "--out", "{out}"]},
     "docs/assets/friction_directions.png": {"kind": "data", "script": "scripts/plot_friction_directions.py", "inputs": [],
       "command": ["scripts/plot_friction_directions.py", "--out", "{out}"]},
+    "docs/assets/tasks/*.png": {"kind": "render", "script": "examples/task_gallery.py",
+      "note": "The reset frame (seed 0) of each registered task, drawn by MUJOCO_GL=egl python examples/task_gallery.py --out docs/assets/tasks; carries no measured numbers."},
     "docs/assets/threshold_sensitivity.png": {"kind": "data", "script": "benchmarks/threshold_sensitivity.py",
       "inputs": ["research/results/push_t/*.json"],
       "command": ["benchmarks/threshold_sensitivity.py", "--plot", "{out}", "--out", "{tmp}/threshold_sensitivity.json", "--doc", "{tmp}/threshold-sensitivity.md"],
