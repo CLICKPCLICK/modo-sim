@@ -1,0 +1,43 @@
+name: Links
+
+# Relative links in README.md and docs/ must all resolve (blocking). External links are checked too, with retries,
+# but a broken external link only shows in the report for now (issue #177). Settings: lychee.toml.
+on:
+  pull_request:
+    paths: ["README.md", "docs/**", "lychee.toml", ".github/workflows/links.yml"]
+  push:
+    branches: [main]
+    paths: ["README.md", "docs/**", "lychee.toml", ".github/workflows/links.yml"]
+  schedule:
+    - cron: "17 4 * * 1"   # weekly, Monday 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relative:
+    name: relative links (blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          lycheeVersion: v0.25.0   # lychee.toml uses this version's syntax
+          args: --config lychee.toml --offline --no-progress README.md 'docs/**/*.md'
+          fail: true
+
+  external:
+    name: external links (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          lycheeVersion: v0.25.0
+          args: --config lychee.toml --no-progress --exclude-loopback README.md 'docs/**/*.md'
+          fail: false
+          jobSummary: true

@@ -11,6 +11,8 @@ environment's own ``render()`` at reset seed 0, saved as an optimised palette PN
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
 from pathlib import Path
 
 import gymnasium as gym
@@ -21,9 +23,14 @@ import modo_sim  # noqa: F401  # registers the Modo tasks
 
 
 def task_ids() -> list[str]:
-    """Every registered Modo task id, in registration order, without the shifted-physics variants that
-    ``modo_sim.bench.shift`` registers on the fly (``ModoPushTShift<Name>-v0``)."""
-    return [k for k in gym.registry if k.startswith("Modo") and not k.startswith("ModoPushTShift")]
+    """Every Modo task registered by ``import modo_sim``, in registration order.
+
+    Read in a fresh Python process, so tasks registered on the fly by other code in this process (the
+    shifted-physics or mesh variants of ``modo_sim.bench``, test fixtures) are not included.
+    """
+    code = "import gymnasium as gym, modo_sim; print('\\n'.join(k for k in gym.registry if k.startswith('Modo')))"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    return [line.strip() for line in out.splitlines() if line.strip()]
 
 
 def render_task(env_id: str, seed: int = 0) -> np.ndarray:

@@ -52,12 +52,14 @@ class ModoPushTwoEnv(ModoPushTEnv):
 
     # ------------------------------------------------------------------ second block
     def block2_state(self) -> tuple[np.ndarray, float, np.ndarray]:
+        """Second block's ``(xy position (2,), yaw, velocity (vx, vy, yaw rate))``."""
         d = self.backend.data
         xy = np.array([d.qpos[self._q2["t2_x"]], d.qpos[self._q2["t2_y"]]], np.float32)
         vel = np.array([d.qvel[self._v2[k]] for k in ("t2_x", "t2_y", "t2_yaw")], np.float32)
         return xy, float(d.qpos[self._q2["t2_yaw"]]), vel
 
     def target2_pose(self) -> tuple[np.ndarray, float]:
+        """Second target's ``(xy position (2,), yaw)``."""
         d = self.backend.data
         q = d.mocap_quat[self._target2]
         yaw = float(np.arctan2(2.0 * (q[0] * q[3] + q[1] * q[2]), 1.0 - 2.0 * (q[2] ** 2 + q[3] ** 2)))
@@ -94,7 +96,8 @@ class ModoPushTwoEnv(ModoPushTEnv):
                     is_success=success, pos_distance2=float(np.linalg.norm(xy - g_xy)), angle_error2=ang)
         return float(r1 + r2 + (self.goal_bonus if success else 0.0)), success, info
 
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed, options=options)
         b, d = self.backend, self.backend.data
         rng = np.random.default_rng(int(self.np_random.integers(0, 2**31 - 1)))
@@ -159,6 +162,7 @@ class PushTwoExpert:
         mujoco.mj_forward(dst.model, dst.data)
 
     def __call__(self, obs: Any = None) -> np.ndarray:
+        """Next action for the current environment state (the observation argument is not needed)."""
         e = self.env
         c1, _ = e.backend.coverage_metrics()
         c2, _ = e.coverage2()

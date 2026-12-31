@@ -1,0 +1,17 @@
+# Link checker settings (issue #177), read by .github/workflows/links.yml and by `lychee README.md 'docs/**/*.md'`.
+include_fragments = "anchor-only"
+max_retries = 3
+retry_wait_time = 5
+timeout = 20
+accept = ["200..=299", "429"]     # 429: rate-limited hosts are reported as fine, not as broken
+exclude = [
+  # build output: written by the website build, not stored in the repository
+  "docs/benchmark/leaderboard\\.md",
+  "assets/qr-(site|github|demo)\\.svg",
+  # hosts that refuse automated requests or need a sign-in
+  "^https?://(www\\.)?linkedin\\.com",
+  "^https?://(www\\.)?kaggle\\.com/code/",
+  "^https?://openreview\\.net",
+  "^https?://(dl\\.)?acm\\.org",
+  "^https?://doi\\.org",
+]
