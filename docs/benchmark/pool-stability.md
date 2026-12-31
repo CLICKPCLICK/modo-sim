@@ -18,8 +18,8 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 <!-- pool-stability -->
 | Track | Models | Left out | Order unchanged | Best model kept | Mean Kendall tau-b |
 | --- | --- | --- | --- | --- | --- |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 4 | 1 | 67% | 100% | 0.92 |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 4 | 2 | 33% | 100% | 0.86 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 5 | 1 | 67% | 100% | 0.92 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 5 | 2 | 33% | 100% | 0.85 |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
@@ -49,9 +49,9 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 1 | 71% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 2 | 48% | 100% | 1.00 |
 | ModoPushT-v0, 7 policies, 20 start states from 200000 | 2 | 3 | 29% | 100% | 1.00 |
-| ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 1 | 100% | 100% | 1.00 |
-| ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 2 | 96% | 100% | 1.00 |
-| ModoPushT-v0, 10 policies, 27 start states from 200002 | 2 | 3 | 84% | 99% | 0.98 |
+| ModoPushT-v0, 10 policies, 27 start states from 200002 | 4 | 1 | 50% | 80% | 0.85 |
+| ModoPushT-v0, 10 policies, 27 start states from 200002 | 4 | 2 | 29% | 69% | 0.73 |
+| ModoPushT-v0, 10 policies, 27 start states from 200002 | 4 | 3 | 16% | 62% | 0.59 |
 | ModoPushT-v0, 10 policies, 27 start states from 200003 | 4 | 1 | 70% | 100% | 0.92 |
 | ModoPushT-v0, 10 policies, 27 start states from 200003 | 4 | 2 | 42% | 100% | 0.86 |
 | ModoPushT-v0, 10 policies, 27 start states from 200003 | 4 | 3 | 22% | 100% | 0.80 |

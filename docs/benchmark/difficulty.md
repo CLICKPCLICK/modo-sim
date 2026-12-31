@@ -75,21 +75,25 @@ kappa from 0.37 to 0.15, with more false fails on the hard third. The levels are
 behaviour, so they measure difficulty a good model feels; a weak model's error (its bias against passes) swamps
 it.
 
-Training seed 1 (the model of run 79e; runs 111a and 111b) shows the same trend on the two ends:
+Training seed 1 (the model of run 79e; runs 111a, 113a and 111b) shows the same trend on the two ends:
 
 | Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
 | --- | --- | --- | --- | --- | --- |
 | easy | 27 | 0.952 | 0.039 | 0.34 | 0.600 |
+| medium | 27 | 0.867 | 0.043 | 0.14 | 0.667 |
 | hard | 26 | 0.903 | 0.024 | 0.10 | 0.800 |
 
-Training seed 2 (checkpoint `wm_big_mix20_s2`; runs 112a and 112b) does not repeat the ranking drop:
+Training seed 2 (checkpoint `wm_big_mix20_s2`; runs 112a, 113b and 112b) does not repeat the ranking drop:
 
 | Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
 | --- | --- | --- | --- | --- | --- |
 | easy | 27 | 0.939 | 0.036 | 0.24 | 0.725 |
+| medium | 27 | 0.927 | 0.032 | 0.24 | 0.667 |
 | hard | 26 | 0.952 | 0.012 | 0.08 | 0.840 |
 
 Over the three seeds, the verdicts get worse on the hard third every time (kappa 0.37 to 0.15, 0.34 to 0.10 and
 0.24 to 0.08; more false fails), but the ranking falls on two seeds and stays level on the third. The safe reading
 is that hard start states mainly cost per-episode verdicts; whether they also cost ranking depends on the
-training seed.
+training seed. The medium third does not sit neatly between the two ends: seed 1 ranks worst there
+(0.867) and seed 2 keeps its easy-third kappa (0.24), so with about 27 start states per level only the
+easy-to-hard change in verdicts is consistent.
