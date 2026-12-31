@@ -317,6 +317,7 @@ class ModoPushTEnv(ModoEnv):
         seed: int | None = None,
         options: dict[str, Any] | None = None,
     ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed)
         self._step_count = 0
         self._last_rgb = None
@@ -359,6 +360,7 @@ class ModoPushTEnv(ModoEnv):
     def step(
         self, action: np.ndarray
     ) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Apply one action for one control step; returns ``(observation, reward, terminated, truncated, info)``."""
         act = np.asarray(action, dtype=np.float32)
         if act.shape != self.action_space.shape:
             raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
@@ -419,6 +421,7 @@ class ModoPushTEnv(ModoEnv):
         return arrived
 
     def render(self) -> np.ndarray | None:
+        """The current RGB frame when ``render_mode="rgb_array"``, else ``None``."""
         if self.render_mode is None:
             return None
         if self.render_mode == "rgb_array":
@@ -434,5 +437,6 @@ class ModoPushTEnv(ModoEnv):
         return None
 
     def close(self) -> None:
+        """Release the renderer and the physics backend."""
         self.renderer.close()
         self.backend.close()

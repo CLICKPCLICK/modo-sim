@@ -99,7 +99,7 @@ class ModoPushShapeEnv(ModoPushTEnv):
         self.cells = polyomino(self.shape_seed)
         super().__init__(xml_path=str(scene_file(self.shape_seed, shape_cache)), **kwargs)
 
-    def _compute_metrics_and_reward(self):
+    def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
         reward, done, info = super()._compute_metrics_and_reward()
         info["shape_seed"] = self.shape_seed
         return reward, done, info
