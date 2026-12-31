@@ -286,6 +286,13 @@ stated by each source; check them before use):
 by their task text and sets each outcome from the folder it came from (`outcome="success"` or `"failure"`), or
 from a success column (`outcome="column"`). It never guesses an outcome: some conversions dropped the failure
 flag, so with neither it refuses. Cite: Khazatsky, Pertsch et al., DROID, RSS 2024 (arXiv 2403.12945).
+### Hand-pushed T with AprilTags (#425)
+
+A phone, a printer and a measured T-shaped block are enough to record real pushes: `modo_sim.real.tag_track`
+reads four table AprilTags (for the image-to-table homography), one on the block and one on the pusher, and
+`scripts/real2sim/home/track_tags.py` writes the layout that `scripts/real2sim/home/replay.py` replays in MuJoCo
+to give the block's final-pose error. The recording guide for contributors is in `scripts/real2sim/home/README.md`.
+No tagged recording is committed yet.
 
 ## Scoring a world model against real outcomes: `modo-eval real`
 
