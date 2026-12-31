@@ -173,8 +173,9 @@ def cached_ground_truth(cache_dir: Path | None, policy: Policy, seed: int, horiz
         key = _ground_truth_key(policy, env_id)
         path = cache_dir / f"{task}{policy.name}__s{seed}_h{horizon}_{'matched' if matched else 'v0'}_{key}.npz"
         if path.exists():
-            z = np.load(path)
-            stored = (z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"])
+            # Read and close: an open .npz keeps the file locked on Windows, and the rename below would fail.
+            with np.load(path) as z:
+                stored = (z["states"], z["frames"], z["pos_actions"], z["deltas"], z["covs"])
             if len(stored[1]) >= min(keep, horizon + 1):
                 return stored
     s, f, a, d, c = run_ground_truth(policy, seed, horizon, context, matched, backend, env_id, n_frames=keep)

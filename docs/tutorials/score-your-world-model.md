@@ -22,7 +22,8 @@ import os
 from pathlib import Path
 import sys
 
-os.environ.setdefault("MUJOCO_GL", "egl")
+if sys.platform.startswith("linux"):   # EGL is a Linux backend; Windows and macOS use their own default
+    os.environ.setdefault("MUJOCO_GL", "egl")
 # MODO_TUTORIAL_SMOKE=1 (set by the test suite) shrinks the run to a few seconds; the steps are the same.
 SMOKE = os.environ.get("MODO_TUTORIAL_SMOKE") == "1"
 WORK = Path(os.environ.get("MODO_TUTORIAL_DIR", "modo_tutorial"))

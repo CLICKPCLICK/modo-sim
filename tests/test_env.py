@@ -473,9 +473,14 @@ def test_push_t_posts_task() -> None:
         block = set(backend._moving_geom_ids[:2])  # the two boxes of the T
         expert = PushTExpert(backend)
         block_hits = 0
-        # Seeds the expert solves on both MuJoCo 3.x (Python 3.10) and 4.x; a few other seeds
-        # flip between versions because contacts with the posts are sensitive to the solver.
-        for seed in (1, 3):
+        # Seeds the expert solves on Linux with both MuJoCo 3.x (Python 3.10) and 4.x; a few other seeds
+        # flip between versions because contacts with the posts are sensitive to the solver. On macOS and
+        # Windows the contacts differ in the last digits (as in test_golden.py), so there the expert must
+        # solve at least two of six seeds instead of both Linux seeds (issue #587).
+        strict = sys.platform == "linux"
+        seeds = (1, 3) if strict else (1, 3, 5, 7, 9, 11)
+        solved = []
+        for seed in seeds:
             obs, info = env.reset(seed=seed)
             assert obs["state"].shape == (11,)
             expert.reset()
@@ -485,7 +490,11 @@ def test_push_t_posts_task() -> None:
                 block_hits += any(p & obstacles and p & block for p in pairs)
                 if terminated or truncated:
                     break
-            assert info["is_success"], f"expert failed on seed {seed}"
+            if strict:
+                assert info["is_success"], f"expert failed on seed {seed}"
+            if info["is_success"]:
+                solved.append(seed)
+        assert len(solved) >= 2, f"expert solved only seeds {solved} of {seeds} on {sys.platform}"
         assert block_hits > 0
     finally:
         env.close()
