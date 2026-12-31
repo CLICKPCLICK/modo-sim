@@ -707,3 +707,57 @@ def test_three_box_parsing_leaves_push_t_and_push_l_unchanged() -> None:
         env = gym.make(env_id, obs_mode="state")
         assert [tuple(np.round(c, 3)) for c, _ in env.unwrapped.backend.t_boxes] == expected
         env.close()
+
+
+MODO_TASKS = sorted(env_id for env_id in gym.registry if env_id.startswith("Modo"))
+
+
+def _state_env(env_id: str) -> gym.Env:
+    return gym.make(env_id, obs_mode="state", disable_env_checker=True).unwrapped
+
+
+@pytest.mark.parametrize("env_id", MODO_TASKS)
+def test_out_of_range_actions_act_like_clipped_actions(env_id: str) -> None:
+    """Issue #173: in every registered task, an action beyond the bounds gives the same steps as the clipped one."""
+    raw_env, clipped_env, inside_env = (_state_env(env_id) for _ in range(3))
+    try:
+        for env in (raw_env, clipped_env, inside_env):
+            env.reset(seed=0)
+        box = raw_env.action_space
+        signs = np.where(np.arange(box.shape[0]) % 2 == 0, 1.0, -1.0)
+        for scale in (1.5, -4.0, 100.0):
+            action = (signs * scale).astype(np.float32)
+            clipped = np.clip(action, box.low, box.high)
+            assert not np.array_equal(action, clipped)
+            obs, reward, terminated, truncated, _ = raw_env.step(action)
+            expected, expected_reward, expected_terminated, expected_truncated, _ = clipped_env.step(clipped)
+            inside, *_ = inside_env.step(0.5 * clipped)
+            assert obs.keys() == expected.keys()
+            for key in obs:
+                np.testing.assert_array_equal(obs[key], expected[key])
+            assert (reward, terminated, truncated) == (expected_reward, expected_terminated, expected_truncated)
+            # The size of the action matters here, so equal states above are not just an ignored action.
+            assert not np.array_equal(obs["state"], inside["state"])
+    finally:
+        for env in (raw_env, clipped_env, inside_env):
+            env.close()
+
+
+@pytest.mark.parametrize("env_id", MODO_TASKS)
+def test_nan_actions_warn_in_mujoco_but_do_not_raise(env_id: str, tmp_path: Path, monkeypatch) -> None:
+    """Issue #173, current behaviour: no task rejects NaN. MuJoCo records a warning and the observation stays finite."""
+    import mujoco
+
+    monkeypatch.chdir(tmp_path)  # MuJoCo writes MUJOCO_LOG.TXT to the working directory
+    env = _state_env(env_id)
+    try:
+        env.reset(seed=0)
+        data = env.data if hasattr(env, "data") else env.backend.data
+        kinds = (mujoco.mjtWarning.mjWARN_BADCTRL, mujoco.mjtWarning.mjWARN_BADQPOS)
+        assert sum(data.warning[kind].number for kind in kinds) == 0
+        obs, *_ = env.step(np.full(env.action_space.shape, np.nan, np.float32))
+        assert sum(data.warning[kind].number for kind in kinds) > 0
+        for value in obs.values():
+            assert np.isfinite(value).all()
+    finally:
+        env.close()
