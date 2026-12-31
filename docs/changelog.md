@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Figure gaps closed** (issue #585): the six result files behind `docs/assets/fidelity_scatter.png` are recorded in `docs/figures.json` (the figure redraws identically), and the new `benchmarks/plot_rank_vs_verdict.py` draws both README versions of the rank-vs-verdict figure from run 88b. The figure registry has no gaps left.
 - **Bias against policy strength** (analysis of committed results): `benchmarks/bias_vs_strength.py` fits each expert-dose model's per-policy bias against true score. Random-data models under-rate strong policies (slope −0.10, −0.26 without random and hold); the slope rises with expert data (Spearman 0.74 over 18 files), and the bias moves from the scripted planner (−0.07 to 0) to Diffusion Policy (−0.04 to +0.05). See [Bias against policy strength](benchmark/bias-vs-strength.md).
 - **Real sources at a glance** (issue #428): `docs/benchmark/real.md` opens with a table of every real source, its evidence type (closed-loop, open-loop or dynamics only), licence, command and limits; linked from the README and the benchmark index.
 - **TriFinger closed-loop ranking** (issue #403): `benchmarks/trifinger_ranking.py` runs every released push checkpoint closed loop in the PyBullet simulator and in the learned TriFinger model from the same start states, and compares both (and real success rates from a JSON file) with Spearman, Kendall tau-b and MMRV with bootstrap intervals; resumable. See [Real episodes](benchmark/real.md).
