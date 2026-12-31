@@ -13,6 +13,13 @@ from pathlib import Path
 
 import numpy as np
 from matplotlib.figure import Figure
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
 
 
 def find_result(root, name: str) -> Path:
@@ -45,13 +52,13 @@ def main() -> None:
 
     fig = Figure(figsize=(6.4, 3.9), constrained_layout=True)
     ax = fig.subplots()
-    ax.plot(shares, mean, "o-", color="#257de0", markeredgecolor="white", linewidth=2, label="World model mean")
-    ax.fill_between(shares, mean - std, mean + std, color="#257de0", alpha=0.18, label="±1 SD across seeds")
-    ax.axhline(data["oracle"][metric], color="#666666", linestyle="--", label="Physics oracle")
+    ax.plot(shares, mean, "o-", color=palette.BLUE, markeredgecolor="white", linewidth=2, label="World model mean")
+    ax.fill_between(shares, mean - std, mean + std, color=palette.BLUE, alpha=0.18, label="±1 SD across seeds")
+    ax.axhline(data["oracle"][metric], color=palette.QUIET, linestyle="--", label="Physics oracle")
     ax.set(xticks=shares, xlabel="Expert share in training (%)", ylabel=LABELS[metric])
     ax.spines[["top", "right"]].set_visible(False)
     ax.set_axisbelow(True)
-    ax.grid(color="#e6e6e6")
+    ax.grid(color=palette.GRID)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=3, fontsize=9, frameon=False)
 
     out = args.out or Path(f"research/paper/figures/dose_response_{metric}.png")

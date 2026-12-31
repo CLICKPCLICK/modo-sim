@@ -21,6 +21,13 @@ import json
 from pathlib import Path
 
 import numpy as np
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+palette.use()
 
 # Cell codes and colours (colour-blind safe: blue, orange and two greys).
 BOTH_PASS, BOTH_FAIL, FALSE_PASS, FALSE_FAIL = 0, 1, 2, 3
@@ -30,7 +37,7 @@ LABELS = {
     FALSE_PASS: "false pass (imagined pass, true fail)",
     FALSE_FAIL: "false fail (imagined fail, true pass)",
 }
-COLOURS = {BOTH_PASS: "#c7d2de", BOTH_FAIL: "#6b7785", FALSE_PASS: "#e07b00", FALSE_FAIL: "#1f5fbf"}
+COLOURS = {BOTH_PASS: "#c7d2de", BOTH_FAIL: "#6b7785", FALSE_PASS: palette.VERMILION, FALSE_FAIL: palette.BLUE}
 
 
 def verdict_grid(result: dict, threshold: float = 0.95) -> tuple[list[str], np.ndarray]:
