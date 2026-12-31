@@ -1,6 +1,6 @@
 # Results
 
-Files are grouped by task in subfolders (`push_t/`, `push_l/`, `posts/`, `pick_place/`, `external/`, `real/`, `render/`, `analysis/`). [`registry.json`](registry.json) lists every file with its Kaggle run, protocol and status (current, exploratory, legacy or validation).
+Files are grouped by task in subfolders (`push_t/`, `push_l/`, `posts/`, `pick_place/`, `external/`, `real/`, `render/`, `analysis/`). [`registry.json`](registry.json) lists every file with its Kaggle run, protocol and status (current, earlier-protocol, exploratory, legacy, validation or superseded). `earlier-protocol` marks Fidelity results under v0.1 (`matched`) or v0.2: they stay reproducible but are never pooled with Protocol 1.0 results.
 
 Every JSON here is the raw output of one run. The notebook that produced it is in [`research/notebooks/runs/`](../notebooks/runs/) (see the [notebook index](../notebooks/README.md)), and the README or the [website](https://clickpclick.github.io/modo-website/) explains what the numbers mean. File names follow `<experiment>_<world model>_<data>_s<training seed>`.
 
