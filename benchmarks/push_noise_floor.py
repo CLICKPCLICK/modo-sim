@@ -40,17 +40,29 @@ from modo_sim.real.mit_push import load_folder, relative_final_pose, spread  # n
 TIMESTEP = 0.002
 
 
-def scene_xml(size: Sequence[float], mass: float, tip_radius: float, friction: float) -> str:
+def scene_xml(size: Sequence[float], mass: float, tip_radius: float, friction: float,
+              footprint: Sequence[Sequence[float]] | None = None) -> str:
+    """The push scene. With ``footprint`` (a convex polygon of (x, y) vertices in m, about the object centre) the
+    object is that polygon extruded 2 cm high; otherwise a box of ``size``."""
     hx, hy = size[0] / 2, size[1] / 2
+    asset, geom = "", f'type="box" size="{hx} {hy} 0.01"'
+    if footprint is not None:
+        pts = [(float(x), float(y)) for x, y in footprint]
+        if len(pts) < 3:
+            raise ValueError("a footprint needs at least 3 vertices")
+        verts = " ".join(f"{x} {y} {z}" for z in (-0.01, 0.01) for x, y in pts)
+        asset = f'<asset><mesh name="obj" vertex="{verts}"/></asset>'
+        geom = 'type="mesh" mesh="obj"'
     return f"""<mujoco>
   <option timestep="{TIMESTEP}" gravity="0 0 -9.81"/>
+  {asset}
   <worldbody>
     <geom type="plane" size="1 1 0.01" friction="{friction} 0.005 0.0001"/>
     <body name="obj" pos="0 0 0.011">
       <joint name="ox" type="slide" axis="1 0 0" damping="0.5"/>
       <joint name="oy" type="slide" axis="0 1 0" damping="0.5"/>
       <joint name="oth" type="hinge" axis="0 0 1" damping="0.002"/>
-      <geom type="box" size="{hx} {hy} 0.01" mass="{mass}" friction="{friction} 0.005 0.0001"/>
+      <geom {geom} mass="{mass}" friction="{friction} 0.005 0.0001"/>
     </body>
     <body name="tip" mocap="true" pos="0.5 0.5 0.011">
       <geom type="cylinder" size="{tip_radius} 0.01" friction="{friction} 0.005 0.0001"/>
@@ -63,11 +75,11 @@ class PushSim:
     """Replays a tip path (rows of t, x, y, theta, robot frame) against an object at a start pose."""
 
     def __init__(self, size: Sequence[float] = (0.09, 0.09), mass: float = 0.8, tip_radius: float = 0.00476,
-                 friction: float = 0.25) -> None:
+                 friction: float = 0.25, footprint: Sequence[Sequence[float]] | None = None) -> None:
         import mujoco
 
         self.mj = mujoco
-        self.model = mujoco.MjModel.from_xml_string(scene_xml(size, mass, tip_radius, friction))
+        self.model = mujoco.MjModel.from_xml_string(scene_xml(size, mass, tip_radius, friction, footprint))
         self.data = mujoco.MjData(self.model)
 
     def replay(self, obj_start: Sequence[float], tip_path: np.ndarray) -> list[float]:

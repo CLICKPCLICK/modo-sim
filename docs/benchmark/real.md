@@ -236,6 +236,23 @@ python benchmarks/push_noise_floor.py --data pnpushdata/repeated_trajectory --si
 The object size, mass and friction are command-line settings: check them against the dataset's shape
 description before a full run. No result is committed yet; the full run is done separately.
 
+### Omnipush: does one friction calibration transfer across shapes and mass layouts? (#410)
+
+Omnipush (Bauza et al., IROS 2019; CC BY-NC-SA 4.0) has 250 pushes of each of 250 objects built from swappable
+sides and weights. **Code only: the data is not redistributed**; download it from the dataset page.
+`modo_sim.real.omnipush` reads its push files (one sub-folder per object) into `RealEpisode`s, and
+`benchmarks/omnipush_transfer.py` fits the friction on all object families but one, by MuJoCo replays of the
+recorded tip paths, and scores the held-out family with that friction and with its own best one:
+
+```bash
+python benchmarks/omnipush_transfer.py --data omnipush/abs --families families.json \
+    --footprints footprints.json --masses masses.json --out omnipush_transfer.json
+```
+
+`families.json` maps each object to a family (shape or mass layout); `footprints.json` gives each object's convex
+outline in metres from the dataset's CAD files. Check the file keys (`tip_pose`, `obj_pose`) against the
+downloaded files first: the loader refuses files without them. No result is committed yet.
+
 ## Scoring a world model against real outcomes: `modo-eval real`
 
 One command rolls a world model open loop from every real start with the logged actions and compares its
