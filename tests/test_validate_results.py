@@ -32,3 +32,15 @@ def test_broken_files_are_caught(tmp_path):
     assert "t/good.json" not in problems
     assert "t/bad.json: a: per-start-state lists" in problems and "summary.spearman = 1.7" in problems
     assert "t/new.json: not in registry.json" in problems and "missing file: t/gone.json" in problems
+
+
+def test_registry_never_labels_an_earlier_protocol_current():
+    import json
+    from pathlib import Path
+
+    reg = json.loads((Path(__file__).resolve().parents[1] / "research/results/registry.json").read_text())
+    for e in reg["files"]:
+        if e["protocol"] in ("matched", "v0.2"):
+            assert e["status"] != "current", e["path"]
+        if e["status"] == "current" and e["protocol"] is not None:
+            assert e["protocol"] in ("1.0", "pick_place_v1"), e["path"]
