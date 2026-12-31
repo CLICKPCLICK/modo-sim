@@ -2,6 +2,21 @@
 
 To add a task of your own, follow [Tutorial: build your own task](tutorials/new-task.md).
 
+## Gallery
+
+The reset frame (seed 0) of every registered task, drawn by `MUJOCO_GL=egl python examples/task_gallery.py`:
+
+| | | | |
+| --- | --- | --- | --- |
+| ![ModoPushT-v0 at reset](assets/tasks/ModoPushT-v0.png) | ![ModoPushL-v0 at reset](assets/tasks/ModoPushL-v0.png) | ![ModoPushTPosts-v0 at reset](assets/tasks/ModoPushTPosts-v0.png) | ![ModoPushTContact-v0 at reset](assets/tasks/ModoPushTContact-v0.png) |
+| `ModoPushT-v0` | `ModoPushL-v0` | `ModoPushTPosts-v0` | `ModoPushTContact-v0` |
+| ![ModoPushTPatches-v0 at reset](assets/tasks/ModoPushTPatches-v0.png) | ![ModoArmPushT-v0 at reset](assets/tasks/ModoArmPushT-v0.png) | ![ModoArmReach-v0 at reset](assets/tasks/ModoArmReach-v0.png) | ![ModoPushShape-v0 at reset](assets/tasks/ModoPushShape-v0.png) |
+| `ModoPushTPatches-v0` | `ModoArmPushT-v0` | `ModoArmReach-v0` | `ModoPushShape-v0` |
+| ![ModoInsert-v0 at reset](assets/tasks/ModoInsert-v0.png) | ![ModoPushTwo-v0 at reset](assets/tasks/ModoPushTwo-v0.png) | ![ModoPushU-v0 at reset](assets/tasks/ModoPushU-v0.png) | ![ModoPushTGoal-v0 at reset](assets/tasks/ModoPushTGoal-v0.png) |
+| `ModoInsert-v0` | `ModoPushTwo-v0` | `ModoPushU-v0` | `ModoPushTGoal-v0` |
+| ![ModoPickPlace-v0 at reset](assets/tasks/ModoPickPlace-v0.png) | ![ModoPickPlace-v1 at reset](assets/tasks/ModoPickPlace-v1.png) |
+| `ModoPickPlace-v0` | `ModoPickPlace-v1` |
+
 ## Task definition: ModoPushT-v0
 
 | Item | Value |
