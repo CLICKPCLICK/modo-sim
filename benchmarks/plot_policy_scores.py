@@ -22,9 +22,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import sys as _sys  # noqa: E402
 
-TRUE_C, IMAGINED_C = "#0072B2", "#E69F00"   # Okabe-Ito blue and orange
-INK, QUIET, GRID = "#191919", "#666666", "#e6e6e6"
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import palette  # noqa: E402  (benchmarks/palette.py: colour-blind-safe colours)
+
+TRUE_C, IMAGINED_C = palette.BLUE, palette.ORANGE
+INK, QUIET, GRID = palette.INK, palette.QUIET, palette.GRID
 
 
 def _mean(v) -> float:
