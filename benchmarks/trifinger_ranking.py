@@ -78,10 +78,9 @@ class SimEvaluator:
             # trifinger_rl_datasets 1.0.3 forwards the seed to ``sim_env.seed``, which newer trifinger_simulation
             # builds no longer have. The simulator draws goals from the global RNGs, so seed those instead
             # (as the dataset's own Evaluation does) and reset without a seed: start ``k`` stays reproducible.
-            import random
+            from modo_sim.seeding import seed_everything
 
-            random.seed(int(start))
-            np.random.seed(int(start))
+            seed_everything(int(start))
             obs, _ = self.env.reset()
         return np.asarray(obs, np.float32)
 
