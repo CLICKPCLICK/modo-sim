@@ -1,0 +1,339 @@
+{
+ "files": [
+  "research/results/push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json",
+  "research/results/push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_test_kaggle_run88c.json",
+  "research/results/push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_test_kaggle_run88d.json"
+ ],
+ "all": {
+  "point": {
+   "spearman": 0.9191919191919192,
+   "mmrv": 0.007498506571087249,
+   "mean_abs_gap": 0.022684438470728804
+  },
+  "per_model": [
+   {
+    "spearman": 0.9151515151515152,
+    "mmrv": 0.00750672043010755,
+    "mean_abs_gap": 0.023626792114695372
+   },
+   {
+    "spearman": 0.9151515151515152,
+    "mmrv": 0.00750672043010755,
+    "mean_abs_gap": 0.022650089605734745
+   },
+   {
+    "spearman": 0.9272727272727272,
+    "mmrv": 0.007482078853046648,
+    "mean_abs_gap": 0.021776433691756296
+   }
+  ],
+  "seed_sd": {
+   "spearman": 0.006998185081086353,
+   "mmrv": 1.4226821149368827e-05,
+   "mean_abs_gap": 0.0009256573106340062
+  },
+  "ci": {
+   "spearman": [
+    0.8343434343434343,
+    0.9838383838383837
+   ],
+   "mmrv": [
+    0.002656698028673868,
+    0.03208363201911594
+   ],
+   "mean_abs_gap": [
+    0.017298536439665453,
+    0.035183673088411006
+   ]
+  },
+  "n_dropped": {
+   "spearman": 0,
+   "mmrv": 0,
+   "mean_abs_gap": 0
+  },
+  "n_models": 3,
+  "n_starts": 80,
+  "n_policies": 10,
+  "n_boot": 2000,
+  "level": 0.95,
+  "pool": "all",
+  "policies": [
+   "dp_pusht_state_step10000",
+   "dp_pusht_state_step30000",
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000",
+   "dp_pusht_state_step90000",
+   "expert_eps0",
+   "expert_eps0.25",
+   "expert_eps0.5",
+   "random",
+   "hold"
+  ],
+  "paired_check": {
+   "checked": [
+    "env_id",
+    "protocol",
+    "protocol_version",
+    "horizon",
+    "split",
+    "first_seed",
+    "seeds",
+    "mujoco_version",
+    "metrics_version",
+    "policies",
+    "gt_final_coverage_per_seed"
+   ],
+   "unchecked": [
+    "seed_list",
+    "start",
+    "track"
+   ]
+  },
+  "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"
+ },
+ "all_verdicts": {
+  "point": {
+   "kappa": 0.23295649284304273,
+   "false_fail_rate": 0.6485507246376812,
+   "false_pass_rate": 0.10404896421845573,
+   "agreement": 0.8333333333333334
+  },
+  "per_model": [
+   {
+    "kappa": 0.2780897143209722,
+    "false_fail_rate": 0.6413043478260869,
+    "false_pass_rate": 0.08192090395480225,
+    "agreement": 0.85375
+   },
+   {
+    "kappa": 0.24078091106290667,
+    "false_fail_rate": 0.6086956521739131,
+    "false_pass_rate": 0.11864406779661017,
+    "agreement": 0.825
+   },
+   {
+    "kappa": 0.17999885314524933,
+    "false_fail_rate": 0.6956521739130435,
+    "false_pass_rate": 0.1115819209039548,
+    "agreement": 0.82125
+   }
+  ],
+  "ci": {
+   "kappa": [
+    0.14831128293490994,
+    0.3166907609293915
+   ],
+   "false_fail_rate": [
+    0.5627131530357337,
+    0.7333333333333333
+   ],
+   "false_pass_rate": [
+    0.07761246734980914,
+    0.13034105993915257
+   ],
+   "agreement": [
+    0.805,
+    0.8649999999999999
+   ]
+  },
+  "n_dropped": {
+   "kappa": 0,
+   "false_fail_rate": 0,
+   "false_pass_rate": 0,
+   "agreement": 0
+  },
+  "threshold": 0.95,
+  "n_models": 3,
+  "n_starts": 80,
+  "n_policies": 10,
+  "n_boot": 2000,
+  "level": 0.95,
+  "pool": "all",
+  "paired_check": {
+   "checked": [
+    "env_id",
+    "protocol",
+    "protocol_version",
+    "horizon",
+    "split",
+    "first_seed",
+    "seeds",
+    "mujoco_version",
+    "metrics_version",
+    "policies",
+    "gt_final_coverage_per_seed"
+   ],
+   "unchecked": [
+    "seed_list",
+    "start",
+    "track"
+   ]
+  },
+  "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"
+ },
+ "core": {
+  "point": {
+   "spearman": 0.8412698412698414,
+   "mmrv": 0.009373133213859061,
+   "mean_abs_gap": 0.02693399044205497
+  },
+  "per_model": [
+   {
+    "spearman": 0.8333333333333335,
+    "mmrv": 0.009383400537634437,
+    "mean_abs_gap": 0.026825716845878173
+   },
+   {
+    "spearman": 0.8333333333333335,
+    "mmrv": 0.009383400537634437,
+    "mean_abs_gap": 0.027119735663082414
+   },
+   {
+    "spearman": 0.8571428571428572,
+    "mmrv": 0.00935259856630831,
+    "mean_abs_gap": 0.026856518817204328
+   }
+  ],
+  "seed_sd": {
+   "spearman": 0.013746434980705328,
+   "mmrv": 1.778352643671091e-05,
+   "mean_abs_gap": 0.00016159565498581483
+  },
+  "ci": {
+   "spearman": [
+    0.6904761904761906,
+    0.9761904761904763
+   ],
+   "mmrv": [
+    0.002832707959976255,
+    0.039542964083034426
+   ],
+   "mean_abs_gap": [
+    0.02006760099313031,
+    0.041866996154420466
+   ]
+  },
+  "n_dropped": {
+   "spearman": 0,
+   "mmrv": 0,
+   "mean_abs_gap": 0
+  },
+  "n_models": 3,
+  "n_starts": 80,
+  "n_policies": 8,
+  "n_boot": 2000,
+  "level": 0.95,
+  "pool": "core",
+  "policies": [
+   "dp_pusht_state_step10000",
+   "dp_pusht_state_step30000",
+   "dp_pusht_state_step50000",
+   "dp_pusht_state_step70000",
+   "dp_pusht_state_step90000",
+   "expert_eps0",
+   "expert_eps0.25",
+   "expert_eps0.5"
+  ],
+  "paired_check": {
+   "checked": [
+    "env_id",
+    "protocol",
+    "protocol_version",
+    "horizon",
+    "split",
+    "first_seed",
+    "seeds",
+    "mujoco_version",
+    "metrics_version",
+    "policies",
+    "gt_final_coverage_per_seed"
+   ],
+   "unchecked": [
+    "seed_list",
+    "start",
+    "track"
+   ]
+  },
+  "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"
+ },
+ "core_verdicts": {
+  "point": {
+   "kappa": 0.20509456400427553,
+   "false_fail_rate": 0.6485507246376812,
+   "false_pass_rate": 0.13442822384428224,
+   "agreement": 0.7916666666666666
+  },
+  "per_model": [
+   {
+    "kappa": 0.2540049414202598,
+    "false_fail_rate": 0.6413043478260869,
+    "false_pass_rate": 0.10583941605839416,
+    "agreement": 0.8171875
+   },
+   {
+    "kappa": 0.2112676056338028,
+    "false_fail_rate": 0.6086956521739131,
+    "false_pass_rate": 0.15328467153284672,
+    "agreement": 0.78125
+   },
+   {
+    "kappa": 0.15001114495876403,
+    "false_fail_rate": 0.6956521739130435,
+    "false_pass_rate": 0.14416058394160583,
+    "agreement": 0.7765625
+   }
+  ],
+  "ci": {
+   "kappa": [
+    0.11736499938914281,
+    0.2923596600753303
+   ],
+   "false_fail_rate": [
+    0.5627131530357337,
+    0.7333333333333333
+   ],
+   "false_pass_rate": [
+    0.09999554367201428,
+    0.16817709903211756
+   ],
+   "agreement": [
+    0.75625,
+    0.8312500000000002
+   ]
+  },
+  "n_dropped": {
+   "kappa": 0,
+   "false_fail_rate": 0,
+   "false_pass_rate": 0,
+   "agreement": 0
+  },
+  "threshold": 0.95,
+  "n_models": 3,
+  "n_starts": 80,
+  "n_policies": 8,
+  "n_boot": 2000,
+  "level": 0.95,
+  "pool": "core",
+  "paired_check": {
+   "checked": [
+    "env_id",
+    "protocol",
+    "protocol_version",
+    "horizon",
+    "split",
+    "first_seed",
+    "seeds",
+    "mujoco_version",
+    "metrics_version",
+    "policies",
+    "gt_final_coverage_per_seed"
+   ],
+   "unchecked": [
+    "seed_list",
+    "start",
+    "track"
+   ]
+  },
+  "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"
+ }
+}
