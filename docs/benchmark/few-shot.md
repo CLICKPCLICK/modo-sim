@@ -13,4 +13,19 @@ python benchmarks/few_shot_adaptation.py --base-ckpt runs/ens/ensemble.pt --base
 - Reported per `k`: the policy's Cohen's kappa, false-fail and false-pass rates and mean coverage gap, each with a 95% bootstrap interval over start states (`few_shot_adaptation.json` in `--out-dir`). Kappa is `null` when physics or the model never passes.
 - Collected episodes, fine-tuned checkpoints and Fidelity results are kept in `--out-dir` and reused when the command runs again, so an interrupted study resumes.
 
-The full study has not been run yet; this page will link its result file when it is.
+## Results (runs 107a, 108a, 109a and 112c)
+
+Small CPU state ensemble, base data `pusht_random` chunks 0-1, 1000 fine-tuning steps per `k`, 30 dev start
+states, Protocol 1.0. Result files: `research/results/push_t/few_shot_*_summary_30seeds_kaggle_run*.json`.
+
+| Held-out policy (run) | Physics pass rate | Mean coverage gap at k = 0 / 5 / 20 / 50 | Kappa at every k |
+| --- | --- | --- | --- |
+| chase, noise 0 (107a) | 0.0 | −0.055 / −0.037 / −0.055 / −0.053 | undefined (no passes) |
+| scripted planner, noise 0 (108a) | 0.5 | −0.610 / −0.621 / −0.649 / −0.647 | 0.0 (false-fail rate 1.0) |
+| CEM planner, noise 0 (109a) | 0.0 | −0.043 / −0.084 / −0.081 / −0.070 | undefined (no passes) |
+| scripted planner, noise 0.25 (112c) | 0.2 | −0.575 / −0.577 / −0.591 / −0.582 | 0.0 (false-fail rate 1.0) |
+
+Up to 50 episodes of the held-out policy do not remove its bias in this model. On the scripted planner the model
+under-predicts final coverage by about 0.6 at every `k` and never predicts a pass, so every physics pass is a
+false fail. The model is the small ensemble trained on random play only; whether a stronger base model adapts
+from a few episodes is not tested here.
