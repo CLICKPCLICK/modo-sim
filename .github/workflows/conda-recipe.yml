@@ -1,31 +1,89 @@
 name: Conda recipe
 
-# Builds and tests the conda-forge recipe draft in recipe/ (issue #488). It never uploads: the built package
-# stays in the runner and is thrown away. Submitting to conda-forge is a separate, manual decision.
+# Builds and tests the conda-forge recipe in recipe/ (v1 format, rattler-build; issue #488) on Linux, Windows and
+# macOS, and the staged-recipes copy that scripts/conda_forge_recipe.py writes from the published PyPI sdist.
+# It never uploads: built packages stay in the runner and are thrown away. Submitting to conda-forge is a
+# separate, manual step (docs/conda.md).
 on:
   push:
     branches: [main]
-    paths: ["recipe/**", "pyproject.toml", ".github/workflows/conda-recipe.yml"]
+    paths: ["recipe/**", "pyproject.toml", "scripts/conda_forge_recipe.py", ".github/workflows/conda-recipe.yml"]
   pull_request:
-    paths: ["recipe/**", "pyproject.toml", ".github/workflows/conda-recipe.yml"]
+    paths: ["recipe/**", "pyproject.toml", "scripts/conda_forge_recipe.py", ".github/workflows/conda-recipe.yml"]
+  schedule:
+    - cron: "41 4 * * 1"    # Mondays: a new conda-forge dependency release that breaks the build shows up
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  RATTLER_BUILD_VERSION: "0.82.0"
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: rattler-build-x86_64-unknown-linux-musl
+            sha256: bb190b3d366f064586f18efcaac4c06bed9d1a5b34a413706972e0561f410431
+          - os: windows-latest
+            asset: rattler-build-x86_64-pc-windows-msvc.exe
+            sha256: ecf7c90202111c01f554c5334692913f600c39cb9307826da9f0f9c588efa018
+          - os: macos-latest
+            asset: rattler-build-aarch64-apple-darwin
+            sha256: 316335087a8b24077fb6d53339e987539c81648bcf439e4a50784514c1e5e878
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - name: Install Miniforge
+      - name: Install rattler-build (pinned, hash checked)
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o "${{ matrix.asset }}" \
+            "https://github.com/prefix-dev/rattler-build/releases/download/v${RATTLER_BUILD_VERSION}/${{ matrix.asset }}"
+          echo "${{ matrix.sha256 }}  ${{ matrix.asset }}" > asset.sha256
+          if command -v sha256sum >/dev/null; then sha256sum -c asset.sha256; else shasum -a 256 -c asset.sha256; fi
+          chmod +x "${{ matrix.asset }}"
+      - name: Build and test the recipe from the checkout (no upload)
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          ./${{ matrix.asset }} build -r "$GITHUB_WORKSPACE/recipe/recipe.yaml" -c conda-forge --output-dir conda-out
+
+  staged-recipe:
+    # The exact recipe for conda-forge/staged-recipes: PyPI sdist, its sha256, conda-forge's linter.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - name: Install rattler-build (pinned, hash checked)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/rattler-build" \
+            "https://github.com/prefix-dev/rattler-build/releases/download/v${RATTLER_BUILD_VERSION}/rattler-build-x86_64-unknown-linux-musl"
+          echo "bb190b3d366f064586f18efcaac4c06bed9d1a5b34a413706972e0561f410431  $RUNNER_TEMP/rattler-build" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rattler-build"
+      - name: Write the staged-recipes copy from the published sdist
+        run: |
+          version=$(sed -n 's/^  version: "\(.*\)"$/\1/p' recipe/recipe.yaml)
+          python -m pip download --no-deps --no-binary :all: "modo-sim==$version" -d "$RUNNER_TEMP/sdist"
+          python scripts/conda_forge_recipe.py --out staged/recipes/modo-sim/recipe.yaml \
+            --check-file "$RUNNER_TEMP/sdist/modo_sim-$version.tar.gz"
+      - name: Lint with conda-forge's linter
         run: |
           curl -fsSL -o miniforge.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
-          bash miniforge.sh -b -p "$HOME/miniforge"
-          echo "$HOME/miniforge/bin" >> "$GITHUB_PATH"
-      - name: Install conda-build
-        run: conda install -y -c conda-forge conda-build
-      - name: Build and test the recipe (no upload)
-        env:
-          MUJOCO_GL: egl
-        run: conda build recipe -c conda-forge --no-anaconda-upload --output-folder "$RUNNER_TEMP/conda-out"
+          bash miniforge.sh -b -p "$RUNNER_TEMP/miniforge"
+          "$RUNNER_TEMP/miniforge/bin/conda" install -y -c conda-forge conda-smithy
+          "$RUNNER_TEMP/miniforge/bin/conda-smithy" recipe-lint --conda-forge staged/recipes/modo-sim
+      - name: Build and test the staged-recipes copy (no upload)
+        run: |
+          cd staged
+          # conda-forge's global pinning provides python_min; recipe/variants.yaml stands in for it here.
+          "$RUNNER_TEMP/rattler-build" build -r recipes/modo-sim/recipe.yaml -c conda-forge \
+            -m "$GITHUB_WORKSPACE/recipe/variants.yaml" --output-dir "$RUNNER_TEMP/conda-out"

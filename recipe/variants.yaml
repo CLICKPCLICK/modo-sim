@@ -1,0 +1,4 @@
+# Lowest supported Python (pyproject.toml: requires-python >=3.10). conda-forge sets python_min in its global
+# pinning, so the staged-recipes copy leaves it out; this file gives local and CI builds the same value.
+python_min:
+  - "3.10"
