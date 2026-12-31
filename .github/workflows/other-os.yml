@@ -4,7 +4,9 @@ name: Windows and macOS (scheduled)
 # workflow already runs Python 3.12 on both for every pull request; this adds Python 3.10 and a weekly run on
 # main, so a change in the runners or in dependencies shows up even when nothing in Modo changed.
 # Rendering tests run where the runner can open an OpenGL context and are reported as skipped, with the backend
-# and the reason, where it cannot (tests/conftest.py). The job summary lists the skips by reason.
+# and the reason, where it cannot (tests/conftest.py). The job summary lists the skips by reason. On Windows a
+# pinned Mesa build gives a software OpenGL driver, so rendering tests run there and a missing renderer fails
+# (issue #586). macOS has no software OpenGL path that MuJoCo can use (docs/windows.md), so they are skipped there.
 on:
   schedule:
     - cron: "17 3 * * 1"    # Mondays 03:17 UTC
@@ -23,7 +25,7 @@ jobs:
         os: [windows-latest, macos-latest]
         python-version: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 120   # rendering on the CPU (Mesa llvmpipe) makes the Windows jobs slower
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
@@ -34,6 +36,24 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,train]"
+      - name: Software OpenGL on Windows (Mesa llvmpipe, issue #586)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MESA_VERSION: "26.2.4"
+          MESA_SHA256: "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+        run: |
+          # The runner has no OpenGL driver. Mesa's opengl32.dll (with libgallium_wgl.dll) next to python.exe is
+          # loaded before the system one and renders on the CPU. Pinned release, checked hash.
+          $name = "mesa3d-$env:MESA_VERSION-release-msvc.7z"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$env:MESA_VERSION/$name" -OutFile $name
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:MESA_SHA256) { throw "Mesa archive hash $hash does not match $env:MESA_SHA256" }
+          7z x $name -omesa x64/opengl32.dll x64/libgallium_wgl.dll -y | Out-Null
+          $pydir = Split-Path (python -c "import sys; print(sys.executable)")
+          Copy-Item mesa/x64/*.dll $pydir
+          "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV
+          "MODO_REQUIRE_RENDER=1" >> $env:GITHUB_ENV
       - name: Record versions (issue #587)
         shell: bash
         run: |

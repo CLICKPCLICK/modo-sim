@@ -85,8 +85,19 @@ make a missing renderer a failure instead.
 
 On the Windows CI runner (30 December 2026) 308 of about 2,030 tests were skipped this way; 1,654 passed. A few
 more are skipped for other reasons listed with them: tests that spawn worker processes, optional packages that
-are not installed, and the golden-physics tests, which compare against numbers recorded on Linux. Running the rendering tests on Windows CI with a software OpenGL driver is tracked in
-[issue #586](https://github.com/CLICKPCLICK/modo-sim/issues/586). On macOS with Python 3.10 two
+are not installed, and the golden-physics tests, which compare against numbers recorded on Linux.
+
+Since [issue #586](https://github.com/CLICKPCLICK/modo-sim/issues/586) the scheduled workflow gives the Windows
+runner a software OpenGL driver: it downloads a pinned release of
+[mesa-dist-win](https://github.com/pal1000/mesa-dist-win) (MIT licence), checks its SHA-256 hash, and puts Mesa's
+`opengl32.dll` and `libgallium_wgl.dll` next to `python.exe` with `GALLIUM_DRIVER=llvmpipe`. Windows loads that
+`opengl32.dll` before the system one, so MuJoCo's default `glfw` backend renders on the CPU, and the job sets
+`MODO_REQUIRE_RENDER=1` so a missing renderer fails instead of skipping. You can do the same on a Windows machine
+without a graphics driver. macOS has no such path: Apple's OpenGL framework is the only OpenGL that MuJoCo's `glfw`
+backend can use there, MuJoCo's `osmesa` and `egl` backends are Linux only, and GitHub's macOS runners offer no
+GPU context, so rendering tests stay skipped on macOS CI.
+
+On macOS with Python 3.10 two
 scripted-planner success tests fail ([issue #587](https://github.com/CLICKPCLICK/modo-sim/issues/587)); that entry of
 the scheduled workflow is allowed to fail until they are fixed.
 
