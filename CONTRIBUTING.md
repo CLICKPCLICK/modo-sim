@@ -74,7 +74,9 @@ docker run --rm modo-sim-dev modo-eval --world-model oracle --seeds 3   # a shor
 
    `.pre-commit-config.yaml` runs ruff, codespell, mypy and the doc-reference check
    (`scripts/check_doc_references.py`) with the same versions as CI, and refuses large files, merge-conflict markers,
-   broken YAML, TOML or JSON and trailing whitespace. It never rewrites anything under `research/`. mypy and the
+   broken YAML, TOML or JSON and trailing whitespace. nbstripout clears cell outputs and execution counts in
+   the teaching notebooks under `notebooks/`, so outputs never reach a pull request; the run-record notebooks under
+   `research/notebooks/` keep their outputs. It never rewrites anything under `research/`. mypy and the
    doc-reference check use the Python environment you installed modo-sim into. The test suite is not a hook; run
    `pytest -q` yourself.
 

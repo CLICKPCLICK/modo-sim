@@ -47,3 +47,10 @@ def test_local_hooks_point_at_existing_tools():
     assert "entry: python scripts/check_doc_references.py" in CONFIG
     assert (ROOT / "scripts" / "check_doc_references.py").is_file()
     assert "entry: mypy" in CONFIG and "[tool.mypy]" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_nbstripout_only_touches_teaching_notebooks():
+    """Run-record notebooks under research/ keep their outputs: they are the record of a run (issue #170)."""
+    block = CONFIG.split("id: nbstripout", 1)[1].split("- repo:", 1)[0]
+    assert re.search(r"files: \^notebooks/", block)
+    assert "--keep-id" in block

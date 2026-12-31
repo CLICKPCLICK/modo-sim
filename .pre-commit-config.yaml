@@ -23,6 +23,12 @@ repos:
       - id: trailing-whitespace
         # never rewrite stored results, notebooks or data files (research/results/ is never edited by hand)
         exclude: ^research/|\.(json|jsonl|ipynb|csv|npz|ply|stl|gif|png|svg|xml)$
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout      # clears outputs of the teaching notebooks only; run records in research/ keep theirs
+        args: [--keep-id]
+        files: ^notebooks/
   - repo: local
     hooks:
       - id: doc-references
