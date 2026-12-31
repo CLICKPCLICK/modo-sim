@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Gymnasium environments and registration for Modo."""
 
+from typing import Any
+
 from gymnasium.envs.registration import register, registry
 
 from modo_sim.env.base_env import ModoEnv, ModoPushTEnv
@@ -131,7 +133,7 @@ if "ModoPickPlace-v1" not in registry:
     )
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """``ModoRPCServer`` and ``RPCConfig`` moved to ``examples/rpc_server.py`` (deprecated here, issue #147)."""
     if name in ("ModoRPCServer", "RPCConfig"):
         import importlib
@@ -145,7 +147,7 @@ from modo_sim.plugins import register_envs as _register_plugin_envs  # noqa: E40
 _register_plugin_envs()
 
 
-def scene_path(env_id: str):
+def scene_path(env_id: str) -> str | None:
     """MJCF scene of a registered Modo task (``None`` means the default Push-T scene)."""
     import gymnasium as gym
 

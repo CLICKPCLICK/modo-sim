@@ -36,7 +36,8 @@ class ModoPushTGoalEnv(ModoPushTEnv):
         b.data.mocap_quat[mid] = [np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)]
         mujoco.mj_forward(b.model, b.data)
 
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed, options=options)
         rng = np.random.default_rng(int(self.np_random.integers(0, 2**31 - 1)))
         for _ in range(50):
@@ -51,7 +52,7 @@ class ModoPushTGoalEnv(ModoPushTEnv):
         _, _, info = self._compute_metrics_and_reward()
         return obs, info
 
-    def _compute_metrics_and_reward(self):
+    def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
         reward, terminated, info = super()._compute_metrics_and_reward()
         xy, yaw = self.backend.get_target_pose()
         info["target_pose"] = np.array([xy[0], xy[1], yaw], dtype=np.float32)

@@ -95,6 +95,7 @@ class ModoArmReachEnv(gym.Env):
         return d.site_xpos[self._tip].copy()
 
     def tip(self) -> np.ndarray:
+        """World position (3,) of the arm's tip site."""
         return self.data.site_xpos[self._tip].copy()
 
     def _state(self) -> np.ndarray:
@@ -107,7 +108,7 @@ class ModoArmReachEnv(gym.Env):
         self._renderer.update_scene(self.data, camera="top_cam")
         return self._renderer.render().copy()
 
-    def _obs(self):
+    def _obs(self) -> dict[str, np.ndarray]:
         s = self._state()
         return {"state": s} if self.obs_mode == "state" else {"rgb": self._frame(), "state": s}
 
@@ -116,7 +117,8 @@ class ModoArmReachEnv(gym.Env):
         return {"distance": dist, "is_success": dist < SUCCESS_RADIUS}
 
     # ------------------------------------------------------------------------------------------------ Gymnasium
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed)
         rng = self.np_random
         while True:   # a reachable target, above the table
@@ -133,7 +135,8 @@ class ModoArmReachEnv(gym.Env):
         mujoco.mj_forward(self.model, d)
         return self._obs(), self._info()
 
-    def step(self, action):
+    def step(self, action: np.ndarray) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Apply one action for one control step; returns ``(observation, reward, terminated, truncated, info)``."""
         a = np.clip(np.asarray(action, np.float64).reshape(5), -1.0, 1.0)
         d = self.data
         d.ctrl[self._act] = np.clip(d.ctrl[self._act] + a * JOINT_STEP, self.lo, self.hi)
@@ -142,10 +145,12 @@ class ModoArmReachEnv(gym.Env):
         info = self._info()
         return self._obs(), -info["distance"], bool(info["is_success"]), False, info
 
-    def render(self):
+    def render(self) -> np.ndarray | None:
+        """The current RGB frame when ``render_mode="rgb_array"``, else ``None``."""
         return self._frame() if self.render_mode == "rgb_array" else None
 
     def close(self) -> None:
+        """Release the offscreen renderer, if one was created."""
         if self._renderer is not None:
             self._renderer.close()
             self._renderer = None
@@ -173,7 +178,8 @@ class ArmReachExpert:
             q[:4] = np.clip(q[:4] + dq, env.lo[:4], env.hi[:4])
         return q
 
-    def __call__(self, obs=None) -> np.ndarray:
+    def __call__(self, obs: dict[str, np.ndarray] | None = None) -> np.ndarray:
+        """Next action for the current environment state (the observation argument is not needed)."""
         env = self.env
         ctrl = env.data.ctrl[env._act].copy()
         q_star = self.solve(ctrl, env.target)

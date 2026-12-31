@@ -60,7 +60,8 @@ class ModoInsertEnv(ModoPushTEnv):
         info.update(insertion_depth=depth, is_success=success)
         return float(reward + (self.goal_bonus if success else 0.0)), success, info
 
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed, options=options)
         b, d = self.backend, self.backend.data
         rng = np.random.default_rng(int(self.np_random.integers(0, 2**31 - 1)))
@@ -123,6 +124,7 @@ class InsertExpert:
         """No memory between steps; kept for the same interface as the other experts."""
 
     def __call__(self, obs: Any = None) -> np.ndarray:
+        """Next action for the current environment state (the observation argument is not needed)."""
         b = self.env.backend
         txy, yaw, _ = b.get_t_block_state()
         return insert_delta(txy, float(yaw), b.get_proprio_state()[:2], b.action_scale, self.k_yaw, self.depth)

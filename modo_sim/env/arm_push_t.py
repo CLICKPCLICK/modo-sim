@@ -101,7 +101,8 @@ class ModoArmPushTEnv(ModoPushTEnv):
         info["tool_offset_m"] = float(np.linalg.norm(tip - self._tool_xy()))
         return info
 
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed, options=options)
         b, d = self.backend, self.backend.data
         target = self._tool_xy()
@@ -116,7 +117,8 @@ class ModoArmPushTEnv(ModoPushTEnv):
         _, _, info = self._compute_metrics_and_reward()
         return obs, self._extra_info(info, target)
 
-    def step(self, action: np.ndarray):
+    def step(self, action: np.ndarray) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Apply one action for one control step; returns ``(observation, reward, terminated, truncated, info)``."""
         act = np.asarray(action, dtype=np.float32)
         if act.shape != self.action_space.shape:
             raise ValueError(f"Expected action shape {self.action_space.shape}, got {act.shape}.")
@@ -167,5 +169,6 @@ class ArmPushTExpert:
         mujoco.mj_forward(dst.model, dst.data)
 
     def __call__(self, obs: Any = None) -> np.ndarray:
+        """Next action for the current environment state (the observation argument is not needed)."""
         self._sync()
         return self.expert()

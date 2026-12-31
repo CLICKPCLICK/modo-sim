@@ -478,7 +478,7 @@ class ModoPushMeshEnv(ModoPushTEnv):
         g_xy, g_yaw = self.backend.get_target_pose()
         return float(np.linalg.norm(t_xy - g_xy)), symmetric_yaw_error(t_yaw, g_yaw, self.symmetry_order)
 
-    def _compute_metrics_and_reward(self):
+    def _compute_metrics_and_reward(self) -> tuple[float, bool, dict[str, Any]]:
         reward, coverage_success, info = super()._compute_metrics_and_reward()
         pos_err, yaw_err = self.pose_error()
         is_success = pos_err <= self.success_position_tol and yaw_err <= self.success_yaw_tol

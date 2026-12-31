@@ -144,7 +144,8 @@ class ModoPickPlaceEnv(gym.Env):
         }
 
     # ------------------------------------------------------------------ gym API
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode from the start state set by ``seed``; returns ``(observation, info)``."""
         super().reset(seed=seed)
         d = self.data
         mujoco.mj_resetData(self.model, d)
@@ -170,7 +171,8 @@ class ModoPickPlaceEnv(gym.Env):
         self._start_state = self._state()
         return self._obs(), self._info()
 
-    def step(self, action):
+    def step(self, action: np.ndarray) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Apply one action for one control step; returns ``(observation, reward, terminated, truncated, info)``."""
         a = np.clip(np.asarray(action, np.float32), -1.0, 1.0)
         d = self.data
         tgt = d.mocap_pos[self._hand_target] + a[:3] * HAND_STEP
@@ -186,10 +188,12 @@ class ModoPickPlaceEnv(gym.Env):
         reward = -float(reach) - 2.0 * info["cube_to_target"] + 0.5 * info["lifted"] + 10.0 * info["is_success"]
         return self._obs(), reward, info["is_success"], False, info
 
-    def render(self):
+    def render(self) -> np.ndarray | None:
+        """The current RGB frame from the overhead camera."""
         return self._render_rgb()
 
-    def close(self):
+    def close(self) -> None:
+        """Release the offscreen renderer, if one was created."""
         if self._renderer is not None:
             self._renderer.close()
             self._renderer = None
@@ -213,11 +217,12 @@ class PickPlaceExpert:
         """Start a new episode: go back to the first phase (reach above the cube)."""
         self.phase, self.wait = 0, 0
 
-    def _move(self, hand, goal, grip):
+    def _move(self, hand: np.ndarray, goal: np.ndarray | list[float], grip: float) -> np.ndarray:
         a = np.clip((np.asarray(goal) - hand) / HAND_STEP, -1.0, 1.0)
         return np.append(a, grip).astype(np.float32)
 
     def __call__(self, state: np.ndarray) -> np.ndarray:
+        """Next action (4,) for the given state vector."""
         hand, cube, target = state[:3], state[4:7], state[11:13]
         place_z = PAD_HEIGHT + CUBE_HALF + (self.GRASP_Z - CUBE_HALF) + 0.005
         goals = [
@@ -260,10 +265,12 @@ class RandomPlay:
         self.reset()
 
     def reset(self) -> None:
+        """Start a new episode: clear the policy's memory between episodes."""
         self.a = np.zeros(3, np.float32)
         self.grip = 1.0
 
     def __call__(self, state: np.ndarray) -> np.ndarray:
+        """Next action (4,) for the given state vector."""
         self.a += -self.theta * self.a + self.sigma * self.rng.standard_normal(3)
         hand = state[:3]
         self.a[2] -= 0.15 * (hand[2] - 0.08) / 0.05  # stay near the cube's height most of the time
@@ -279,9 +286,11 @@ class Hold:
     """Never moves; keeps the gripper open."""
 
     def reset(self) -> None:
+        """Start a new episode: clear the policy's memory between episodes."""
         pass
 
     def __call__(self, state: np.ndarray) -> np.ndarray:
+        """Next action (4,) for the given state vector."""
         return np.array([0, 0, 0, 1], np.float32)
 
 
@@ -295,9 +304,11 @@ class PushOnly:
         self.reset()
 
     def reset(self) -> None:
+        """Start a new episode: clear the policy's memory between episodes."""
         self.phase = 0
 
     def __call__(self, state: np.ndarray) -> np.ndarray:
+        """Next action (4,) for the given state vector."""
         hand, cube, target = state[:3], state[4:7], state[11:13]
         u = target - cube[:2]
         u = u / max(np.linalg.norm(u), 1e-6)
@@ -318,6 +329,7 @@ class EarlyDrop(PickPlaceExpert):
     """The expert, but it throws: it lets go while still moving, 12 cm up and 5 cm short of the platform centre."""
 
     def __call__(self, state: np.ndarray) -> np.ndarray:
+        """Next action (4,) for the given state vector."""
         if self.phase == 4 and np.linalg.norm(state[11:13] - state[:2]) < 0.05:
             self.phase, self.wait = 6, 0
         return super().__call__(state)
