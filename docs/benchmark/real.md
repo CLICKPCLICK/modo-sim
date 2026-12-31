@@ -219,6 +219,22 @@ per-start-state outcomes. Real success rates are read only from a JSON file, `{"
 {"success_rate": 0.62, "episodes": 50, "source": "..."}}}`, never typed into code; no such file exists yet.
 `--resume` continues from `episodes.jsonl`. No result of this script is committed yet; the full run is done
 separately.
+### Real noise floor: repeated pushes from the MIT push dataset (#408)
+
+The MIT MCube push dataset (Yu et al., IROS 2016; CC BY-NC-SA 4.0, **not redistributed**: download it from the
+dataset page) repeats single straight pushes many times in its `repeated_trajectory` subset. That spread is the
+noise floor of a per-episode verdict on real hardware. `modo_sim.real.mit_push` reads its `.json` files (or `.h5`
+with `h5py`) into `RealEpisode`s; files whose names differ only in the repetition counter (`rep=`) are repeats of
+one nominal push. `benchmarks/push_noise_floor.py` compares, per nominal push, the real spread of the object's
+final pose with MuJoCo replaying every repeat's own tip path, and with the first path replayed with small noise:
+
+```bash
+python benchmarks/push_noise_floor.py --data pnpushdata/repeated_trajectory --size 0.09 0.09 --noise-mm 0 0.5 1 \
+    --out push_noise_floor.json
+```
+
+The object size, mass and friction are command-line settings: check them against the dataset's shape
+description before a full run. No result is committed yet; the full run is done separately.
 
 ## Scoring a world model against real outcomes: `modo-eval real`
 
