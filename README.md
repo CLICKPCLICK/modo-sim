@@ -279,6 +279,12 @@ Example with **made-up** scores: physics gives policies A, B, C 0.90, 0.80, 0.79
 python benchmarks/plot_fidelity_scatter.py fid_*.json --out scatter.png
 ```
 
+Or, for one result file, true and imagined bars per policy sorted by true score:
+
+```bash
+python benchmarks/plot_policy_scores.py fid_mymodel.json --out policy_scores.png
+```
+
 ![Imagined vs true coverage per policy on six Modo tracks](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/fidelity_scatter.png)
 
 Points below the line are policies the model under-rates. On Push-T, a model trained only on random play under-rates the scripted planner; adding expert data moves it back towards the line.
