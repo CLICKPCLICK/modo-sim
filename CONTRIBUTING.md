@@ -83,6 +83,50 @@ docker run --rm modo-sim-dev modo-eval --world-model oracle --seeds 3   # a shor
 
 CI runs the linter and the tests on Python 3.10, 3.11 and 3.12 for every pull request.
 
+## Map of the repository
+
+Where things live, and where to start reading. Tests for a module are in `tests/` under a matching name
+(`modo_sim/bench/metrics.py` -> `tests/test_metrics*.py`).
+
+```text
+modo_sim/            the installable package (pip install modo-sim)
+  env/               Gymnasium tasks: base_env.py (Push-T and its variants), pick_place.py, arm_*.py; registration in __init__.py
+  physics/           MuJoCo backend (mujoco_backend.py), MJCF scenes and meshes (assets/), optional MJX backend
+  bench/             the Fidelity Benchmark: fidelity.py (protocol, run_benchmark), metrics.py (every metric, one place),
+                     world_model_api.py (the two-method API), check.py, policies.py (policy pools), verdicts.py, seeds.py
+  neural/            World Model v0 (world_model.py) and the other model families; velocity estimator
+  policies/          Diffusion Policy and behaviour cloning loaders
+  experts.py         the privileged scripted planner (PushTExpert)
+  real/              real-robot helpers: camera, calibration, actuator model, real-data loaders
+  render/            [EXPERIMENTAL] Gaussian-splatting rendering
+  integrations/      LeRobot policy and environment wrappers
+  cli.py             modo-eval; vector.py make_vec; data.py datasets; seeding.py one seeding rule
+benchmarks/          scripts that produce results and figures (fidelity.py wraps modo_sim.bench, plot_*.py, analyses)
+  external/          adapters for world models from other groups (DINO-WM, JEPA-WM, ...)
+training/            training scripts: world models, Diffusion Policy, BC, PPO, dataset generation
+examples/            short runnable examples and templates (task template, world-model templates, demo rollout)
+notebooks/           teaching notebooks without outputs (the Colab labs)
+tests/               pytest suite; conftest.py decides when rendering tests run
+scripts/             maintenance and checks: results registry, doc references, file sizes, API reference, release, real2sim/
+research/            the research record, never edited by hand
+  results/           every result JSON (registry.json lists them) and analyses; validated by scripts/validate_results.py
+  notebooks/         the Kaggle run notebooks behind the results, with their outputs
+  paper/             the public paper sources and figures; scenes/ fitted 3-D scenes; notes/ dataset notes
+docs/                the website (Markdown); docs/benchmark/ the benchmark pages; docs/assets/ images
+action/              the GitHub Action that scores a world model in another repository's CI
+cards/               Hugging Face dataset and model cards (checked by scripts/check_cards.py)
+protocol/            protocols for real experiments (real_pusht/: the real Push-T episode protocol)
+recipe/              the conda-forge recipe (rattler-build)
+spaces/              the Hugging Face Space for the leaderboard
+analysis_results/    small stored analyses: MuJoCo-version agreement, pick-and-place stage check
+arm_results/         [EXPERIMENTAL] first local report of ModoArmPushT-v0
+.github/             CI workflows, issue and PR templates; .devcontainer/ a ready development container
+```
+
+Good entry points: to change how a run is scored, start at `modo_sim/bench/fidelity.py`; to add a metric,
+`modo_sim/bench/metrics.py`; to add a task, [the task tutorial](docs/tutorials/new-task.md); to score your
+model, `modo_sim/bench/world_model_api.py` and `notebooks/`.
+
 ## Project rules
 
 - **Numbers come from files.** New result numbers go in `research/results/` as JSON, and any number in the README or the
