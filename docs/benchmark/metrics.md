@@ -52,6 +52,22 @@ Spearman depends on how spread out the pool's true scores are, so its value alon
 
 The leaderboard shows each row's PEE next to Spearman, and the physics oracle's PEE on the same pool as reference ("Oracle PEE"); rows with several dynamics seeds list one value per seed. Each value comes with its 95% interval in brackets (`pee_ci95`, start states resampled with replacement); a bound written "$>N$" lies beyond half the start states, where the curve does not cross, so it is censored rather than measured. Values are read from `research/results/analysis/physics_episode_equivalent.json` (made by `benchmarks/physics_episode_equivalent.py`) or, for newer files, from the file's `summary.core`. A dash means the result file has no per-start-state scores.
 
+### The PEE in plain words, with a worked example
+
+Imagine you could run each policy in real physics only a few times. With 1 episode per policy your ranking would often be wrong; with 10 it would usually be right. The PEE asks: **how many physics episodes per policy would give a ranking as good as the world model's?** A PEE of 1 means the world model's ranking is worth about one physics episode per policy; "$>10$" means it beats every physics ranking up to 10 episodes.
+
+A made-up example with 3 policies whose true mean coverage is 0.8, 0.6 and 0.4, and 20 start states. Each single physics episode is noisy (standard deviation 0.25), so one episode per policy often swaps two policies. Two world models are scored on the same 20 start states:
+
+| | Policy 1 | Policy 2 | Policy 3 | Spearman to the truth (average) | PEE |
+| --- | --- | --- | --- | --- | --- |
+| Physics, mean of the 20 episodes | 0.81 | 0.58 | 0.36 | | |
+| Model A: close to physics on every episode (error 0.05) | 0.80 | 0.58 | 0.36 | 1.00 | $>10$ |
+| Model B: confident but biased (scores policy 2 above policy 1) | 0.54 | 0.61 | 0.46 | 0.50 | 1 |
+
+A physics ranking from $k$ episodes per policy reaches an average Spearman of 0.73 with 1 episode, 0.83 with 2, 0.90 with 3, 0.97 with 5 and 1.00 with 10. Model A beats all of them, so its PEE is above 10, half the start states. Model B stays at 0.50 however many imagined episodes it runs, because its error is bias, not noise; one physics episode per policy already does better, so its PEE is 1. This is why the leaderboard shows the PEE next to Spearman: it says what a ranking is worth in physics episodes, and it exposes a model whose error more imagined episodes cannot remove.
+
+The numbers come from `physics_episode_equivalent` (300 repetitions, seed 0) on the data that `tests/test_pee_worked_example.py` builds and checks.
+
 ## Episode verdicts (`summary.verdicts`)
 
 Ranking metrics compare means, where errors in opposite directions cancel. Verdicts compare every (policy, start state) episode on its own. An episode **passes** when its final coverage is at least 0.95 (`SUCCESS_COVERAGE`, the environment's success rule); pick-and-place uses its success flag. With physics first, each episode is one of:
