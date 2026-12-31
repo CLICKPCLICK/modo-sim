@@ -26,6 +26,11 @@ each source (see `DATA_PROVENANCE.md`); no downloaded dataset is committed.
 | Released TriFinger push checkpoints | The policy pool for the ranking studies above | CC BY 4.0 | `modo_sim.real.trifinger_policy` | Simulator rollouts only so far; no real per-checkpoint rates |
 | Policy-ranking studies with real ground truth (`modo_sim.bench.real_results`, `modo-eval real`) | Closed-loop: real outcome per policy and start pose | Set by the lab that runs it | `modo-eval real` | No study logged yet |
 | A lab's Push-T rig following the [Real Push-T Protocol](real-protocol.md) | Closed-loop ranking of Modo's policy pack | Set by the lab | the protocol's commands | Planned: needs a lab with a rig |
+| MIT MCube push dataset, repeated pushes | Dynamics only: real spread of one nominal push (the verdict noise floor) | CC BY-NC-SA 4.0, not redistributed | `benchmarks/push_noise_floor.py` | Box-shaped objects; full run not done yet |
+| Omnipush (250 objects) | Dynamics only: calibration transfer across shapes and mass layouts | CC BY-NC-SA 4.0, not redistributed | `benchmarks/omnipush_transfer.py` | Needs object outlines from CAD; full run not done yet |
+| Language-Table real episodes | Open-loop error of the end effector under the actions | CC BY 4.0 (as listed by Open X-Embodiment) | `benchmarks/language_table_open_loop.py` | No block poses in the real data; full run not done yet |
+| DROID pick-and-place | Real outcomes (success or failure) per episode | CC BY 4.0 | `modo_sim.real.droid.load_droid` | Loader only so far; outcome from folder or column, never guessed |
+| Home recordings with AprilTags | Dynamics only (as above, metric poses from tags) | Contributor's own recordings | `scripts/real2sim/home/track_tags.py` | No tagged recording yet |
 | Any LeRobot dataset | Whatever it holds, through one column map | As stated by its card | `modo_sim.real.lerobot.load_lerobot` | Outcomes only when the dataset has a success column or a reward rule |
 
 ## `RealEpisode`
