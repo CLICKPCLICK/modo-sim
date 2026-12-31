@@ -109,3 +109,18 @@ def test_real_rates_are_checked(tmp_path):
     p.write_text(json.dumps({"policies": {"weak": {"success_rate": 1.5}}}))
     with pytest.raises(ValueError, match="not in"):
         tr.load_real(p, ["weak"])
+
+
+def test_sim_reset_falls_back_to_global_seeds_when_the_env_rejects_a_seed():
+    class NoSeedEnv:
+        """Like trifinger_rl_datasets 1.0.3 with a newer simulator: reset(seed=...) raises AttributeError."""
+
+        def reset(self, seed=None):
+            if seed is not None:
+                raise AttributeError("'SimTriFingerCubeEnv' object has no attribute 'seed'")
+            return np.full(97, np.random.random(), np.float32), {}
+
+    sim = tr.SimEvaluator(env=NoSeedEnv())
+    a, b, c = sim.first_observation(3), sim.first_observation(3), sim.first_observation(4)
+    np.testing.assert_array_equal(a, b)          # the same start state gives the same first observation
+    assert not np.array_equal(a, c)

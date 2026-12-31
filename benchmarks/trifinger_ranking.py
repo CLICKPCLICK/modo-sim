@@ -72,7 +72,17 @@ class SimEvaluator:
         self.env = env
 
     def first_observation(self, start: int) -> np.ndarray:
-        obs, _ = self.env.reset(seed=int(start))
+        try:
+            obs, _ = self.env.reset(seed=int(start))
+        except AttributeError:
+            # trifinger_rl_datasets 1.0.3 forwards the seed to ``sim_env.seed``, which newer trifinger_simulation
+            # builds no longer have. The simulator draws goals from the global RNGs, so seed those instead
+            # (as the dataset's own Evaluation does) and reset without a seed: start ``k`` stays reproducible.
+            import random
+
+            random.seed(int(start))
+            np.random.seed(int(start))
+            obs, _ = self.env.reset()
         return np.asarray(obs, np.float32)
 
     def episode(self, policy: Policy, start: int, horizon: int) -> np.ndarray:
