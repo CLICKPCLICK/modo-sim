@@ -26,6 +26,7 @@
     "cross_task/fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10.json",
     "push_l/fidelity_oracle_noisyvel0003_pushl_mixed_30seeds_repeats8_kaggle_run114a.json",
     "push_l/fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c.json",
+    "push_l/fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b.json",
     "push_l/fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d.json",
     "push_l/fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e.json"
    ],
@@ -36,7 +37,7 @@
       "sets": 6,
       "order_unchanged": 0.6667,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.9151,
+      "kendall_tau_b_mean": 0.9128,
       "models": {
        "fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": {
         "full": 0.4286,
@@ -58,6 +59,11 @@
         "min": 1.0,
         "max": 1.0
        },
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": {
+        "full": 1.0,
+        "min": 1.0,
+        "max": 1.0
+       },
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": {
         "full": 1.0,
         "min": 1.0,
@@ -71,7 +77,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel0003_pushl_mixed_30seeds_repeats8_kaggle_run114a vs fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c": 0.0,
-       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
+       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": 0.0,
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d vs fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e": 0.0,
        "fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e vs fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10": 0.0,
        "fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10 vs fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": 0.0
@@ -82,7 +89,7 @@
       "sets": 15,
       "order_unchanged": 0.3333,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8434,
+      "kendall_tau_b_mean": 0.84,
       "models": {
        "fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": {
         "full": 0.4286,
@@ -104,6 +111,11 @@
         "min": 1.0,
         "max": 1.0
        },
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": {
+        "full": 1.0,
+        "min": 1.0,
+        "max": 1.0
+       },
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": {
         "full": 1.0,
         "min": 1.0,
@@ -117,7 +129,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel0003_pushl_mixed_30seeds_repeats8_kaggle_run114a vs fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c": 0.0,
-       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
+       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": 0.0,
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d vs fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e": 0.0,
        "fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e vs fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10": 0.0,
        "fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10 vs fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": 0.0
@@ -130,7 +143,7 @@
       "sets": 6,
       "order_unchanged": 0.6667,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.9151,
+      "kendall_tau_b_mean": 0.9128,
       "models": {
        "fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": {
         "full": 0.1932,
@@ -152,6 +165,11 @@
         "min": 0.0,
         "max": 0.0
        },
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
+       },
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": {
         "full": 0.0,
         "min": 0.0,
@@ -165,7 +183,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel0003_pushl_mixed_30seeds_repeats8_kaggle_run114a vs fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c": 0.0,
-       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
+       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": 0.0,
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d vs fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e": 0.0,
        "fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e vs fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10": 0.0,
        "fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10 vs fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": 0.0
@@ -176,7 +195,7 @@
       "sets": 15,
       "order_unchanged": 0.3333,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8434,
+      "kendall_tau_b_mean": 0.84,
       "models": {
        "fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": {
         "full": 0.1932,
@@ -198,6 +217,11 @@
         "min": 0.0,
         "max": 0.0
        },
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
+       },
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": {
         "full": 0.0,
         "min": 0.0,
@@ -211,7 +235,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel0003_pushl_mixed_30seeds_repeats8_kaggle_run114a vs fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c": 0.0,
-       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
+       "fidelity_oracle_noisyvel001_pushl_mixed_30seeds_repeats8_kaggle_run111c vs fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b": 0.0,
+       "fidelity_oracle_noisyvel003_pushl_mixed_30seeds_repeats8_kaggle_run114b vs fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d": 0.0,
        "fidelity_oracle_pushl_mixed_30seeds_repeats8_kaggle_run110d vs fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e": 0.0,
        "fidelity_oracle_truevel_pushl_mixed_30seeds_repeats8_kaggle_run110e vs fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10": 0.0,
        "fidelity_wm_big_mix20_s0_on_ModoPushL-v0_planner6_30seeds_p10 vs fidelity_kit_on_ModoPushL-v0_planner6_30seeds_p10": 0.0

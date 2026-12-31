@@ -18,8 +18,8 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 <!-- pool-stability -->
 | Track | Models | Left out | Order unchanged | Best model kept | Mean Kendall tau-b |
 | --- | --- | --- | --- | --- | --- |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 6 | 1 | 67% | 100% | 0.92 |
-| ModoPushL-v0, 6 policies, 30 start states from 200000 | 6 | 2 | 33% | 100% | 0.84 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 7 | 1 | 67% | 100% | 0.91 |
+| ModoPushL-v0, 6 policies, 30 start states from 200000 | 7 | 2 | 33% | 100% | 0.84 |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
