@@ -92,6 +92,12 @@ Run the demo (FPS benchmark, GIF of a solved episode, expert success rate):
 python examples/demo_rollout.py --eval 20
 ```
 
+Collect random-action transitions from 8 environments at once (`modo_sim.make_vec`) into one `.npz` file:
+
+```bash
+python examples/vector_collect.py --num-envs 8 --steps 500 --out data/random_vec.npz
+```
+
 Train PPO with an off-the-shelf library:
 
 ```bash
