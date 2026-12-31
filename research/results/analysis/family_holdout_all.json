@@ -322,7 +322,7 @@
   "posts/fidelity_posts_oracle_true_velocity_80seeds_kaggle_run58_59.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushTPosts-v0",
    "world_model": "oracle_physics_true_velocity",
    "n_start_states": 80,
@@ -395,7 +395,7 @@
   "posts/fidelity_posts_oracle_true_velocity_kaggle_run58.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushTPosts-v0",
    "world_model": "oracle_physics_true_velocity",
    "n_start_states": 30,
@@ -468,7 +468,7 @@
   "posts/fidelity_wm_posts_big_mix20_s0_80seeds_kaggle_run73a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushTPosts-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -541,7 +541,7 @@
   "posts/fidelity_wm_posts_big_mix20_s1_80seeds_kaggle_run73b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushTPosts-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -1154,10 +1154,896 @@
     "n_families": 3
    }
   },
+  "push_t/action_chunking_exec16_kit_mixed_30seeds_kaggle_run106e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@exec16",
+     "dp_pusht_state_step30000@exec16",
+     "dp_pusht_state_step50000@exec16",
+     "dp_pusht_state_step70000@exec16",
+     "dp_pusht_state_step90000@exec16"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9272727272727272,
+    "lo": 0.7212121212121211,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.7142857142857144,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.880952380952381,
+     "lo": 0.4761904761904762,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 0.5,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/action_chunking_exec1_kit_mixed_30seeds_kaggle_run104b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@exec1",
+     "dp_pusht_state_step30000@exec1",
+     "dp_pusht_state_step50000@exec1",
+     "dp_pusht_state_step70000@exec1",
+     "dp_pusht_state_step90000@exec1"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8303030303030302,
+    "lo": 0.5878787878787878,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": -0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8571428571428573,
+     "lo": 0.39285714285714296,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.6904761904761906,
+     "lo": 0.2142857142857143,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/action_chunking_exec4_kit_mixed_30seeds_kaggle_run106e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@exec4",
+     "dp_pusht_state_step30000@exec4",
+     "dp_pusht_state_step50000@exec4",
+     "dp_pusht_state_step70000@exec4",
+     "dp_pusht_state_step90000@exec4"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.7454545454545454,
+    "lo": 0.6242424242424242,
+    "hi": 0.9272727272727272
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.19999999999999998,
+     "lo": 0.0,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.6785714285714287,
+     "lo": 0.642857142857143,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.523809523809524,
+     "lo": 0.28571428571428575,
+     "hi": 0.880952380952381,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/action_chunking_exec8_kit_mixed_30seeds_kaggle_run106e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7693939393939394,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/action_chunking_execdefault_kit_mixed_30seeds_kaggle_run104b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7693939393939394,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/checkpoint_selection_fidelity_ensemble_final_mixed_30seeds_kaggle_run107b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "ensemble_dynamics_state+state_context",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.4666666666666666,
+    "lo": 0.34545454545454546,
+    "hi": 0.6121212121212121
+   },
+   "within": {
+    "diffusion": {
+     "value": -0.8999999999999998,
+     "lo": -0.9999999999999999,
+     "hi": 0.09999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.28571428571428575,
+     "lo": 0.25,
+     "hi": 0.642857142857143,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": -0.023809523809523815,
+     "lo": -0.28571428571428575,
+     "hi": 0.261904761904762,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/checkpoint_selection_fidelity_ensemble_step1000_mixed_30seeds_kaggle_run107b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "ensemble_dynamics_state+state_context",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.35757575757575755,
+    "lo": 0.17575757575757575,
+    "hi": 0.6848484848484848
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.39999999999999997,
+     "lo": -0.39999999999999997,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": -0.5,
+     "lo": -1.0,
+     "hi": 0.5,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.49999999999999994,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7857142857142859,
+     "lo": 0.4642857142857144,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": -0.261904761904762,
+     "lo": -0.6190476190476191,
+     "hi": 0.38095238095238104,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 0.5,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/checkpoint_selection_fidelity_ensemble_step2000_mixed_30seeds_kaggle_run107b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "ensemble_dynamics_state+state_context",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.4545454545454545,
+    "lo": 0.23636363636363633,
+    "hi": 0.709090909090909
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": -0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": -0.5,
+     "lo": -0.5,
+     "hi": 0.5,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.6,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.4642857142857144,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": -0.07142857142857144,
+     "lo": -0.5000000000000001,
+     "hi": 0.4285714285714286,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 0.5,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/checkpoint_selection_fidelity_ensemble_step3000_mixed_30seeds_kaggle_run107b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "ensemble_dynamics_state+state_context",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.4545454545454545,
+    "lo": 0.38181818181818183,
+    "hi": 0.6969696969696969
+   },
+   "within": {
+    "diffusion": {
+     "value": -0.7999999999999999,
+     "lo": -0.8999999999999998,
+     "hi": 0.3,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.3214285714285715,
+     "lo": 0.28571428571428575,
+     "hi": 0.7142857142857144,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": -0.04761904761904763,
+     "lo": -0.19047619047619052,
+     "hi": 0.4285714285714286,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/checkpoint_selection_fidelity_ensemble_step4000_mixed_30seeds_kaggle_run107b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "ensemble_dynamics_state+state_context",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.4424242424242424,
+    "lo": 0.3939393939393939,
+    "hi": 0.7093939393939377
+   },
+   "within": {
+    "diffusion": {
+     "value": -0.8999999999999998,
+     "lo": -0.9999999999999999,
+     "hi": 0.7,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.28571428571428575,
+     "lo": 0.25,
+     "hi": 0.8571428571428573,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": -0.07142857142857144,
+     "lo": -0.1666666666666667,
+     "hi": 0.4523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/cross_embodiment_kit_armpusht_30seeds_kaggle_run103d.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoArmPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step100000",
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step20000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step40000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step60000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step80000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8642857142857141,
+    "lo": 0.5035714285714286,
+    "hi": 0.9214285714285713
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8909090909090909,
+     "lo": 0.28484848484848485,
+     "hi": 0.9151515151515152,
+     "n_policies": 10
+    },
+    "planner": {
+     "value": -0.5,
+     "lo": -0.5,
+     "hi": 0.5,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.6,
+     "lo": 0.6,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9300699300699302,
+     "lo": 0.5872377622377623,
+     "hi": 0.9510489510489512,
+     "n_policies": 12
+    },
+    "reference": {
+     "value": 0.7967032967032966,
+     "lo": 0.24162087912087912,
+     "hi": 0.8846153846153846,
+     "n_policies": 13
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/cross_embodiment_kit_pusht_30seeds_kaggle_run103d.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step100000",
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step20000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step40000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step60000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step80000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8678571428571429,
+    "lo": 0.6428571428571428,
+    "hi": 0.9428571428571427
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8787878787878788,
+     "lo": 0.34545454545454546,
+     "hi": 0.9515151515151514,
+     "n_policies": 10
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9230769230769231,
+     "lo": 0.6222027972027974,
+     "hi": 0.9720279720279721,
+     "n_policies": 12
+    },
+    "reference": {
+     "value": 0.8021978021978022,
+     "lo": 0.45604395604395603,
+     "hi": 0.9175824175824175,
+     "n_policies": 13
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_bc_family_oracle_learned_velocity_kaggle_run61a.json": {
    "group": "a",
    "keep_references": false,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics+learned_velocity",
    "n_start_states": 30,
@@ -1238,7 +2124,7 @@
   "push_t/fidelity_bc_family_oracle_true_velocity_kaggle_run57.json": {
    "group": "a",
    "keep_references": false,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics_true_velocity",
    "n_start_states": 30,
@@ -1450,10 +2336,211 @@
     "n_families": 3
    }
   },
-  "push_t/fidelity_capacity_wm_big_mix80_s0.json": {
+  "push_t/fidelity_bc_pool_wm_big_mix20_s0_30seeds_kaggle_run102f.json": {
    "group": "b",
    "keep_references": true,
    "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "bc": [
+     "bc_pusht_n10_noise0",
+     "bc_pusht_n40_noise0",
+     "bc_pusht_n160_noise0",
+     "bc_pusht_n10_noise0.3",
+     "bc_pusht_n40_noise0.3",
+     "bc_pusht_n160_noise0.3"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.8787878787878788,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "bc": {
+     "value": 0.942857142857143,
+     "lo": 0.6571428571428573,
+     "hi": 1.0,
+     "n_policies": 6
+    }
+   },
+   "leave_one_out": {
+    "bc": {
+     "value": 1.0,
+     "lo": 0.7999999999999999,
+     "hi": 1.0,
+     "n_policies": 4
+    },
+    "planner": {
+     "value": 0.9761904761904763,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
+     "n_policies": 8
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_bc_pool_wm_big_mix20_s1_30seeds_kaggle_run102f.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "bc": [
+     "bc_pusht_n10_noise0",
+     "bc_pusht_n40_noise0",
+     "bc_pusht_n160_noise0",
+     "bc_pusht_n10_noise0.3",
+     "bc_pusht_n40_noise0.3",
+     "bc_pusht_n160_noise0.3"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.8909090909090909,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "bc": {
+     "value": 0.942857142857143,
+     "lo": 0.7142857142857143,
+     "hi": 1.0,
+     "n_policies": 6
+    }
+   },
+   "leave_one_out": {
+    "bc": {
+     "value": 1.0,
+     "lo": 0.7999999999999999,
+     "hi": 1.0,
+     "n_policies": 4
+    },
+    "planner": {
+     "value": 0.9761904761904763,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_bc_pool_wm_big_mix20_s2_30seeds_kaggle_run102f.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "bc": [
+     "bc_pusht_n10_noise0",
+     "bc_pusht_n40_noise0",
+     "bc_pusht_n160_noise0",
+     "bc_pusht_n10_noise0.3",
+     "bc_pusht_n40_noise0.3",
+     "bc_pusht_n160_noise0.3"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9757575757575757,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "bc": {
+     "value": 0.942857142857143,
+     "lo": 0.6571428571428573,
+     "hi": 1.0,
+     "n_policies": 6
+    }
+   },
+   "leave_one_out": {
+    "bc": {
+     "value": 1.0,
+     "lo": 0.7999999999999999,
+     "hi": 1.0,
+     "n_policies": 4
+    },
+    "planner": {
+     "value": 0.9761904761904763,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    },
+    "reference": {
+     "value": 0.9523809523809524,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_capacity_wm_big_mix80_s0.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -1526,7 +2613,7 @@
   "push_t/fidelity_capacity_wm_big_mix80_s1.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -1599,7 +2686,7 @@
   "push_t/fidelity_learned_velocity_kit_wm_kaggle_run65a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -1672,7 +2759,7 @@
   "push_t/fidelity_learned_velocity_oracle_kaggle_run65a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics+learned_velocity",
    "n_start_states": 30,
@@ -1745,7 +2832,7 @@
   "push_t/fidelity_learned_velocity_wm_big_mix40_s1_kaggle_run65c.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -1818,7 +2905,7 @@
   "push_t/fidelity_learned_velocity_wm_big_mix40_s2_kaggle_run65c.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -1891,7 +2978,7 @@
   "push_t/fidelity_learned_velocity_wm_mix2_s0_kaggle_run65d.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -1964,7 +3051,7 @@
   "push_t/fidelity_learned_velocity_wm_mix40_s0_kaggle_run65b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -2037,7 +3124,7 @@
   "push_t/fidelity_learned_velocity_wm_mix40_s1_kaggle_run65b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -2110,7 +3197,7 @@
   "push_t/fidelity_learned_velocity_wm_mix4_s0_kaggle_run65d.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 30,
@@ -2183,7 +3270,7 @@
   "push_t/fidelity_oracle_learned_velocity_mixed_80seeds_v02_kaggle_run83c.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics+learned_velocity",
    "n_start_states": 80,
@@ -2253,10 +3340,83 @@
     "n_families": 3
    }
   },
-  "push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json": {
+  "push_t/fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a.json": {
    "group": "b",
    "keep_references": true,
    "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9757575757575757,
+    "lo": 0.8666666666666665,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9523809523809524,
+     "lo": 0.7380952380952381,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_mixed_80seeds_matched_kaggle_run79c.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics",
    "n_start_states": 80,
@@ -2548,7 +3708,7 @@
   "push_t/fidelity_oracle_mixed_80seeds_v02_kaggle_run79b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics",
    "n_start_states": 80,
@@ -3011,10 +4171,83 @@
     "n_families": 3
    }
   },
-  "push_t/fidelity_oracle_true_velocity_mixed_80seeds_matched_kaggle_run82a.json": {
+  "push_t/fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c.json": {
    "group": "b",
    "keep_references": true,
    "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_noisy_velocity_x0.01",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9999999999999999,
+    "lo": 0.9393939393939393,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 1.0,
+     "lo": 0.880952380952381,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_true_velocity_mixed_80seeds_matched_kaggle_run82a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics_true_velocity",
    "n_start_states": 80,
@@ -3087,7 +4320,7 @@
   "push_t/fidelity_oracle_true_velocity_mixed_80seeds_v02_kaggle_run79a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "oracle_physics_true_velocity",
    "n_start_states": 80,
@@ -3146,6 +4379,79 @@
     "reference": {
      "value": 1.0,
      "lo": 0.9523809523809524,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics_true_velocity",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9636363636363635,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8928571428571429,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.9285714285714287,
      "hi": 1.0,
      "n_policies": 8
     }
@@ -3620,7 +4926,7 @@
   "push_t/fidelity_targeted_wm_mix2_s0_kaggle_run64a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -3693,7 +4999,7 @@
   "push_t/fidelity_targeted_wm_mix2_s1_kaggle_run64a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -3766,7 +5072,7 @@
   "push_t/fidelity_targeted_wm_mix4_s0_kaggle_run64b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -3839,7 +5145,7 @@
   "push_t/fidelity_targeted_wm_mix4_s1_kaggle_run64b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -3912,7 +5218,7 @@
   "push_t/fidelity_wm_big_mix20_s0_80seeds_first300000_kaggle_run78b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -3985,7 +5291,7 @@
   "push_t/fidelity_wm_big_mix20_s0_80seeds_kaggle_run75a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -4058,7 +5364,7 @@
   "push_t/fidelity_wm_big_mix20_s0_80seeds_learned_velocity_kaggle_run78a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 80,
@@ -4210,6 +5516,517 @@
     "n_families": 4
    }
   },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay0_kaggle_run102h.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay1_kaggle_run102h.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay1",
+     "dp_pusht_state_step30000+delay1",
+     "dp_pusht_state_step50000+delay1",
+     "dp_pusht_state_step70000+delay1",
+     "dp_pusht_state_step90000+delay1"
+    ],
+    "planner": [
+     "expert_eps0+delay1",
+     "expert_eps0.25+delay1",
+     "expert_eps0.5+delay1"
+    ],
+    "reference": [
+     "random+delay1",
+     "hold+delay1"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.9151515151515152,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.39999999999999997,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8571428571428573,
+     "lo": 0.7500000000000002,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8571428571428572,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay2_kaggle_run102h.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay2",
+     "dp_pusht_state_step30000+delay2",
+     "dp_pusht_state_step50000+delay2",
+     "dp_pusht_state_step70000+delay2",
+     "dp_pusht_state_step90000+delay2"
+    ],
+    "planner": [
+     "expert_eps0+delay2",
+     "expert_eps0.25+delay2",
+     "expert_eps0.5+delay2"
+    ],
+    "reference": [
+     "random+delay2",
+     "hold+delay2"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9151515151515152,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.880952380952381,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_delay4_kaggle_run102h.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay4",
+     "dp_pusht_state_step30000+delay4",
+     "dp_pusht_state_step50000+delay4",
+     "dp_pusht_state_step70000+delay4",
+     "dp_pusht_state_step90000+delay4"
+    ],
+    "planner": [
+     "expert_eps0+delay4",
+     "expert_eps0.25+delay4",
+     "expert_eps0.5+delay4"
+    ],
+    "reference": [
+     "random+delay4",
+     "hold+delay4"
+    ]
+   },
+   "pool": {
+    "value": 0.8997002046464955,
+    "lo": 0.8085143730944859,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.3,
+     "lo": 0.0,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8720815992723809,
+     "lo": 0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7387687194103585,
+     "lo": 0.6071428571428572,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8095238095238096,
+     "lo": 0.7380952380952381,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate1_kaggle_run102g.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate2_kaggle_run102g.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@25Hz",
+     "dp_pusht_state_step30000@25Hz",
+     "dp_pusht_state_step50000@25Hz",
+     "dp_pusht_state_step70000@25Hz",
+     "dp_pusht_state_step90000@25Hz"
+    ],
+    "planner": [
+     "expert_eps0@25Hz",
+     "expert_eps0.25@25Hz",
+     "expert_eps0.5@25Hz"
+    ],
+    "reference": [
+     "random@25Hz",
+     "hold@25Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8666666666666665,
+    "lo": 0.7818181818181817,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.3,
+     "lo": 0.0,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7142857142857144,
+     "lo": 0.642857142857143,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7619047619047621,
+     "lo": 0.5946428571428573,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate5_kaggle_run102g.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@10Hz",
+     "dp_pusht_state_step30000@10Hz",
+     "dp_pusht_state_step50000@10Hz",
+     "dp_pusht_state_step70000@10Hz",
+     "dp_pusht_state_step90000@10Hz"
+    ],
+    "planner": [
+     "expert_eps0@10Hz",
+     "expert_eps0.25@10Hz",
+     "expert_eps0.5@10Hz"
+    ],
+    "reference": [
+     "random@10Hz",
+     "hold@10Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8424242424242423,
+    "lo": 0.5878787878787878,
+    "hi": 0.9636363636363635
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": -0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.5642880936468347,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.42857142857142866,
+     "hi": 0.9910312089651149,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7142857142857144,
+     "lo": 0.2142857142857143,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json": {
    "group": "b",
    "keep_references": true,
@@ -4359,7 +6176,7 @@
   "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_kaggle_run79d.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -4432,7 +6249,7 @@
   "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_v02_learned_velocity_kaggle_run82b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm+learned_velocity",
    "n_start_states": 80,
@@ -4498,6 +6315,225 @@
    "across": {
     "value": 1.0,
     "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_difficulty_easy_kaggle_run110a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9878787878787878,
+    "lo": 0.817878787878788,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.6428571428571429,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_difficulty_hard_kaggle_run110c.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 26,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8666666666666665,
+    "lo": 0.6848484848484848,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.49999999999999994,
+     "lo": 0.09999999999999999,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8214285714285715,
+     "lo": 0.642857142857143,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7380952380952381,
+     "lo": 0.4047619047619048,
+     "hi": 0.9047619047619048,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s0_mixed_difficulty_medium_kaggle_run110b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7575757575757575,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8333333333333335,
+     "lo": 0.5476190476190477,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
    }
@@ -4606,7 +6642,7 @@
   "push_t/fidelity_wm_big_mix20_s1_80seeds_kaggle_run75b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -4672,6 +6708,517 @@
    "across": {
     "value": 1.0,
     "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay0_kaggle_run102k.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9272727272727272,
+    "lo": 0.8181818181818182,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.6428571428571429,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay1_kaggle_run102k.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay1",
+     "dp_pusht_state_step30000+delay1",
+     "dp_pusht_state_step50000+delay1",
+     "dp_pusht_state_step70000+delay1",
+     "dp_pusht_state_step90000+delay1"
+    ],
+    "planner": [
+     "expert_eps0+delay1",
+     "expert_eps0.25+delay1",
+     "expert_eps0.5+delay1"
+    ],
+    "reference": [
+     "random+delay1",
+     "hold+delay1"
+    ]
+   },
+   "pool": {
+    "value": 0.9757575757575757,
+    "lo": 0.9151515151515152,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.39999999999999997,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9761904761904763,
+     "lo": 0.8571428571428572,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay2_kaggle_run102k.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay2",
+     "dp_pusht_state_step30000+delay2",
+     "dp_pusht_state_step50000+delay2",
+     "dp_pusht_state_step70000+delay2",
+     "dp_pusht_state_step90000+delay2"
+    ],
+    "planner": [
+     "expert_eps0+delay2",
+     "expert_eps0.25+delay2",
+     "expert_eps0.5+delay2"
+    ],
+    "reference": [
+     "random+delay2",
+     "hold+delay2"
+    ]
+   },
+   "pool": {
+    "value": 0.9999999999999999,
+    "lo": 0.9030303030303028,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 1.0,
+     "lo": 0.8333333333333335,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_delay4_kaggle_run102k.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay4",
+     "dp_pusht_state_step30000+delay4",
+     "dp_pusht_state_step50000+delay4",
+     "dp_pusht_state_step70000+delay4",
+     "dp_pusht_state_step90000+delay4"
+    ],
+    "planner": [
+     "expert_eps0+delay4",
+     "expert_eps0.25+delay4",
+     "expert_eps0.5+delay4"
+    ],
+    "reference": [
+     "random+delay4",
+     "hold+delay4"
+    ]
+   },
+   "pool": {
+    "value": 0.8753839828992931,
+    "lo": 0.7696969696969697,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.0,
+     "lo": -0.19999999999999998,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": -0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9746794344808964,
+     "lo": 0.0,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.6306562238868914,
+     "lo": 0.5357142857142858,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7619047619047621,
+     "lo": 0.6904761904761906,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate1_kaggle_run102i.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9272727272727272,
+    "lo": 0.8181818181818182,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.6428571428571429,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate2_kaggle_run102i.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@25Hz",
+     "dp_pusht_state_step30000@25Hz",
+     "dp_pusht_state_step50000@25Hz",
+     "dp_pusht_state_step70000@25Hz",
+     "dp_pusht_state_step90000@25Hz"
+    ],
+    "planner": [
+     "expert_eps0@25Hz",
+     "expert_eps0.25@25Hz",
+     "expert_eps0.5@25Hz"
+    ],
+    "reference": [
+     "random@25Hz",
+     "hold@25Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8787878787878788,
+    "lo": 0.7454545454545454,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.39999999999999997,
+     "lo": -0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": -0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7500000000000002,
+     "lo": 0.6071428571428572,
+     "hi": 0.9910312089651149,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7857142857142858,
+     "lo": 0.523809523809524,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_30seeds_p10_rate5_kaggle_run102i.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@10Hz",
+     "dp_pusht_state_step30000@10Hz",
+     "dp_pusht_state_step50000@10Hz",
+     "dp_pusht_state_step70000@10Hz",
+     "dp_pusht_state_step90000@10Hz"
+    ],
+    "planner": [
+     "expert_eps0@10Hz",
+     "expert_eps0.25@10Hz",
+     "expert_eps0.5@10Hz"
+    ],
+    "reference": [
+     "random@10Hz",
+     "hold@10Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8787878787878788,
+    "lo": 0.5714312110592608,
+    "hi": 0.9636363636363635
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": -0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.6,
+     "hi": 0.9746794344808964,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.5,
+     "hi": 0.9910312089651149,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7857142857142858,
+     "lo": 0.2142857142857143,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
    }
@@ -4825,7 +7372,7 @@
   "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_v02_kaggle_run79e.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -4895,10 +7442,229 @@
     "n_families": 3
    }
   },
-  "push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json": {
+  "push_t/fidelity_wm_big_mix20_s1_mixed_difficulty_easy_kaggle_run111a.json": {
    "group": "b",
    "keep_references": true,
    "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.8666666666666665,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9047619047619048,
+     "lo": 0.7380952380952381,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_difficulty_hard_kaggle_run111b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 26,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9030303030303028,
+    "lo": 0.7696969696969697,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.7381566442822424,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8095238095238096,
+     "lo": 0.5476190476190477,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s1_mixed_difficulty_medium_kaggle_run113a.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8666666666666665,
+    "lo": 0.6848484848484848,
+    "hi": 0.9393939393939393
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": -0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8571428571428573,
+     "lo": 0.6071428571428572,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7619047619047621,
+     "lo": 0.38095238095238104,
+     "hi": 0.9047619047619048,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_80seeds_kaggle_run75c.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -4964,6 +7730,225 @@
    "across": {
     "value": 1.0,
     "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate1_kaggle_run102j.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.8303030303030302,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9047619047619048,
+     "lo": 0.6666666666666669,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate2_kaggle_run102j.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@25Hz",
+     "dp_pusht_state_step30000@25Hz",
+     "dp_pusht_state_step50000@25Hz",
+     "dp_pusht_state_step70000@25Hz",
+     "dp_pusht_state_step90000@25Hz"
+    ],
+    "planner": [
+     "expert_eps0@25Hz",
+     "expert_eps0.25@25Hz",
+     "expert_eps0.5@25Hz"
+    ],
+    "reference": [
+     "random@25Hz",
+     "hold@25Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.8909090909090909,
+    "lo": 0.709090909090909,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.3,
+     "lo": -0.19999999999999998,
+     "hi": 0.8999999999999998,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7142857142857144,
+     "lo": 0.5357142857142858,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8095238095238096,
+     "lo": 0.4285714285714286,
+     "hi": 0.9523809523809524,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_30seeds_p10_rate5_kaggle_run102j.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000@10Hz",
+     "dp_pusht_state_step30000@10Hz",
+     "dp_pusht_state_step50000@10Hz",
+     "dp_pusht_state_step70000@10Hz",
+     "dp_pusht_state_step90000@10Hz"
+    ],
+    "planner": [
+     "expert_eps0@10Hz",
+     "expert_eps0.25@10Hz",
+     "expert_eps0.5@10Hz"
+    ],
+    "reference": [
+     "random@10Hz",
+     "hold@10Hz"
+    ]
+   },
+   "pool": {
+    "value": 0.7575757575757575,
+    "lo": 0.32826899358723494,
+    "hi": 0.9484122107252565
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": -0.4024999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": -0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": -0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.30631873731649006,
+     "hi": 0.9910312089651149,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.5476190476190477,
+     "lo": 0.023214285714285753,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
    }
@@ -5190,7 +8175,7 @@
   "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_v02_kaggle_run83d.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5260,10 +8245,229 @@
     "n_families": 3
    }
   },
-  "push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json": {
+  "push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_easy_kaggle_run112a.json": {
    "group": "b",
    "keep_references": true,
    "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9393939393939393,
+    "lo": 0.8666666666666665,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9746794344808964,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.880952380952381,
+     "lo": 0.7380952380952381,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_hard_kaggle_run112b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 26,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.7939393939393938,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.39999999999999997,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9047619047619048,
+     "lo": 0.6190476190476191,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_medium_kaggle_run113b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9272727272727272,
+    "lo": 0.8545454545454544,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.8214285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.880952380952381,
+     "lo": 0.7142857142857144,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_big_mix2_s0_kaggle_run72.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -5336,7 +8540,7 @@
   "push_t/fidelity_wm_big_mix2_s1_kaggle_run72.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 30,
@@ -5409,7 +8613,7 @@
   "push_t/fidelity_wm_big_mix40_s1_80seeds_kaggle_run68b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5482,7 +8686,7 @@
   "push_t/fidelity_wm_big_mix40_s2_80seeds_kaggle_run68b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5637,7 +8841,7 @@
   "push_t/fidelity_wm_big_random_s0_mixed_80seeds_v02_kaggle_run86a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5710,7 +8914,7 @@
   "push_t/fidelity_wm_big_random_s1_mixed_80seeds_v02_kaggle_run86b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5783,7 +8987,7 @@
   "push_t/fidelity_wm_big_random_s2_mixed_80seeds_v02_kaggle_run90b.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -5921,6 +9125,371 @@
    },
    "across": {
     "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_10seeds_kaggle_run108e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 10,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.7939393939393938,
+    "lo": 0.5636363636363636,
+    "hi": 0.9240978339156736
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.6,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8214285714285715,
+     "lo": 0.7142857142857144,
+     "hi": 0.9910312089651149,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.6190476190476191,
+     "lo": 0.1666666666666667,
+     "hi": 0.8571428571428572,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay0_kaggle_run101b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7693939393939394,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay1_kaggle_run101b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay1",
+     "dp_pusht_state_step30000+delay1",
+     "dp_pusht_state_step50000+delay1",
+     "dp_pusht_state_step70000+delay1",
+     "dp_pusht_state_step90000+delay1"
+    ],
+    "planner": [
+     "expert_eps0+delay1",
+     "expert_eps0.25+delay1",
+     "expert_eps0.5+delay1"
+    ],
+    "reference": [
+     "random+delay1",
+     "hold+delay1"
+    ]
+   },
+   "pool": {
+    "value": 0.9636363636363635,
+    "lo": 0.8909090909090909,
+    "hi": 0.9999999999999999
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.19999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.6785714285714287,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9285714285714287,
+     "lo": 0.8095238095238096,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay2_kaggle_run101b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay2",
+     "dp_pusht_state_step30000+delay2",
+     "dp_pusht_state_step50000+delay2",
+     "dp_pusht_state_step70000+delay2",
+     "dp_pusht_state_step90000+delay2"
+    ],
+    "planner": [
+     "expert_eps0+delay2",
+     "expert_eps0.25+delay2",
+     "expert_eps0.5+delay2"
+    ],
+    "reference": [
+     "random+delay2",
+     "hold+delay2"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.8753839828992931,
+    "hi": 0.996965091635306
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.6,
+     "lo": 0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8571428571428573,
+     "lo": 0.642857142857143,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9047619047619048,
+     "lo": 0.7857142857142858,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_30seeds_p10_delay4_kaggle_run101b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000+delay4",
+     "dp_pusht_state_step30000+delay4",
+     "dp_pusht_state_step50000+delay4",
+     "dp_pusht_state_step70000+delay4",
+     "dp_pusht_state_step90000+delay4"
+    ],
+    "planner": [
+     "expert_eps0+delay4",
+     "expert_eps0.25+delay4",
+     "expert_eps0.5+delay4"
+    ],
+    "reference": [
+     "random+delay4",
+     "hold+delay4"
+    ]
+   },
+   "pool": {
+    "value": 0.7659609850368815,
+    "lo": 0.6807022325357523,
+    "hi": 0.939465430726693
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.6,
+     "lo": -0.002499999999999858,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": -0.5,
+     "lo": -1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": -0.5642880936468347,
+     "lo": -0.8999999999999998,
+     "hi": 0.8720815992723809,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8468812149338255,
+     "lo": 0.6071428571428572,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8333333333333335,
+     "lo": 0.6666666666666669,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 0.5,
     "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
@@ -6145,6 +9714,79 @@
     "n_families": 3
    }
   },
+  "push_t/fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 30,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9151515151515152,
+    "lo": 0.7693939393939394,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.49999999999999994,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.7857142857142859,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8571428571428572,
+     "lo": 0.5476190476190477,
+     "hi": 0.9285714285714287,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_wm_kit_mixed_80seeds_p10_kaggle_run89d.json": {
    "group": "b",
    "keep_references": true,
@@ -6214,6 +9856,225 @@
    "across": {
     "value": 1.0,
     "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_difficulty_easy_kaggle_run108b.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.7818181818181817,
+    "lo": 0.6121212121212121,
+    "hi": 0.9272727272727272
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.0,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.5,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.7999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9285714285714288,
+     "lo": 0.6071428571428572,
+     "hi": 0.9642857142857145,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.5952380952380953,
+     "lo": 0.261904761904762,
+     "hi": 0.8577380952380921,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_difficulty_hard_kaggle_run108d.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 26,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8909090909090909,
+    "lo": 0.6724242424242424,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.09999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.7999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.6785714285714287,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.7857142857142858,
+     "lo": 0.3571428571428572,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_kit_mixed_difficulty_medium_kaggle_run108c.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 27,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.8060606060606059,
+    "lo": 0.5878787878787878,
+    "hi": 0.9515151515151514
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.3,
+     "lo": -0.19999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.7500000000000002,
+     "lo": 0.5714285714285715,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.6190476190476191,
+     "lo": 0.2142857142857143,
+     "hi": 0.9047619047619048,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
    }
@@ -6322,7 +10183,7 @@
   "push_t/fidelity_wm_mix2_s0_80seeds_kaggle_run68c.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -6395,7 +10256,7 @@
   "push_t/fidelity_wm_mix40_s0_80seeds_kaggle_run68a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -6468,7 +10329,7 @@
   "push_t/fidelity_wm_mix40_s1_80seeds_kaggle_run68a.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -6541,7 +10402,7 @@
   "push_t/fidelity_wm_mix4_s0_80seeds_kaggle_run68c.json": {
    "group": "b",
    "keep_references": true,
-   "registry_status": "current",
+   "registry_status": "earlier-protocol",
    "env_id": "ModoPushT-v0",
    "world_model": "wm",
    "n_start_states": 80,
@@ -7203,6 +11064,152 @@
    "across": {
     "value": 1.0,
     "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "real/protocol_dry_run_full_benchmark_kaggle_run105d.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics",
+   "n_start_states": 20,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9030303030303028,
+    "lo": 0.8303030303030302,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.49999999999999994,
+     "lo": 0.19750000000000012,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8214285714285715,
+     "lo": 0.7083279220779222,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8095238095238096,
+     "lo": 0.6666666666666669,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "real/protocol_dry_run_full_scored_kaggle_run105d.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "oracle_physics",
+   "n_start_states": 20,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9030303030303028,
+    "lo": 0.8303030303030302,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.49999999999999994,
+     "lo": 0.19750000000000012,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.9999999999999999,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8214285714285715,
+     "lo": 0.7083279220779222,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.8095238095238096,
+     "lo": 0.6666666666666669,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 0.5,
     "hi": 1.0,
     "n_families": 3
    }

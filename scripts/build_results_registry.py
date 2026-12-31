@@ -3,7 +3,10 @@
 """Write research/results/registry.json: one entry per result file, with its track, run, protocol and status.
 
 Status labels:
-* ``current``: produced under the protocol the docs and leaderboard use now;
+* ``current``: produced under the protocol the docs and leaderboard use now (Protocol 1.0), or a file that
+  records no Fidelity protocol (analyses, real-data checks, other task scorers);
+* ``earlier-protocol``: a Fidelity result under protocol v0.1 (``matched``) or v0.2. Kept and reproducible,
+  but never pooled with Protocol 1.0 results;
 * ``exploratory``: an early protocol kept for the record (pick-and-place 0.8.0, scored by progress only), or a
   small local run (``_local`` at the end of the file name) too short for a leaderboard row;
 * ``legacy``: superseded by a later protocol (Fidelity Benchmark v0, before matched actions);
@@ -57,7 +60,7 @@ def entry(path: Path) -> dict:
     elif path.stem.endswith("_local"):
         status = "exploratory"
     else:
-        status = "current"
+        status = "earlier-protocol" if protocol in ("matched", "v0.2") else "current"
     return {"path": rel, "track": rel.split("/")[0], "run": runs[0] if runs else None, "run_from": run_from,
             "protocol": protocol, "status": status}
 
