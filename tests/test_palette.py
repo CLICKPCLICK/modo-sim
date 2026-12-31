@@ -12,10 +12,8 @@ HEX = re.compile(r"""["']#([0-9a-fA-F]{6})["']""")
 
 def _saturated(hexcode: str) -> bool:
     """True for a real hue; near-greys (backgrounds, text, grids) may stay in the scripts."""
-    import colorsys
-
-    r, g, b = (int(hexcode[i:i + 2], 16) / 255 for i in (0, 2, 4))
-    return colorsys.rgb_to_hsv(r, g, b)[1] > 0.25
+    rgb = [int(hexcode[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return max(rgb) - min(rgb) > 0.2      # chroma: dark navy text and light grey-blue backgrounds stay below
 
 
 def test_plot_scripts_import_the_palette():
