@@ -270,6 +270,22 @@ python benchmarks/language_table_open_loop.py --train lt/train --test lt/test --
 ```
 
 No result is committed yet; the full run is done separately.
+### Pick-and-place: a real counterpart from DROID (#419)
+
+Modo's pick-and-place task had no real data. Candidates with per-episode outcomes that were weighed (licences as
+stated by each source; check them before use):
+
+| Dataset | Robot | Outcome labels | Licence | Why (not) chosen |
+| --- | --- | --- | --- | --- |
+| DROID (Khazatsky et al., RSS 2024) | Franka Panda, parallel gripper | `success/` and `failure/` folders in the raw release | CC BY 4.0 | **Chosen:** one robot, many pick-and-place episodes, failures kept |
+| Google grasping (Levine et al., IJRR 2018) | several KUKA arms | grasp success per attempt | see the release | Grasps only, no placing; TFRecord images |
+| RoboArena (DROID platform) | Franka Panda | success per policy evaluation | see the release | Policy evaluations, a later step once the loader exists |
+| Language-Table, BridgeData V2 | xArm, WidowX | none per episode | CC BY 4.0 | No outcome labels |
+
+`modo_sim.real.droid.load_droid` reads a local DROID copy in the LeRobot layout, keeps the pick-and-place episodes
+by their task text and sets each outcome from the folder it came from (`outcome="success"` or `"failure"`), or
+from a success column (`outcome="column"`). It never guesses an outcome: some conversions dropped the failure
+flag, so with neither it refuses. Cite: Khazatsky, Pertsch et al., DROID, RSS 2024 (arXiv 2403.12945).
 
 ## Scoring a world model against real outcomes: `modo-eval real`
 
