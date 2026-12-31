@@ -145,7 +145,7 @@ Rankings can be right while single verdicts are wrong because of per-policy bias
 
 The start states are resampled with replacement 1000 times (`--bootstrap`), with the same resample for every policy. For each resample the policy means are recomputed and Spearman, MMRV and the mean absolute gap are recalculated. The interval is the 2.5th to 97.5th percentile. Resamples where a metric is undefined are left out and counted in `n_dropped`.
 
-These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states.
+These intervals (and the verdict intervals above) cover start-state noise only. For variation between world-model training seeds, `benchmarks/seed_bootstrap.py` resamples seeds and then start states. It first checks that the files are one paired run (same task, protocol, horizon, split, start states, MuJoCo build, metric version, policies and identical ground truth; only the world model may differ) and refuses otherwise, then reports the all-policy pool and the core pool without `random` and `hold`. Verdict metrics (kappa, false-fail rate) are not part of this two-level bootstrap yet; their intervals cover start states only.
 
 
 ### How many start states? (`benchmarks/power_analysis.py`)

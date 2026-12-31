@@ -26,16 +26,21 @@ def main() -> None:
     results = [json.loads(f.read_text()) for f in a.files]
     keys = ("gt_success_per_seed", "wm_success_per_seed") if a.pick_place else (
         "gt_final_coverage_per_seed", "wm_final_coverage_per_seed")
-    r = seed_bootstrap(results, *keys, n_boot=a.n_boot)
-    r["files"] = [str(f) for f in a.files]
-    print(f"{r['n_models']} models x {r['n_starts']} start states x {r['n_policies']} policies, {r['n_boot']} resamples")
-    for k in STATS:
-        sd = r["seed_sd"][k]
-        ci = r["ci"][k]
-        print(f"{k:13s} mean {r['point'][k]:.3f}  between-seed sd {'n/a' if sd is None else f'{sd:.3f}'}  "
-              f"95% [{ci[0]:.3f}, {ci[1]:.3f}]  dropped {r['n_dropped'][k]}" if ci else f"{k}: undefined")
+    out = {"files": [str(f) for f in a.files]}
+    for pool in ("all", "core"):
+        r = seed_bootstrap(results, *keys, n_boot=a.n_boot, pool=pool)
+        out[pool] = r
+        print(f"[{pool}] {r['n_models']} models x {r['n_starts']} start states x {r['n_policies']} policies, "
+              f"{r['n_boot']} resamples")
+        for k in STATS:
+            sd = r["seed_sd"][k]
+            ci = r["ci"][k]
+            print(f"  {k:13s} mean {r['point'][k]:.3f}  between-seed sd {'n/a' if sd is None else f'{sd:.3f}'}  "
+                  f"95% [{ci[0]:.3f}, {ci[1]:.3f}]  dropped {r['n_dropped'][k]}" if ci else f"  {k}: undefined")
+    print(f"paired check: {', '.join(out['all']['paired_check']['checked'])}"
+          f"; not recorded: {', '.join(out['all']['paired_check']['unchecked']) or 'none'}")
     if a.out:
-        a.out.write_text(json.dumps(r, indent=1))
+        a.out.write_text(json.dumps(out, indent=1))
         print(f"-> {a.out}")
 
 

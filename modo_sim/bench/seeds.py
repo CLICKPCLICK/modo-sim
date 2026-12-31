@@ -11,6 +11,12 @@ The statistic is the mean over the drawn models of each model's score, which is 
 headline reports. With few seeds (3 is common here) the first level is coarse; the interval is still wider
 and more honest than one that ignores seed variance, and ``n_models`` is reported so readers can judge it.
 Resamples where a score is undefined (for example Spearman when every policy ties) are dropped and counted.
+
+Before resampling, ``check_paired`` makes sure the files really are one paired run: same task, protocol,
+horizon, split, start states, physics build, metric version and policy pool, and identical ground-truth
+outcomes (the physics side does not depend on the world model, so any difference means the files did not
+share their start states or policies). Only the world model may differ. ``pool="core"`` drops the two
+anchor policies (``random`` and ``hold``), as the core metrics of Protocol 1.0 do.
 """
 
 from __future__ import annotations
@@ -20,6 +26,50 @@ import numpy as np
 from modo_sim.bench.metrics import mmrv, spearman
 
 STATS = ("spearman", "mmrv", "mean_abs_gap")
+# Summary fields that must agree between the files of one paired run. A field missing from every file is
+# reported as unchecked; missing from some files only is an error, because the files then differ in origin.
+SIGNATURE_FIELDS = ("env_id", "protocol", "protocol_version", "horizon", "split", "first_seed", "seeds",
+                    "seed_list", "start", "mujoco_version", "metrics_version", "track")
+ANCHORS = ("random", "hold")
+
+
+def check_paired(results: list[dict], gt_key: str = "gt_final_coverage_per_seed") -> dict:
+    """Raise ``ValueError`` unless ``results`` are one paired run that differs only in the world model.
+
+    Returns ``{"checked": [...], "unchecked": [...]}`` naming the summary fields that were compared and those
+    that no file records.
+    """
+    summaries = [r.get("summary", {}) for r in results]
+    checked, unchecked = [], []
+    for key in SIGNATURE_FIELDS:
+        present = [key in s for s in summaries]
+        if not any(present):
+            unchecked.append(key)
+            continue
+        if not all(present):
+            raise ValueError(f"summary field {key!r} is recorded in some results but not others")
+        values = [s[key] for s in summaries]
+        if any(v != values[0] for v in values[1:]):
+            raise ValueError(f"results differ in summary field {key!r}: {values}")
+        checked.append(key)
+    names = [[p["policy"] for p in r["policies"]] for r in results]
+    if any(n != names[0] for n in names[1:]):
+        raise ValueError("results list different policies (or a different order)")
+    checked.append("policies")
+    for fp in ("policy_sha256", "checkpoint_sha256"):
+        rows = [[p.get(fp) for p in r["policies"]] for r in results]
+        if any(any(v is not None for v in row) for row in rows):
+            if any(row != rows[0] for row in rows[1:]):
+                raise ValueError(f"results use different policy checkpoints ({fp} differs)")
+            checked.append(fp)
+    G = [np.array([p[gt_key] for p in r["policies"]], dtype=float) for r in results]
+    if any(g.shape != G[0].shape for g in G[1:]):
+        raise ValueError("results use a different number of start states")
+    if any(not np.array_equal(g, G[0], equal_nan=True) for g in G[1:]):
+        raise ValueError("ground-truth outcomes differ between results: not the same start states, policies "
+                         "or physics, so they cannot be paired")
+    checked.append(gt_key)
+    return {"checked": checked, "unchecked": unchecked}
 
 
 def _matrices(result: dict, gt_key: str, wm_key: str) -> tuple[list[str], np.ndarray, np.ndarray]:
@@ -37,21 +87,23 @@ def _scores(g: np.ndarray, w: np.ndarray) -> dict:
 
 def seed_bootstrap(results: list[dict], gt_key: str = "gt_final_coverage_per_seed",
                    wm_key: str = "wm_final_coverage_per_seed", n_boot: int = 2000, seed: int = 0,
-                   level: float = 0.95) -> dict:
+                   level: float = 0.95, pool: str = "all") -> dict:
     """Two-level bootstrap over world-model seeds and start states.
 
     ``results`` are Fidelity result dicts (``{"summary", "policies"}``) for the same benchmark run with
-    different world-model training seeds: same policies in the same order and the same start states.
+    different world-model training seeds; ``check_paired`` rejects anything else. ``pool`` is ``"all"``
+    (every policy) or ``"core"`` (without the ``random`` and ``hold`` anchors).
     """
     if len(results) < 1:
         raise ValueError("need at least one result")
+    if pool not in ("all", "core"):
+        raise ValueError(f"pool must be 'all' or 'core', not {pool!r}")
+    paired = check_paired(results, gt_key)
     mats = [_matrices(r, gt_key, wm_key) for r in results]
+    if pool == "core":
+        keep = [i for i, n in enumerate(mats[0][0]) if n not in ANCHORS]
+        mats = [([names[i] for i in keep], G[keep], W[keep]) for names, G, W in mats]
     names0, G0, _ = mats[0]
-    for names, G, _ in mats[1:]:
-        if names != names0:
-            raise ValueError("results list different policies (or a different order)")
-        if G.shape != G0.shape:
-            raise ValueError("results use a different number of start states")
     n_models, n_starts = len(mats), G0.shape[1]
 
     point_each = [_scores(G.mean(1), W.mean(1)) for _, G, W in mats]
@@ -75,4 +127,6 @@ def seed_bootstrap(results: list[dict], gt_key: str = "gt_final_coverage_per_see
     ci = {k: ([float(np.percentile(draws[k], lo)), float(np.percentile(draws[k], hi))] if draws[k] else None)
           for k in STATS}
     return {"point": point, "per_model": point_each, "seed_sd": seed_sd, "ci": ci, "n_dropped": dropped,
-            "n_models": n_models, "n_starts": n_starts, "n_policies": len(names0), "n_boot": n_boot, "level": level}
+            "n_models": n_models, "n_starts": n_starts, "n_policies": len(names0), "n_boot": n_boot, "level": level,
+            "pool": pool, "policies": names0, "paired_check": paired,
+            "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"}
