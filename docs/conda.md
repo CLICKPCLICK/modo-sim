@@ -54,7 +54,8 @@ and weekly, so a new conda-forge dependency release that breaks the build is not
   with `scripts/conda_forge_recipe.py`, lints it with conda-forge's linter (`conda-smithy recipe-lint
   --conda-forge`), then builds and tests it.
 
-`tests/test_conda_recipe.py` checks that the recipe's version, run requirements and entry points match
+`recipe/variants.yaml` sets `python_min` for local builds; conda-forge sets it in its global pinning, so the
+recipe itself does not. `tests/test_conda_recipe.py` checks that the recipe's version, run requirements and entry points match
 `pyproject.toml`, and that the staged copy differs from it only in its source. `scripts/release.py` bumps the
 recipe's version together with the others.
 

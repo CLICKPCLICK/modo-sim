@@ -84,5 +84,6 @@ jobs:
       - name: Build and test the staged-recipes copy (no upload)
         run: |
           cd staged
+          # conda-forge's global pinning provides python_min; recipe/variants.yaml stands in for it here.
           "$RUNNER_TEMP/rattler-build" build -r recipes/modo-sim/recipe.yaml -c conda-forge \
-            --output-dir "$RUNNER_TEMP/conda-out"
+            -m "$GITHUB_WORKSPACE/recipe/variants.yaml" --output-dir "$RUNNER_TEMP/conda-out"
