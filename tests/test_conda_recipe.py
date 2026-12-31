@@ -54,7 +54,7 @@ def test_recipe_entry_point_matches_pyproject():
 
 def test_recipe_is_v1_format():
     text = RECIPE.read_text(encoding="utf-8")
-    assert "schema_version: 1" in text and "{%" not in text and "pip_check: true" in text
+    assert "schema_version: 1" in text and "{%" not in text and "pip check" in text
     assert not (ROOT / "recipe" / "meta.yaml").exists()
 
 

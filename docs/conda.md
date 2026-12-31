@@ -31,7 +31,12 @@ rattler-build runs the recipe's tests before it writes the package:
 - imports of `modo_sim`, `modo_sim.env` and `modo_sim.bench.metrics` with the lowest (3.10) and the newest
   Python, followed by `pip check`;
 - `modo-eval --version`, `modo-eval list`, `modo-calibrate --help` and one Push-T step with state observations
-  (no OpenGL needed) on Python 3.10.
+  on Python 3.10.
+
+The tests set `MUJOCO_GL=disable`, because build containers have no OpenGL. On a headless Linux machine without
+an EGL library, modo-sim 0.10.0 sets `MUJOCO_GL=egl` and `import modo_sim` then fails inside MuJoCo; set
+`MUJOCO_GL=disable` (state observations) or install `libegl`. Later versions pick EGL only when an EGL library
+is found.
 
 The package has the core dependencies only (`gymnasium`, `mujoco`, `numpy`, `pillow`). The optional extras
 (`train`, `bench`, `trifinger`, ...) are installed with pip into the same environment as usual. The `bench`

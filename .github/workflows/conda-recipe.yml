@@ -45,7 +45,8 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fsSL -o "${{ matrix.asset }}" \
             "https://github.com/prefix-dev/rattler-build/releases/download/v${RATTLER_BUILD_VERSION}/${{ matrix.asset }}"
-          echo "${{ matrix.sha256 }}  ${{ matrix.asset }}" | shasum -a 256 -c -
+          echo "${{ matrix.sha256 }}  ${{ matrix.asset }}" > asset.sha256
+          if command -v sha256sum >/dev/null; then sha256sum -c asset.sha256; else shasum -a 256 -c asset.sha256; fi
           chmod +x "${{ matrix.asset }}"
       - name: Build and test the recipe from the checkout (no upload)
         shell: bash

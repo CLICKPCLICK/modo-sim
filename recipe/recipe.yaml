@@ -39,23 +39,32 @@ requirements:
     - pillow >=10.0.0
 
 tests:
-  - python:
-      imports:
-        - modo_sim
-        - modo_sim.env
-        - modo_sim.bench.metrics
-      pip_check: true
-      python_version:
-        - ${{ python_min }}.*
-        - "*"
+  # State observations only, so OpenGL is switched off: modo-sim 0.10.0 picks EGL on headless Linux, and conda-forge's
+  # build containers have no EGL library, so ``import mujoco`` would fail there for a reason unrelated to the package.
   - requirements:
       run:
         - python ${{ python_min }}.*
+        - pip
     script:
-      - modo-eval --version
-      - modo-eval list
-      - modo-calibrate --help
-      - python -c "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); env.reset(seed=0); env.step(env.action_space.sample()); env.close()"
+      env:
+        MUJOCO_GL: disable
+      content:
+        - python -c "import modo_sim, modo_sim.env, modo_sim.bench.metrics"
+        - pip check
+        - modo-eval --version
+        - modo-eval list
+        - modo-calibrate --help
+        - python -c "import gymnasium as gym, modo_sim; env = gym.make('ModoPushT-v0', obs_mode='state'); env.reset(seed=0); env.step(env.action_space.sample()); env.close()"
+  - requirements:
+      run:
+        - python
+        - pip
+    script:
+      env:
+        MUJOCO_GL: disable
+      content:
+        - python -c "import modo_sim, modo_sim.env, modo_sim.bench.metrics"
+        - pip check
 
 about:
   homepage: https://github.com/CLICKPCLICK/modo-sim
