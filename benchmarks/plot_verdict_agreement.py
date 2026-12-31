@@ -37,7 +37,7 @@ LABELS = {
     FALSE_PASS: "false pass (imagined pass, true fail)",
     FALSE_FAIL: "false fail (imagined fail, true pass)",
 }
-COLOURS = {BOTH_PASS: "#c7d2de", BOTH_FAIL: "#6b7785", FALSE_PASS: palette.VERMILLION, FALSE_FAIL: palette.BLUE}
+COLOURS = {BOTH_PASS: "#c7d2de", BOTH_FAIL: "#6b7785", FALSE_PASS: palette.VERMILION, FALSE_FAIL: palette.BLUE}
 
 
 def verdict_grid(result: dict, threshold: float = 0.95) -> tuple[list[str], np.ndarray]:
