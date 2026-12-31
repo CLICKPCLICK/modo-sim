@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Windows guide checked on a clean machine** (issue #180): `docs/windows.md` now covers Python 3.10 to 3.14 (`py -0` to see what is installed), starting PowerShell normally and in the home folder (an administrator window cannot create folders in `C:\Windows\System32`), `Activate.ps1`, `modo-eval doctor` and `pytest -n auto`, with two new rows in the problem table. The run found two bugs, now fixed: `modo-eval doctor` printed `backend (128,` instead of `backend default` when `MUJOCO_GL` is unset, and two GitHub-action tests used the WSL `bash.exe` launcher on Windows; they are skipped there.
 - **Task gallery** (issue #172): `examples/task_gallery.py` renders the reset frame of every registered task to a small PNG, headless; the images (each under 20 KB) open [Tasks](tasks.md), and a test checks one file per task.
 - **Glossary covers the benchmark terms** (issue #183): plain entries for Protocol 1.0, hand-over, context frames, locked test start states and core metrics, and links from the verdict, kappa, frozen-world and oracle entries to their exact definitions on the metric and protocol pages.
 - **Vectorised data collection example** (issue #182): `examples/vector_collect.py` collects random-action transitions from `modo_sim.make_vec` copies and saves them as `.npz`, dropping the step after each episode end (Gymnasium's next-step autoreset), with a seeded, tested output.

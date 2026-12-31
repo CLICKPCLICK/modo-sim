@@ -46,6 +46,19 @@ cd modo-sim
 python examples/demo_rollout.py --eval 5
 ```
 
+To run the test suite from a clone, use all CPU cores; one process takes hours on a laptop:
+
+```powershell
+pip install -e ".[dev,train]"
+pytest -q -n auto
+```
+
+These steps were followed on a desktop Windows machine (Windows PowerShell 5.1, Python 3.14.10, 1 January 2027):
+the install, `modo-eval doctor` (12 checks ok, rendering with the default `glfw` backend) and the test suite
+ran. That run found two problems, both fixed: the doctor printed the wrong backend name when `MUJOCO_GL` is unset,
+and two GitHub-action tests called the WSL `bash.exe` launcher, which is not a POSIX shell; they are now skipped
+on Windows.
+
 ## 3. Training examples (PyTorch)
 
 ```powershell
