@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import warnings
 
 import gymnasium as gym
@@ -206,9 +207,13 @@ def test_script_example_build_check_and_resume(tmp_path, capsys):
     assert mod.main(["example", "--out", str(stl)]) == 0
     assert mod.main(["build", str(stl), "--out", str(tmp_path / "t"), "--name", _name(tmp_path, "ScriptBox"), "--mass", "0.2"]) == 0
     assert f"ModoPushMesh-{_name(tmp_path, 'ScriptBox')}-v0" in capsys.readouterr().out
-    r = mod.check(tmp_path / "t", episodes=1)
-    assert r["n"] == 1 and r["success_rate"] == 1.0 and (tmp_path / "t" / "check.json").exists()
+    # On Linux the expert solves the first episode; on macOS and Windows contacts differ in the last digits
+    # (as in test_golden.py), so there it must solve at least one of three episodes (issue #587).
+    n = 1 if sys.platform == "linux" else 3
+    r = mod.check(tmp_path / "t", episodes=n)
+    assert r["n"] == n and (tmp_path / "t" / "check.json").exists()
+    assert r["success_rate"] == 1.0 if n == 1 else r["success_rate"] > 0, r["episodes"]
     saved = json.loads((tmp_path / "t" / "check.json").read_text())
     saved["episodes"][0]["steps"] = -1                                  # marks the stored episode
     (tmp_path / "t" / "check.json").write_text(json.dumps(saved))
-    assert mod.check(tmp_path / "t", episodes=1)["episodes"][0]["steps"] == -1   # reused, not rerun
+    assert mod.check(tmp_path / "t", episodes=n)["episodes"][0]["steps"] == -1   # reused, not rerun
