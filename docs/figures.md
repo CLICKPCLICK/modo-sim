@@ -28,6 +28,5 @@ advisory, because a different Matplotlib version or font can change pixels witho
    `{tmp}` a temporary folder; `copy` lists files the script needs in that folder).
 3. Run `python scripts/check_figures.py --regenerate` and check that your figure is redrawn identically.
 
-At the time of writing, 12 figures are redrawn identically from their scripts. Three are open gaps tracked in
-issue #585: `fidelity_scatter.png` (the six input files were not recorded) and the two README versions of
-`rank-vs-verdict` (the plotting script is not in the repository).
+At the time of writing, all 15 data figures have a recorded script and inputs, and no open gaps remain
+(issue #585 recorded the inputs of `fidelity_scatter.png` and added `benchmarks/plot_rank_vs_verdict.py`).
