@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Modo (modo-sim): Hybrid neuro-physical robotics simulation platform."""
 
+import ctypes.util as _ctypes_util
 import os as _os
 import sys as _sys
 
 # Headless Linux (no display, e.g. a server, Colab or Kaggle) cannot open a GLFW window for rendering.
 # Default to EGL there unless the user chose a backend; must happen before MuJoCo is imported.
-if _sys.platform.startswith("linux") and not _os.environ.get("DISPLAY") and not _os.environ.get("WAYLAND_DISPLAY"):
+# Only when an EGL library exists: without one (a bare container or a fresh conda environment) PyOpenGL cannot bind
+# EGL and ``import mujoco`` fails, so the default is left alone and state observations still work.
+if (_sys.platform.startswith("linux") and not _os.environ.get("DISPLAY") and not _os.environ.get("WAYLAND_DISPLAY")
+        and ("MUJOCO_GL" in _os.environ or _ctypes_util.find_library("EGL"))):
     _os.environ.setdefault("MUJOCO_GL", "egl")
     if _os.environ["MUJOCO_GL"] == "egl":
         _os.environ.setdefault("PYOPENGL_PLATFORM", "egl")

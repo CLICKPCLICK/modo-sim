@@ -1,3 +1,0 @@
-# Lowest supported Python, as conda-forge's noarch recipes set it (pyproject.toml: requires-python >=3.10).
-python_min:
-  - "3.10"
