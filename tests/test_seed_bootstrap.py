@@ -123,3 +123,25 @@ def test_core_pool_drops_the_anchors():
     assert seed_bootstrap(res, n_boot=50)["n_policies"] == 8
     with pytest.raises(ValueError):
         seed_bootstrap(res, n_boot=10, pool="anchors")
+
+
+def test_verdict_bootstrap_point_is_mean_of_per_model_kappa():
+    from modo_sim.bench.seeds import verdict_seed_bootstrap
+    from modo_sim.bench.verdicts import verdict_agreement
+
+    res = _paired(n=3)
+    r = verdict_seed_bootstrap(res, threshold=0.5, n_boot=200)
+    each = [verdict_agreement(np.array([p["gt_final_coverage_per_seed"] for p in x["policies"]]) >= 0.5,
+                              np.array([p["wm_final_coverage_per_seed"] for p in x["policies"]]) >= 0.5)["kappa"]
+            for x in res]
+    assert r["point"]["kappa"] == pytest.approx(np.mean(each))
+    lo, hi = r["ci"]["kappa"]
+    assert lo <= r["point"]["kappa"] <= hi and r["threshold"] == 0.5
+
+
+def test_verdict_bootstrap_uses_the_task_threshold_and_checks_pairing():
+    from modo_sim.bench.seeds import verdict_seed_bootstrap
+
+    assert verdict_seed_bootstrap(_paired(), n_boot=20)["threshold"] == 0.95
+    with pytest.raises(ValueError, match="split"):
+        verdict_seed_bootstrap(_paired({"split": "dev"}), n_boot=10)

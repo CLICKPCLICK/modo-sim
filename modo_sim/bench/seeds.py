@@ -23,14 +23,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from modo_sim.bench.metrics import mmrv, spearman
+from modo_sim.bench.metrics import TRIVIAL_POLICIES, mmrv, spearman
 
 STATS = ("spearman", "mmrv", "mean_abs_gap")
 # Summary fields that must agree between the files of one paired run. A field missing from every file is
 # reported as unchecked; missing from some files only is an error, because the files then differ in origin.
 SIGNATURE_FIELDS = ("env_id", "protocol", "protocol_version", "horizon", "split", "first_seed", "seeds",
                     "seed_list", "start", "mujoco_version", "metrics_version", "track")
-ANCHORS = ("random", "hold")
+ANCHORS = TRIVIAL_POLICIES
 
 
 def check_paired(results: list[dict], gt_key: str = "gt_final_coverage_per_seed") -> dict:
@@ -129,4 +129,59 @@ def seed_bootstrap(results: list[dict], gt_key: str = "gt_final_coverage_per_see
     return {"point": point, "per_model": point_each, "seed_sd": seed_sd, "ci": ci, "n_dropped": dropped,
             "n_models": n_models, "n_starts": n_starts, "n_policies": len(names0), "n_boot": n_boot, "level": level,
             "pool": pool, "policies": names0, "paired_check": paired,
+            "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"}
+
+
+VERDICT_STATS = ("kappa", "false_fail_rate", "false_pass_rate", "agreement")
+
+
+def verdict_seed_bootstrap(results: list[dict], threshold: float | None = None,
+                           gt_key: str = "gt_final_coverage_per_seed", wm_key: str = "wm_final_coverage_per_seed",
+                           n_boot: int = 2000, seed: int = 0, level: float = 0.95, pool: str = "all") -> dict:
+    """The same two-level bootstrap for per-episode verdicts (pass = final coverage at or above ``threshold``).
+
+    Each resample draws world-model result files, then start states shared by every policy and model, pools
+    the verdicts of all drawn episodes per model, and averages the per-model statistic. ``threshold``
+    defaults to the task's success coverage. Resamples where a statistic is undefined (for example kappa when
+    every drawn episode fails in physics) are dropped and counted.
+    """
+    from modo_sim.bench.metrics import success_coverage
+    from modo_sim.bench.verdicts import verdict_agreement
+
+    if pool not in ("all", "core"):
+        raise ValueError(f"pool must be 'all' or 'core', not {pool!r}")
+    paired = check_paired(results, gt_key)
+    if threshold is None:
+        threshold = success_coverage(results[0].get("summary", {}).get("env_id"))
+    mats = [_matrices(r, gt_key, wm_key) for r in results]
+    if pool == "core":
+        keep = [i for i, n in enumerate(mats[0][0]) if n not in ANCHORS]
+        mats = [([names[i] for i in keep], G[keep], W[keep]) for names, G, W in mats]
+    n_models, n_starts = len(mats), mats[0][1].shape[1]
+
+    def stats(G: np.ndarray, W: np.ndarray) -> dict:
+        v = verdict_agreement(G >= threshold, W >= threshold)
+        return {k: (np.nan if v[k] is None else float(v[k])) for k in VERDICT_STATS}
+
+    per_model = [stats(G, W) for _, G, W in mats]
+    point = {k: float(np.nanmean([p[k] for p in per_model])) for k in VERDICT_STATS}
+    rng = np.random.default_rng(seed)
+    draws: dict[str, list[float]] = {k: [] for k in VERDICT_STATS}
+    dropped = {k: 0 for k in VERDICT_STATS}
+    for _ in range(n_boot):
+        models = rng.integers(0, n_models, n_models)
+        idx = rng.integers(0, n_starts, n_starts)
+        per = [stats(mats[m][1][:, idx], mats[m][2][:, idx]) for m in models]
+        for k in VERDICT_STATS:
+            vals = [p[k] for p in per]
+            if any(np.isnan(v) for v in vals):
+                dropped[k] += 1
+                continue
+            draws[k].append(float(np.mean(vals)))
+    lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    ci = {k: ([float(np.percentile(draws[k], lo)), float(np.percentile(draws[k], hi))] if draws[k] else None)
+          for k in VERDICT_STATS}
+    return {"point": point, "per_model": per_model, "ci": ci, "n_dropped": dropped, "threshold": threshold,
+            "n_models": n_models, "n_starts": n_starts, "n_policies": len(mats[0][0]), "n_boot": n_boot,
+            "level": level, "pool": pool, "paired_check": paired,
             "resampling": "level 1: world-model result files; level 2: start states, shared by all policies and models"}

@@ -13,7 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
-from modo_sim.bench.seeds import STATS, seed_bootstrap
+from modo_sim.bench.seeds import STATS, VERDICT_STATS, seed_bootstrap, verdict_seed_bootstrap
 
 
 def main() -> None:
@@ -37,6 +37,13 @@ def main() -> None:
             ci = r["ci"][k]
             print(f"  {k:13s} mean {r['point'][k]:.3f}  between-seed sd {'n/a' if sd is None else f'{sd:.3f}'}  "
                   f"95% [{ci[0]:.3f}, {ci[1]:.3f}]  dropped {r['n_dropped'][k]}" if ci else f"  {k}: undefined")
+        if not a.pick_place:
+            v = verdict_seed_bootstrap(results, gt_key=keys[0], wm_key=keys[1], n_boot=a.n_boot, pool=pool)
+            out[pool + "_verdicts"] = v
+            for k in VERDICT_STATS:
+                ci = v["ci"][k]
+                print(f"  {k:15s} mean {v['point'][k]:.3f}  95% [{ci[0]:.3f}, {ci[1]:.3f}]  dropped {v['n_dropped'][k]}"
+                      if ci else f"  {k}: undefined")
     print(f"paired check: {', '.join(out['all']['paired_check']['checked'])}"
           f"; not recorded: {', '.join(out['all']['paired_check']['unchecked']) or 'none'}")
     if a.out:
