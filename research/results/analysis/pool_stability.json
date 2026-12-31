@@ -1271,6 +1271,7 @@
    "protocol": "1.0",
    "models": [
     "push_t/fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a.json",
+    "push_t/fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a.json",
     "push_t/fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c.json",
     "push_t/fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b.json",
     "push_t/fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b.json",
@@ -1283,12 +1284,17 @@
       "sets": 10,
       "order_unchanged": 0.5,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.9357,
+      "kendall_tau_b_mean": 0.9177,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.9758,
         "min": 0.9667,
         "max": 0.9833
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.9879,
+        "min": 0.9833,
+        "max": 1.0
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
         "full": 1.0,
@@ -1313,7 +1319,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
-       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
+       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.0,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
        "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.1
       }
@@ -1323,11 +1330,16 @@
       "sets": 45,
       "order_unchanged": 0.2222,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8619,
+      "kendall_tau_b_mean": 0.8299,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.9758,
         "min": 0.9524,
+        "max": 1.0
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.9879,
+        "min": 0.9762,
         "max": 1.0
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
@@ -1353,7 +1365,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
-       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
+       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.0,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
        "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0222,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.1111
       }
@@ -1363,11 +1376,16 @@
       "sets": 120,
       "order_unchanged": 0.0833,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.768,
+      "kendall_tau_b_mean": 0.7311,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.9758,
         "min": 0.9286,
+        "max": 1.0
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.9879,
+        "min": 0.9643,
         "max": 1.0
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
@@ -1393,7 +1411,8 @@
       },
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
-       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
+       "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.0,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
        "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.05,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.15
       }
@@ -1403,14 +1422,19 @@
      {
       "left_out": 1,
       "sets": 10,
-      "order_unchanged": 0.7,
+      "order_unchanged": 0.5,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.9542,
+      "kendall_tau_b_mean": 0.9138,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.0096,
         "min": 0.0017,
         "max": 0.0107
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.0015,
+        "min": 0.0,
+        "max": 0.0017
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
         "full": 0.0,
@@ -1436,21 +1460,27 @@
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
        "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
-       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
+       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.1,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.1
       }
      },
      {
       "left_out": 2,
       "sets": 45,
-      "order_unchanged": 0.4444,
+      "order_unchanged": 0.2222,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8693,
+      "kendall_tau_b_mean": 0.813,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.0096,
         "min": 0.0,
         "max": 0.012
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.0015,
+        "min": 0.0,
+        "max": 0.0019
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
         "full": 0.0,
@@ -1476,21 +1506,27 @@
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
        "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
-       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0222,
+       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.1556,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.2
       }
      },
      {
       "left_out": 3,
       "sets": 120,
-      "order_unchanged": 0.25,
+      "order_unchanged": 0.0833,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.7703,
+      "kendall_tau_b_mean": 0.7108,
       "models": {
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": {
         "full": 0.0096,
         "min": 0.0,
         "max": 0.0137
+       },
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": {
+        "full": 0.0015,
+        "min": 0.0,
+        "max": 0.0021
        },
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c": {
         "full": 0.0,
@@ -1516,7 +1552,8 @@
       "neighbour_flips": {
        "fidelity_oracle_noisyvel001_mixed_30seeds_repeats8_kaggle_run106c vs fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b": 0.0,
        "fidelity_oracle_noisyvel003_mixed_30seeds_repeats8_kaggle_run116b vs fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b": 0.0,
-       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.05,
+       "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.175,
+       "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.2667
       }
      }
