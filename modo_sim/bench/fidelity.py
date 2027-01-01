@@ -730,6 +730,9 @@ def run_benchmark(world_model: str, policies: Sequence[str | Path] = (), bc_poli
     from modo_sim.bench.environment import environment
 
     summary["environment"] = environment()  # issue #262: the full software and hardware record
+    from modo_sim.bench.platform import collect_platform_info
+
+    summary["platform"] = collect_platform_info()  # issue #641: compute platform and CPU capability
     try:
         import hashlib
 

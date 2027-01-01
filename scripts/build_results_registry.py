@@ -1,6 +1,7 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""Write research/results/registry.json: one entry per result file, with its track, run, protocol and status.
+"""Write research/results/registry.json: one entry per result file, with its track, run, protocol, status and
+optional compute platform (when ``summary.platform`` is recorded in the file).
 
 Status labels:
 * ``current``: produced under the protocol the docs and leaderboard use now (Protocol 1.0), or a file that
@@ -32,17 +33,37 @@ LEGACY = re.compile(r"^(fidelity_v0_|kaggle_run1_gpu\.json)")
 SUPERSEDED = re.compile(r"_kaggle_run83[ab]\.json$")
 
 
-def entry(path: Path) -> dict:
-    rel = path.relative_to(ROOT).as_posix()
+def _platform_summary(p: dict) -> dict:
+    """Compact compute-platform metadata kept in registry entries when ``summary.platform`` is present."""
+    out: dict = {}
+    os_val = p.get("os") or p.get("system")
+    if isinstance(os_val, str) and os_val:
+        out["os"] = os_val
+    cpu_val = p.get("cpu_model") or p.get("processor")
+    if isinstance(cpu_val, str) and cpu_val:
+        out["cpu_model"] = cpu_val
+    if "torch_cpu_capability" in p:
+        cap_val = p.get("torch_cpu_capability")
+        if cap_val is None or isinstance(cap_val, str):
+            out["torch_cpu_capability"] = cap_val
+    return out
+
+
+def entry(path: Path, root: Path = ROOT) -> dict:
+    rel = path.relative_to(root).as_posix()
     name = path.name
     runs = re.findall(r"kaggle_run(\d+[a-z]?(?:_\d+)?)", name) or re.findall(r"^kaggle_run(\d+)", name)
     protocol = None
+    platform_meta = None
     run_from = "file name" if runs else None
     if path.suffix == ".json":
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             s = data.get("summary", {})
-            protocol = s.get("protocol") if isinstance(s, dict) else None
+            if isinstance(s, dict):
+                protocol = s.get("protocol")
+                if isinstance(s.get("platform"), dict):
+                    platform_meta = _platform_summary(s["platform"]) or None
             if not runs:  # no run in the name: take it from the file's own source, only if it names exactly one
                 own = re.findall(r"[Kk]aggle run (\d+[a-z]?)\b", json.dumps({k: data[k] for k in ("source", "command") if k in data}))
                 if len(set(own)) == 1:
@@ -61,16 +82,19 @@ def entry(path: Path) -> dict:
         status = "exploratory"
     else:
         status = "earlier-protocol" if protocol in ("matched", "v0.2") else "current"
-    return {"path": rel, "track": rel.split("/")[0], "run": runs[0] if runs else None, "run_from": run_from,
-            "protocol": protocol, "status": status}
+    record: dict = {"path": rel, "track": rel.split("/")[0], "run": runs[0] if runs else None, "run_from": run_from,
+                    "protocol": protocol, "status": status}
+    if platform_meta is not None:
+        record["platform"] = platform_meta
+    return record
 
 
-def build() -> dict:
+def build(root: Path = ROOT) -> dict:
     # sorted by the POSIX path so that the order is the same on every OS (Windows paths compare case-insensitively)
-    files = sorted((p for p in ROOT.rglob("*")
+    files = sorted((p for p in root.rglob("*")
                     if p.is_file() and p.name not in ("README.md", "registry.json", "TEST_SEED_LOG.md")),
-                   key=lambda p: p.relative_to(ROOT).as_posix())
-    entries = [entry(p) for p in files]
+                   key=lambda p: p.relative_to(root).as_posix())
+    entries = [entry(p, root) for p in files]
     counts: dict[str, int] = {}
     for e in entries:
         counts[e["status"]] = counts.get(e["status"], 0) + 1
