@@ -67,3 +67,12 @@ def test_seed_list_runs_exactly_those_start_states():
     assert all(a[k][1] == b[k][0] for k in a)
     with pytest.raises(ValueError):
         run_benchmark("oracle", seed_list=[200001, 200001], **kw)
+
+
+def test_difficulty_result_tables_match_the_result_files():
+    """Every per-level table on docs/benchmark/difficulty.md comes from the result files, with 95% intervals."""
+    import difficulty_results as dr
+
+    assert dr.main(["--check"]) == 0
+    t = dr.table(dr.MODELS["big-mix20-s0"])
+    assert "Spearman [95% CI]" in t and "| hard | 26 | 0.867 [0.68, 0.95] |" in t
