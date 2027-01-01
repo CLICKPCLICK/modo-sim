@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import sys
+
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,8 +81,9 @@ def test_install_input_cannot_run_commands(tmp_path, spec):
     import shutil
     import subprocess
     bash = shutil.which("bash")
-    if bash is None:
-        pytest.skip("bash not available")
+    if bash is None or sys.platform == "win32":
+        # On Windows, bash.exe is often only the WSL launcher, and the test's POSIX stub needs /bin/sh (issue #180).
+        pytest.skip("POSIX bash not available")
     marker = tmp_path / "pwned"
     stub = tmp_path / "bin"
     stub.mkdir()
@@ -97,8 +100,9 @@ def test_install_input_keeps_several_pip_arguments(tmp_path):
     import shutil
     import subprocess
     bash = shutil.which("bash")
-    if bash is None:
-        pytest.skip("bash not available")
+    if bash is None or sys.platform == "win32":
+        # On Windows, bash.exe is often only the WSL launcher, and the test's POSIX stub needs /bin/sh (issue #180).
+        pytest.skip("POSIX bash not available")
     stub = tmp_path / "bin"
     stub.mkdir()
     log = tmp_path / "pip_args"

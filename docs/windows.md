@@ -8,24 +8,29 @@ or an [issue](https://github.com/CLICKPCLICK/modo-sim/issues/19), with the error
 
 ## 1. Install Python and a virtual environment
 
-Install Python 3.10, 3.11 or 3.12 from [python.org](https://www.python.org/downloads/windows/) and tick
-"Add python.exe to PATH". Then, in **PowerShell**:
+Install Python 3.10 to 3.14 from [python.org](https://www.python.org/downloads/windows/) and tick
+"Add python.exe to PATH". Open **PowerShell normally** (not "Run as administrator": an administrator window
+starts in `C:\Windows\System32`, where you cannot create folders, so the virtual environment and `git clone`
+fail with "Permission denied"). Then:
 
 ```powershell
-py -3.12 -m venv modo-env
-modo-env\Scripts\activate
+cd $HOME
+py -0                      # lists the installed Python versions; use one of them below
+py -3.12 -m venv modo-env  # or -3.14, -3.11, ... whichever py -0 shows
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once per user; answer Y
+.\modo-env\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install modo-sim
+modo-eval doctor
 ```
 
-If PowerShell refuses to run `activate` ("running scripts is disabled on this system"), allow local scripts
-for your user once and try again:
+`py -3.12` fails with "No suitable Python runtime found" if 3.12 is not installed; pick a version from `py -0`.
+`Set-ExecutionPolicy` lets PowerShell run the environment's activation script ("running scripts is disabled on
+this system" otherwise). The prompt starts with `(modo-env)` once the environment is active. In the classic
+Command Prompt (`cmd`) use `modo-env\Scripts\activate.bat` instead.
 
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-In the classic Command Prompt (`cmd`) use `modo-env\Scripts\activate.bat` instead.
+Install inside the environment. A `pip install` outside it goes into your main Python, where the `modo-eval`
+command is often not found because Python's `Scripts` folder is not on `PATH`.
 
 ## 2. Check that it works
 
@@ -40,6 +45,19 @@ git clone https://github.com/CLICKPCLICK/modo-sim
 cd modo-sim
 python examples/demo_rollout.py --eval 5
 ```
+
+To run the test suite from a clone, use all CPU cores; one process takes hours on a laptop:
+
+```powershell
+pip install -e ".[dev,train]"
+pytest -q -n auto
+```
+
+These steps were followed on a desktop Windows machine (Windows PowerShell 5.1, Python 3.14.10, 1 January 2027):
+the install, `modo-eval doctor` (12 checks ok, rendering with the default `glfw` backend) and the test suite
+ran. That run found two problems, both fixed: the doctor printed the wrong backend name when `MUJOCO_GL` is unset,
+and two GitHub-action tests called the WSL `bash.exe` launcher, which is not a POSIX shell; they are now skipped
+on Windows.
 
 ## 3. Training examples (PyTorch)
 
@@ -59,8 +77,9 @@ pip install "modo-sim[train]"
 
 | Problem | Fix |
 | --- | --- |
+| `Permission denied` or `could not create work tree dir` | PowerShell was started as administrator and is in `C:\Windows\System32`. Open it normally, or run `cd $HOME` first. |
 | Not sure what is wrong | Run `modo-eval doctor`: it checks MuJoCo, rendering, the extras and the cache folders and prints a fix for each problem. |
-| `No module named modo_sim` | The virtual environment is not active: run `modo-env\Scripts\activate` again in this terminal. |
+| `No module named modo_sim`, or `modo-eval` is not recognised | The virtual environment is not active: run `.\modo-env\Scripts\Activate.ps1` again in this terminal (the prompt then starts with `(modo-env)`). |
 | A rendering error mentioning `MUJOCO_GL`, `egl` or `osmesa` | Those backends are for Linux. On Windows leave `MUJOCO_GL` unset (or set it to `glfw`): `Remove-Item Env:MUJOCO_GL` or `$env:MUJOCO_GL = "glfw"`. Notebooks copied from Kaggle or Colab set `MUJOCO_GL=egl`; delete that line. |
 | No display (remote server, CI) | Use `obs_mode="state"`, which needs no OpenGL. |
 | Scripts with `--workers N` or `vectorization_mode="async"` hang or restart | Windows starts worker processes fresh, so the code that creates them must sit under `if __name__ == "__main__":`. The scripts in `benchmarks/`, `training/` and `examples/` already do this; your own scripts need it too. |
