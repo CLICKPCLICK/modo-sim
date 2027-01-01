@@ -110,7 +110,10 @@ def _episode_meta(root: Path) -> dict[int, dict]:
         df = pd.read_parquet(f, columns=None)
         keep = [c for c in df.columns if not c.startswith("stats/")]
         for row in df[keep].to_dict("records"):
-            out[int(row["episode_index"])] = row
+            index = int(row["episode_index"])
+            if index in out:
+                raise ValueError(f"duplicate episode_index {index} in episode metadata")
+            out[index] = row
     return out
 
 
@@ -144,10 +147,15 @@ def load_lerobot(root: str | Path, cmap: ColumnMap, episodes: Iterable[int] | No
 
     ``episodes`` keeps only those episode indices. Raises ValueError if a mapped column is missing.
     """
+    root = Path(root)
+    return _load_lerobot(root, cmap, episodes, videos, read_info(root), _episode_meta(root))
+
+
+def _load_lerobot(root: Path, cmap: ColumnMap, episodes: Iterable[int] | None, videos: bool,
+                  info: dict, meta: dict[int, dict]) -> list[RealEpisode]:
+    """Share the frame reader with loaders that first select episodes by their metadata."""
     import pandas as pd
 
-    root = Path(root)
-    info = read_info(root)
     files = sorted((root / "data").rglob("*.parquet"))
     if not files:
         raise FileNotFoundError(f"no parquet files under {root / 'data'}")
@@ -170,7 +178,6 @@ def load_lerobot(root: str | Path, cmap: ColumnMap, episodes: Iterable[int] | No
     if not frames:
         return []
     data = pd.concat(frames, ignore_index=True)
-    meta = _episode_meta(root)
     fps = float(info["fps"]) if "fps" in info else None
     out = []
     for e, g in data.groupby(cmap.episode, sort=True):

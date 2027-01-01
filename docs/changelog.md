@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **ArmnetBench loader** (issue #405). Use `modo_sim.real.armnetbench.load_armnetbench` to read human-labelled SO-101 runs or reconstruct the paper selection from pinned releases.
 - **Intervals on every difficulty level**: the per-level tables on [Difficulty levels](benchmark/difficulty.md) now show the 95% start-state bootstrap interval of Spearman and kappa stored in each result file, and are generated from those files by `benchmarks/difficulty_results.py` (`--check` in the tests), so the noise of a 27-state level shows in the table itself. No number changed.
 - **Windows guide checked on a clean machine** (issue #180): `docs/windows.md` now covers Python 3.10 to 3.14 (`py -0` to see what is installed), starting PowerShell normally and in the home folder (an administrator window cannot create folders in `C:\Windows\System32`), `Activate.ps1`, `modo-eval doctor` and `pytest -n auto`, with two new rows in the problem table. The run found two bugs, now fixed: `modo-eval doctor` printed `backend (128,` instead of `backend default` when `MUJOCO_GL` is unset, and two GitHub-action tests used the WSL `bash.exe` launcher on Windows; they are skipped there.
 - **Task gallery** (issue #172): `examples/task_gallery.py` renders the reset frame of every registered task to a small PNG, headless; the images (each under 20 KB) open [Tasks](tasks.md), and a test checks one file per task.

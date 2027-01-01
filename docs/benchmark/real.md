@@ -31,6 +31,7 @@ each source (see `DATA_PROVENANCE.md`); no downloaded dataset is committed.
 | Language-Table real episodes | Open-loop error of the end effector under the actions | CC BY 4.0 (as listed by Open X-Embodiment) | `benchmarks/language_table_open_loop.py` | No block poses in the real data; full run not done yet |
 | DROID pick-and-place | Real outcomes (success or failure) per episode | CC BY 4.0 | `modo_sim.real.droid.load_droid` | Loader only so far; outcome from folder or column, never guessed |
 | Home recordings with AprilTags | Dynamics only (as above, metric poses from tags) | Contributor's own recordings | `scripts/real2sim/home/track_tags.py` | No tagged recording yet |
+| ArmnetBench v0.1 | Human labels and joint trajectories | Apache-2.0 | `modo_sim.real.armnetbench.load_armnetbench` | Includes trials outside the published leaderboard |
 | Any LeRobot dataset | Whatever it holds, through one column map | As stated by its card | `modo_sim.real.lerobot.load_lerobot` | Outcomes only when the dataset has a success column or a reward rule |
 
 ## `RealEpisode`
@@ -446,6 +447,76 @@ write_episodes("records/columbia_pusht_lerobot", episodes)
 ```
 
 `state` becomes the observation stream `state` and `action` the actions; `timestamp`, `frame_index` and `reward` are kept as streams when present, and each column listed in `extra` as a stream of its own. The episode's `success` comes from a boolean column named in `success` (its last value, or any value with `"success_rule": "any"`), or from `"reward_success_threshold"` applied to the final reward; otherwise it stays empty. Only states and actions are read: `load_lerobot(..., videos=True)` adds where each episode's frames are in the dataset's video files (path and time range) without decoding them. Nothing is downloaded; fetch the dataset first, for example with `huggingface_hub.snapshot_download`.
+
+## ArmnetBench v0.1
+
+Install pandas and pyarrow. Download only `meta/` and `data/` from either of these
+Apache-2.0 datasets. The links pin the revisions used for the episode counts below.
+
+- [armnet/armnetbench_v01_lerobot_so101](https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_so101/tree/1db69c82b589c7172ee31a6b8f7ef58d1fc2c663) (single arm)
+- [armnet/armnetbench_v01_lerobot_bimanual_so101](https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101/tree/c4841758bd3fd8a7144105930c16c9aa2b4e6920) (two arms)
+
+Cite Selvaraj, Uttini and Kuosmanen, [ArmnetBench v0.1](https://arxiv.org/abs/2607.24481) (2026).
+
+```python
+from modo_sim.real.armnetbench import load_armnetbench
+
+runs = load_armnetbench("path/to/single-arm", task="Put the eye drops on the shelf")
+for run in runs:
+    print(run.policy_id, run.metadata["policy_type"], run.metadata["success_class"])
+```
+
+Each `RealEpisode` has joint positions in `observations["state"]` and commands in `actions`.
+The loader opens no video files. `videos=True` adds file paths and timestamps only.
+The optional task filter matches the exact instruction. `policy_id` identifies the checkpoint.
+Only `successful` sets `success=True`. The original label distinguishes `suboptimal` from `failure`.
+
+### Which episodes are included?
+
+The two releases contain 3,118 **policy runs** by default. The [project page](https://armnet-dev.github.io/armnetbench-v0.1/)
+also reports 3,118 **core episodes**, which counts 2,518 policy runs plus 600 teleoperated
+demonstrations. Use `include_demos=True` for all 3,718 episodes across both releases.
+
+| Release | Demos | Default runs | Other checkpoints | Inferred repeats | Paper candidate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Single arm | 400 | 2,099 | 300 | 120 | 1,679 |
+| Two arms | 200 | 1,019 | 120 | 60 | 839 |
+
+```python
+single = load_armnetbench("path/to/single-arm", paper_candidate=True)
+both = load_armnetbench("path/to/bimanual", paper_candidate=True)
+assert (len(single), len(both)) == (1679, 839)
+```
+
+**This is a reconstruction.** The release has no core membership flag. The filter uses fixed
+episode IDs and checks the episode table against the pinned revision before applying them.
+It sets `metadata["paper_candidate"]` on each record. It can narrow a task or episode selection
+and cannot be combined with demos. For an author-supplied list, use `episodes=ids` alone
+on each release. Indices restart at zero.
+
+The first 420 exclusions use checkpoints absent from the dataset cards' core lists.
+Each batch spans 30 consecutive IDs. Single-arm MolmoAct 2 batches start at
+`105, 410, 760, 1050, 1400, 1689, 2009, 2299` and ACT batches at `640, 1280`.
+Bimanual MolmoAct 2 batches start at `90, 380, 729, 1019`.
+
+Seven task and checkpoint pairs still exceed 30 runs. The remaining 180 exclusions are
+**inferred**. The table gives inclusive ranges within each release.
+
+| Release | Policy | Task | Available IDs | Inferred exclusions |
+| --- | --- | --- | --- | --- |
+| Single arm | SmolVLA | Ring insertion | 60–104 | 75–89 |
+| Single arm | SmolVLA | Block stacking | 365–409 | 365–379 |
+| Single arm | SmolVLA | Tool insertion | 700–759 | 700–729 |
+| Single arm | SmolVLA | Eye drops to shelf | 1340–1399 | 1340–1369 |
+| Single arm | ACT | Cable clipping | 1919–1978 | 1919–1948 |
+| Two arms | ACT | Towel folding | 609–668 | 609–638 |
+| Two arms | SmolVLA | Towel folding | 669–728 | 669–698 |
+
+We kept the last 30 IDs in each pair except ring insertion. There we kept 60–74 and
+90–104 to match the published success count. Both 29-run pairs remain intact.
+[Tables 5 and 6](https://arxiv.org/html/2607.24481v1#S5) informed the reconstruction,
+so agreement with them cannot independently verify the episode IDs. Other selections
+can match the same totals. Label comparisons as reconstructed until the authors confirm the IDs.
 
 ## Start states matched to real data
 
