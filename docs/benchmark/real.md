@@ -31,6 +31,7 @@ each source (see `DATA_PROVENANCE.md`); no downloaded dataset is committed.
 | Language-Table real episodes | Open-loop error of the end effector under the actions | CC BY 4.0 (as listed by Open X-Embodiment) | `benchmarks/language_table_open_loop.py` | No block poses in the real data; full run not done yet |
 | DROID pick-and-place | Real outcomes (success or failure) per episode | CC BY 4.0 | `modo_sim.real.droid.load_droid` | Loader only so far; outcome from folder or column, never guessed |
 | Home recordings with AprilTags | Dynamics only (as above, metric poses from tags) | Contributor's own recordings | `scripts/real2sim/home/track_tags.py` | No tagged recording yet |
+| ArmnetBench v0.1 | Human labels and joint trajectories | Apache-2.0 | `modo_sim.real.armnetbench.load_armnetbench` | Includes trials outside the published leaderboard |
 | Any LeRobot dataset | Whatever it holds, through one column map | As stated by its card | `modo_sim.real.lerobot.load_lerobot` | Outcomes only when the dataset has a success column or a reward rule |
 
 ## `RealEpisode`
@@ -446,6 +447,34 @@ write_episodes("records/columbia_pusht_lerobot", episodes)
 ```
 
 `state` becomes the observation stream `state` and `action` the actions; `timestamp`, `frame_index` and `reward` are kept as streams when present, and each column listed in `extra` as a stream of its own. The episode's `success` comes from a boolean column named in `success` (its last value, or any value with `"success_rule": "any"`), or from `"reward_success_threshold"` applied to the final reward; otherwise it stays empty. Only states and actions are read: `load_lerobot(..., videos=True)` adds where each episode's frames are in the dataset's video files (path and time range) without decoding them. Nothing is downloaded; fetch the dataset first, for example with `huggingface_hub.snapshot_download`.
+
+## ArmnetBench v0.1
+
+Use a local copy of [armnet/armnetbench_v01_lerobot_so101](https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_so101)
+or [armnet/armnetbench_v01_lerobot_bimanual_so101](https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101).
+Both cards list Apache-2.0. Cite Selvaraj, Uttini and Kuosmanen,
+[ArmnetBench v0.1](https://arxiv.org/abs/2607.24481) (2026).
+
+Install pandas and pyarrow. Only the `meta/` and `data/` folders are needed.
+
+```python
+from modo_sim.real.armnetbench import load_armnetbench
+
+runs = load_armnetbench("path/to/single-arm", task="Put the eye drops on the shelf")
+for run in runs:
+    print(run.policy_id, run.metadata["policy_type"], run.metadata["success_class"])
+```
+
+The task is the exact instruction in the episode metadata. Use `episodes=[...]` to select indices
+from this release. States are in `observations["state"]` and joint commands in `actions`.
+Use `videos=True` to include references and time ranges without reading the video files.
+
+Only `successful` counts as strict success. The original `suboptimal` and `failure` labels remain
+distinct in metadata. Teleoperated references are excluded unless you set `include_demos=True`.
+The [release includes extra trials](https://armnet-dev.github.io/armnetbench-v0.1/).
+The loader keeps them. Grouping by policy family can pool different checkpoints, and even a
+single checkpoint can have additional trials. Check the episode selection before comparing
+with the paper.
 
 ## Start states matched to real data
 
