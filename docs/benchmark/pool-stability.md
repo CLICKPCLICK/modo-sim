@@ -23,9 +23,9 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
-| ModoPushT-v0, 10 policies, 80 start states from 200000 | 31 | 1 | 40% | 100% | 0.80 |
-| ModoPushT-v0, 10 policies, 80 start states from 200000 | 31 | 2 | 13% | 100% | 0.65 |
-| ModoPushT-v0, 10 policies, 80 start states from 200000 | 31 | 3 | 3% | 100% | 0.54 |
+| ModoPushT-v0, 10 policies, 80 start states from 200000 | 39 | 1 | 20% | 100% | 0.80 |
+| ModoPushT-v0, 10 policies, 80 start states from 200000 | 39 | 2 | 2% | 100% | 0.65 |
+| ModoPushT-v0, 10 policies, 80 start states from 200000 | 39 | 3 | 0% | 100% | 0.53 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 1 | 50% | 100% | 0.92 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 2 | 22% | 100% | 0.83 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 3 | 8% | 100% | 0.73 |
