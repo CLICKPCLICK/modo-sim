@@ -67,11 +67,11 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushTContact-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushTContact-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushTContact-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
+| ModoPushTPosts-v0, 6 policies, 30 start states from 200000 | 5 | 1 | 67% | 100% | 1.00 |
+| ModoPushTPosts-v0, 6 policies, 30 start states from 200000 | 5 | 2 | 40% | 100% | 1.00 |
 | ModoPushTPosts-v0, 15 policies, 30 start states from 200000 | 4 | 1 | 67% | 100% | 0.89 |
 | ModoPushTPosts-v0, 15 policies, 30 start states from 200000 | 4 | 2 | 47% | 99% | 0.82 |
 | ModoPushTPosts-v0, 15 policies, 30 start states from 200000 | 4 | 3 | 33% | 93% | 0.75 |
-| ModoPushTPosts-v0, 6 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
-| ModoPushTPosts-v0, 6 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushTPosts-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
 | ModoPushTPosts-v0, 16 policies, 30 start states from 200000 | 2 | 2 | 100% | 100% | n/a |
 | ModoPushTPosts-v0, 16 policies, 30 start states from 200000 | 2 | 3 | 100% | 100% | n/a |
