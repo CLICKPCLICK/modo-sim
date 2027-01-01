@@ -11202,6 +11202,152 @@
     "n_families": 3
    }
   },
+  "push_t/fidelity_wm_mix60_s0_mixed_80seeds_p10_kaggle_run118e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9757575757575757,
+    "lo": 0.8787878787878788,
+    "hi": 0.9878787878787878
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.8999999999999998,
+     "lo": 0.6,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.9642857142857145,
+     "lo": 0.8571428571428573,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9523809523809524,
+     "lo": 0.7619047619047621,
+     "hi": 1.0,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
+  "push_t/fidelity_wm_mix60_s1_mixed_80seeds_p10_kaggle_run118e.json": {
+   "group": "b",
+   "keep_references": true,
+   "registry_status": "current",
+   "env_id": "ModoPushT-v0",
+   "world_model": "wm",
+   "n_start_states": 80,
+   "resamples": 2000,
+   "seed": 0,
+   "families": {
+    "diffusion": [
+     "dp_pusht_state_step10000",
+     "dp_pusht_state_step30000",
+     "dp_pusht_state_step50000",
+     "dp_pusht_state_step70000",
+     "dp_pusht_state_step90000"
+    ],
+    "planner": [
+     "expert_eps0",
+     "expert_eps0.25",
+     "expert_eps0.5"
+    ],
+    "reference": [
+     "random",
+     "hold"
+    ]
+   },
+   "pool": {
+    "value": 0.9515151515151514,
+    "lo": 0.8424242424242423,
+    "hi": 0.9757575757575757
+   },
+   "within": {
+    "diffusion": {
+     "value": 0.7,
+     "lo": 0.3,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n_policies": 3
+    }
+   },
+   "leave_one_out": {
+    "diffusion": {
+     "value": 0.9999999999999999,
+     "lo": 0.8999999999999998,
+     "hi": 0.9999999999999999,
+     "n_policies": 5
+    },
+    "planner": {
+     "value": 0.8928571428571429,
+     "lo": 0.7500000000000002,
+     "hi": 1.0,
+     "n_policies": 7
+    },
+    "reference": {
+     "value": 0.9047619047619048,
+     "lo": 0.6904761904761906,
+     "hi": 0.9761904761904763,
+     "n_policies": 8
+    }
+   },
+   "across": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n_families": 3
+   }
+  },
   "push_t/fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b.json": {
    "group": "b",
    "keep_references": true,
