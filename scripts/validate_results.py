@@ -7,7 +7,9 @@
 - Every ``*.json`` parses and is listed in ``registry.json`` (and every registry path exists).
 - Fidelity files (``policies`` + ``summary``): unique policy names; each policy has one known pair of true
   and imagined scores (final coverage, success, progress or coverage) in [0, 1]; per-start-state lists, where
-  stored, have equal lengths that match ``summary.seeds``; rank correlations lie in [-1, 1] or are null.
+  stored, have equal lengths that match ``summary.seeds``; rank correlations lie in [-1, 1] or are null;
+  optional ``summary.platform``, when present, is a JSON object with valid string/null metadata fields and a
+  positive integer/null ``cpu_count``.
 - Failure-boundary files (``boundary``): every scan has as many true and imagined rates as values, in [0, 1].
 """
 
@@ -22,10 +24,29 @@ RESULTS = Path(__file__).resolve().parents[1] / "research" / "results"
 PAIRS = [("gt_final_coverage", "wm_final_coverage"), ("gt_success", "wm_success"), ("gt_progress", "wm_progress"),
          ("gt_coverage", "wm_coverage")]
 CORR = ("spearman", "kendall_tau", "kendall", "pearson")
+PLATFORM_STR_FIELDS = (
+    "python", "numpy", "torch", "mujoco", "gymnasium",
+    "os", "system", "release", "machine", "processor", "cpu_model", "torch_cpu_capability",
+)
 
 
 def _unit(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and -1e-9 <= x <= 1 + 1e-9
+
+
+def check_platform(p: object) -> list[str]:
+    if not isinstance(p, dict):
+        return ["summary.platform must be a JSON object"]
+    errs = []
+    for k in PLATFORM_STR_FIELDS:
+        v = p.get(k)
+        if v is not None and not isinstance(v, str):
+            errs.append(f"summary.platform.{k} must be a string or null")
+    if "cpu_count" in p and p["cpu_count"] is not None:
+        c = p["cpu_count"]
+        if isinstance(c, bool) or not isinstance(c, int) or c <= 0:
+            errs.append(f"summary.platform.cpu_count = {c!r} must be a positive integer or null")
+    return errs
 
 
 def check_fidelity(d: dict) -> list[str]:
@@ -53,6 +74,8 @@ def check_fidelity(d: dict) -> list[str]:
         v = s.get(k)
         if v is not None and not (isinstance(v, (int, float)) and (math.isnan(v) or -1 - 1e-9 <= v <= 1 + 1e-9)):
             errs.append(f"summary.{k} = {v} outside [-1, 1]")
+    if "platform" in s:
+        errs += check_platform(s["platform"])
     return errs
 
 
