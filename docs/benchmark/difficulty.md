@@ -47,13 +47,21 @@ which ships with the package; do not edit the block below by hand.
 policies apart, not how hard a start state is for every pool. A model's score on a level uses about a third of the
 start states, so its intervals are wider than on the full track.
 
+Every table below is generated from the stored result files by `python benchmarks/difficulty_results.py`
+(`--check` in CI). The intervals are the start-state bootstrap intervals each result file carries (1,000
+resamples of the level's start states, all policies' episodes together). With about 27 start states they are
+wide: for one seed the easy and hard intervals often overlap, so a single seed's change between levels is not
+evidence by itself; the finding rests on the same direction across the three training seeds.
+
 ## First result: the kit's reference model (runs 108b to 108d)
 
-| Level | Start states | Spearman | Mean abs. gap | Kappa |
-| --- | --- | --- | --- | --- |
-| easy | 27 | 0.782 | 0.073 | −0.02 |
-| medium | 27 | 0.806 | 0.074 | 0.09 |
-| hard | 26 | 0.891 | 0.071 | 0.02 |
+<!-- difficulty-results:kit -->
+| Level | Start states | Spearman [95% CI] | Mean abs. gap | Kappa [95% CI] | False fail rate |
+| --- | --- | --- | --- | --- | --- |
+| easy | 27 | 0.782 [0.61, 0.93] | 0.073 | −0.02 [−0.05, 0.00] | 1.000 |
+| medium | 27 | 0.806 [0.59, 0.94] | 0.074 | 0.09 [−0.01, 0.23] | 0.939 |
+| hard | 26 | 0.891 [0.67, 0.99] | 0.071 | 0.02 [−0.06, 0.19] | 0.960 |
+<!-- /difficulty-results -->
 
 For this weak model the levels do not order its ranking error: its Spearman is highest on the hard third, and its
 kappa stays near 0 at every level. The levels are defined by how the physics oracle's ranking behaves, so a model
@@ -64,11 +72,13 @@ each; stronger models are still to be scored per level.
 
 The large World Model v0 with 20% expert data (training seed 0, the model of run 79d) on the same thirds:
 
-| Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
+<!-- difficulty-results:big-mix20-s0 -->
+| Level | Start states | Spearman [95% CI] | Mean abs. gap | Kappa [95% CI] | False fail rate |
 | --- | --- | --- | --- | --- | --- |
-| easy | 27 | 0.988 | 0.028 | 0.37 | 0.625 |
-| medium | 27 | 0.915 | 0.038 | 0.24 | 0.636 |
-| hard | 26 | 0.867 | 0.033 | 0.15 | 0.800 |
+| easy | 27 | 0.988 [0.82, 1.00] | 0.028 | 0.37 [0.23, 0.51] | 0.625 |
+| medium | 27 | 0.915 [0.75, 0.98] | 0.038 | 0.24 [0.08, 0.37] | 0.636 |
+| hard | 26 | 0.867 [0.68, 0.95] | 0.033 | 0.15 [0.01, 0.28] | 0.800 |
+<!-- /difficulty-results -->
 
 Unlike the kit model, the headline model gets worse from easy to hard: its ranking falls from 0.99 to 0.87 and its
 kappa from 0.37 to 0.15, with more false fails on the hard third. The levels are defined from the physics oracle's
@@ -77,19 +87,23 @@ it.
 
 Training seed 1 (the model of run 79e; runs 111a, 113a and 111b) shows the same trend on the two ends:
 
-| Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
+<!-- difficulty-results:big-mix20-s1 -->
+| Level | Start states | Spearman [95% CI] | Mean abs. gap | Kappa [95% CI] | False fail rate |
 | --- | --- | --- | --- | --- | --- |
-| easy | 27 | 0.952 | 0.039 | 0.34 | 0.600 |
-| medium | 27 | 0.867 | 0.043 | 0.14 | 0.667 |
-| hard | 26 | 0.903 | 0.024 | 0.10 | 0.800 |
+| easy | 27 | 0.952 [0.87, 0.99] | 0.039 | 0.34 [0.16, 0.52] | 0.600 |
+| medium | 27 | 0.867 [0.68, 0.94] | 0.043 | 0.14 [0.00, 0.28] | 0.667 |
+| hard | 26 | 0.903 [0.77, 0.99] | 0.024 | 0.10 [−0.04, 0.22] | 0.800 |
+<!-- /difficulty-results -->
 
 Training seed 2 (checkpoint `wm_big_mix20_s2`; runs 112a, 113b and 112b) does not repeat the ranking drop:
 
-| Level | Start states | Spearman | Mean abs. gap | Kappa | False fail rate |
+<!-- difficulty-results:big-mix20-s2 -->
+| Level | Start states | Spearman [95% CI] | Mean abs. gap | Kappa [95% CI] | False fail rate |
 | --- | --- | --- | --- | --- | --- |
-| easy | 27 | 0.939 | 0.036 | 0.24 | 0.725 |
-| medium | 27 | 0.927 | 0.032 | 0.24 | 0.667 |
-| hard | 26 | 0.952 | 0.012 | 0.08 | 0.840 |
+| easy | 27 | 0.939 [0.87, 0.99] | 0.036 | 0.24 [0.10, 0.38] | 0.725 |
+| medium | 27 | 0.927 [0.84, 0.99] | 0.032 | 0.24 [0.09, 0.37] | 0.667 |
+| hard | 26 | 0.952 [0.79, 0.99] | 0.012 | 0.08 [−0.05, 0.23] | 0.840 |
+<!-- /difficulty-results -->
 
 Over the three seeds, the verdicts get worse on the hard third every time (kappa 0.37 to 0.15, 0.34 to 0.10 and
 0.24 to 0.08; more false fails), but the ranking falls on two seeds and stays level on the third. The safe reading
