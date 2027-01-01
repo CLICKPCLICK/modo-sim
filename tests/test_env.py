@@ -745,7 +745,10 @@ def test_out_of_range_actions_act_like_clipped_actions(env_id: str) -> None:
 
 @pytest.mark.parametrize("env_id", MODO_TASKS)
 def test_nan_actions_warn_in_mujoco_but_do_not_raise(env_id: str, tmp_path: Path, monkeypatch) -> None:
-    """Issue #173, current behaviour: no task rejects NaN. MuJoCo records a warning and the observation stays finite."""
+    """Issue #173, current behaviour: no task rejects NaN. MuJoCo records a warning and the observation stays finite.
+
+    Which warning depends on the task and the MuJoCo version: pick-and-place reports a bad acceleration on 3.x.
+    """
     import mujoco
 
     monkeypatch.chdir(tmp_path)  # MuJoCo writes MUJOCO_LOG.TXT to the working directory
@@ -753,7 +756,8 @@ def test_nan_actions_warn_in_mujoco_but_do_not_raise(env_id: str, tmp_path: Path
     try:
         env.reset(seed=0)
         data = env.data if hasattr(env, "data") else env.backend.data
-        kinds = (mujoco.mjtWarning.mjWARN_BADCTRL, mujoco.mjtWarning.mjWARN_BADQPOS)
+        warn = mujoco.mjtWarning
+        kinds = (warn.mjWARN_BADCTRL, warn.mjWARN_BADQPOS, warn.mjWARN_BADQACC)
         assert sum(data.warning[kind].number for kind in kinds) == 0
         obs, *_ = env.step(np.full(env.action_space.shape, np.nan, np.float32))
         assert sum(data.warning[kind].number for kind in kinds) > 0
