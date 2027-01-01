@@ -8,19 +8,19 @@ python benchmarks/failure_clustering.py --check  # fails if the JSON or the tabl
 ```
 
 <!-- failure-clustering -->
-9 learned world models, 80 start states, 10 policies. Mean verdict error rate per start state: 0.17. (policy, start state) pairs that every model gets wrong: 17 of 800.
+13 learned world models, 80 start states, 10 policies. Mean verdict error rate per start state: 0.16. (policy, start state) pairs that every model gets wrong: 14 of 800.
 
 | Cluster | Start states | Error rate | True pass rate | Fooled-all pairs | T to goal (cm) | T angle error (deg) | pusher to T (cm) | initial coverage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 36 | 0.17 | 0.12 | 9 | 14.01 | 69.11 | 29.18 | 0.08 |
-| 1 | 24 | 0.16 | 0.12 | 4 | 13.83 | 76.77 | 24.77 | 0.05 |
-| 2 | 20 | 0.16 | 0.12 | 4 | 6.55 | 115.09 | 21.60 | 0.31 |
+| 0 | 36 | 0.17 | 0.12 | 8 | 14.01 | 69.11 | 29.18 | 0.08 |
+| 1 | 24 | 0.16 | 0.12 | 3 | 13.83 | 76.77 | 24.77 | 0.05 |
+| 2 | 20 | 0.15 | 0.12 | 3 | 6.55 | 115.09 | 21.60 | 0.31 |
 
-Rank correlation of each start-state feature with the error rate: t_goal_distance_cm -0.17, t_angle_error_deg -0.50, t_x_cm +0.04, t_y_cm -0.04, pusher_t_distance_cm -0.18, initial_coverage +0.14; with the start state's true pass rate: +0.87. Most verdict errors are false fails, so start states where physics succeeds more often have more errors to make.
+Rank correlation of each start-state feature with the error rate: t_goal_distance_cm -0.16, t_angle_error_deg -0.51, t_x_cm +0.05, t_y_cm -0.04, pusher_t_distance_cm -0.16, initial_coverage +0.13; with the start state's true pass rate: +0.90. Most verdict errors are false fails, so start states where physics succeeds more often have more errors to make.
 
-Policies with the most fooled-all pairs: expert_eps0.25 7, dp_pusht_state_step90000 3, dp_pusht_state_step30000 2.
+Policies with the most fooled-all pairs: expert_eps0.25 7, dp_pusht_state_step90000 2, expert_eps0 2.
 
-Hardest start states (seeds): 200041, 200050, 200015, 200010, 200046, 200044.
+Hardest start states (seeds): 200041, 200015, 200050, 200046, 200010, 200033.
 <!-- /failure-clustering -->
 
 ![The six start states with the highest verdict error rate](../assets/failure_clustering_hardest.png)
