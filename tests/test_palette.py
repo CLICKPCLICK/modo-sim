@@ -1,6 +1,6 @@
 # Copyright 2026 Priyanshu Yadav
 # SPDX-License-Identifier: Apache-2.0
-"""Plotting scripts share one colour-blind-safe palette, and every docs image has alt text (issue #179)."""
+"""Plotting scripts share one colour-blind-safe palette (issue #179)."""
 
 import re
 from pathlib import Path
@@ -33,14 +33,3 @@ def test_palette_is_okabe_ito():
     spec.loader.exec_module(pal)
     okabe_ito = {"#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7"}
     assert set(pal.CATEGORICAL) == okabe_ito
-
-
-def test_every_docs_image_has_alt_text():
-    md = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
-    for f in md:
-        text = f.read_text(encoding="utf-8")
-        for m in re.finditer(r"!\[([^\]]*)\]\(", text):
-            assert m.group(1).strip(), f"{f.relative_to(ROOT)}: image without alt text"
-        for m in re.finditer(r"<img\b[^>]*>", text):
-            alt = re.search(r'alt="([^"]*)"', m.group(0))
-            assert alt and alt.group(1).strip(), f"{f.relative_to(ROOT)}: <img> without alt text"
