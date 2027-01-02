@@ -123,12 +123,22 @@ def _rel(p: Path) -> str:
         return str(p)
 
 
+def _dump(res: dict) -> str:
+    """JSON with one line per result file, so the file stays small as results are added."""
+    head = {k: v for k, v in res.items() if k != "files"}
+    lines = ["{"] + [f" {json.dumps(k)}: {json.dumps(v)}," for k, v in head.items()] + [' "files": {']
+    items = list(res["files"].items())
+    lines += [f"  {json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" + ("," if i < len(items) - 1 else "")
+              for i, (k, v) in enumerate(items)]
+    return "\n".join(lines + [" }", "}"]) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--check", action="store_true", help="exit 1 if the JSON or the table is out of date")
     a = p.parse_args(argv)
     res = run()
-    text = json.dumps(res, indent=1) + "\n"
+    text = _dump(res)
     doc = DOC.read_text(encoding="utf-8")
     m = BLOCK.search(doc)
     if m is None:
