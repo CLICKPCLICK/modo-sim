@@ -27,9 +27,13 @@
  ],
  "models": [
   "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json",
+  "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b.json",
   "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json",
   "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_kaggle_run121c.json",
   "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c.json",
+  "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d.json",
+  "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d.json",
+  "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e.json",
   "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a.json",
   "fidelity_wm_big_random_s1_mixed_80seeds_p10_kaggle_run121a.json",
   "fidelity_wm_big_random_s2_mixed_80seeds_p10_kaggle_run121b.json",
@@ -75,7 +79,7 @@
  ],
  "start_states": 80,
  "episodes_per_model": 800,
- "mean_error_rate": 0.1574,
+ "mean_error_rate": 0.1581,
  "fooled_all_pairs": 4,
  "fooled_all_by_policy": {
   "dp_pusht_state_step10000": 0,
@@ -90,19 +94,19 @@
   "hold": 0
  },
  "feature_vs_error_spearman": {
-  "t_goal_distance_cm": -0.1633,
-  "t_angle_error_deg": -0.4932,
-  "t_x_cm": 0.08,
-  "t_y_cm": -0.0161,
-  "pusher_t_distance_cm": -0.1857,
-  "initial_coverage": 0.1465
+  "t_goal_distance_cm": -0.1688,
+  "t_angle_error_deg": -0.4832,
+  "t_x_cm": 0.088,
+  "t_y_cm": -0.0151,
+  "pusher_t_distance_cm": -0.1969,
+  "initial_coverage": 0.1498
  },
- "true_pass_rate_vs_error_spearman": 0.9414,
+ "true_pass_rate_vs_error_spearman": 0.9369,
  "clusters": [
   {
    "cluster": 0,
    "start_states": 36,
-   "error_rate": 0.1618,
+   "error_rate": 0.1621,
    "true_pass_rate": 0.1222,
    "fooled_all_pairs": 1,
    "feature_means": {
@@ -117,7 +121,7 @@
   {
    "cluster": 1,
    "start_states": 20,
-   "error_rate": 0.1568,
+   "error_rate": 0.157,
    "true_pass_rate": 0.12,
    "fooled_all_pairs": 1,
    "feature_means": {
@@ -132,7 +136,7 @@
   {
    "cluster": 2,
    "start_states": 24,
-   "error_rate": 0.1515,
+   "error_rate": 0.153,
    "true_pass_rate": 0.125,
    "fooled_all_pairs": 2,
    "feature_means": {
@@ -150,13 +154,13 @@
   200015,
   200050,
   200046,
-  200068,
-  200033
+  200033,
+  200068
  ],
  "states": [
   {
    "seed": 200000,
-   "error_rate": 0.1029,
+   "error_rate": 0.0974,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -169,7 +173,7 @@
   },
   {
    "seed": 200001,
-   "error_rate": 0.2676,
+   "error_rate": 0.2711,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 1,
@@ -182,7 +186,7 @@
   },
   {
    "seed": 200002,
-   "error_rate": 0.1441,
+   "error_rate": 0.1474,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -195,7 +199,7 @@
   },
   {
    "seed": 200003,
-   "error_rate": 0.2265,
+   "error_rate": 0.2211,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -208,7 +212,7 @@
   },
   {
    "seed": 200004,
-   "error_rate": 0.2176,
+   "error_rate": 0.2105,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -221,7 +225,7 @@
   },
   {
    "seed": 200005,
-   "error_rate": 0.0618,
+   "error_rate": 0.0605,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -234,7 +238,7 @@
   },
   {
    "seed": 200006,
-   "error_rate": 0.1912,
+   "error_rate": 0.1947,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 2,
@@ -247,7 +251,7 @@
   },
   {
    "seed": 200007,
-   "error_rate": 0.2618,
+   "error_rate": 0.2579,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 0,
@@ -260,7 +264,7 @@
   },
   {
    "seed": 200008,
-   "error_rate": 0.1265,
+   "error_rate": 0.1289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -273,7 +277,7 @@
   },
   {
    "seed": 200009,
-   "error_rate": 0.2,
+   "error_rate": 0.2053,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -286,7 +290,7 @@
   },
   {
    "seed": 200010,
-   "error_rate": 0.2441,
+   "error_rate": 0.2395,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -299,7 +303,7 @@
   },
   {
    "seed": 200011,
-   "error_rate": 0.1294,
+   "error_rate": 0.1289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,
@@ -312,7 +316,7 @@
   },
   {
    "seed": 200012,
-   "error_rate": 0.0412,
+   "error_rate": 0.05,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -325,7 +329,7 @@
   },
   {
    "seed": 200013,
-   "error_rate": 0.1971,
+   "error_rate": 0.1947,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 2,
@@ -338,7 +342,7 @@
   },
   {
    "seed": 200014,
-   "error_rate": 0.2529,
+   "error_rate": 0.2526,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 2,
@@ -351,7 +355,7 @@
   },
   {
    "seed": 200015,
-   "error_rate": 0.3382,
+   "error_rate": 0.3368,
    "fooled_all_policies": [],
    "true_pass_rate": 0.4,
    "cluster": 2,
@@ -364,7 +368,7 @@
   },
   {
    "seed": 200016,
-   "error_rate": 0.1941,
+   "error_rate": 0.1974,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -377,7 +381,7 @@
   },
   {
    "seed": 200017,
-   "error_rate": 0.0765,
+   "error_rate": 0.0763,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -390,7 +394,7 @@
   },
   {
    "seed": 200018,
-   "error_rate": 0.05,
+   "error_rate": 0.0579,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -403,7 +407,7 @@
   },
   {
    "seed": 200019,
-   "error_rate": 0.0706,
+   "error_rate": 0.0684,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -416,7 +420,7 @@
   },
   {
    "seed": 200020,
-   "error_rate": 0.2118,
+   "error_rate": 0.2158,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 1,
@@ -429,7 +433,7 @@
   },
   {
    "seed": 200021,
-   "error_rate": 0.2647,
+   "error_rate": 0.2684,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -442,7 +446,7 @@
   },
   {
    "seed": 200022,
-   "error_rate": 0.2059,
+   "error_rate": 0.1947,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -455,7 +459,7 @@
   },
   {
    "seed": 200023,
-   "error_rate": 0.1353,
+   "error_rate": 0.1368,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -468,7 +472,7 @@
   },
   {
    "seed": 200024,
-   "error_rate": 0.1118,
+   "error_rate": 0.1105,
    "fooled_all_policies": [
     "expert_eps0.5"
    ],
@@ -483,7 +487,7 @@
   },
   {
    "seed": 200025,
-   "error_rate": 0.0824,
+   "error_rate": 0.0895,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -496,7 +500,7 @@
   },
   {
    "seed": 200026,
-   "error_rate": 0.0676,
+   "error_rate": 0.0632,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -509,7 +513,7 @@
   },
   {
    "seed": 200027,
-   "error_rate": 0.0971,
+   "error_rate": 0.0974,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -522,7 +526,7 @@
   },
   {
    "seed": 200028,
-   "error_rate": 0.2353,
+   "error_rate": 0.2316,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -535,7 +539,7 @@
   },
   {
    "seed": 200029,
-   "error_rate": 0.1353,
+   "error_rate": 0.1289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -548,7 +552,7 @@
   },
   {
    "seed": 200030,
-   "error_rate": 0.2235,
+   "error_rate": 0.2289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -561,7 +565,7 @@
   },
   {
    "seed": 200031,
-   "error_rate": 0.1382,
+   "error_rate": 0.1368,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -574,7 +578,7 @@
   },
   {
    "seed": 200032,
-   "error_rate": 0.1529,
+   "error_rate": 0.15,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,
@@ -587,7 +591,7 @@
   },
   {
    "seed": 200033,
-   "error_rate": 0.2824,
+   "error_rate": 0.2816,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 1,
@@ -600,7 +604,7 @@
   },
   {
    "seed": 200034,
-   "error_rate": 0.2765,
+   "error_rate": 0.2789,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 2,
@@ -613,7 +617,7 @@
   },
   {
    "seed": 200035,
-   "error_rate": 0.1647,
+   "error_rate": 0.1711,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -626,7 +630,7 @@
   },
   {
    "seed": 200036,
-   "error_rate": 0.1971,
+   "error_rate": 0.2053,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -639,7 +643,7 @@
   },
   {
    "seed": 200037,
-   "error_rate": 0.0912,
+   "error_rate": 0.0842,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -652,7 +656,7 @@
   },
   {
    "seed": 200038,
-   "error_rate": 0.1559,
+   "error_rate": 0.1658,
    "fooled_all_policies": [
     "expert_eps0"
    ],
@@ -667,7 +671,7 @@
   },
   {
    "seed": 200039,
-   "error_rate": 0.0382,
+   "error_rate": 0.0395,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -680,7 +684,7 @@
   },
   {
    "seed": 200040,
-   "error_rate": 0.1882,
+   "error_rate": 0.1842,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -693,7 +697,7 @@
   },
   {
    "seed": 200041,
-   "error_rate": 0.4176,
+   "error_rate": 0.4105,
    "fooled_all_policies": [],
    "true_pass_rate": 0.5,
    "cluster": 1,
@@ -706,7 +710,7 @@
   },
   {
    "seed": 200042,
-   "error_rate": 0.1441,
+   "error_rate": 0.1553,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,
@@ -719,7 +723,7 @@
   },
   {
    "seed": 200043,
-   "error_rate": 0.0676,
+   "error_rate": 0.0605,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -732,7 +736,7 @@
   },
   {
    "seed": 200044,
-   "error_rate": 0.2176,
+   "error_rate": 0.2105,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 2,
@@ -745,7 +749,7 @@
   },
   {
    "seed": 200045,
-   "error_rate": 0.2794,
+   "error_rate": 0.2632,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 0,
@@ -758,7 +762,7 @@
   },
   {
    "seed": 200046,
-   "error_rate": 0.3,
+   "error_rate": 0.2974,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 1,
@@ -771,7 +775,7 @@
   },
   {
    "seed": 200047,
-   "error_rate": 0.0353,
+   "error_rate": 0.0368,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -784,7 +788,7 @@
   },
   {
    "seed": 200048,
-   "error_rate": 0.1647,
+   "error_rate": 0.1763,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -797,7 +801,7 @@
   },
   {
    "seed": 200049,
-   "error_rate": 0.0529,
+   "error_rate": 0.05,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -810,7 +814,7 @@
   },
   {
    "seed": 200050,
-   "error_rate": 0.3088,
+   "error_rate": 0.3132,
    "fooled_all_policies": [],
    "true_pass_rate": 0.3,
    "cluster": 0,
@@ -823,7 +827,7 @@
   },
   {
    "seed": 200051,
-   "error_rate": 0.1,
+   "error_rate": 0.1026,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -836,7 +840,7 @@
   },
   {
    "seed": 200052,
-   "error_rate": 0.0912,
+   "error_rate": 0.0947,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -849,7 +853,7 @@
   },
   {
    "seed": 200053,
-   "error_rate": 0.2088,
+   "error_rate": 0.2079,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -862,7 +866,7 @@
   },
   {
    "seed": 200054,
-   "error_rate": 0.1176,
+   "error_rate": 0.1105,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -875,7 +879,7 @@
   },
   {
    "seed": 200055,
-   "error_rate": 0.0412,
+   "error_rate": 0.0395,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -888,7 +892,7 @@
   },
   {
    "seed": 200056,
-   "error_rate": 0.0676,
+   "error_rate": 0.0737,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -901,7 +905,7 @@
   },
   {
    "seed": 200057,
-   "error_rate": 0.1824,
+   "error_rate": 0.1868,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -914,7 +918,7 @@
   },
   {
    "seed": 200058,
-   "error_rate": 0.2382,
+   "error_rate": 0.2474,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 1,
@@ -927,7 +931,7 @@
   },
   {
    "seed": 200059,
-   "error_rate": 0.1118,
+   "error_rate": 0.1158,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 2,
@@ -940,7 +944,7 @@
   },
   {
    "seed": 200060,
-   "error_rate": 0.1794,
+   "error_rate": 0.1816,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -953,7 +957,7 @@
   },
   {
    "seed": 200061,
-   "error_rate": 0.0206,
+   "error_rate": 0.0289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -966,7 +970,7 @@
   },
   {
    "seed": 200062,
-   "error_rate": 0.1676,
+   "error_rate": 0.1579,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -979,7 +983,7 @@
   },
   {
    "seed": 200063,
-   "error_rate": 0.1324,
+   "error_rate": 0.1316,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -992,7 +996,7 @@
   },
   {
    "seed": 200064,
-   "error_rate": 0.1765,
+   "error_rate": 0.1763,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 2,
@@ -1005,7 +1009,7 @@
   },
   {
    "seed": 200065,
-   "error_rate": 0.1941,
+   "error_rate": 0.2053,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 0,
@@ -1018,7 +1022,7 @@
   },
   {
    "seed": 200066,
-   "error_rate": 0.0882,
+   "error_rate": 0.0895,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -1031,7 +1035,7 @@
   },
   {
    "seed": 200067,
-   "error_rate": 0.0176,
+   "error_rate": 0.0211,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -1044,7 +1048,7 @@
   },
   {
    "seed": 200068,
-   "error_rate": 0.2882,
+   "error_rate": 0.2816,
    "fooled_all_policies": [
     "expert_eps0.25"
    ],
@@ -1059,7 +1063,7 @@
   },
   {
    "seed": 200069,
-   "error_rate": 0.2176,
+   "error_rate": 0.2211,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 2,
@@ -1072,7 +1076,7 @@
   },
   {
    "seed": 200070,
-   "error_rate": 0.2176,
+   "error_rate": 0.2132,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -1085,7 +1089,7 @@
   },
   {
    "seed": 200071,
-   "error_rate": 0.0324,
+   "error_rate": 0.0289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 1,
@@ -1098,7 +1102,7 @@
   },
   {
    "seed": 200072,
-   "error_rate": 0.1647,
+   "error_rate": 0.1737,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,
@@ -1111,7 +1115,7 @@
   },
   {
    "seed": 200073,
-   "error_rate": 0.1265,
+   "error_rate": 0.1289,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,
@@ -1124,7 +1128,7 @@
   },
   {
    "seed": 200074,
-   "error_rate": 0.1265,
+   "error_rate": 0.1263,
    "fooled_all_policies": [
     "expert_eps0.25"
    ],
@@ -1139,7 +1143,7 @@
   },
   {
    "seed": 200075,
-   "error_rate": 0.0441,
+   "error_rate": 0.05,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -1152,7 +1156,7 @@
   },
   {
    "seed": 200076,
-   "error_rate": 0.0265,
+   "error_rate": 0.0316,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 2,
@@ -1165,7 +1169,7 @@
   },
   {
    "seed": 200077,
-   "error_rate": 0.1912,
+   "error_rate": 0.2026,
    "fooled_all_policies": [],
    "true_pass_rate": 0.2,
    "cluster": 0,
@@ -1178,7 +1182,7 @@
   },
   {
    "seed": 200078,
-   "error_rate": 0.0441,
+   "error_rate": 0.0395,
    "fooled_all_policies": [],
    "true_pass_rate": 0.0,
    "cluster": 0,
@@ -1191,7 +1195,7 @@
   },
   {
    "seed": 200079,
-   "error_rate": 0.1412,
+   "error_rate": 0.1421,
    "fooled_all_policies": [],
    "true_pass_rate": 0.1,
    "cluster": 1,

@@ -442,11 +442,15 @@
     "push_t/fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a.json",
     "push_t/fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a.json",
     "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json",
+    "push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b.json",
     "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b.json",
     "push_t/fidelity_wm_big_mix20_s1_mixed_80seeds_p10_kaggle_run121c.json",
     "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c.json",
     "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b.json",
     "push_t/fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c.json",
+    "push_t/fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d.json",
+    "push_t/fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d.json",
+    "push_t/fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e.json",
     "push_t/fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a.json",
     "push_t/fidelity_wm_big_random_s1_mixed_80seeds_p10_kaggle_run121a.json",
     "push_t/fidelity_wm_big_random_s2_mixed_80seeds_p10_kaggle_run121b.json",
@@ -485,7 +489,7 @@
       "sets": 10,
       "order_unchanged": 0.2,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8011,
+      "kendall_tau_b_mean": 0.8075,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.9636,
@@ -542,6 +546,11 @@
         "min": 0.95,
         "max": 1.0
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.9636,
+        "min": 0.95,
+        "max": 1.0
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.9879,
         "min": 0.9833,
@@ -565,6 +574,21 @@
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": {
         "full": 0.9879,
         "min": 0.9833,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9833,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9833,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 1.0,
+        "min": 1.0,
         "max": 1.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
@@ -719,12 +743,15 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": 0.0,
-       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
+       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a": 0.0,
        "fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a vs fidelity_wm_xl_mix20_s2_mixed_80seeds_p10_kaggle_run94a": 0.0,
@@ -745,7 +772,8 @@
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a": 0.0,
-       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
        "fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d vs fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b": 0.0,
        "fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_kaggle_run121c": 0.0,
@@ -771,7 +799,7 @@
       "sets": 45,
       "order_unchanged": 0.0222,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.651,
+      "kendall_tau_b_mean": 0.6605,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.9636,
@@ -828,6 +856,11 @@
         "min": 0.9286,
         "max": 1.0
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.9636,
+        "min": 0.9286,
+        "max": 1.0
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.9879,
         "min": 0.9762,
@@ -851,6 +884,21 @@
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": {
         "full": 0.9879,
         "min": 0.9762,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9762,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9762,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 1.0,
+        "min": 1.0,
         "max": 1.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
@@ -1005,12 +1053,15 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": 0.0,
-       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
+       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a": 0.0,
        "fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a vs fidelity_wm_xl_mix20_s2_mixed_80seeds_p10_kaggle_run94a": 0.0,
@@ -1031,7 +1082,8 @@
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a": 0.0,
-       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
        "fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d vs fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b": 0.0,
        "fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_kaggle_run121c": 0.0,
@@ -1057,7 +1109,7 @@
       "sets": 120,
       "order_unchanged": 0.0,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.5338,
+      "kendall_tau_b_mean": 0.5446,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.9636,
@@ -1114,6 +1166,11 @@
         "min": 0.8929,
         "max": 1.0
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.9636,
+        "min": 0.8929,
+        "max": 1.0
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.9879,
         "min": 0.9643,
@@ -1137,6 +1194,21 @@
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": {
         "full": 0.9879,
         "min": 0.9643,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9643,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.9879,
+        "min": 0.9643,
+        "max": 1.0
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 1.0,
+        "min": 1.0,
         "max": 1.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
@@ -1291,12 +1363,15 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c": 0.0,
-       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
+       "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_kaggle_run121c vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a": 0.0,
        "fidelity_wm_xl_mix20_s0_mixed_80seeds_p10_kaggle_run94a vs fidelity_wm_xl_mix20_s2_mixed_80seeds_p10_kaggle_run94a": 0.0,
@@ -1317,7 +1392,8 @@
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_pusher_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a": 0.0,
-       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.0,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d": 0.0,
        "fidelity_wm_mix40_s2_mixed_80seeds_p10_kaggle_run118d vs fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b": 0.0,
        "fidelity_oracle_noisy_velocity_x0.5_mixed_80seeds_p10_kaggle_run100b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_kaggle_run121c": 0.0,
@@ -1345,7 +1421,7 @@
       "sets": 10,
       "order_unchanged": 0.2,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.8326,
+      "kendall_tau_b_mean": 0.8297,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.0036,
@@ -1402,6 +1478,11 @@
         "min": 0.0,
         "max": 0.007
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.0068,
+        "min": 0.0,
+        "max": 0.0076
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.0022,
         "min": 0.0,
@@ -1426,6 +1507,21 @@
         "full": 0.0022,
         "min": 0.0,
         "max": 0.0024
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0134
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0134
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
         "full": 0.0232,
@@ -1579,7 +1675,8 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
@@ -1597,8 +1694,11 @@
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a": 0.2,
        "fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a vs fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
-       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.2,
-       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.2,
+       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.2,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.1,
+       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.2,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c": 0.2,
@@ -1631,7 +1731,7 @@
       "sets": 45,
       "order_unchanged": 0.0222,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.687,
+      "kendall_tau_b_mean": 0.6828,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.0036,
@@ -1688,6 +1788,11 @@
         "min": 0.0,
         "max": 0.0079
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.0068,
+        "min": 0.0,
+        "max": 0.0085
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.0022,
         "min": 0.0,
@@ -1712,6 +1817,21 @@
         "full": 0.0022,
         "min": 0.0,
         "max": 0.0027
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0151
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0151
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
         "full": 0.0232,
@@ -1865,7 +1985,8 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
@@ -1883,8 +2004,11 @@
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a": 0.3111,
        "fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a vs fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
-       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.2889,
-       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.3778,
+       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.3111,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.1778,
+       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.3778,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c": 0.3778,
@@ -1917,7 +2041,7 @@
       "sets": 120,
       "order_unchanged": 0.0,
       "top_kept": 1.0,
-      "kendall_tau_b_mean": 0.5612,
+      "kendall_tau_b_mean": 0.5569,
       "models": {
        "fidelity_oracle_mixed_80seeds_p10_controller_velocity_kaggle_run91d": {
         "full": 0.0036,
@@ -1974,6 +2098,11 @@
         "min": 0.0,
         "max": 0.0091
        },
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": {
+        "full": 0.0068,
+        "min": 0.0,
+        "max": 0.0097
+       },
        "fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": {
         "full": 0.0022,
         "min": 0.0,
@@ -1998,6 +2127,21 @@
         "full": 0.0022,
         "min": 0.0,
         "max": 0.0031
+       },
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0172
+       },
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": {
+        "full": 0.012,
+        "min": 0.0,
+        "max": 0.0172
+       },
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
        },
        "fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a": {
         "full": 0.0232,
@@ -2151,7 +2295,8 @@
        }
       },
       "neighbour_flips": {
-       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
+       "fidelity_oracle_velocity_both_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e": 0.0,
+       "fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e vs fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a": 0.0,
        "fidelity_wm_mix40_s0_mixed_80seeds_p10_kaggle_run118a vs fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s2_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b": 0.0,
        "fidelity_wm_big_mix20_s2_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92b vs fidelity_wm_big_mix20_s1_mixed_80seeds_p10_controller_velocity_kaggle_run91b": 0.0,
@@ -2169,8 +2314,11 @@
        "fidelity_wm_tf_mix20_s1_mixed_80seeds_p10_kaggle_run94b vs fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a": 0.35,
        "fidelity_oracle_mixed_80seeds_p10_diff_velocity_paired_kaggle_run92a vs fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a": 0.0,
        "fidelity_oracle_velocity_block_mixed_80seeds_p10_kaggle_run98a vs fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a": 0.0,
-       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.3,
-       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.4667,
+       "fidelity_oracle_velocity_none_mixed_80seeds_p10_kaggle_run98a vs fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b": 0.35,
+       "fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b vs fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j": 0.225,
+       "fidelity_wm_expert20_s0_mixed_80seeds_p10_kaggle_run118j vs fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d": 0.4667,
+       "fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d": 0.0,
+       "fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d vs fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s1_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b": 0.0,
        "fidelity_wm_tf_mix20_s0_mixed_80seeds_p10_kaggle_run94b vs fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f": 0.0,
        "fidelity_wm_mix80_s0_mixed_80seeds_p10_kaggle_run118f vs fidelity_wm_big_mix20_s2_mixed_80seeds_p10_controller_velocity_kaggle_run91c": 0.4667,
@@ -2505,6 +2653,275 @@
        "fidelity_oracle_truevel_mixed_30seeds_repeats8_kaggle_run106b vs fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a": 0.175,
        "fidelity_oracle_noisyvel0003_mixed_30seeds_repeats8_kaggle_run116a vs fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a": 0.0,
        "fidelity_oracle_mixed_30seeds_repeats8_kaggle_run106a vs fidelity_wm_kit_mixed_30seeds_repeats8_kaggle_run105b": 0.2667
+      }
+     }
+    ]
+   }
+  },
+  {
+   "env_id": "ModoPushT-v0",
+   "policies": [
+    "dp_pusht_state_step10000",
+    "dp_pusht_state_step30000",
+    "dp_pusht_state_step50000",
+    "dp_pusht_state_step70000",
+    "dp_pusht_state_step90000",
+    "hold",
+    "random"
+   ],
+   "first_seed": 200000,
+   "start_states": 80,
+   "horizon": 150,
+   "protocol": "1.0",
+   "models": [
+    "push_t/fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a.json",
+    "push_t/fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a.json",
+    "push_t/fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a.json",
+    "push_t/fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b.json",
+    "push_t/fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b.json"
+   ],
+   "metrics": {
+    "spearman": [
+     {
+      "left_out": 1,
+      "sets": 7,
+      "order_unchanged": 0.4286,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.8712,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": null,
+        "min": null,
+        "max": null
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9643,
+        "min": 0.9429,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9286,
+        "min": 0.8857,
+        "max": 0.9429
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 1.0,
+        "min": 1.0,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.9643,
+        "min": 0.9429,
+        "max": 1.0
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 21,
+      "order_unchanged": 0.1429,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.8144,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": null,
+        "min": null,
+        "max": null
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9643,
+        "min": 0.9,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9286,
+        "min": 0.8,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 1.0,
+        "min": 1.0,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.9643,
+        "min": 0.9,
+        "max": 1.0
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 35,
+      "order_unchanged": 0.0286,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.7865,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": null,
+        "min": null,
+        "max": null
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9643,
+        "min": 0.8,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.9286,
+        "min": 0.6,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 1.0,
+        "min": 1.0,
+        "max": 1.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.9643,
+        "min": 0.8,
+        "max": 1.0
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
+      }
+     }
+    ],
+    "mmrv": [
+     {
+      "left_out": 1,
+      "sets": 7,
+      "order_unchanged": 0.4286,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.9325,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.2664,
+        "min": 0.1853,
+        "max": 0.3083
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0036
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0033,
+        "min": 0.0003,
+        "max": 0.0039
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0036
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
+      }
+     },
+     {
+      "left_out": 2,
+      "sets": 21,
+      "order_unchanged": 0.1429,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.8578,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.2664,
+        "min": 0.0718,
+        "max": 0.3647
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0043
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0033,
+        "min": 0.0,
+        "max": 0.0047
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0043
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
+      }
+     },
+     {
+      "left_out": 3,
+      "sets": 35,
+      "order_unchanged": 0.0286,
+      "top_kept": 1.0,
+      "kendall_tau_b_mean": 0.7869,
+      "models": {
+       "fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.2664,
+        "min": 0.0355,
+        "max": 0.4308
+       },
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0054
+       },
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": {
+        "full": 0.0033,
+        "min": 0.0,
+        "max": 0.0059
+       },
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0,
+        "min": 0.0,
+        "max": 0.0
+       },
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": {
+        "full": 0.0031,
+        "min": 0.0,
+        "max": 0.0054
+       }
+      },
+      "neighbour_flips": {
+       "fidelity_wm_random_s1_gputrack_80seeds_p10_kaggle_run122b vs fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_oracle_gputrack_80seeds_p10_kaggle_run122a vs fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b": 0.0,
+       "fidelity_wm_random_s2_gputrack_80seeds_p10_kaggle_run122b vs fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a": 0.0,
+       "fidelity_wm_random_s0_gputrack_80seeds_p10_kaggle_run122a vs fidelity_frozen_gputrack_80seeds_p10_kaggle_run122a": 0.0
       }
      }
     ]

@@ -124,7 +124,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.98] | diffusion: 1.00 [0.89, 1.00]; planner: 1.00 [0.90, 1.00]; cem: 0.90 [0.73, 0.97]; chase: 0.93 [0.81, 0.98] |
 | `push_t/fidelity_wm_kit_mixed_large_30seeds_p10_kaggle_run89i.json` | ModoPushT-v0 | 30 | 0.98 [0.93, 0.98] | diffusion: 0.99 [0.92, 0.99]; planner: 0.99 [0.94, 0.99]; scheduled: 0.96 [0.89, 0.98]; mpc: 0.96 [0.86, 0.96] |
 
-**Two-family mixed files, random and hold kept as a third family ("reference")** (128 files, registry status current)
+**Two-family mixed files, random and hold kept as a third family ("reference")** (132 files, registry status current)
 
 | Result file | Task | Start states | Spearman, pool | Spearman without each family |
 | --- | --- | --- | --- | --- |
@@ -182,6 +182,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate2_kaggle_run102g.json` | ModoPushT-v0 | 30 | 0.87 [0.78, 0.98] | diffusion: 0.90 [0.80, 1.00]; planner: 0.71 [0.64, 0.96]; reference: 0.76 [0.59, 0.98] |
 | `push_t/fidelity_wm_big_mix20_s0_mixed_30seeds_p10_rate5_kaggle_run102g.json` | ModoPushT-v0 | 30 | 0.84 [0.59, 0.96] | diffusion: 0.80 [0.56, 1.00]; planner: 0.93 [0.43, 0.99]; reference: 0.71 [0.21, 0.95] |
 | `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_controller_velocity_kaggle_run91a.json` | ModoPushT-v0 | 80 | 0.96 [0.87, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
+| `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_kaggle_run121b.json` | ModoPushT-v0 | 80 | 0.96 [0.88, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.89 [0.82, 1.00]; reference: 0.93 [0.76, 1.00] |
 | `push_t/fidelity_wm_big_mix20_s0_mixed_80seeds_p10_test_kaggle_run88b.json` | ModoPushT-v0 | 80 | 0.92 [0.81, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.96 [0.75, 1.00]; reference: 0.83 [0.62, 0.98] |
 | `push_t/fidelity_wm_big_mix20_s0_mixed_difficulty_easy_kaggle_run110a.json` | ModoPushT-v0 | 27 | 0.99 [0.82, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.98 [0.64, 1.00] |
 | `push_t/fidelity_wm_big_mix20_s0_mixed_difficulty_hard_kaggle_run110c.json` | ModoPushT-v0 | 26 | 0.87 [0.68, 0.95] | diffusion: 1.00 [0.80, 1.00]; planner: 0.82 [0.64, 0.96]; reference: 0.74 [0.40, 0.90] |
@@ -209,6 +210,9 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_easy_kaggle_run112a.json` | ModoPushT-v0 | 27 | 0.94 [0.87, 0.99] | diffusion: 1.00 [0.97, 1.00]; planner: 0.93 [0.75, 1.00]; reference: 0.88 [0.74, 0.98] |
 | `push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_hard_kaggle_run112b.json` | ModoPushT-v0 | 26 | 0.95 [0.79, 0.99] | diffusion: 1.00 [0.80, 1.00]; planner: 1.00 [0.79, 1.00]; reference: 0.90 [0.62, 0.98] |
 | `push_t/fidelity_wm_big_mix20_s2_mixed_difficulty_medium_kaggle_run113b.json` | ModoPushT-v0 | 27 | 0.93 [0.85, 0.99] | diffusion: 0.90 [0.90, 1.00]; planner: 0.93 [0.82, 1.00]; reference: 0.88 [0.71, 0.98] |
+| `push_t/fidelity_wm_big_mix40_s0_mixed_80seeds_p10_kaggle_run121d.json` | ModoPushT-v0 | 80 | 0.99 [0.87, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.82, 1.00]; reference: 0.98 [0.76, 1.00] |
+| `push_t/fidelity_wm_big_mix40_s1_mixed_80seeds_p10_kaggle_run121d.json` | ModoPushT-v0 | 80 | 0.99 [0.90, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.98 [0.81, 1.00] |
+| `push_t/fidelity_wm_big_mix40_s2_mixed_80seeds_p10_kaggle_run121e.json` | ModoPushT-v0 | 80 | 1.00 [0.93, 1.00] | diffusion: 1.00 [0.90, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 1.00 [0.86, 1.00] |
 | `push_t/fidelity_wm_big_random_s0_mixed_80seeds_p10_kaggle_run121a.json` | ModoPushT-v0 | 80 | 0.93 [0.79, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 1.00 [0.86, 1.00]; reference: 0.86 [0.62, 0.95] |
 | `push_t/fidelity_wm_big_random_s1_mixed_80seeds_p10_kaggle_run121a.json` | ModoPushT-v0 | 80 | 0.90 [0.76, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.79, 1.00]; reference: 0.81 [0.55, 0.95] |
 | `push_t/fidelity_wm_big_random_s2_mixed_80seeds_p10_kaggle_run121b.json` | ModoPushT-v0 | 80 | 0.95 [0.82, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.96 [0.86, 1.00]; reference: 0.90 [0.67, 0.95] |
