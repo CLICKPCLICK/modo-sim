@@ -124,7 +124,7 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `push_t/fidelity_wm_big_random_s0_heldout_80seeds_p10_kaggle_run87b.json` | ModoPushT-v0 | 80 | 0.95 [0.85, 0.98] | diffusion: 1.00 [0.89, 1.00]; planner: 1.00 [0.90, 1.00]; cem: 0.90 [0.73, 0.97]; chase: 0.93 [0.81, 0.98] |
 | `push_t/fidelity_wm_kit_mixed_large_30seeds_p10_kaggle_run89i.json` | ModoPushT-v0 | 30 | 0.98 [0.93, 0.98] | diffusion: 0.99 [0.92, 0.99]; planner: 0.99 [0.94, 0.99]; scheduled: 0.96 [0.89, 0.98]; mpc: 0.96 [0.86, 0.96] |
 
-**Two-family mixed files, random and hold kept as a third family ("reference")** (132 files, registry status current)
+**Two-family mixed files, random and hold kept as a third family ("reference")** (140 files, registry status current)
 
 | Result file | Task | Start states | Spearman, pool | Spearman without each family |
 | --- | --- | --- | --- | --- |
@@ -139,6 +139,14 @@ Does one policy family make a pool's score? `benchmarks/family_holdout_all.py` r
 | `posts/fidelity_wm_posts_random_s1_ptdp_planner_30seeds_p10_gha51815801115.json` | ModoPushTPosts-v0 | 30 | 0.54 [0.24, 0.75] | diffusion: 0.90 [0.60, 1.00]; planner: 0.62 [0.18, 0.83]; reference: 0.29 [-0.17, 0.62] |
 | `push_l/fidelity_frozen_pushl_ptdp_planner_30seeds_p10_gha51726301142.json` | ModoPushL-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
 | `push_l/fidelity_oracle_pushl_ptdp_planner_30seeds_p10_gha51726298716.json` | ModoPushL-v0 | 30 | 0.88 [0.66, 0.94] | diffusion: 1.00 [0.94, 1.00]; planner: 0.71 [0.23, 0.87]; reference: 0.82 [0.49, 0.90] |
+| `push_l/fidelity_pushl_frozen_mixed_30seeds_p10_kaggle_run123a.json` | ModoPushL-v0 | 30 | nan | diffusion: nan; planner: nan; reference: nan |
+| `push_l/fidelity_pushl_oracle_mixed_30seeds_p10_kaggle_run123a.json` | ModoPushL-v0 | 30 | 0.92 [0.75, 0.98] | diffusion: 1.00 [1.00, 1.00]; planner: 0.86 [0.61, 0.96]; reference: 0.83 [0.50, 0.95] |
+| `push_l/fidelity_pushl_wm_mix20_s0_mixed_30seeds_p10_kaggle_run123b.json` | ModoPushL-v0 | 30 | 0.96 [0.77, 0.98] | diffusion: 0.90 [0.90, 1.00]; planner: 0.89 [0.50, 0.96]; reference: 0.95 [0.57, 0.98] |
+| `push_l/fidelity_pushl_wm_mix20_s1_mixed_30seeds_p10_kaggle_run123c.json` | ModoPushL-v0 | 30 | 0.98 [0.77, 0.98] | diffusion: 0.90 [0.90, 1.00]; planner: 0.93 [0.57, 0.96]; reference: 0.98 [0.57, 0.98] |
+| `push_l/fidelity_pushl_wm_mix20_s2_mixed_30seeds_p10_kaggle_run123d.json` | ModoPushL-v0 | 30 | 0.81 [0.61, 0.94] | diffusion: 0.90 [0.90, 1.00]; planner: 0.75 [0.39, 0.93]; reference: 0.64 [0.26, 0.90] |
+| `push_l/fidelity_pushl_wm_random_s0_mixed_30seeds_p10_kaggle_run123a.json` | ModoPushL-v0 | 30 | 0.89 [0.76, 0.99] | diffusion: 1.00 [0.90, 1.00]; planner: 0.68 [0.39, 0.96]; reference: 0.79 [0.55, 0.98] |
+| `push_l/fidelity_pushl_wm_random_s1_mixed_30seeds_p10_kaggle_run123b.json` | ModoPushL-v0 | 30 | 0.84 [0.58, 0.94] | diffusion: 0.90 [0.90, 1.00]; planner: 0.64 [0.32, 0.93]; reference: 0.71 [0.17, 0.90] |
+| `push_l/fidelity_pushl_wm_random_s2_mixed_30seeds_p10_kaggle_run123c.json` | ModoPushL-v0 | 30 | 0.93 [0.62, 0.98] | diffusion: 1.00 [0.80, 1.00]; planner: 0.82 [0.39, 1.00]; reference: 0.86 [0.29, 0.95] |
 | `push_t/action_chunking_exec16_kit_mixed_30seeds_kaggle_run106e.json` | ModoPushT-v0 | 30 | 0.93 [0.72, 0.98] | diffusion: 0.90 [0.80, 1.00]; planner: 0.93 [0.71, 1.00]; reference: 0.88 [0.48, 0.98] |
 | `push_t/action_chunking_exec1_kit_mixed_30seeds_kaggle_run104b.json` | ModoPushT-v0 | 30 | 0.83 [0.59, 0.95] | diffusion: 0.90 [0.80, 1.00]; planner: 0.86 [0.39, 0.96]; reference: 0.69 [0.21, 0.93] |
 | `push_t/action_chunking_exec4_kit_mixed_30seeds_kaggle_run106e.json` | ModoPushT-v0 | 30 | 0.75 [0.62, 0.93] | diffusion: 0.90 [0.80, 1.00]; planner: 0.68 [0.64, 0.96]; reference: 0.52 [0.29, 0.88] |

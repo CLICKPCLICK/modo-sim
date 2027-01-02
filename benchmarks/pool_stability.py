@@ -183,6 +183,23 @@ def table(res: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _dump(res: dict) -> str:
+    """JSON with one line per track and per skipped file, so the record stays small as results are added."""
+    def one(v: object) -> str:
+        return json.dumps(v, allow_nan=False, separators=(",", ":"))
+    lines = ["{"]
+    keys = list(res)
+    for i, k in enumerate(keys):
+        end = "," if i < len(keys) - 1 else ""
+        v = res[k]
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            items = [f"  {one(x)}" + ("," if j < len(v) - 1 else "") for j, x in enumerate(v)]
+            lines += [f" {json.dumps(k)}: ["] + items + [f" ]{end}"]
+        else:
+            lines.append(f" {json.dumps(k)}: {json.dumps(v, allow_nan=False)}{end}")
+    return "\n".join(lines + ["}"]) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--results", type=Path, default=RESULTS)
@@ -194,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.min_policies < 3:
         p.error("--min-policies must be >= 3 (a rank correlation needs three policies)")
     res = run(a.results, a.min_policies)
-    new_json = json.dumps(res, indent=1, allow_nan=False) + "\n"
+    new_json = _dump(res)
     doc = a.doc.read_text(encoding="utf-8")
     if not BLOCK.search(doc):
         print(f"{a.doc} has no <!-- pool-stability --> block")

@@ -18,6 +18,9 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 <!-- pool-stability -->
 | Track | Models | Left out | Order unchanged | Best model kept | Mean Kendall tau-b |
 | --- | --- | --- | --- | --- | --- |
+| ModoPushL-v0, 10 policies, 30 start states from 200000 | 8 | 1 | 30% | 100% | 0.88 |
+| ModoPushL-v0, 10 policies, 30 start states from 200000 | 8 | 2 | 7% | 87% | 0.74 |
+| ModoPushL-v0, 10 policies, 30 start states from 200000 | 8 | 3 | 1% | 77% | 0.61 |
 | ModoPushL-v0, 6 policies, 30 start states from 200000 | 7 | 1 | 67% | 100% | 0.91 |
 | ModoPushL-v0, 6 policies, 30 start states from 200000 | 7 | 2 | 33% | 100% | 0.84 |
 | ModoPushL-v0, 16 policies, 30 start states from 200000 | 2 | 1 | 100% | 100% | n/a |
@@ -26,12 +29,12 @@ python benchmarks/pool_stability.py --check  # fails if either is out of date
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 50 | 1 | 20% | 100% | 0.81 |
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 50 | 2 | 2% | 100% | 0.66 |
 | ModoPushT-v0, 10 policies, 80 start states from 200000 | 50 | 3 | 0% | 100% | 0.54 |
+| ModoPushT-v0, 7 policies, 80 start states from 200000 | 7 | 1 | 29% | 100% | 0.76 |
+| ModoPushT-v0, 7 policies, 80 start states from 200000 | 7 | 2 | 5% | 100% | 0.56 |
+| ModoPushT-v0, 7 policies, 80 start states from 200000 | 7 | 3 | 0% | 100% | 0.45 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 1 | 50% | 100% | 0.92 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 2 | 22% | 100% | 0.83 |
 | ModoPushT-v0, 10 policies, 30 start states from 200000 | 6 | 3 | 8% | 100% | 0.73 |
-| ModoPushT-v0, 7 policies, 80 start states from 200000 | 5 | 1 | 43% | 100% | 0.87 |
-| ModoPushT-v0, 7 policies, 80 start states from 200000 | 5 | 2 | 14% | 100% | 0.81 |
-| ModoPushT-v0, 7 policies, 80 start states from 200000 | 5 | 3 | 3% | 100% | 0.79 |
 | ModoPushT-v0, 10 policies, 26 start states from 200000 | 4 | 1 | 40% | 100% | 0.82 |
 | ModoPushT-v0, 10 policies, 26 start states from 200000 | 4 | 2 | 13% | 93% | 0.63 |
 | ModoPushT-v0, 10 policies, 26 start states from 200000 | 4 | 3 | 3% | 88% | 0.50 |
