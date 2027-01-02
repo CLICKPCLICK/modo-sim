@@ -260,6 +260,12 @@ def _save_atomic(obj, path: Path) -> None:
     os.replace(tmp, path)
 
 
+def _rng_state(state):
+    """An RNG state as the CPU byte tensor that torch expects, wherever it was loaded."""
+    import torch
+    return state.detach().to("cpu", torch.uint8)
+
+
 def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch: int = 64,
           max_episodes: int | None = None, readout_epochs: int = 20, device: str | None = None,
           seed: int = 0, log=print, ckpt: str | Path | None = None, max_minutes: float | None = None,
@@ -299,9 +305,10 @@ def train(repo: str, data: str | Path, out: str | Path, epochs: int = 10, batch:
         model.load_state_dict(st["model"])
         opt.load_state_dict(st["opt"])
         rng.bit_generator.state = st["np_rng"]
-        torch.set_rng_state(st["torch_rng"])
+        # map_location moves every tensor to the training device, but RNG states must be CPU byte tensors
+        torch.set_rng_state(_rng_state(st["torch_rng"]))
         if st.get("cuda_rng") is not None and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(st["cuda_rng"])
+            torch.cuda.set_rng_state_all([_rng_state(r) for r in st["cuda_rng"]])
         start = st["epoch"]
         log(f"resumed from {ckpt} after epoch {start}/{epochs}")
     for epoch in range(start, epochs):
