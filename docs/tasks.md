@@ -8,13 +8,13 @@ The reset frame (seed 0) of every registered task, drawn by `MUJOCO_GL=egl pytho
 
 | | | | |
 | --- | --- | --- | --- |
-| ![ModoPushT-v0 at reset](assets/tasks/ModoPushT-v0.png) | ![ModoPushL-v0 at reset](assets/tasks/ModoPushL-v0.png) | ![ModoPushTPosts-v0 at reset](assets/tasks/ModoPushTPosts-v0.png) | ![ModoPushTContact-v0 at reset](assets/tasks/ModoPushTContact-v0.png) |
+| ![A T-shaped block and its target sit on the table at reset.](assets/tasks/ModoPushT-v0.png) | ![An L-shaped block and its target sit on the table at reset.](assets/tasks/ModoPushL-v0.png) | ![A T-shaped block sits between fixed posts at reset.](assets/tasks/ModoPushTPosts-v0.png) | ![A T-shaped block and its target appear in the contact-rich scene at reset.](assets/tasks/ModoPushTContact-v0.png) |
 | `ModoPushT-v0` | `ModoPushL-v0` | `ModoPushTPosts-v0` | `ModoPushTContact-v0` |
-| ![ModoPushTPatches-v0 at reset](assets/tasks/ModoPushTPatches-v0.png) | ![ModoArmPushT-v0 at reset](assets/tasks/ModoArmPushT-v0.png) | ![ModoArmReach-v0 at reset](assets/tasks/ModoArmReach-v0.png) | ![ModoPushShape-v0 at reset](assets/tasks/ModoPushShape-v0.png) |
+| ![A T-shaped block and target sit between two colored friction patches.](assets/tasks/ModoPushTPatches-v0.png) | ![An articulated robot arm holds a pusher beside a T-shaped block and target.](assets/tasks/ModoArmPushT-v0.png) | ![An articulated robot arm reaches toward a target in the air.](assets/tasks/ModoArmReach-v0.png) | ![A generated polyomino block and matching target sit on the table.](assets/tasks/ModoPushShape-v0.png) |
 | `ModoPushTPatches-v0` | `ModoArmPushT-v0` | `ModoArmReach-v0` | `ModoPushShape-v0` |
-| ![ModoInsert-v0 at reset](assets/tasks/ModoInsert-v0.png) | ![ModoPushTwo-v0 at reset](assets/tasks/ModoPushTwo-v0.png) | ![ModoPushU-v0 at reset](assets/tasks/ModoPushU-v0.png) | ![ModoPushTGoal-v0 at reset](assets/tasks/ModoPushTGoal-v0.png) |
+| ![A T-shaped block sits in front of a narrow insertion slot.](assets/tasks/ModoInsert-v0.png) | ![Two T-shaped blocks and two targets sit on the table at reset.](assets/tasks/ModoPushTwo-v0.png) | ![A U-shaped block and its target sit on the table at reset.](assets/tasks/ModoPushU-v0.png) | ![A T-shaped block and its randomly placed target sit on the table at reset.](assets/tasks/ModoPushTGoal-v0.png) |
 | `ModoInsert-v0` | `ModoPushTwo-v0` | `ModoPushU-v0` | `ModoPushTGoal-v0` |
-| ![ModoPickPlace-v0 at reset](assets/tasks/ModoPickPlace-v0.png) | ![ModoPickPlace-v1 at reset](assets/tasks/ModoPickPlace-v1.png) |
+| ![A gripper, cube and raised platform sit on the table at reset.](assets/tasks/ModoPickPlace-v0.png) | ![A gripper, cube and raised platform sit on the table at reset.](assets/tasks/ModoPickPlace-v1.png) |
 | `ModoPickPlace-v0` | `ModoPickPlace-v1` |
 
 ## Task definition: ModoPushT-v0
@@ -39,13 +39,13 @@ Success uses the same coverage rule as most Push-T benchmarks. For scale: a bloc
 
 The block's sliding friction is applied per joint (`frictionloss` on `t_x`, `t_y` and `t_yaw` in `push_t.xml`). The block sits 2 mm above the table and never touches it, so this joint friction and damping are all the resistance it meets. Each axis is braked separately, so a diagonal push meets more total friction than a push along an axis. Launched from rest at 0.3 m/s with zero yaw, the block slides 0.61 cm along the x or y axis and 0.47 cm at 45 degrees, about 22% less (`scripts/plot_friction_directions.py`):
 
-![Sliding distance of the T block against launch direction](assets/friction_directions.png)
+![Line plot of T-block sliding distance for different launch directions.](assets/friction_directions.png)
 
 What this means for results: the effect is a few millimetres per push and the same in physics for every policy and world model, so it does not bias the Fidelity Benchmark. It matters when you compare Modo with a simulator that uses isotropic (direction-independent) friction, such as the original 2-D Push-T: the same pushes move the block slightly differently along the diagonals. Existing environments keep this friction model so stored results stay valid.
 
 ## Second task: ModoPushL-v0
 
-![A scripted expert solving ModoPushL-v0](assets/demo_rollout_pushl.gif)
+![A scripted expert solves the L-block pushing task.](assets/demo_rollout_pushl.gif)
 
 Same API, actions, 11-D state, reward and success rule as Push-T. The block is an L made of the same two boxes as the T (same area), with the short arm moved to one end, so it is asymmetric and turns differently when pushed. Every tool takes `--env-id ModoPushL-v0`:
 
@@ -80,7 +80,7 @@ Files: `research/results/push_l/fidelity_pushl_cpu_*.json` (`wm`, `wm_s1`, `wm_s
 
 ## Third task: ModoPushTPosts-v0
 
-![A scripted expert solving ModoPushTPosts-v0](assets/demo_rollout_pusht_posts.gif)
+![A scripted expert solves the T-block pushing task among fixed posts.](assets/demo_rollout_pusht_posts.gif)
 
 Push-T with four fixed posts (radius 2 cm) at 17 cm from the target, one on each side. The block and the pusher never start inside or within 1 cm of a post; otherwise the API, 11-D state, actions, reward and success rule are the same as Push-T (the posts are static, so they are not in the state). The block now meets two kinds of contact: the pusher, and the posts, which it slides along, pivots around or gets wedged between. Every tool takes `--env-id ModoPushTPosts-v0`:
 
@@ -172,7 +172,7 @@ Push-T with a second T block (same shape, mass and friction, drawn purple) and a
 
 ## A fourth push shape: ModoPushU-v0
 
-![A scripted expert solving ModoPushU-v0](assets/demo_rollout_pushu.gif)
+![A scripted expert solves the U-block pushing task.](assets/demo_rollout_pushu.gif)
 
 The same push task with a U-shaped block: a base bar (18 × 4.4 cm) and two arms (4.4 × 6.6 cm), the same total area as the T (137.3 cm²). The API, 11-D state, actions, reward and success rule are those of Push-T; the scene is `modo_sim/physics/assets/push_u.xml`. Tools take `--env-id ModoPushU-v0`. The scripted expert solved 20 of 20 seeds (100000 to 100019) within 300 steps in a local check, and seed 0 in 204 steps. The U tests whether world-model results hold for a block with a concave side, where the pusher can get inside the shape. Adding it changes nothing for the other tasks: the backend reads extra block boxes only when a scene has them, and Push-T and Push-L keep their two boxes (golden physics tests pass). No benchmark results exist for it yet.
 

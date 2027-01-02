@@ -20,7 +20,7 @@ Modo is a free, open-source MuJoCo simulator for robot learning. It ships six pu
 </div>
 <div id="modo-hero" data-src="assets/data/hero_pusht.json" markdown>
 
-![Modo's four tasks, each solved by its scripted expert: Push-T, Push-L, Push-T with posts and pick-and-place](assets/modo_four_tasks.gif)
+![Scripted experts complete pushing and pick-and-place tasks.](assets/modo_four_tasks.gif)
 
 </div>
 </div>

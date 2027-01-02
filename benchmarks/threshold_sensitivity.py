@@ -87,12 +87,7 @@ def table(res: dict, plot_rel: str) -> str:
 
 
 def alt_text(res: dict) -> str:
-    k = [(r["threshold"], r["point"]["kappa"]) for r in res["rows"] if r["point"]["kappa"] is not None]
-    lo, hi = min(k, key=lambda x: x[1]), max(k, key=lambda x: x[1])
-    return (f"Line plot of Cohen's kappa and agreement between the world model's and physics' episode verdicts "
-            f"against the success threshold from {res['rows'][0]['threshold']:.2f} to "
-            f"{res['rows'][-1]['threshold']:.2f}, with 95% bands. Kappa is lowest ({lo[1]:.2f}) at {lo[0]:.2f} and "
-            f"highest ({hi[1]:.2f}) at {hi[0]:.2f}.")
+    return "Line plot of Cohen's kappa and agreement across success thresholds with confidence bands."
 
 
 def plot(res: dict, path: Path) -> None:

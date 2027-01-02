@@ -23,6 +23,6 @@ Policies with the most fooled-all pairs: expert_eps0.25 2, expert_eps0 1, expert
 Hardest start states (seeds): 200041, 200015, 200050, 200046, 200033, 200068.
 <!-- /failure-clustering -->
 
-![The six start states with the highest verdict error rate](../assets/failure_clustering_hardest.png)
+![Start states with the highest verdict disagreement between world models and physics.](../assets/failure_clustering_hardest.png)
 
 Limits: one task and one pool; the world models share training data, so their errors are not independent; most verdict errors are false fails, so start states where physics passes more often carry more possible errors. Clusters describe the start states, they do not explain the errors.

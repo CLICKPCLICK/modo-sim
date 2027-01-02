@@ -541,7 +541,7 @@ An environment starts from a given pose with `env.reset(seed=..., options={"star
 
 Pixel world models are scored on clean renders; real cameras add exposure changes, motion blur, sensor noise and JPEG artefacts. `modo_sim.real.camera.CameraModel` applies them to a render, in that order, deterministically for a given seed:
 
-![A clean Modo render and the same render through a camera model](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/camera_before_after.png)
+![A clean Modo render beside the same frame through a camera model.](https://raw.githubusercontent.com/CLICKPCLICK/modo-sim/main/docs/assets/camera_before_after.png)
 
 *Left: a clean render of the benchmark's first start state. Right: the same frame through a camera model with illustrative parameters (gain 0.9, offset 12, 3-pixel blur at 30 degrees, noise 6 grey levels, JPEG quality 40), not one fitted to a real camera. Made with `python benchmarks/camera_model.py preview --example --out docs/assets/camera_before_after.png`.*
 

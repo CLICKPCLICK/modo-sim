@@ -10,7 +10,7 @@ python benchmarks/threshold_sensitivity.py --check  # fails if the JSON or the t
 ```
 
 <!-- threshold-sensitivity -->
-![Line plot of Cohen's kappa and agreement between the world model's and physics' episode verdicts against the success threshold from 0.80 to 0.99, with 95% bands. Kappa is lowest (0.20) at 0.99 and highest (0.57) at 0.80.](../assets/threshold_sensitivity.png)
+![Line plot of Cohen's kappa and agreement across success thresholds with confidence bands.](../assets/threshold_sensitivity.png)
 
 | Threshold | Physics pass rate | Model pass rate | Kappa | Agreement | False-pass rate | False-fail rate |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -62,12 +62,7 @@ def panel(real: np.ndarray, modo: np.ndarray, label_left: str, label_right: str)
 
 
 def alt_text(frame: int, episode: int, t_modo: np.ndarray, pusher_modo: np.ndarray) -> str:
-    return (f"Left: frame {frame} of episode {episode} of the real Push-T dataset (Columbia, Diffusion Policy), "
-            f"a red T-shaped block on a table with a robot pusher. Right: Modo's overhead render of the same state, "
-            f"the T at x {t_modo[0]:+.3f} m, y {t_modo[1]:+.3f} m, yaw {np.degrees(t_modo[2]):+.0f} degrees and the "
-            f"pusher at x {pusher_modo[0]:+.3f} m, y {pusher_modo[1]:+.3f} m; the green T is Modo's goal. The real camera "
-            f"looks at the table from the front at an angle, Modo's from straight above, so the two views are rotated "
-            f"and foreshortened differently.")
+    return "A real Push-T frame appears beside Modo's overhead render of the same state."
 
 
 def make(frames_idx: list[int], real_dir: Path, out: Path, min_score: float) -> list[dict[str, Any]]:
