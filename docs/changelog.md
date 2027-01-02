@@ -2,6 +2,7 @@
 
 **Unreleased**
 
+- **Smaller pool-stability record**: `benchmarks/pool_stability.py` now writes one line per track and per skipped file in `research/results/analysis/pool_stability.json` (271 KB to 211 KB with runs 123a-123e), keeping it under the 256 KB result limit. The content is unchanged.
 - **Smaller family hold-out record**: `benchmarks/family_holdout_all.py` now writes one line per result file in `research/results/analysis/family_holdout_all.json` (258 KB to 187 KB), so the file stays under the 256 KB result limit as results are added. The content is unchanged.
 - **ArmnetBench loader** (issue #405). Use `modo_sim.real.armnetbench.load_armnetbench` to read human-labelled SO-101 runs or reconstruct the paper selection from pinned releases.
 - **Intervals on every difficulty level**: the per-level tables on [Difficulty levels](benchmark/difficulty.md) now show the 95% start-state bootstrap interval of Spearman and kappa stored in each result file, and are generated from those files by `benchmarks/difficulty_results.py` (`--check` in the tests), so the noise of a 27-state level shows in the table itself. No number changed.
