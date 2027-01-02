@@ -140,3 +140,12 @@ def test_stopped_and_resumed_training_matches_one_run(tmp_path):
         assert torch.equal(v, two["model"][k]), k
     with pytest.raises(ValueError, match="other settings"):
         lm.train(repo, tmp_path / "d", tmp_path / "x.pt", ckpt=ck, **{**kw, "epochs": 3})
+
+
+def test_rng_state_is_restored_from_any_device():
+    # map_location="cuda" loads the saved RNG state onto the GPU; torch.set_rng_state needs a CPU byte tensor
+    torch = pytest.importorskip("torch")
+    state = torch.get_rng_state()
+    moved = state.to(torch.float32)  # stands in for a tensor that is not a CPU uint8 tensor
+    torch.set_rng_state(lm._rng_state(moved))
+    assert torch.equal(torch.get_rng_state(), state)
