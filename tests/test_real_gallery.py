@@ -37,7 +37,8 @@ def test_images_and_alt_text(real_dir, tmp_path):
 
     img = np.asarray(Image.open(tmp_path / "out" / "frame_00001.png"))
     assert img.shape[1] == 64 + 48 + 8 and img.shape[0] == 48 + 22
-    assert all(len(r["alt"]) > 80 and "Modo" in r["alt"] for r in rows)
+    expected_alt = "A real Push-T frame appears beside Modo's overhead render of the same state."
+    assert all(r["alt"] == expected_alt for r in rows)
     assert np.allclose(rows[0]["t_modo"][:2], [0.0, 0.0])                   # the real centre maps to Modo's origin
     assert np.isclose(rows[0]["pusher_modo"][0], (0.45 - 0.53) / 0.882, atol=1e-3)
 

@@ -40,7 +40,9 @@ def test_committed_outputs(tmp_path):
     res = ts.run(resamples=20)
     bench = next(r for r in res["rows"] if r["threshold"] == res["benchmark_threshold"])
     assert 0 <= bench["point"]["agreement"] <= 1 and res["seeds"] == 3
-    assert "(benchmark)" in ts.table(res, "x.png") and ts.alt_text(res).startswith("Line plot")
+    alt = ts.alt_text(res)
+    assert "(benchmark)" in ts.table(res, "x.png") and alt.startswith("Line plot")
+    assert not any(char.isdigit() for char in alt)
     assert ts.main(["--check"]) == 0
     pytest.importorskip("matplotlib")                                     # not installed on every CI runner
     ts.plot(res, tmp_path / "p.png")

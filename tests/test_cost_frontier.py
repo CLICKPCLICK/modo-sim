@@ -87,7 +87,9 @@ def test_plot_writes_a_file_and_describes_it(tmp_path):
            {"label": "c", "cost": 2.0, "fidelity": 0.4}]
     alt = cost.plot(pts, tmp_path / "f.png", "seconds", "Spearman")
     assert (tmp_path / "f.png").stat().st_size > 1000
-    assert "3 world models" in alt and alt.index("a (0.01") < alt.index("b (1") and "c (" not in alt
+    assert alt == ("Scatter plot of seconds on a logarithmic x axis against Spearman on the y axis, "
+                   "with the frontier marked.")
+    assert not any(char.isdigit() for char in alt)
 
 
 def _result(path: Path, core: float, mmrv: float, first_seed=900000, n=3, names=("p", "q", "r")):
@@ -118,7 +120,7 @@ def test_script_end_to_end(tmp_path):
     by = {r["label"]: r for r in res["rows"]}
     assert by["linear"]["core_spearman"] == pytest.approx(0.7) and by["linear"]["n_results"] == 2
     assert by["linear"]["flops_per_step"] == pytest.approx(72.0) and by["oracle"]["flops_per_step"] is None
-    assert plot.exists() and res["alt_text"].startswith("Scatter plot of 2 world models")
+    assert plot.exists() and res["alt_text"].startswith("Scatter plot of CPU seconds")
     text = doc.read_text()
     assert "\nold\n" not in text and "](assets/cf.png)" in text and "| linear |" in text
     assert not Path(str(out) + ".partial.json").exists()

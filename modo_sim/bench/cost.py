@@ -103,11 +103,8 @@ def frontier(points: Sequence[dict], cost: str = "cost", score: str = "fidelity"
 
 def alt_text(points: Sequence[dict], xlabel: str, ylabel: str) -> str:
     """A text description of the frontier plot, for readers who cannot see it."""
-    on = [p for p, f in zip(points, frontier(points)) if f]
-    on.sort(key=lambda p: p["cost"])
-    names = ", ".join(f"{p['label']} ({p['cost']:.3g}, {p['fidelity']:.2f})" for p in on)
-    return (f"Scatter plot of {len(points)} world models: {xlabel} on a logarithmic x axis against {ylabel} on "
-            f"the y axis. The frontier, from cheapest to most expensive, is: {names}.")
+    return (f"Scatter plot of {xlabel} on a logarithmic x axis against {ylabel} on the y axis, "
+            "with the frontier marked.")
 
 
 def plot(points: Sequence[dict], path: str | Path, xlabel: str, ylabel: str) -> str:
